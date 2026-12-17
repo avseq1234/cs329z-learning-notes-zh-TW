@@ -31,11 +31,29 @@ The harness can see each request it sends to the model. For each request, it rec
 
 - **All required rules were in the request:** the call runs.
 - **Some rules were missing:** the call does not run. The denial says how many rules were missing and contains their full text, then tells the model to check the call against them and make it again.
-- **No record is available** (for example, the rule files cannot be read): every query and shell command is blocked. The denial says this is a fault the session cannot fix, tells the model not to retry, and asks it to tell the user why it cannot run queries.
+- **No record is available** (for example, the rule files cannot be read): every query and shell command is blocked. The denial says this is a fault the session cannot fix, tells the model not to retry, and asks it to tell the user why it cannot run queries. The denial does not end the turn; it only asks the model to stop. Whether the turn ends with that report depends on the model and on the end-of-turn checks described below. There is no exemption for this case, but each of those checks can block a stop only once or a few times per turn, so they can delay the report but cannot keep the turn open.
+
+A rule counts only when its complete current text is in the request: in the system prompt, in the result of reading the rule's file, or in a denial. Text the model wrote itself does not count, and neither does a compaction summary that restates a rule.
 
 The check is on the request that produced the tool call, so it does not depend on knowing what compaction kept or dropped.
 
 The reference document has a separate, simpler gate: queries are blocked until the document has been read in the conversation, and again after the conversation is compacted.
+
+### An illustrative retry trace
+
+This trace is constructed to show how the check behaves; it is not copied from a log. Suppose a project has three required rules. R1 and R2 are in the system prompt, which compaction does not change. R3 reached the model only because the agent read its file earlier in the conversation.
+
+```text
+1. Compaction runs; the summary does not keep R3's text.
+2. Model calls query Q.  Request carries R1, R2      -> denied; the denial carries R3's full text
+3. Model calls Q again.  Request carries R1, R2, R3  -> runs
+
+If compaction runs again between steps 2 and 3 and the summary drops the denial:
+3'. Model calls Q again. Request carries R1, R2      -> denied again; the denial carries R3 again
+4'. Model calls Q again. Request carries R1, R2, R3  -> runs
+```
+
+The gate itself has no retry limit: a call runs only when the request behind it carries every required rule. What keeps step 3' from repeating is that compaction runs only when the context is nearly full. Right after a compaction there is room again, so the next denial normally stays in the conversation and the retry after it passes.
 
 ### What we observed
 
