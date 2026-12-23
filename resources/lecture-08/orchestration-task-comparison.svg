@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="452" viewBox="0 0 640 452" role="img" aria-labelledby="title description">
-  <title id="title">Multi-agent results depend on the task</title>
-  <desc id="description">From Kim et al., as labelled on the course slide: the change in mean score of each multi-agent architecture relative to the single-agent system, on four benchmarks. BrowseComp-Plus: independent minus 35 percent, decentralized plus 9, centralized plus 0, hybrid plus 6. Finance Agent: plus 57, plus 75, plus 81, plus 73. PlanCraft: minus 70, minus 41, minus 50, minus 39. Workbench: minus 11, plus 6, minus 1, minus 1.</desc>
+  <title id="title">多代理人的成效取決於任務</title>
+  <desc id="description">出自 Kim et al.，標籤依課程投影片所示：在四個基準測試上，各種多代理人架構相對於單一代理人系統的平均分數變化。BrowseComp-Plus：獨立 −35%、去中心化 +9、集中式 +0、混合式 +6。Finance Agent：+57、+75、+81、+73。PlanCraft：−70、−41、−50、−39。Workbench：−11、+6、−1、−1。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,12 +61,12 @@
   </style>
 
   <rect class="background" width="640" height="452" rx="8"/>
-  <text class="heading" x="24" y="46">Multi-agent results depend on the task</text>
-  <text class="sub muted" x="24" y="80">Change in mean score vs. the single agent.</text>
-  <text class="small muted" x="237" y="132" text-anchor="middle">Independent</text>
-  <text class="small muted" x="343" y="132" text-anchor="middle">Decentralized</text>
-  <text class="small muted" x="449" y="132" text-anchor="middle">Centralized</text>
-  <text class="small muted" x="555" y="132" text-anchor="middle">Hybrid</text>
+  <text class="heading" x="24" y="46">多代理人的成效取決於任務</text>
+  <text class="sub muted" x="24" y="80">平均分數相對於單一代理人的變化。</text>
+  <text class="small muted" x="237" y="132" text-anchor="middle">獨立</text>
+  <text class="small muted" x="343" y="132" text-anchor="middle">去中心化</text>
+  <text class="small muted" x="449" y="132" text-anchor="middle">集中式</text>
+  <text class="small muted" x="555" y="132" text-anchor="middle">混合式</text>
   <text class="bodyb" x="24" y="182">BrowseComp-Plus</text>
   <rect class="f-pink" x="186" y="148" width="100" height="56" rx="6"/>
   <text class="bodyb c-pink" x="236" y="183" text-anchor="middle">−35%</text>
@@ -103,5 +103,5 @@
   <text class="bodyb c-pink" x="448" y="369" text-anchor="middle">−1%</text>
   <rect class="f-pink" x="504" y="334" width="100" height="56" rx="6"/>
   <text class="bodyb c-pink" x="554" y="369" text-anchor="middle">−1%</text>
-  <text class="small muted" x="24" y="418">Finance Agent gains under every architecture; PlanCraft loses under every one.</text>
+  <text class="small muted" x="24" y="418">Finance Agent 在每種架構下都進步；PlanCraft 在每種架構下都退步。</text>
 </svg>

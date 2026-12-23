@@ -85,7 +85,7 @@ def calculator(expression):
 
 
 def _norm(text):
-    return re.sub(r"[^a-z0-9^@]", "", text.lower())
+    return re.sub(r"[^a-z0-9^@\u4e00-\u9fff]", "", text.lower())
 
 
 def lookup_term(term):
@@ -93,7 +93,7 @@ def lookup_term(term):
     want = _norm(term)
     for entry in re.split(r"^### ", GLOSSARY.read_text(encoding="utf8"), flags=re.M)[1:]:
         heading, _, body = entry.partition("\n")
-        names = [heading, re.sub(r"\s*\(.*?\)", "", heading)] + re.findall(r"\(([^)]*)\)", heading)
+        names = [heading] + [name for name in re.split(r"[()（），]", heading) if name.strip()]
         if want in {_norm(name) for name in names}:
             definition = body.strip().splitlines()[0].lstrip("- ").strip()
             definition = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", definition).replace("`", "")

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="470" viewBox="0 0 640 470" role="img" aria-labelledby="title description">
-  <title id="title">ToolkenGPT: predicting a toolken switches modes</title>
-  <desc id="description">Redrawn from Lecture 4, PDF page 32, which shows a figure from the ToolkenGPT paper, using the guide's square example. In reasoning mode the model has written 'the area is' and its next token is the toolken [square] rather than a word. Step 1, mode switch: a tool-mode prompt with demonstrations asks for arguments, and the model completes square(16). Step 2, call the tool: square(16) runs outside the model and returns 256. Step 3, fill in text: 256 goes back into the context and the answer continues, 'the area is 256 square feet'.</desc>
+  <title id="title">ToolkenGPT：預測出 toolken 就切換模式</title>
+  <desc id="description">依第 4 講 PDF 第 32 頁重繪，該頁展示 ToolkenGPT 論文的圖，這裡使用導讀中的 square 例子。在推理模式中，模型已寫出「the area is」，下一個 token 是 toolken [square]，而不是字詞。步驟 1，切換模式：含有示範的工具模式提示詞要求引數，模型補完 square(16)。步驟 2，呼叫工具：square(16) 在模型外執行，回傳 256。步驟 3，填入文字：256 回到上下文，答案繼續寫成「the area is 256 square feet」。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,38 +61,38 @@
   </style>
 
   <rect class="background" width="640" height="470" rx="8"/>
-  <text class="heading" x="24" y="46">ToolkenGPT: a toolken switches modes</text>
-  <text class="sub muted" x="24" y="80">Each tool is a token the model can predict</text>
+  <text class="heading" x="24" y="46">ToolkenGPT：toolken 會切換模式</text>
+  <text class="sub muted" x="24" y="80">每個工具都是模型可以預測的 token</text>
   <rect class="f-blue" x="24" y="112" width="232" height="128" rx="8"/>
-  <text class="label c-blue" x="140" y="151.8" text-anchor="middle">Reasoning mode</text>
+  <text class="label c-blue" x="140" y="151.8" text-anchor="middle">推理模式</text>
   <text class="body muted" x="140" y="175.8" text-anchor="middle">… the area is</text>
-  <text class="monob" x="140" y="195.2" text-anchor="middle" xml:space="preserve">next token: [square]</text>
-  <text class="small muted" x="140" y="215.4" text-anchor="middle">a toolken, not a word</text>
+  <text class="monob" x="140" y="195.2" text-anchor="middle" xml:space="preserve">下個 token：[square]</text>
+  <text class="small muted" x="140" y="215.4" text-anchor="middle">是 toolken，不是字詞</text>
   <rect class="f-amber" x="384" y="112" width="232" height="128" rx="8"/>
-  <text class="label c-amber" x="500" y="153.1" text-anchor="middle">Tool mode</text>
-  <text class="small muted" x="500" y="175.1" text-anchor="middle">prompt with demonstrations</text>
-  <text class="small muted" x="500" y="195.9" text-anchor="middle">the model completes</text>
+  <text class="label c-amber" x="500" y="153.1" text-anchor="middle">工具模式</text>
+  <text class="small muted" x="500" y="175.1" text-anchor="middle">含有示範的提示詞</text>
+  <text class="small muted" x="500" y="195.9" text-anchor="middle">由模型補完</text>
   <text class="monob" x="500" y="214.7" text-anchor="middle" xml:space="preserve">square(16)</text>
   <rect class="f-teal" x="384" y="300" width="232" height="128" rx="8"/>
-  <text class="label c-teal" x="500" y="351.5" text-anchor="middle">Execution</text>
-  <text class="small muted" x="500" y="373.5" text-anchor="middle">outside the model</text>
+  <text class="label c-teal" x="500" y="351.5" text-anchor="middle">執行</text>
+  <text class="small muted" x="500" y="373.5" text-anchor="middle">在模型外</text>
   <text class="monob" x="500" y="392.3" text-anchor="middle" xml:space="preserve">square(16) → 256</text>
   <rect class="f-blue" x="24" y="300" width="232" height="128" rx="8"/>
-  <text class="label c-blue" x="140" y="337.2" text-anchor="middle">Reasoning mode</text>
-  <text class="small muted" x="140" y="359.2" text-anchor="middle">256 joins the context</text>
+  <text class="label c-blue" x="140" y="337.2" text-anchor="middle">推理模式</text>
+  <text class="small muted" x="140" y="359.2" text-anchor="middle">256 加入上下文</text>
   <text class="body" x="140" y="382" text-anchor="middle">… the area is</text>
   <text class="body" x="140" y="405.4" text-anchor="middle">256 square feet</text>
   <path class="connector" d="M260 176 L380 176"/>
   <path class="connector" d="M371.0 181.5 L380 176 L371.0 170.5"/>
   <rect class="background" x="264" y="149" width="112" height="22" rx="4"/>
-  <text class="small muted" x="320" y="165.6" text-anchor="middle">① mode switch</text>
+  <text class="small muted" x="320" y="165.6" text-anchor="middle">① 切換模式</text>
   <path class="connector" d="M500 242 L500 298"/>
   <path class="connector" d="M494.5 289.0 L500 298 L505.5 289.0"/>
   <rect class="background" x="441" y="259" width="118" height="22" rx="4"/>
-  <text class="small muted" x="500" y="275.6" text-anchor="middle">② call the tool</text>
+  <text class="small muted" x="500" y="275.6" text-anchor="middle">② 呼叫工具</text>
   <path class="connector" d="M380 364 L260 364"/>
   <path class="connector" d="M269.0 358.5 L260 364 L269.0 369.5"/>
   <rect class="background" x="268" y="337" width="104" height="22" rx="4"/>
-  <text class="small muted" x="320" y="353.6" text-anchor="middle">③ fill in text</text>
-  <text class="small muted" x="24" y="456">Training only learns the toolken embeddings; the model's own weights stay frozen.</text>
+  <text class="small muted" x="320" y="353.6" text-anchor="middle">③ 填入文字</text>
+  <text class="small muted" x="24" y="456">訓練只學習 toolken 的嵌入；模型本身的權重保持凍結。</text>
 </svg>

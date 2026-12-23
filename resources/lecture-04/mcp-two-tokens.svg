@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="386" viewBox="0 0 640 386" role="img" aria-labelledby="title description">
-  <title id="title">Two permission boundaries around a course MCP server</title>
-  <desc id="description">Redrawn from Lecture 4, PDF page 56. The agent calls the course MCP server across the inbound boundary, using AGENT_TOKEN, which answers whether this caller may use the server. The server calls the LMS REST API across the outbound boundary, using LMS_TOKEN, which answers whether the server may access the LMS.</desc>
+  <title id="title">課程 MCP 伺服器周圍的兩道權限邊界</title>
+  <desc id="description">依第 4 講 PDF 第 56 頁重繪。代理人跨越對內邊界呼叫課程 MCP 伺服器，使用 AGENT_TOKEN，它回答的是這個呼叫者能否使用該伺服器。伺服器跨越對外邊界呼叫 LMS REST API，使用 LMS_TOKEN，它回答的是該伺服器能否存取 LMS。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,25 +61,25 @@
   </style>
 
   <rect class="background" width="640" height="386" rx="8"/>
-  <text class="heading" x="24" y="46">Inbound vs. outbound credentials</text>
-  <text class="sub muted" x="24" y="80">A course MCP server sits between the agent and the LMS</text>
+  <text class="heading" x="24" y="46">對內與對外的憑證</text>
+  <text class="sub muted" x="24" y="80">課程 MCP 伺服器位於代理人與 LMS 之間</text>
   <rect class="f-neutral" x="24" y="104" width="260" height="52" rx="8"/>
-  <text class="label" x="154" y="137" text-anchor="middle">Agent</text>
+  <text class="label" x="154" y="137" text-anchor="middle">代理人</text>
   <rect class="f-blue" x="24" y="204" width="260" height="52" rx="8"/>
-  <text class="label" x="154" y="237" text-anchor="middle">Course MCP server</text>
+  <text class="label" x="154" y="237" text-anchor="middle">課程 MCP 伺服器</text>
   <rect class="f-neutral" x="24" y="304" width="260" height="52" rx="8"/>
   <text class="label" x="154" y="337" text-anchor="middle">LMS REST API</text>
   <path class="connector" d="M154 158 L154 202"/>
   <path class="connector" d="M148.5 193.0 L154 202 L159.5 193.0"/>
   <rect class="background" x="59" y="170" width="190" height="20" rx="4"/>
-  <text class="mono c-amber" x="154" y="184.9" text-anchor="middle" xml:space="preserve">inbound · AGENT_TOKEN</text>
-  <text class="bodyb c-amber" x="312" y="176">Inbound boundary</text>
-  <text class="small muted" x="312" y="198">May this caller use the server?</text>
+  <text class="mono c-amber" x="154" y="184.9" text-anchor="middle" xml:space="preserve">對內 · AGENT_TOKEN</text>
+  <text class="bodyb c-amber" x="312" y="176">對內邊界</text>
+  <text class="small muted" x="312" y="198">這個呼叫者能用伺服器嗎？</text>
   <path class="connector" d="M154 258 L154 302"/>
   <path class="connector" d="M148.5 293.0 L154 302 L159.5 293.0"/>
   <rect class="background" x="59" y="270" width="190" height="20" rx="4"/>
-  <text class="mono c-pink" x="154" y="284.9" text-anchor="middle" xml:space="preserve">outbound · LMS_TOKEN</text>
-  <text class="bodyb c-pink" x="312" y="276">Outbound boundary</text>
-  <text class="small muted" x="312" y="298">May the server access the LMS?</text>
-  <text class="small muted" x="24" y="378">Both tokens valid still doesn’t mean a call like post_grade should run.</text>
+  <text class="mono c-pink" x="154" y="284.9" text-anchor="middle" xml:space="preserve">對外 · LMS_TOKEN</text>
+  <text class="bodyb c-pink" x="312" y="276">對外邊界</text>
+  <text class="small muted" x="312" y="298">伺服器能存取 LMS 嗎？</text>
+  <text class="small muted" x="24" y="378">即使兩個 token 都有效，也不代表 post_grade 這類呼叫就該執行。</text>
 </svg>

@@ -1,56 +1,60 @@
-# Judge biases and validation
+# 評審偏誤與驗證
 
-**Course source:** [Lecture 15: Biases and validating judgment](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#part-4-biases-and-validating-judgment-pdf-pages-69-82) | [PDF pages 69-82](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=69)
+**課程來源：** [第 15 講：偏誤與驗證判斷](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#part-4-biases-and-validating-judgment-pdf-pages-69-82) | [PDF 第 69-82 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=69)
 
-## The question
+## 核心問題
 
-How do we know that a model evaluator measures the intended quality rather than presentation order, verbosity, or style?
+我們怎麼知道模型評估器衡量的是真正想要的品質，而不是呈現順序、冗長程度或風格？
 
-## Separate variation from systematic bias
+## 區分變異與系統性偏誤
 
-Repeated calls can produce different verdicts: this is evaluation variability. A systematic preference for an irrelevant property is bias. Averaging more calls can stabilize an estimate of a biased judge's preferences without correcting that bias.
+重複呼叫可能產生不同的判定，這是評估的變異。對無關屬性有系統性的偏好，則是偏誤。把更多次呼叫平均起來，可以讓「有偏誤的評審偏好什麼」的估計更穩定，卻不會修正那個偏誤。
 
-| Influence | Diagnostic question |
+| 影響因素 | 診斷問題 |
 | --- | --- |
-| Position | Does changing the order of unchanged answers change which answer wins? |
-| Length | Is useful added information rewarded, or merely more words? |
-| Self-preference | Does the judge favor its own outputs or style beyond the rubric's requirements? |
+| 位置 | 答案內容不變，只改變順序，勝出的答案會不會改變？ |
+| 長度 | 得到獎勵的是有用的額外資訊，還是單純字數更多？ |
+| 自我偏好 | 評審是否在評分標準（rubric）的要求之外，偏袒自己的輸出或風格？ |
 
-A longer answer or the judge's own output can genuinely be better. A difference alone does not establish bias; inspect whether the task criterion justifies it.
+較長的答案，或評審自己的輸出，有可能真的比較好。單有差異並不能證明偏誤；請檢視任務的評判條件是否足以支持這項差異。
 
-## Balance positions and inspect conflicting verdicts
+## 平衡位置，並檢視互相衝突的判定
 
-The position-bias study discussed in the lecture evaluates the same responses in different orders. Track response identity across the swap: selecting "Assistant 1" twice can mean selecting different content.
+課堂討論的位置偏誤研究，會以不同的順序評估同樣的回應。對調順序時要追蹤回應的身分：連續兩次選「Assistant 1」，選到的內容可能不同。
 
-Its calibration framework combines evaluation evidence before rating, aggregation across presentation orders, and human assistance for difficult cases identified through disagreement. Order consistency is useful but does not establish correctness. A judge can consistently misunderstand the rubric, and an explanation can rationalize a mistaken verdict.
+該研究的校準框架結合了三個部分：評分前先列出評估證據、彙整不同呈現順序的結果，以及對於因意見不一而辨識出的困難案例，由人類協助。順序一致性有用，但不能證明正確。評審可能一貫地誤解評分標準，而解釋也可能替錯誤的判定找理由。
 
-The [lecture note](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#position-bias-swap-the-answers-without-changing-their-content) identifies the repeated DevAI prose on slides 72-74 and follows the relevant figure and cited paper instead.
+[課堂筆記](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#position-bias-swap-the-answers-without-changing-their-content)指出第 72-74 張投影片重複了 DevAI 的文字，並改以相關的圖與所引論文為準。
 
-## Control a known influence without changing the answers
+## 控制已知的影響，而不改變答案
 
-Length-controlled AlpacaEval fits a regression predicting preferences from factors including the system, instruction, and response-length difference. It then predicts with the length difference set to zero to estimate equal-length preferences.
+長度控制的 AlpacaEval 會擬合一個迴歸模型，用系統、指令與回應長度差異等因素預測偏好。接著把長度差異設為零再做預測，估計長度相等時的偏好。
 
-This adjusts the reported estimate under a fitted model. It does not require truncating or rewriting responses. Reduced sensitivity to verbosity is not proof that all biases are gone, nor a rule that shorter responses are always preferable. The [lecture's length-control section](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#length-controlled-alpacaeval-adjust-the-preference-estimate) keeps the reported system-ranking correlation distinct from per-answer accuracy.
+這是在擬合模型之下調整回報的估計值，不需要截短或改寫回應。對冗長程度的敏感度降低，並不能證明所有偏誤都消失了，也不表示較短的回應永遠比較好。[課堂的長度控制段落](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#length-controlled-alpacaeval-adjust-the-preference-estimate)把回報的系統排名相關性，與逐一答案的準確率分開。
 
-## Learn criteria and weights from human feedback
+<a id="learn-criteria-and-weights-from-human-feedback"></a>
 
-AutoMetrics combines generated judge criteria with candidates retrieved from a bank of existing metrics, then fits their combination to human labels. Its purpose is to approximate the available human signal for a task, rather than assume that one generic rubric already captures it.
+## 從人類回饋學習評判條件與權重
 
-The lecture reports gains with small human-labeled sets; the [source-qualified walkthrough](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#autometrics-learn-an-evaluator-from-a-small-human-labeled-set) explains that the reported 33.4% correlation improvement is an "up to" result. A learned combination remains limited by label coverage, human disagreement, and generalization to new cases.
+AutoMetrics 結合產生出來的評審條件，與從既有指標庫檢索到的候選指標，再依人類標籤擬合它們的組合。它的目的是針對某項任務近似現有的人類訊號，而不是假設一份通用的評分標準就已經掌握這個訊號。
 
-## Practical extension: reserve evidence for validation
+課堂提到，使用少量人類標註的集合就有增益；[註明來源條件的逐步說明](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#autometrics-learn-an-evaluator-from-a-small-human-labeled-set)則解釋，回報的 33.4% 相關性改善是「最高可達」的結果。學到的組合仍受限於標籤的涵蓋範圍、人類之間的分歧，以及能否泛化到新案例。
 
-The following is an engineering synthesis, not a separate experiment reported by the lecture:
+<a id="practical-extension-reserve-evidence-for-validation"></a>
 
-1. Define the rubric, evidence inputs, and reference raters appropriate for the task.
-2. Record disagreements among people instead of assuming one label is unanimous truth.
-3. Use development labels to revise prompts, select metrics, or fit weights.
-4. Assess the resulting evaluator on held-out labels; fitting and validation on the same examples overstates the evidence for generalization.
-5. Inspect false positives, false negatives, order effects, and important task slices, not only an aggregate correlation.
-6. Set an escalation policy for uncertain or unavailable judgments and recheck the evaluator when its model, rubric, or task distribution changes.
+## 實務延伸：保留證據供驗證使用
 
-See [reproducible and honest evaluation](reproducible-and-honest-evaluation.md) for separating optimization from evaluation. [Grader design](grader-design-and-evidence.md) explains why a missing verdict should not silently become approval.
+以下是工程上的綜合整理，不是課堂另外回報的實驗：
 
-## Check your understanding
+1. 定義適合該任務的評分標準、證據輸入與參考評分者。
+2. 記錄人與人之間的分歧，不要假設某一個標籤就是一致同意的事實。
+3. 用開發用的標籤修訂提示詞、選擇指標或擬合權重。
+4. 用保留的標籤評估最後的評估器；在相同的範例上擬合又驗證，會高估泛化的證據。
+5. 檢視偽陽性、偽陰性、順序效應與重要的任務切片，而不只看彙總的相關性。
+6. 針對不確定或無法取得的判斷，訂定升級處理的政策；評估器的模型、評分標準或任務分布改變時，要重新檢查。
 
-A judge always picks the first answer. What does repeating that same order measure, and what does swapping the responses reveal? Why does agreement on the labels used to fit metric weights provide weaker evidence than agreement on held-out cases?
+如何把最佳化與評估分開，請見[可重現且誠實的評估](reproducible-and-honest-evaluation.md)。[評分器設計](grader-design-and-evidence.md)則說明，為什麼缺少判定時，不應該無聲地變成核准。
+
+## 檢查你的理解
+
+某個評審總是選第一個答案。重複同樣的順序，衡量的是什麼？對調回應，又會揭露什麼？為什麼在用來擬合指標權重的標籤上一致，提供的證據比在保留案例上一致更弱？

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="376" viewBox="0 0 640 376" role="img" aria-labelledby="title description">
-  <title id="title">Hybrid</title>
-  <desc id="description">The hybrid pattern. As in the centralized pattern, an orchestrator assigns work to three workers and receives their results. In addition, worker 1 and worker 2, and worker 2 and worker 3, may exchange information directly. The direct link between worker 1 and worker 3 is not allowed.</desc>
+  <title id="title">混合式</title>
+  <desc id="description">混合式模式。與集中式模式相同，編排者把工作分配給三個工作者並接收結果。此外，工作者 1 與工作者 2、工作者 2 與工作者 3 可以直接交換資訊。工作者 1 與工作者 3 之間不允許直接連結。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,24 +61,24 @@
   </style>
 
   <rect class="background" width="640" height="376" rx="8"/>
-  <text class="heading" x="24" y="46">Hybrid</text>
-  <text class="sub muted" x="24" y="80">An orchestrator, plus selected peer links.</text>
+  <text class="heading" x="24" y="46">混合式</text>
+  <text class="sub muted" x="24" y="80">一個編排者，加上選定的對等連結。</text>
   <rect class="f-neutral" x="24" y="112" width="76" height="52" rx="8"/>
-  <text class="bodyb" x="62" y="144.3" text-anchor="middle">In</text>
+  <text class="bodyb" x="62" y="144.3" text-anchor="middle">輸入</text>
   <rect class="f-blue" x="210" y="112" width="220" height="52" rx="8"/>
-  <text class="bodyb" x="320" y="144.3" text-anchor="middle">Orchestrator</text>
+  <text class="bodyb" x="320" y="144.3" text-anchor="middle">編排者</text>
   <rect class="f-neutral" x="540" y="112" width="76" height="52" rx="8"/>
-  <text class="bodyb" x="578" y="144.3" text-anchor="middle">Out</text>
+  <text class="bodyb" x="578" y="144.3" text-anchor="middle">輸出</text>
   <path class="connector" d="M102 138 L208 138"/>
   <path class="connector" d="M199.0 143.5 L208 138 L199.0 132.5"/>
   <path class="connector" d="M432 138 L538 138"/>
   <path class="connector" d="M529.0 143.5 L538 138 L529.0 132.5"/>
   <rect class="f-neutral" x="40" y="250" width="160" height="52" rx="8"/>
-  <text class="bodyb" x="120" y="282.3" text-anchor="middle">Worker 1</text>
+  <text class="bodyb" x="120" y="282.3" text-anchor="middle">工作者 1</text>
   <rect class="f-neutral" x="240" y="250" width="160" height="52" rx="8"/>
-  <text class="bodyb" x="320" y="282.3" text-anchor="middle">Worker 2</text>
+  <text class="bodyb" x="320" y="282.3" text-anchor="middle">工作者 2</text>
   <rect class="f-neutral" x="440" y="250" width="160" height="52" rx="8"/>
-  <text class="bodyb" x="520" y="282.3" text-anchor="middle">Worker 3</text>
+  <text class="bodyb" x="520" y="282.3" text-anchor="middle">工作者 3</text>
   <path class="connector" d="M240 166 L120 248"/>
   <path class="connector" d="M124.3 238.4 L120 248 L130.5 247.5"/>
   <path class="connector" d="M235.7 175.6 L240 166 L229.5 166.5"/>
@@ -97,7 +97,7 @@
   <path class="connector dashed s-pink" d="M120 304 Q120 336 320 336 Q520 336 520 304"/>
   <text class="label c-pink" x="320" y="344" text-anchor="middle">✕</text>
   <path class="connector dashed" d="M24 362 L52 362"/>
-  <text class="small muted" x="60" y="367">allowed peer link</text>
+  <text class="small muted" x="60" y="367">允許的對等連結</text>
   <path class="connector dashed s-pink" d="M232 362 L260 362"/>
-  <text class="small muted" x="268" y="367">peer link not allowed</text>
+  <text class="small muted" x="268" y="367">不允許的對等連結</text>
 </svg>

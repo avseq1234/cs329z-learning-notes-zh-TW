@@ -1,112 +1,112 @@
-# What a separate plan reviewer asked me to change before any code existed, in 94 reviews of my own plans
+# 還沒有任何程式碼之前，獨立的計畫審查者要求我改什麼：我自己計畫的 94 次審查
 
-**Contributor:** [@waynehacking8](https://github.com/waynehacking8)
+**貢獻者：** [@waynehacking8](https://github.com/waynehacking8)
 
-**Source type:** Personal experience, with counts taken from my own Claude Code session logs.
+**來源類型：** 個人經驗，計數取自我自己的 Claude Code 工作階段日誌。
 
-**Evidence basis:** 106 `plan-verifier` subagent calls in 15 of my sessions between 2026-10-13 and 2026-11-16, 94 of them with a readable verdict. I read the 76 REVISE reports: 59 in full (119 blockers) and 17 cut off at 6,000 characters in my extraction (77 more blockers, partly visible). The original transcripts for those 17 could not be recovered. Claude Sonnet 5.5 subagents assigned each blocker one of six types (four batches) and grouped the calls into plan threads (one run). I checked 36 type labels and 8 thread groupings against the raw reports by hand. The logs are private and mostly concern internal training material, so readers cannot re-run the counts. The `plan-verifier` role definition and the orchestration rules mentioned below are not mine; they come from [Pilotfish v1.5.0](https://github.com/Nanako0129/pilotfish/tree/v1.5.0) by Nanako0129, which I installed.
+**證據依據：** 2026-10-13 至 2026-11-16 之間，我的 15 個工作階段中有 106 次 `plan-verifier` 子代理人呼叫，其中 94 次有可讀的判定。我讀了 76 份 REVISE 報告：59 份讀完全文（119 個阻擋問題），17 份在我擷取時於 6,000 個字元處截斷（另有 77 個阻擋問題，只能看到一部分）。這 17 份的原始對話紀錄已無法復原。Claude Sonnet 5.5 子代理人把每個阻擋問題歸入六種類型之一（分四批），並把呼叫歸成計畫串（一次執行）。我以人工方式對照原始報告，檢查了 36 個類型標籤與 8 組計畫串分組。日誌不公開，而且大多與內部訓練教材有關，因此讀者無法重新計數。下文提到的 `plan-verifier` 角色定義與編排規則不是我寫的，而是出自 Nanako0129 的 [Pilotfish v1.5.0](https://github.com/Nanako0129/pilotfish/tree/v1.5.0)，由我安裝使用。
 
-**Course connections:** [Lecture 6: plan first, ReWOO and LLMCompiler](../lectures/06-agent-design-patterns-and-scaffolds.md#plan-first-rewoo-and-llmcompiler); [Lecture 15: a grader can make two different mistakes](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#a-grader-can-make-two-different-mistakes).
+**課程連結：** [第 6 講：先規劃，ReWOO 與 LLMCompiler](../lectures/06-agent-design-patterns-and-scaffolds.md#plan-first-rewoo-and-llmcompiler)；[第 15 講：評分器可能犯兩種不同的錯](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#a-grader-can-make-two-different-mistakes)。
 
-## Case and context
+## 案例與背景
 
-I use Claude Code with one main session that writes a plan and subagents that carry it out. Before a plan is approved, a fresh `plan-verifier` subagent reads it and returns READY or REVISE. It has only Read, Glob and Grep, so it can open the repository but cannot run anything or change anything. A REVISE is a set of blocks that each start with `Blocker:`, with the file and line that show the problem and the smallest change that would clear it.
+我使用 Claude Code 時，由一個主工作階段撰寫計畫，再由子代理人執行。計畫核准之前，會有一個全新的 `plan-verifier` 子代理人閱讀它，並回傳 READY 或 REVISE。它只有 Read、Glob 與 Grep，因此可以打開 repo，但不能執行或改變任何東西。REVISE 由一組區塊構成，每個區塊都以 `Blocker:` 開頭，附上能顯示問題的檔案與行號，以及能解除問題的最小改動。
 
-[My earlier note on verifier rejections](verifier-agent-rejections-and-misses.md) counted these 106 calls and then followed the rejections of the verifier that runs after implementation. It did not read what the plan reviews said. This note answers the question I posted in [Issue #167](https://github.com/bohr109/cs329z-learning-notes/issues/167). **When a separate agent reviews a plan before implementation, what kinds of defects does it find, and how many review rounds does a plan need?**
+[我先前關於驗證器拒絕的筆記](verifier-agent-rejections-and-misses.md)計算了這 106 次呼叫，接著追蹤實作之後執行的那個驗證器的拒絕情況，沒有閱讀計畫審查寫了什麼。這篇筆記回答我在 [Issue #167](https://github.com/bohr109/cs329z-learning-notes/issues/167) 提出的問題。**由獨立的代理人在實作前審查計畫時，它會找出哪些種類的缺陷？一份計畫需要幾輪審查？**
 
-These plans are not the run-time plans of ReWOO or LLMCompiler. I write each plan as a document, a reviewer reads it, and I approve it before any subagent edits code. Most of the plans cover an internal training site and its deployment. Examples are a login change, a rollout to a dev cluster, a hardening pass and a release script.
+這些計畫不是 ReWOO 或 LLMCompiler 在執行階段產生的計畫。我把每份計畫寫成文件，由審查者閱讀，再由我核准，之後才有子代理人編輯程式碼。大部分計畫涵蓋一個內部訓練網站及其部署，例如登入功能改動、部署到開發叢集、一次強化作業，以及一個發布腳本。
 
-## Approach and evidence
+## 做法與證據
 
-### What I counted
+### 我計算了什麼
 
-I took the 106 `plan-verifier` calls from the same session search as the earlier note and read each reviewer's final message.
+我從先前筆記的同一次工作階段搜尋中取出 106 次 `plan-verifier` 呼叫，並閱讀每位審查者的最終訊息。
 
-| Verdict | Calls |
+| 判定 | 呼叫次數 |
 | --- | --- |
 | REVISE | 76 |
 | READY | 18 |
-| empty or no verdict word | 12 |
+| 空白或沒有判定字詞 | 12 |
 
-The 12 calls with no verdict ended with an empty message or a one-line comment, so I cannot say what the reviewer concluded. Of the 94 calls with a verdict, 76 (81%) were REVISE.
+沒有判定的 12 次呼叫，以空白訊息或一行評論結束，因此我無法說審查者的結論是什麼。在有判定的 94 次呼叫中，有 76 次（81%）是 REVISE。
 
-### Blocker types
+### 阻擋問題的類型
 
-A REVISE report lists blockers. I gave every blocker one type, using these definitions:
+REVISE 報告會列出阻擋問題。我依以下定義，為每個阻擋問題指定一種類型：
 
-- **A, a check that cannot detect failure:** an acceptance step would pass when the work is wrong, or cannot pass when the work is right.
-- **B, not executable as written:** a step needs a prerequisite, tool, permission, ordering or environment fact that is missing.
-- **C, wrong or unsupported fact:** a claim in the plan is false, stale or has no evidence.
-- **D, internal conflict:** two parts of the plan contradict each other.
-- **E, missing gate:** a required review or approval step is missing, unfinished or out of order.
-- **F, scope gap:** the plan leaves out a surface, case, owner, budget or rollback.
+- **A，無法偵測失敗的檢查：** 某個驗收步驟在工作做錯時仍會通過，或在工作做對時無法通過。
+- **B，照寫的內容無法執行：** 某個步驟所需的先決條件、工具、權限、順序或環境事實有所缺漏。
+- **C，錯誤或沒有依據的事實：** 計畫中的主張不正確、過時或沒有證據。
+- **D，內部衝突：** 計畫的兩個部分互相矛盾。
+- **E，缺少關卡：** 必要的審查或核准步驟缺漏、未完成或順序不對。
+- **F，範圍缺口：** 計畫遺漏了某個介面、案例、負責人、預算或回復方案。
 
-Claude Sonnet 5.5 subagents assigned the types, in four batches of 19 reports. I then drew 6 blockers per type A to F with a fixed seed from the complete reports and compared each label with the raw text. In 32 of the 36, I agreed with the label. In 4, the blocker fit a different type, or none of the six, about as well as the one it had. No label was clearly wrong, but I read each one with the label in view, so this bounds the error rate only loosely. The 4 show that the types overlap, so I do not treat small differences between types as meaningful.
+類型由 Claude Sonnet 5.5 子代理人指定，分四批，每批 19 份報告。接著，我以固定的隨機種子，從完整報告中就 A 到 F 每種類型各抽出 6 個阻擋問題，把每個標籤與原文比較。36 個中有 32 個我同意標籤。另外 4 個阻擋問題，歸入別的類型或六種皆非，與它現有的類型差不多同樣合適。沒有任何標籤明顯錯誤，但我閱讀時看得到標籤，因此這只能寬鬆地限定錯誤率。這 4 個案例顯示類型之間有重疊，所以我不把類型之間的小差異視為有意義。
 
-| Type | Blockers (59 complete reports) | Reports with at least one |
+| 類型 | 阻擋問題（59 份完整報告） | 至少有一個的報告數 |
 | --- | --- | --- |
-| A, check cannot detect failure | 34 | 28 |
-| B, not executable as written | 25 | 21 |
-| F, scope gap | 24 | 20 |
-| D, internal conflict | 19 | 16 |
-| E, missing gate | 8 | 8 |
-| C, wrong or unsupported fact | 7 | 7 |
-| other | 2 | 2 |
-| Total | 119 | 59 |
+| A，檢查無法偵測失敗 | 34 | 28 |
+| B，照寫的內容無法執行 | 25 | 21 |
+| F，範圍缺口 | 24 | 20 |
+| D，內部衝突 | 19 | 16 |
+| E，缺少關卡 | 8 | 8 |
+| C，錯誤或沒有依據的事實 | 7 | 7 |
+| 其他 | 2 | 2 |
+| 總計 | 119 | 59 |
 
-I leave out the 17 cut-off reports from this table. The blockers after the cut are missing, so mixing them in would undercount some types. Across all 76 reports the classifier recorded 196 blockers visible in the text: B 46, A 45, F 43, D 28, C 17, E 13, other 4. A and B swap places there, which is another reason not to rank types closely.
+我沒有把 17 份截斷的報告列入這張表。截斷之後的阻擋問題缺漏了，混進來會低估某些類型。在全部 76 份報告中，分類器記錄了文字中可見的 196 個阻擋問題：B 46、A 45、F 43、D 28、C 17、E 13、其他 4。A 與 B 在這裡的名次互換，這也是不該細分類型排名的另一個理由。
 
-### Rounds per plan
+### 每份計畫的輪數
 
-The same plan is often reviewed more than once, so I grouped the 106 calls into plan threads. A thread is a run of reviews of the same plan or slice. I grouped by the plan path, the slice name and the earlier blockers quoted in each review request. I checked 8 threads against the prompts, and all 8 were grouped correctly. This gave 43 threads of 1 to 4 calls each. A later check of the grouping found one thread that I had split in two, because it continued in a second session. I merged it and recounted.
+同一份計畫常會審查不只一次，因此我把 106 次呼叫歸成計畫串。一個計畫串是對同一份計畫或同一個切片的一連串審查。我依據計畫路徑、切片名稱，以及每次審查請求中引用的先前阻擋問題來分組。我對照提示詞檢查了 8 個計畫串，8 個都分組正確。結果得到 43 個計畫串，每個有 1 到 4 次呼叫。後來再次檢查分組時，發現有一個計畫串因為延續到第二個工作階段，被我拆成了兩個。我把它合併並重新計數。
 
-| Thread outcome | Threads |
+| 計畫串結果 | 計畫串數 |
 | --- | --- |
-| first review READY | 3 |
-| READY in round 2 | 6 |
-| READY in round 3 | 9 |
-| last review still REVISE (1 to 4 reviews) | 20 |
-| only empty or no-verdict reviews | 5 |
+| 第一次審查就是 READY | 3 |
+| 第 2 輪 READY | 6 |
+| 第 3 輪 READY | 9 |
+| 最後一次審查仍是 REVISE（1 到 4 次審查） | 20 |
+| 只有空白或沒有判定的審查 | 5 |
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-### Half of the blockers were about whether the plan could be checked or carried out
+### 一半的阻擋問題，關乎計畫能不能檢查或執行
 
-Types A and B together are 59 of 119 blockers, 50%. Few blockers (7 of 119) were typed as a wrong, stale or unsupported fact. The A and B blockers said the acceptance step would not prove the idea, or that the step could not be run on the real setup. One acceptance step expected an HTTP 400 for an uppercase id. The unit-test database stub compared ids case-sensitively, so a correct build would return 404. A check for 404 would pass for any implementation. Another plan promised to roll back by moving the dev environment to the previous image. The previous image's migration runner refuses to start against a newer database, so the rollback could not have worked through the deploy tool the plan named.
+A 與 B 兩類合計占 119 個阻擋問題中的 59 個，也就是 50%。很少有阻擋問題（119 個中的 7 個）歸為錯誤、過時或沒有依據的事實。A 與 B 類的阻擋問題說的是：驗收步驟無法證明想法成立，或步驟無法在真實設定上執行。有一個驗收步驟預期大寫 ID 會得到 HTTP 400。但單元測試的資料庫 stub 比對 ID 時區分大小寫，因此正確的版本會回傳 404；而檢查 404 則是任何實作都會通過。另一份計畫承諾以「把開發環境換回前一個映像檔」來回復。但前一個映像檔的 migration 執行器，會拒絕在較新的資料庫上啟動，因此無法透過計畫指定的部署工具回復。
 
-I did not measure how many of these a careful read by me would have caught. They are the kind of problem that needs the repository open next to the plan, which leads to the next point.
+我沒有衡量如果由我仔細閱讀，會抓到其中多少個。這類問題需要把 repo 打開來對照計畫，這就帶到下一點。
 
-### The reviews cited files, as the role definition requires
+### 審查引用了檔案，符合角色定義的要求
 
-The role definition asks for an Evidence field with a file and line or an explicit evidence gap. The classifier labelled 116 of the 119 blockers as citing a file path, a line or a command output, and 3 as resting on the plan text or an explicit evidence gap. I did not separate citations of the plan file from citations of the code, so the number suggests that the reviewers followed the format. I did not hand-check these labels. It does not show that each blocker was checked against running code.
+角色定義要求有 Evidence 欄位，附上檔案與行號，或明確說明證據缺口。分類器把 119 個阻擋問題中的 116 個標為引用了檔案路徑、行號或命令輸出，3 個標為依據計畫文字或明確的證據缺口。我沒有把引用計畫檔與引用程式碼分開，因此這個數字只暗示審查者遵守了格式。我沒有人工檢查這些標籤。它不能顯示每個阻擋問題都對照執行中的程式碼檢查過。
 
-### A plan seldom passed on the first review
+### 計畫很少在第一次審查就通過
 
-Of 38 threads with at least one verdict, 3 passed first time. 35 started with a REVISE, and 15 of those reached READY by the third review. The other 20 ended on REVISE. That is a count of reviewer verdicts on my plans, and it depends on how I write plans and how strict this reviewer's definition of a blocker is. The role definition allows REVISE only for P0 to P2 defects. These are defects that make a unit unsafe, unexecutable, ownership-conflicting, prerequisite-blocked, or unable to prove its outcome. A first-review pass needs a plan with none of them.
+在至少有一次判定的 38 個計畫串中，有 3 個第一次就通過。另外 35 個從 REVISE 開始，其中 15 個在第三次審查前（含第三次）達到 READY，其餘 20 個以 REVISE 結束。這是審查者對我的計畫所做判定的計數，取決於我如何撰寫計畫，以及這位審查者對阻擋問題的定義有多嚴格。角色定義只允許對 P0 到 P2 的缺陷給出 REVISE，也就是會讓某個單元不安全、無法執行、所有權衝突、受先決條件阻擋，或無法證明其結果的缺陷。計畫必須完全沒有這些缺陷，才能在第一次審查通過。
 
-### A thread that ends on REVISE is not a failed plan
+### 以 REVISE 結束的計畫串，不等於失敗的計畫
 
-The orchestration rules I installed from Pilotfish say that after two REVISE verdicts on the same plan I stop resubmitting it. I decide each blocker as fix, defer or reject, narrow or split the plan, and allow one closing review. The 20 threads that ended on REVISE are consistent with that rule. The rule also caps most threads at about three reviews, so this table shows almost no plan that needed more than three rounds. Only one thread has four reviews. I did not trace what I did after the last review in each one. I cannot say how many of those plans were approved, narrowed or dropped.
+我從 Pilotfish 安裝的編排規則說，同一份計畫得到兩次 REVISE 判定後，就不再重新提交。我會逐一決定每個阻擋問題要修正、延後還是駁回，縮小或拆分計畫，並允許一次收尾審查。以 REVISE 結束的 20 個計畫串，與這條規則一致。這條規則也讓大多數計畫串最多約三次審查，因此這張表幾乎看不到需要超過三輪的計畫。只有一個計畫串有四次審查。我沒有追蹤每個計畫串在最後一次審查之後做了什麼，因此無法說其中有多少計畫獲得核准、縮小或放棄。
 
-### A few blockers held my plans to the process I had installed
+### 有些阻擋問題，讓我的計畫守住自己安裝的流程
 
-Of the 6 type E blockers I read by hand, 5 say the plan covers security-sensitive work but has no completed security review, which the same Pilotfish rules require before approval. The role definition tells the reviewer to check for it. I read that as the reviewer holding my plan to the process I had installed.
+在我人工閱讀的 6 個 E 類阻擋問題中，有 5 個指出計畫涉及安全敏感的工作，卻沒有完成安全審查，而同一套 Pilotfish 規則要求核准前必須完成。角色定義也要求審查者檢查這一點。我的解讀是，審查者讓我的計畫守住了自己安裝的流程。
 
-## Course connections
+## 課程連結
 
-[Lecture 6](../lectures/06-agent-design-patterns-and-scaffolds.md#plan-first-rewoo-and-llmcompiler) describes plan-first agents, where a planner writes the steps before the tools run. In my setup the plan is a document that another agent checks and I approve before any step runs. My interpretation, not the lecture's claim, is that the plan-first pattern gives a place to put a review. I suspect the review pays off mostly where the acceptance step and the environment are concrete enough to check, but I did not test that.
+[第 6 講](../lectures/06-agent-design-patterns-and-scaffolds.md#plan-first-rewoo-and-llmcompiler)描述先規劃的代理人，由規劃者在工具執行前寫好步驟。在我的設定中，計畫是一份文件，先由另一個代理人檢查、再由我核准，之後才執行任何步驟。以下是我的解讀，不是課堂的主張：先規劃的模式提供了可以放入審查的位置。我猜想，審查主要在驗收步驟與環境都夠具體、可以檢查的地方才有回報，但我沒有測試這一點。
 
-[Lecture 15](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#a-grader-can-make-two-different-mistakes) separates accepting a bad solution from rejecting a good one. My data can show the second direction only weakly. A REVISE is a request for a change, and I did not check each blocker for whether the request was needed. It cannot show the first direction at all, because I did not follow plans that got READY to see whether they went wrong later.
+[第 15 講](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#a-grader-can-make-two-different-mistakes)把「接受壞的解答」與「拒絕好的解答」分開。我的資料對第二個方向只能提供薄弱的證據。REVISE 是要求修改，而我沒有逐一檢查每個阻擋問題的要求是否必要。第一個方向則完全無法顯示，因為我沒有追蹤得到 READY 的計畫後來是否出錯。
 
-For the gate after implementation, see [What a separate verifier agent rejected, and what it missed](verifier-agent-rejections-and-misses.md). [Gates that keep coding agents from grading their own work](agent-pipeline-verification-gates.md) describes gates in a pipeline design. [Choosing a fixed workflow over a plan-first agent in production customer service](choosing-fixed-workflow-over-plan-first-agent.md) describes choosing a code-defined workflow instead of implementing a runtime planner. This note examines reviewing an implementation-plan document before execution.
+關於實作之後的關卡，請見[獨立的驗證代理人拒絕了什麼、漏掉了什麼](verifier-agent-rejections-and-misses.md)。[讓程式開發代理人不能替自己打分數的關卡](agent-pipeline-verification-gates.md)描述管線設計中的關卡。[正式環境客服系統：選擇固定工作流程，而非先規劃的代理人](choosing-fixed-workflow-over-plan-first-agent.md)描述選擇由程式碼定義的工作流程，而不實作執行階段的規劃者。這篇筆記探討的則是在執行之前審查實作計畫文件。
 
-## Limits and open questions
+## 限制與未解問題
 
-- **One person, one setup.** These are my plans between 2026-10-13 and 2026-11-16, mostly for an internal training site and its deployment, reviewed by one role definition on one model family. They say nothing about plan review in general.
-- **Selection.** I call a plan reviewer for large or risky work under my orchestration rules, so the REVISE rate is for those plans, not for plans in general.
-- **Truncated reports.** 17 of the 76 REVISE reports are cut at 6,000 characters in my extraction. The blockers after the cut are missing, so the 119 blockers are a floor for the whole set and the type counts describe only the 59 complete reports.
-- **Model-judged labels.** The types and thread groupings come from subagents. I checked 36 type labels (4 borderline) and 8 groupings by hand. The other labels are unchecked.
-- **Rejection accuracy is not established.** I did not test whether each blocker was justified. A blocker I accepted and fixed shows what I did, not that it was right. A reviewer-style check by someone else on a sample of blockers would be needed to say how many were unnecessary.
-- **READY is not verified.** I did not pair READY plans with what happened during implementation, so I cannot say whether a READY plan was sound.
-- **After the last REVISE.** I did not follow what I did next in the 20 threads that ended on REVISE.
-- **Open question:** would a human reviewer reading the same plans raise the same blockers, and would the plans that got READY have gone as well with no review?
+- **一個人，一套設定。** 這些是我在 2026-10-13 至 2026-11-16 之間的計畫，大多用於一個內部訓練網站及其部署，由單一角色定義、單一模型系列審查。它們無法說明計畫審查的一般情況。
+- **選擇偏差。** 依照我的編排規則，我在大型或高風險工作時才呼叫計畫審查者，因此 REVISE 比例只適用於那些計畫，不適用於一般計畫。
+- **截斷的報告。** 76 份 REVISE 報告中，有 17 份在我擷取時於 6,000 個字元處截斷。截斷之後的阻擋問題缺漏了，因此 119 個阻擋問題是整體的下限，類型計數也只描述 59 份完整報告。
+- **由模型判斷的標籤。** 類型與計畫串分組出自子代理人。我人工檢查了 36 個類型標籤（4 個處於邊緣）與 8 組分組，其他標籤都沒有檢查。
+- **沒有確立拒絕的準確性。** 我沒有測試每個阻擋問題是否合理。我接受並修正某個阻擋問題，只顯示我做了什麼，不代表它是對的。要說出有多少是不必要的，需要由其他人以審查者的方式檢查一部分阻擋問題。
+- **READY 沒有經過驗證。** 我沒有把 READY 的計畫與實作期間發生的事對應起來，因此無法說 READY 的計畫是否健全。
+- **最後一次 REVISE 之後。** 在以 REVISE 結束的 20 個計畫串中，我沒有追蹤自己接下來做了什麼。
+- **未解問題：** 如果由人類審查者閱讀同樣的計畫，會提出同樣的阻擋問題嗎？得到 READY 的計畫，如果完全沒有審查，結果會一樣好嗎？

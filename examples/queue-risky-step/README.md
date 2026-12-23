@@ -1,33 +1,33 @@
-# Queue the risky step: a small model of one guard rule
+# 讓有風險的步驟排隊：一條防護規則的小型模型
 
-This is the runnable illustration for the field note [Queue the risky step, not the run](../../field-notes/queue-the-risky-step-not-the-run.md). It models one rule of a plugin that the contributor wrote for a coding agent. The rule decides which step runs, which step asks the person, and which step waits in a queue. It is a simplified model for this wiki, not the code of the plugin.
+這是實務筆記[讓有風險的步驟排隊，而不是整次執行](../../field-notes/queue-the-risky-step-not-the-run.md)的可執行示範。它模擬貢獻者為程式開發代理人撰寫的某個外掛中的一條規則。這條規則決定哪個步驟直接執行、哪個步驟要問人、哪個步驟要在佇列中等待。這是為本 wiki 製作的簡化模型，不是該外掛的程式碼。
 
-## What it does
+## 它做什麼
 
-Two settings decide what happens to each command. The code uses the names in the code font:
+有兩項設定決定每個命令的處理方式。程式碼使用以程式碼字型標示的名稱：
 
-- Who answers (`answer`): `me` (the person answers the questions of the agent) or `llm` (the agent decides alone while the person is away).
-- Remote steps (`remote_update`): `allow` (visible steps run) or `guarded` (visible steps are held). With `answer: llm`, a held step waits in a queue. With `answer: me`, two kinds of visible step run: a plain push of a named branch other than `main`, and a `gh pr` or `gh issue` create, comment, or edit (also `gh pr review`). Every other visible step asks first. That includes a push to `main`, a force push, a branch delete, a merge, and any delete.
+- 由誰回答（`answer`）：`me`（由人回答代理人的問題）或 `llm`（人不在時，由代理人自行決定）。
+- 遠端步驟（`remote_update`）：`allow`（可見步驟直接執行）或 `guarded`（扣住可見步驟）。在 `answer: llm` 下，扣住的步驟會在佇列中等待。在 `answer: me` 下，有兩種可見步驟會直接執行：對 `main` 以外的具名分支做單純的 push，以及 `gh pr` 或 `gh issue` 的 create、comment 或 edit（還有 `gh pr review`）。其他每個可見步驟都會先詢問，包括 push 到 `main`、強制 push、刪除分支、合併，以及任何刪除。
 
-A command is "visible" when other people can see its result: a `git push`, or a `gh` command that is not a listed read, such as `gh pr view`. The model reads each command in a chained line, such as `pytest -q && git push`. It also finds `git` or `gh` after a prefix, such as `sudo` or `GIT_TRACE=1`. If the model cannot read a command, it counts the command as visible. Examples are `bash -c '...'`, `$(...)`, `$G`, and a line with two lines in it. So when in doubt, the rule holds the step.
+如果其他人看得到命令的結果，這個命令就是「可見的」：`git push`，或不在讀取清單中的 `gh` 命令；清單中的讀取例如 `gh pr view`。模型會讀取串接命令列中的每個命令，例如 `pytest -q && git push`。它也能找出前綴之後的 `git` 或 `gh`，例如前面有 `sudo` 或 `GIT_TRACE=1`。如果模型讀不懂某個命令，就把它算成可見的。例子包括 `bash -c '...'`、`$(...)`、`$G`，以及內含兩行的命令列。所以只要有疑慮，規則就會扣住該步驟。
 
-The model asks about more steps than the field note's table lists, because it lets only the plain forms run. The real guard also covers ticket writes, image pushes, and deploys. This model leaves them out.
+這個模型會詢問的步驟，比實務筆記表格列出的更多，因為它只讓單純的形式執行。真正的防護還涵蓋工單寫入、映像檔推送與部署，這個模型則略去了那些部分。
 
-`run_task` runs one task of seven steps with `answer: llm` and `remote_update: guarded`, in two ways:
+`run_task` 以 `answer: llm` 與 `remote_update: guarded` 執行一項有七個步驟的任務，分成兩種方式：
 
-- `wait`: the first visible step stops the run, as a permission prompt does.
-- `queue`: a visible step goes into a queue, and the run goes on. A step that needs a queued step waits in the queue with it. In the demo, `gh pr checks` needs the pull request, so it waits although it is a read.
+- `wait`：第一個可見步驟會讓執行停下來，就像權限提示一樣。
+- `queue`：可見步驟進入佇列，執行則繼續。如果某個步驟需要佇列中的另一個步驟，它也會一起在佇列中等待。在示範中，`gh pr checks` 需要 pull request，所以雖然是讀取，仍會等待。
 
-## Run it
+## 動手執行
 
-Requires Python 3.9 or later and the standard library only.
+需要 Python 3.9 或更新版本，只使用標準函式庫。
 
 ```sh
-python3 queue_rule.py demo      # the settings table and the two runs
-python3 queue_rule.py selftest  # assert-based checks
+python3 queue_rule.py demo      # 設定表與兩次執行
+python3 queue_rule.py selftest  # 以 assert 進行的檢查
 ```
 
-## Output
+## 輸出
 
 ```text
 Settings table for three commands:
@@ -43,15 +43,15 @@ One task with answer=llm, remote_update=guarded:
 With 'queue', the person returns to one question: Ship the queued steps? (Ship or Wait)
 ```
 
-## Limits
+## 限制
 
-The seven steps are made up for the demo. The counts show what the rule does to one sequence, not how often a real task meets a visible step. The model does not save the queue to disk, does not run the commands, does not log steps or decisions, and does not show the person's answer.
+這七個步驟是為示範編造的。計數顯示的是規則對一個序列做了什麼，不是真實任務多常遇到可見步驟。這個模型不會把佇列存到磁碟、不會執行命令、不會記錄步驟或決策，也不會顯示人的回答。
 
-Other limits of the model:
+模型的其他限制：
 
-- A `gh` command that is not in the read list counts as a write, for example `gh auth status`. This holds more steps than needed, but it does not let a new write through.
-- The model reads only the command line. If a script or another interpreter runs `git push`, for example `./deploy.sh` or `python3 -c '...'`, the model does not see it.
-- Any `$` in a word makes the line unreadable, for example `echo $HOME`. This holds more steps than needed.
-- A `git` subcommand that is not in the local list counts as visible, for example `git send-pack`. This also holds more steps than needed.
-- A prefix that is not in the list hides the command after it, for example `timeout 5 git push`. The list holds `sudo`, `env`, `xargs`, `nice`, `time`, `command`, and `nohup`.
-- The model knows that a step needs another step only when the step says so. The real guard does not track this: there, `gh pr checks` runs although the pull request is still in the queue.
+- 不在讀取清單中的 `gh` 命令會算成寫入，例如 `gh auth status`。這會扣住比必要更多的步驟，但不會放行新的寫入。
+- 模型只讀命令列。如果由腳本或其他直譯器執行 `git push`，例如 `./deploy.sh` 或 `python3 -c '...'`，模型看不到。
+- 字詞中只要有 `$`，整行就會變成無法讀取，例如 `echo $HOME`。這會扣住比必要更多的步驟。
+- 不在本機清單中的 `git` 子命令會算成可見，例如 `git send-pack`。這同樣會扣住比必要更多的步驟。
+- 不在清單中的前綴會遮住後面的命令，例如 `timeout 5 git push`。清單包含 `sudo`、`env`、`xargs`、`nice`、`time`、`command` 與 `nohup`。
+- 只有步驟本身註明時，模型才知道它需要另一個步驟。真正的防護不追蹤這一點：在那裡，即使 pull request 仍在佇列中，`gh pr checks` 也會執行。

@@ -1,92 +1,92 @@
-# Worktrees isolated the code, but not the test database
+# worktree 隔離了程式碼，卻沒有隔離測試資料庫
 
-**Contributor:** [@minanyang](https://github.com/minanyang)
+**貢獻者：** [@minanyang](https://github.com/minanyang)
 
-**Source type:** Personal experience.
+**來源類型：** 個人經驗。
 
-**Evidence basis:** A cross-workspace database interference incident on 2026-09-10, and implementation and verification records dated 2026-09-11. Project, task, and database names are anonymized; the original records are private. The diagrams are explanatory schematics. No controlled comparison of reliability or performance before and after the change was run.
+**證據依據：** 2026-09-10 發生的一次跨工作區資料庫干擾事件，以及日期為 2026-09-11 的實作與驗證紀錄。專案、任務和資料庫名稱都已匿名；原始紀錄是私有的。圖解是用來說明的示意圖。沒有針對變更前後的可靠性或效能做受控比較。
 
-**Course connections:** [Lecture 8: Worktree isolation](../lectures/08-multi-agent-systems.md#worktree-isolation-separate-editing-then-integrate), [PDF page 63](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=63); [Workspace isolation and integration](../concepts/workspace-isolation-and-integration.md).
+**課程連結：** [第 8 講：worktree 隔離](../lectures/08-multi-agent-systems.md#worktree-isolation-separate-editing-then-integrate)、[PDF 第 63 頁](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=63)；[工作區隔離與整合](../concepts/workspace-isolation-and-integration.md)。
 
-## Case and context
+## 案例與背景
 
-I use coding agents to develop an application spread across several repositories. Each task gets its own Git worktrees. An agent changes code and runs tests there, then another agent reviews the work.
+我用程式開發代理人開發一個橫跨多個儲存庫的應用程式。每項任務都有自己的 Git worktree。一個代理人在裡面修改程式碼並執行測試，再由另一個代理人審查。
 
-The working files were separate, but integration tests depended on a local SQL Server instance in Docker. When creating a worktree, the setup tool copied environment files from the main checkout. Each worktree had its own copy, but the database names in those copies were identical.
+工作檔案是分開的，但整合測試依賴 Docker 中的本地 SQL Server 實例。建立 worktree 時，設定工具會從主要簽出目錄複製環境檔。每個 worktree 都有自己的副本，但副本中的資料庫名稱完全相同。
 
-Different tasks therefore had different code directories while their tests still read and wrote the same databases.
+因此，不同任務的程式碼目錄雖然不同，測試卻仍讀寫同樣的資料庫。
 
-On 2026-09-10, task A's session rebuilt the shared database, applying schema and seed data again. Task B was finishing verification when its recorded test baseline stopped holding: the failure count changed from 3 to 18, and the integration-test account was gone.
+2026-09-10，任務 A 的 session 重建了共用資料庫，重新套用 schema 和種子資料。任務 B 當時正在完成驗證，它記錄下來的測試基準線忽然不再成立：失敗數從 3 變成 18，整合測試帳號也不見了。
 
-Task B's working files had not been overwritten, but another session had changed the environment it was verifying against.
+任務 B 的工作檔案沒有被覆寫，但另一個 session 改變了它用來驗證的環境。
 
-## Approach and evidence
+## 做法與證據
 
-### Check where the tests actually connect
+### 檢查測試實際連到哪裡
 
-The investigation found that worktree setup copied configuration without allocating databases to the task:
+調查發現，設定 worktree 時只複製了設定，沒有為任務分配資料庫：
 
 ```text
 Worktree A ──┐
-             ├── Shared local databases
+             ├── 共用的本地資料庫
 Worktree B ──┘
 ```
 
-That mechanism matched the incident: after task A rebuilt the database, the fixtures and account that task B depended on had changed. The failure counts above are observations in the incident record, not results of an experiment that held other conditions constant.
+這個機制和事件相符：任務 A 重建資料庫後，任務 B 依賴的 fixture 和帳號都變了。上述失敗數是事件紀錄中的觀察，不是固定其他條件後的實驗結果。
 
-### Allocate databases by task
+### 依任務分配資料庫
 
-After the change, the SQL Server instance was still shared, but each task received its own database pair:
+變更之後，SQL Server 實例仍然共用，但每項任務都有自己的一組資料庫（兩個）：
 
 ```text
-Task A's repository worktrees -- Task A's database pair
-Task B's repository worktrees -- Task B's database pair
+任務 A 的儲存庫 worktree -- 任務 A 的一組資料庫
+任務 B 的儲存庫 worktree -- 任務 B 的一組資料庫
 ```
 
-The unit was a task, rather than an individual repository worktree. One task could change both the API and schema repositories; those worktrees needed to connect to the same databases to test their behavior together.
+分配單位是任務，不是個別儲存庫的 worktree。一項任務可能同時修改 API 和 schema 儲存庫；這些 worktree 必須連到相同的資料庫，才能一起測試行為。
 
-The setup tool changed the database names to include the task identifier. A build command prepared the environment from a baseline, seeds, fixtures, and migration files on the branch.
+設定工具會更改資料庫名稱，加入任務識別碼。建置命令則使用基準資料庫（baseline）、種子資料、fixture 和分支上的 migration 檔案來準備環境。
 
-It recorded the database names in a manifest under the task's directory, so cleanup knew which resources belonged to that task.
+它會把資料庫名稱記錄在任務目錄下的 manifest 中，讓清理程序知道哪些資源屬於該任務。
 
-### Keep cleanup within the same boundary
+### 讓清理也留在同樣的邊界內
 
-Allocating separate databases added a cleanup responsibility. If task A's cleanup could delete task B's databases, the separation would still fail.
+分配獨立資料庫之後，也多了一項清理責任。如果任務 A 的清理可以刪除任務 B 的資料庫，隔離仍然會失敗。
 
-The cleanup command therefore executed through the designated local Docker container, restricted targets to task-specific database names, and checked that the manifest's task matched the database suffixes. Without a manifest, it did not guess what to delete.
+因此，清理命令透過指定的本地 Docker 容器執行，把目標限制在任務專用的資料庫名稱，並檢查 manifest 的任務和資料庫後綴是否相符。沒有 manifest 時，它不會猜測該刪除什麼。
 
-### What was actually verified
+### 實際驗證了什麼
 
-The implementation record includes complete build, rerun, and cleanup cycles: creating the task's two databases, checking migration status, rerunning the build, and deleting the designated resources after a dry run.
+實作紀錄包含完整的建置、重跑和清理循環：建立該任務的兩個資料庫、檢查 migration 狀態、重新執行建置，並在 dry run 之後刪除指定資源。
 
-For the recorded Node `test:local` suite run, the main checkout's environment configuration was temporarily changed to select the task's databases and restored afterward. The result was **780 passed, 2 failed**; the two failures were recorded as existing baseline failures. This shows that the suite ran against the task-specific databases with those results. It does not show that all test problems were resolved, or constitute a controlled test of two worktrees rebuilding and testing concurrently.
+記錄中有一次 Node `test:local` 測試套件執行，當時暫時更改主要簽出目錄的環境設定，讓它選擇該任務的資料庫，結束後再還原。結果是 **780 個通過、2 個失敗**；兩個失敗都記錄為原本就存在於基準線的失敗。這顯示測試套件在任務專用資料庫上執行，並得到上述結果。它不能證明所有測試問題都已解決，也不算是兩個 worktree 同時重建和測試的受控測試。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-**Separate configuration files do not establish separate environments.** Each worktree had its own `.env`. The interference boundary depended on the resource those files selected.
+**分開的設定檔，不代表環境已經分開。** 每個 worktree 都有自己的 `.env`。干擾的邊界取決於這些檔案選擇了什麼資源。
 
-**The isolation unit needs to match the collaboration unit.** The implementation assigned a database pair to each task, with related repository worktrees configured to use that pair. It did not make arbitrary concurrent test runs within that task safe; those runs still shared database state.
+**隔離單位必須符合協作單位。** 這個實作為每項任務分配一組資料庫，並讓相關儲存庫的 worktree 使用它。這並不會讓同一任務內任意並行的測試都變得安全；那些執行仍然共用資料庫狀態。
 
-**A test baseline needs an identifiable environment.** A record of how many tests currently fail is difficult to use for judging a code change if another session can rebuild the database during verification.
+**測試基準線需要能識別的環境。** 如果另一個 session 可以在驗證期間重建資料庫，只記錄目前有多少測試失敗，就很難用來判斷程式碼變更。
 
-The costs were additional provisioning and cleanup, plus more things to keep aligned: code revision, migration files, database names, and the manifest. Separate databases did not separate the SQL Server instance's computing resources.
+代價是多了佈建和清理工作，也多了需要保持一致的項目：程式碼版本、migration 檔案、資料庫名稱和 manifest。資料庫分開了，但 SQL Server 實例的運算資源並沒有分開。
 
-## Course connections
+## 課程連結
 
-[Lecture 8, PDF page 63](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=63) addresses agents editing the same working directory: give each agent a separate checkout and branch, then merge contributions, resolve conflicts, and test the combined result.
+[第 8 講 PDF 第 63 頁](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=63)處理多個代理人編輯同一個工作目錄的情況：讓每個代理人有各自的簽出目錄和分支，再合併貢獻、解決衝突，並測試合併後的結果。
 
-This case retained that arrangement but encountered mutable state outside the working files. The agents did not overwrite each other's code, yet they could change each other's verification environment through the shared database.
+這個案例保留了這種安排，但遇到工作檔案以外的可變狀態。代理人沒有覆寫彼此的程式碼，卻能透過共用資料庫改變彼此的驗證環境。
 
-My practical extension is to list not only which files each agent may change, but also which test resources it may rebuild, write to, and clean up.
+我的實務延伸是：除了列出每個代理人可以修改哪些檔案，也要列出它可以重建、寫入和清理哪些測試資源。
 
-This is not a database-isolation prescription from the course. The lecture supplies the workspace-separation and integration framework; the database allocation comes from this implementation.
+這不是課程提出的資料庫隔離處方。課堂提供的是工作區分離與整合的框架；資料庫分配來自這次實作。
 
-## Limits and open questions
+## 限制與未解問題
 
-This is an incident and implementation record from one system. There was no controlled experiment measuring how much the change reduced failures or affected development throughput.
+這是單一系統的事件與實作紀錄。沒有受控實驗量測這項變更減少了多少失敗，或對開發吞吐量有什麼影響。
 
-A database pair per task gives correctly configured tasks separate database state. The verification described here did not test whether an agent could deliberately select another task's database, so it does not establish an access-control boundary. The arrangement also leaves test pollution within a task, resource contention on the shared instance, and E2E isolation against a deployed environment unresolved.
+每項任務一組資料庫，能讓設定正確的任務擁有各自的資料庫狀態。這裡描述的驗證，沒有測試代理人能否刻意選擇其他任務的資料庫，所以不能證明建立了存取控制邊界。這種安排也沒有解決任務內的測試汙染、共用實例的資源競爭，以及針對已部署環境的 E2E 隔離。
 
-Rebuilding also depends on the baseline's provenance. Even if the builder replays only migration files on the branch, a baseline that already contains another task's changes can produce a successful build without establishing the intended schema boundary.
+重建也取決於基準資料庫的來源。即使建置程式只重播分支上的 migration 檔案，如果基準資料庫已經含有其他任務的變更，仍可能建置成功，卻沒有建立預期的 schema 邊界。
 
-When code is rebased, schemas advance, or one task needs concurrent test runs, how should this boundary be updated or subdivided?
+程式碼做 rebase、schema 往前推進，或同一項任務需要並行測試時，這道邊界該如何更新或再細分？

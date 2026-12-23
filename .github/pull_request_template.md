@@ -1,20 +1,20 @@
-## Summary
+## 摘要
 
-<!-- What changed, and how does it help learners? -->
+<!-- 改了什麼？對學習者有什麼幫助？ -->
 
-## Learning connections
+## 學習連結
 
-<!-- For field notes and other learning content, answer briefly. For unrelated maintenance, write N/A. -->
+<!-- 實務筆記與其他學習內容請簡短回答；與學習內容無關的維護工作請寫「不適用」。 -->
 
-- Which lecture or concept does this contribution help explain?
-- Should a lecture's Practice connections or a learning path change? Explain the useful contrast, or state "No curated update needed" and why.
+- 這項貢獻有助於解釋哪一講或哪個概念？
+- 是否需要更新某一講的「實務連結」或學習路徑？請說明它帶來什麼有用的對照，或寫「不需要更新精選內容」並說明原因。
 
-<!-- Keep curated selections short; not every field note belongs in a path. See STUDY_GUIDE.md (Maintaining this guide) and field-notes/README.md in the repository. -->
+<!-- 精選內容請保持精簡，不是每篇實務筆記都要放進路徑。請見 repo 中的 STUDY_GUIDE.md（維護本指南一節）與 field-notes/README.md。 -->
 
-## Evidence and validation
+## 證據與驗證
 
-<!-- Identify sources, observations, illustrations, proposals, and evidence limits where applicable. List checks run and their results. Link every new note from INDEX.md. -->
+<!-- 視情況標明來源、觀察、示意說明、提案與證據限制。列出執行過的檢查與結果。每篇新筆記都要從 INDEX.md 連結。 -->
 
-<!-- Figures copied from papers or other sources need a caption that names the source and its license. -->
+<!-- 從論文或其他來源複製的圖片，圖說必須註明來源與授權。 -->
 
-By contributing, I agree that my contribution is licensed under CC BY 4.0 (writing and diagrams) and MIT (code in scripts/ and examples/).
+提交貢獻即表示我同意：我的貢獻採用 CC BY 4.0（文字與圖表）與 MIT（scripts/ 與 examples/ 中的程式碼）授權。

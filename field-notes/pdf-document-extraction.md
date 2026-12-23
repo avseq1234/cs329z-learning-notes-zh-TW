@@ -1,78 +1,78 @@
-# PDF extraction: choosing the next verification step
+# PDF 擷取：選擇下一個驗證步驟
 
-**Contributor:** [AllenLi0110](https://github.com/AllenLi0110)
+**貢獻者：** [AllenLi0110](https://github.com/AllenLi0110)
 
-**Source type:** Personal experience and design reflections
+**來源類型：** 個人經驗與設計反思
 
-**Evidence basis:** Experience building an extraction workflow, explained through a fictional report and a simplified design. Model-selected verification and its evaluation are design reflections, not measured improvements.
+**證據依據：** 建立擷取工作流程的經驗，並以虛構報告與簡化設計說明。由模型選擇驗證方式及其評估，都是設計反思，不是量測到的改進。
 
-**Course connections:** [Workflows versus agents](../concepts/workflows-vs-agents.md); [Lecture 1](../lectures/01-introduction-to-agentic-systems.md#compound-systems-and-control); [slide 56](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=56)
+**課程連結：** [工作流程與代理人](../concepts/workflows-vs-agents.md)；[第 1 講](../lectures/01-introduction-to-agentic-systems.md#compound-systems-and-control)；[第 56 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=56)
 
-## Case and context
+## 案例與背景
 
-### The workflow
+### 工作流程
 
-This note draws on my experience building a PDF extraction and archiving workflow with OCR and an LLM. Difficulties included text and tables, abbreviations, event descriptions, and images. I initially focused on improving accuracy so users would have fewer uncertain fields to review.
+本篇筆記來自我建立 PDF 擷取與歸檔工作流程的經驗，其中使用了 OCR 與 LLM。困難包括文字與表格、縮寫、事件描述與影像。我一開始專注於提高準確度，讓使用者需要審查的不確定欄位更少。
 
-The course raised another question: **when extraction is uncertain, who chooses the next check?**
+課程引出了另一個問題：**擷取結果不確定時，由誰選擇下一項檢查？**
 
-## Approach and evidence
+## 做法與證據
 
-### One fictional report
+### 一份虛構報告
 
-I use a fictional report and a simplified diagram to explain the design choices and lessons learned.
+我用一份虛構報告與簡化圖表，說明設計選擇與學到的經驗。
 
-| Uncertainty | Possible next check |
+| 不確定之處 | 可能的下一項檢查 |
 | --- | --- |
-| An unclear character or a value in the wrong table column | Inspect nearby cells and headings; retry OCR if needed. |
-| A readable but unfamiliar abbreviation, "RPL" | Consult the report legend or an approved glossary. |
-| "Replacement is planned after inspection" | Read the context; a plan does not establish that the event occurred. |
-| A photograph of a component | Inspect the image and caption if a tool is available; the object alone does not establish installation time. |
+| 看不清楚的字元，或值出現在錯誤的表格欄中 | 檢查鄰近的儲存格與標題；需要時重試 OCR。 |
+| 看得清楚但不熟悉的縮寫「RPL」 | 查閱報告圖例或經核准的詞彙表。 |
+| 「檢查後預計更換」 | 閱讀上下文；計畫不能證明事件已經發生。 |
+| 某個元件的照片 | 如果有工具可用，就檢查影像與圖說；光看物件本身，無法確定安裝時間。 |
 
-Another OCR pass may clarify letters; understanding their meaning may require a glossary. Choosing between those checks makes the boundary between code and model decisions concrete.
+再跑一次 OCR，可能讓字母更清楚；要理解意義，則可能需要詞彙表。在這些檢查之間選擇，讓程式碼決策與模型決策的界線變得具體。
 
-### Design and lessons learned
+### 設計與學到的經驗
 
-The diagram illustrates how verification decisions can be divided between code and the model. The model selects checks from the available evidence; code controls permitted tools, execution limits, validation, and archiving. Reviewers can inspect original values, candidates, sources, and action records.
+下圖說明如何在程式碼與模型之間劃分驗證決策。模型根據現有證據選擇檢查；程式碼則控制允許的工具、執行上限、驗證與歸檔。審查者可以檢視原始值、候選值、來源與動作紀錄。
 
 ```mermaid
 %%{init: {"htmlLabels": false, "flowchart": {"htmlLabels": false}}}%%
 flowchart TD
-  P["PDF<br/>Text, tables, images"] --> E["Code: prepare and extract<br/>Text / OCR / LLM"]
-  E --> C{"Unresolved<br/>evidence?"}
-  C -->|Yes| M["Model<br/>Choose next check"]
-  C -->|No| V["Code: validate evidence<br/>Apply archive rules"]
-  M -->|Selected check| T["Code: check action and limits<br/>Run tool and log result"]
-  T -->|New evidence| M
-  T -->|Cannot continue| H["Human review<br/>or keep unresolved"]
-  M -->|Candidate and sources| V
-  M -->|Defer| H
-  V -->|Rules met| R["Archive"]
-  V -->|Review needed| H
+  P["PDF<br/>文字、表格、影像"] --> E["程式碼：準備與擷取<br/>文字 / OCR / LLM"]
+  E --> C{"有未解決的<br/>證據？"}
+  C -->|是| M["模型<br/>選擇下一項檢查"]
+  C -->|否| V["程式碼：驗證證據<br/>套用歸檔規則"]
+  M -->|選定的檢查| T["程式碼：檢查動作與上限<br/>執行工具並記錄結果"]
+  T -->|新證據| M
+  T -->|無法繼續| H["人工審查<br/>或保留為未解決"]
+  M -->|候選值與來源| V
+  M -->|延後處理| H
+  V -->|符合規則| R["歸檔"]
+  V -->|需要審查| H
 ```
 
-OCR retries should actually process the image again. Stop when limits are reached or repeated actions add no evidence. Preserve human corrections and unresolved values; archiving does not certify correctness.
+重試 OCR 時，應該真的重新處理影像。達到上限，或重複動作沒有增加證據時，就停止。保留人工修正與未解決的值；歸檔並不能證明正確。
 
-Further evaluation can compare model-selected checks with fixed checks on the same fictional reports, using independently checked answers. The measures would include correctness, mistaken automatic acceptance, human review effort, time, and cost. Model confidence or successful tool calls alone cannot establish correctness.
+後續評估可以使用相同的虛構報告，以獨立核對過的答案，比較模型選擇的檢查與固定檢查。量測項目會包括正確性、錯誤的自動接受、人工審查工作量、時間與成本。光有模型信心或成功的工具呼叫，無法證明正確性。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-### What I learned
+### 我學到什麼
 
-An LLM extracting fields can be part of a workflow whose steps are fixed in code. An agent lets the model choose a permitted action and use its result to decide the next step. The same model can do both jobs.
+LLM 擷取欄位，可以是步驟由程式碼固定的工作流程中的一部分。代理人則讓模型選擇允許的動作，並利用結果決定下一步。同一個模型可以做這兩種工作。
 
-My takeaway is to keep known mappings and repeatable checks in code, and use model judgment where interpreting evidence determines the next useful check.
+我的心得是：把已知對應與可重複的檢查留在程式碼中；只有當解讀證據會決定下一項有用檢查時，才使用模型判斷。
 
-## Course connections
+## 課程連結
 
-[Lecture 1's control distinction](../lectures/01-introduction-to-agentic-systems.md#compound-systems-and-control) asks who chooses the next step. The fictional report makes that distinction concrete: a fixed glossary lookup and a model-selected check can use the same tools while assigning the decision differently.
+[第 1 講對控制的區分](../lectures/01-introduction-to-agentic-systems.md#compound-systems-and-control)問的是由誰選擇下一步。虛構報告讓這個區分更具體：固定的詞彙表查詢與模型選擇的檢查，可以使用相同工具，卻把決策交給不同對象。
 
-## Limits and open questions
+## 限制與未解問題
 
-The report is fictional and the diagram illustrates a design. The proposed comparison above has not established that model-selected checks reduce review effort or improve correctness.
+報告是虛構的，圖表只是說明設計。上述提議的比較，尚未證明由模型選擇檢查能減少審查工作量或提高正確性。
 
-### Questions to explore
+### 有待探索的問題
 
-1. If code always chooses the glossary lookup, is the process agentic just because an LLM extracted the abbreviation?
-2. What evidence would justify recording the described or pictured event as completed?
-3. Which uncertainties benefit enough from model-selected checks to justify their added cost?
+1. 如果程式碼總是選擇查詢詞彙表，只因為由 LLM 擷取了縮寫，這個流程就算是代理人式的嗎？
+2. 要有什麼證據，才能把描述或照片中的事件記錄為已完成？
+3. 哪些不確定性能從模型選擇的檢查中獲得足夠好處，值得付出額外成本？

@@ -1,57 +1,59 @@
-# Durable execution and retries
+# 持久化執行與重試
 
-**Course source:** [Lecture 5: Orchestration and telemetry](../lectures/05-frameworks-and-orchestration.md#part-5-orchestration-and-telemetry-pdf-pages-90-122) | [PDF pages 95-117](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=95)
+**課程來源：** [第 5 講：編排與遙測](../lectures/05-frameworks-and-orchestration.md#part-5-orchestration-and-telemetry-pdf-pages-90-122) | [PDF 第 95-117 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=95)
 
-## The question
+## 核心問題
 
-How can a multi-step workflow survive a failed call, a worker restart, or a long wait without repeating every completed step?
+多步驟的工作流程遇到呼叫失敗、工作者重新啟動或長時間等待時，要如何繼續下去，而不必重做每個已完成的步驟？
 
-## Activities, history, and replay
+<a id="activities-history-and-replay"></a>
 
-The lecture's Temporal example separates a **workflow**, which links steps and decides their order, from **activities**, which run fallible work such as model calls and calendar writes ([PDF pages 95-98](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=95)). Workers execute tasks, while the server retains queues and execution history. If a worker stops, another can reconstruct progress from that history.
+## 活動、歷史與重播
 
-This reconstruction is **replay**, not a request to re-run every external action. Workflow code must make the same scheduling decisions when replayed; completed activity results are read from history. Non-deterministic work such as LLM calls and external I/O belongs in activities ([PDF page 102](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=102); [Temporal's workflow documentation](https://docs.temporal.io/workflow-definition)).
+課堂的 Temporal 範例把**工作流程**（workflow）和**活動**（activity）分開：前者串接步驟並決定順序，後者執行可能失敗的工作，例如模型呼叫和寫入行事曆（[PDF 第 95-98 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=95)）。工作者執行任務，伺服器則保存佇列和執行歷史。如果某個工作者停止，另一個工作者可以從那份歷史重建進度。
 
-**Retry** solves a different problem: an activity itself failed or timed out. The demo retries a flaky emoji-selection activity until its third attempt succeeds ([PDF pages 107-111](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=107)). A retry does not make a bad model answer good. For a system-changing activity, the caller may not know whether a timed-out attempt already took effect. Use an idempotent operation or a stable deduplication key so retries do not create duplicate effects ([Temporal's idempotency guidance](https://docs.temporal.io/glossary#idempotency)).
+這種重建稱為**重播**（replay），並不是要重新執行每個外部動作。工作流程程式碼在重播時，必須做出相同的排程決定；已完成活動的結果則從歷史讀取。非確定性的工作，例如 LLM 呼叫和外部 I/O，應該放在活動中（[PDF 第 102 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=102)；[Temporal 的工作流程文件](https://docs.temporal.io/workflow-definition)）。
 
-A stable deduplication key lets the service that performs the write recognize every retry as the same request: it records the key with the event it created and returns that event when the same key arrives again. A "done" flag kept on the calling side cannot do this, because it is never written when an attempt times out after the calendar accepted the event. The slides retry `add_to_calendar` without a key ([PDF pages 101-102](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=101)). This paragraph and the example below describe an engineering implication drawn from Temporal's documentation, not a claim from the lecture.
+**重試**（retry）解決的是另一個問題：活動本身失敗或逾時。示範中，一個不穩定的表情符號選擇活動持續重試，直到第三次嘗試成功（[PDF 第 107-111 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=107)）。重試不會讓不好的模型答案變好。對於會改變系統的活動，呼叫者可能不知道逾時的那次嘗試是否已經生效。請使用冪等（idempotent）的操作或穩定的去重鍵，讓重試不會造成重複的影響（[Temporal 的冪等性指引](https://docs.temporal.io/glossary#idempotency)）。
+
+穩定的去重鍵，讓執行寫入的服務能辨認出每次重試都是同一個請求：服務把鍵與它建立的活動行程一起記錄，相同的鍵再次出現時，就回傳那筆行程。在呼叫端保存「已完成」旗標則做不到這一點，因為如果行事曆已接受行程之後嘗試才逾時，旗標就永遠不會寫入。投影片在沒有鍵的情況下重試 `add_to_calendar`（[PDF 第 101-102 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=101)）。這一段和以下範例，描述的是從 Temporal 文件得出的工程意涵，不是課堂的主張。
 
 <details>
-<summary>Example: where the key goes in the lecture's calendar activity</summary>
+<summary>範例：在課堂的行事曆活動中，鍵該放在哪裡</summary>
 
-[Temporal's Activity documentation](https://docs.temporal.io/activity-definition#idempotency) states that idempotency keys "are enforced by the service you are calling from your Activity, not by the Activity itself," and suggests combining the Workflow Run ID and Activity ID, which stay the same across retry attempts but differ between workflow executions. The activity can build that key without changing its signature:
+[Temporal 的 Activity 文件](https://docs.temporal.io/activity-definition#idempotency)指出，冪等鍵「是由你從 Activity 呼叫的服務來落實，而不是由 Activity 本身」，並建議結合 Workflow Run ID 和 Activity ID；它們在各次重試之間保持不變，但在不同的工作流程執行之間會不同。活動不必改變函式簽章，就能建立這個鍵：
 
 ```python
 @activity.defn
-def add_to_calendar(details: dict, emoji: str) -> str:  # PDF page 101
+def add_to_calendar(details: dict, emoji: str) -> str:  # PDF 第 101 頁
     info = activity.info()
     key = f"{info.workflow_run_id}-{info.activity_id}"
-    # idempotency_key is hypothetical: the slides do not show tinycal's API
+    # idempotency_key 是假設的參數：投影片沒有展示 tinycal 的 API
     tinycal.add_event(**details, emoji=emoji, idempotency_key=key)
     return "added to calendar"
 ```
 
-The workflow's call to `add_to_calendar` on [PDF page 102](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=102) does not change. On the service side, the calendar, or a wrapper that owns the write, uses the key. It must check and record the key in one step, because a timed-out attempt may still be running when the retry starts:
+[PDF 第 102 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=102)上工作流程對 `add_to_calendar` 的呼叫不變。在服務端，由行事曆或負責寫入的包裝層使用這個鍵。它必須在同一個步驟中檢查並記錄鍵，因為重試開始時，逾時的那次嘗試可能還在執行：
 
 ```text
-key already recorded -> do not write again; return the existing event
-key not recorded     -> write the event and record the key
+鍵已記錄   -> 不再寫入；回傳現有的行程
+鍵尚未記錄 -> 寫入行程並記錄鍵
 ```
 
-The slides do not show whether the demo calendar deduplicates on its own.
+投影片沒有顯示示範用的行事曆本身是否會去重。
 
 </details>
 
-The [reminder example (PDF pages 113-117)](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=113) shows a **durable timer**: a worker stops during the wait, the workflow remains running, and a worker later resumes it without repeating completed model calls just to recover state.
+[提醒範例（PDF 第 113-117 頁）](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=113)展示了**持久計時器**（durable timer）：工作者在等待期間停止，工作流程仍維持執行中的狀態，之後由工作者恢復它，不必為了還原狀態而重複已完成的模型呼叫。
 
-## Connection to practice
+## 與實務的連結
 
-The [alert-investigation workflow](../field-notes/alert-investigation.md) pauses for human approval before a system-changing action. That raises two separate design questions: how to preserve the pending approval across a restart, and how to avoid repeating an action if execution began before a failure. The field note does not claim this system uses Temporal; the lecture's durable-execution model helps frame those questions. See [evaluating tool use](evaluating-tool-use.md) for trace and outcome checks, and [evaluating long-running agent tasks](evaluating-long-running-agents.md) for measuring whether retries and recovery are working.
+[警示調查工作流程](../field-notes/alert-investigation.md)在執行會改變系統的動作之前，會暫停等待人類核准。這帶來兩個不同的設計問題：如何在重新啟動後保留待處理的核准，以及如果失敗之前已經開始執行，如何避免重複動作。該實務筆記並沒有說這個系統使用 Temporal；課堂的持久化執行模型有助於釐清這些問題。執行紀錄和結果檢查，見[評估工具使用](evaluating-tool-use.md)；如何測量重試和復原是否有效，見[評估長時間執行的代理人任務](evaluating-long-running-agents.md)。
 
-The [ambiguous dispatch timeout field note](../field-notes/ambiguous-agent-dispatch-timeout.md#lessons-and-trade-offs) makes the duplicate-execution concern concrete from the caller side: the caller reported a timeout while the same task prompt ran in two overlapping agent sessions. The author could not verify what started the second session; the link to a resend after the timeout "remains a hypothesis". The author treats the timeout as "an observation about a **waiting boundary**, not necessarily about the state of work beyond it", and proposes a stable operation identity with an acceptance receipt that can be queried on its own. The note labels that as a design implication, not something the incident's system implemented, and notes that deduplicating by prompt text alone would block an intentional re-run.
+[狀態不明的派工逾時實務筆記](../field-notes/ambiguous-agent-dispatch-timeout.md#lessons-and-trade-offs)從呼叫端的角度，讓重複執行的疑慮變得具體：呼叫者回報逾時，而同一段任務提示詞在兩個重疊的代理人工作階段中執行。作者無法查證第二個工作階段是由什麼啟動的；它與逾時後重送之間的關聯「仍是假設」。作者把逾時視為「關於**等待邊界**的觀察，不一定說明了邊界之外的工作狀態」，並提議使用穩定的操作識別，搭配可單獨查詢的受理收據。筆記把這標示為設計意涵，不是事件中的系統已實作的功能；並指出，如果只用提示詞文字去重，會擋下刻意的重新執行。
 
-The [non-deterministic agent testing field note](../field-notes/testing-non-deterministic-agents.md#observability-two-telemetry-stacks-and-the-layer-i-never-wired-up) describes a model wrapper that retries a call up to three times when it returns a blank or malformed turn; the author treats both kinds as random server-side flakes. A blank turn "looks like success at every layer", so only a check of the returned content can trigger that retry. Blank turns are the exception to a plain retry: the author traces them to the preceding function-call turn, reports that re-issuing the same call verbatim comes back blank about 76% of the time, and so has the wrapper regenerate that function-call turn instead, which drops the blank rate to about 4%. The note does not describe a durable-execution engine, but the design answers this page's question for a failed model call: only model output is generated again, while "the tool is not re-run" and its cached response is reused.
+[測試非確定性代理人的實務筆記](../field-notes/testing-non-deterministic-agents.md#observability-two-telemetry-stacks-and-the-layer-i-never-wired-up)描述了一個模型包裝層：如果呼叫回傳空白或格式錯誤的回合，最多重試三次；作者把這兩種情況都視為伺服器端的隨機不穩定。空白回合「在每一層看起來都像成功」，所以只有檢查回傳的內容，才能觸發那次重試。空白回合是單純重試的例外：作者追查出它們源自前一個函式呼叫回合，並回報原封不動地重新發出同一次呼叫，約有 76% 的機率還是空白，因此改由包裝層重新產生那個函式呼叫回合，使空白率降到約 4%。該筆記沒有描述持久化執行引擎，但這個設計針對失敗的模型呼叫回答了本頁的問題：只重新產生模型輸出，而「工具不會重新執行」，並重複使用其快取的回應。
 
-## Check your understanding
+## 檢查你的理解
 
-A calendar-writing activity times out after the calendar accepted the event, but before the worker received confirmation. Would workflow replay or an activity retry create the duplication risk? What would you change at the calendar-writing boundary?
+一個寫入行事曆的活動，在行事曆接受行程之後、工作者收到確認之前逾時。造成重複風險的會是工作流程重播，還是活動重試？你會在寫入行事曆的邊界上改變什麼？

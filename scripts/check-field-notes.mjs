@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-const required = ['Contributor', 'Source type', 'Evidence basis', 'Course connections'];
+const required = ['貢獻者', '來源類型', '證據依據', '課程連結'];
 const exempt = new Set(['readme.md', 'agents.md']);
 
 function notesIn(dir) {
@@ -34,13 +34,13 @@ function metadataProblems(markdown) {
   }
 
   const fields = header.join('\n').split(/\n[ \t]*\n/)
-    .map((paragraph) => paragraph.trim().match(/^\*\*([^*]+):\*\*[ \t]*([^]*)$/))
+    .map((paragraph) => paragraph.trim().match(/^\*\*([^*]+?)[:：]\*\*[ \t]*([^]*)$/))
     .filter(Boolean);
   return required.flatMap((label) => {
     const matches = fields.filter((field) => field[1] === label);
-    if (!matches.length) return [`missing **${label}:** before the first section`];
-    if (matches.length > 1) return [`repeated **${label}:**; use one metadata paragraph`];
-    return matches[0][2].trim() ? [] : [`empty **${label}:**`];
+    if (!matches.length) return [`missing **${label}：** before the first section`];
+    if (matches.length > 1) return [`repeated **${label}：**; use one metadata paragraph`];
+    return matches[0][2].trim() ? [] : [`empty **${label}：**`];
   });
 }
 

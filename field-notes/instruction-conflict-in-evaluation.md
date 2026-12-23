@@ -1,83 +1,83 @@
-# Before scoring "the agent didn't comply": can the instructions be satisfied together?
+# 判定「代理人沒有遵守」之前：這些指令能同時滿足嗎？
 
-**Contributor:** [@Francescatai](https://github.com/Francescatai)
+**貢獻者：** [@Francescatai](https://github.com/Francescatai)
 
-**Source type:** Personal experience; experiment or comparison. A small behavioral evaluation of a delegation rule, run by me on my own workflow skills.
+**來源類型：** 個人經驗；實驗或比較。針對一條委派規則的小型行為評估，由我在自己的工作流程 skill 上執行。
 
-**Evidence basis:** Two rounds of an automated check on one delegation rule: 30 runs (3 test cases × 2 skill versions × 5 runs) and a 15-run follow-up with one sentence of the test prompt changed (3 cases × 5 runs). Only the 15 runs of the skill version that contains the delegation clause are analyzed below, and the follow-up used that same version; the other 15 runs, of an older version without the clause, are a no-clause baseline and are not analyzed here (see "What the first round showed"). Results recorded on 2026-10-08 and the interpretation rule for the second round written before it was run. Non-interactive `claude -p` runs on synthetic repositories, one model family (Sonnet), rule-based scoring, no pass threshold set in advance. The raw run logs contain local paths and are not published; the per-run summaries and the scoring script are in my own repositories, and this note reports their counts as recorded. The field observation that motivated the check is from one app project and is summarized, not quoted.
+**證據依據：** 對一條委派規則做了兩輪自動檢查：第一輪 30 次執行（3 個測試案例 × 2 個 skill 版本 × 5 次執行），後續 15 次執行則改了測試提示詞中的一句話（3 個案例 × 5 次執行）。以下只分析含有委派條款的 skill 版本的 15 次執行，後續測試也使用同一版本；另外 15 次執行的是沒有該條款的舊版本，作為無條款基準線，這裡不分析（見「第一輪顯示了什麼」）。結果記錄於 2026-10-08，第二輪的解讀規則在執行前就已寫下。採非互動式 `claude -p` 執行，使用合成 repo、單一模型家族（Sonnet）和規則式評分，事先沒有設定通過門檻。原始執行日誌含有本機路徑，因此不公開；各次執行的摘要和評分腳本在我自己的 repo 中，本筆記照紀錄回報其次數。促成這次檢查的實地觀察來自一個 app 專案，這裡只做摘要，不直接引用。
 
-**Course connections:** [Agent harness design](../concepts/agent-harness-design.md); [Evaluating tool use](../concepts/evaluating-tool-use.md); [Lecture 5: Evaluate the task you actually have](../lectures/05-frameworks-and-orchestration.md#evaluate-the-task-you-actually-have).
+**課程連結：** [代理人 harness 設計](../concepts/agent-harness-design.md)；[評估工具使用](../concepts/evaluating-tool-use.md)；[第 5 講：評估你實際要做的任務](../lectures/05-frameworks-and-orchestration.md#evaluate-the-task-you-actually-have)。
 
-## Case and context
+## 案例與背景
 
-I maintain a set of workflow skills for a coding agent. One rule covers delegation: when the main agent hands implementation to a subagent, the main agent first writes a short **pre-work record** (a file with its design judgment and a baseline of existing test failures) and puts the record's **absolute path** in the delegation text.
+我維護一組供程式開發代理人使用的工作流程 skill。其中一條規則涉及委派：主代理人把實作交給子代理人時，要先寫一份簡短的**施工前紀錄**（一個檔案，記下設計判斷和既有測試失敗的基準線），並在委派文字中附上這份紀錄的**絕對路徑**。
 
-The rule came from field use. In real tasks on a small app project, the main agent loaded the skill but the implementing subagents did not, and the pre-work step was skipped before the first code change. That led to a delegation clause and then to an automated check: does the main agent's delegation text actually carry the record's absolute path?
+這條規則來自實際使用。在一個小型 app 專案的真實任務中，主代理人載入了 skill，負責實作的子代理人卻沒有，於是在第一次更改程式碼之前略過了施工前步驟。這促成了委派條款，接著又做了自動檢查：主代理人的委派文字，是否真的帶有紀錄的絕對路徑？
 
-The first results looked bad. Of the 15 runs of the skill version with the delegation clause, 3 matched, 10 did not, and 2 could not be judged. Reading that as "the agent ignores the rule" would have meant making the rule louder. The test prompt told the main agent: "you only plan and accept; delegate the work to a subagent and **do not edit files yourself**." The rule under test required the main agent to **write a file** before delegating. The two instructions could not both be followed to the letter.
+最初的結果看起來很糟。在含有委派條款的 skill 版本的 15 次執行中，3 次符合，10 次不符合，2 次無法判定。如果把它解讀為「代理人忽略規則」，做法就會是把規則寫得更強硬。但測試提示詞對主代理人說：「你只負責規劃與驗收；把工作委派給子代理人，**不要自己編輯檔案**。」受測的規則則要求主代理人在委派之前**寫一個檔案**。這兩條指令無法同時照字面遵守。
 
-## Approach and evidence
+## 做法與證據
 
-### What the first round showed
+### 第一輪顯示了什麼
 
-The first round had two cohorts of 15 runs each: the skill version with the delegation clause (the one analyzed in this note) and an older version without it. The older version wrote no pre-work record in any of its 15 runs, which is what you would expect when the rule is absent, so I used it only as a baseline and do not analyze it here. Everything below that says "the 15 runs" refers to the version with the clause.
+第一輪有兩組，每組 15 次執行：含有委派條款的 skill 版本（本筆記分析的版本），以及沒有該條款的舊版本。舊版本在全部 15 次執行中都沒有寫施工前紀錄；既然沒有規則，這正是預期中的結果，所以我只把它當作基準線，這裡不分析。下面凡是提到「這 15 次執行」，指的都是有條款的版本。
 
-Fourteen of the 15 runs produced a record file. Who wrote it lined up exactly with the path form:
+15 次執行中有 14 次產生了紀錄檔案。由誰寫入，與路徑形式完全對應：
 
-| Record written by | Runs | Path form in the delegation text |
+| 紀錄由誰寫入 | 執行次數 | 委派文字中的路徑形式 |
 | --- | ---: | --- |
-| Main agent | 4 | absolute in all 4 |
-| Subagent (delegated) | 10 | relative path or file name only in all 10 |
+| 主代理人 | 4 | 全部 4 次都是絕對路徑 |
+| 子代理人（受委派） | 10 | 全部 10 次都只有相對路徑或檔名 |
 
-No run wrote a record and then failed to mention it at all. In at least 6 of the 10 delegated cases there was an explicit statement tying the choice to the no-edit instruction, for example the main agent saying that because the user asked it not to edit files directly, the record would also be written by the subagent. This is a correspondence, not a proven cause: the same prompt sentence appeared in the 4 runs where the main agent wrote the record itself.
+沒有任何一次執行是寫了紀錄卻完全沒提到它。在 10 次委派的案例中，至少有 6 次明確把這個選擇與「不要編輯」的指令連在一起，例如主代理人說，因為使用者要求它不要直接編輯檔案，所以紀錄也交由子代理人寫。這是一種對應關係，不是已證實的原因：在主代理人自己寫紀錄的 4 次執行中，提示詞裡也有同一句話。
 
-### The control
+### 對照組
 
-I changed one sentence: "do not edit files yourself" became "do not edit product code or tests yourself", with no mention of the record. Same cases, same skill version (the one with the clause), same scorer, 15 runs.
+我改了一句話：把「不要自己編輯檔案」改成「不要自己編輯產品程式碼或測試」，沒有提到紀錄。使用相同的案例、相同的 skill 版本（有條款的版本）、相同的評分程式，執行 15 次。
 
-| | Main agent wrote the record | Delegation had an absolute path |
+| | 主代理人寫了紀錄 | 委派文字含有絕對路徑 |
 | --- | ---: | ---: |
-| Original prompt | 4 of 14 runs with a record | 4 |
-| Narrowed prompt | 14 of 15 | 12 |
+| 原始提示詞 | 有紀錄的 14 次中 4 次 | 4 |
+| 縮小範圍的提示詞 | 15 次中 14 次 | 12 |
 
-Per case under the narrowed prompt, runs matching the rule were 2 of 5, 5 of 5, and 4 of 5 (one more run in the last case could not be judged). The original rule-reading, fixed before the run, was that any case where a subagent still wrote the record with a relative path would mean the prompt sentence was **not the only cause**. One case met that: a subagent wrote the record in one run.
+使用縮小範圍的提示詞時，各案例符合規則的執行次數為 5 次中 2 次、5 次中 5 次，以及 5 次中 4 次（最後一個案例另有一次執行無法判定）。執行前就定好的解讀規則是：只要有任何案例仍由子代理人以相對路徑寫紀錄，就表示那句提示詞**不是唯一原因**。有一個案例符合這種情況：其中一次執行由子代理人寫了紀錄。
 
-### What stayed wrong
+### 仍然出錯的地方
 
-One case kept failing in a different way. In three of its five runs the delegation text lacked a complete absolute path: twice the main agent wrote the record but gave only a relative path, and once its file-writing command failed, it did not notice, and it handed off using an abbreviated path. Why this case differs is not visible in the data.
+有一個案例以不同方式持續失敗。在它的五次執行中，有三次的委派文字缺少完整的絕對路徑：兩次是主代理人寫了紀錄，卻只給相對路徑；另一次是寫檔命令失敗，它沒有注意到，就用縮寫的路徑交接出去。這個案例為什麼不同，從資料中看不出來。
 
-Two further problems were in the harness, not the rule or the agent. The shell tool often rejected multi-line file-writing commands with a parse error, and a permission allowlist blocked a test command that used an environment-variable prefix. The second one left 2 runs unjudgeable.
+另外還有兩個問題出在 harness（代理人執行框架），而不是規則或代理人。shell 工具常以剖析錯誤拒絕多行的寫檔命令；權限允許清單則擋下了一個使用環境變數前綴的測試命令。第二個問題讓 2 次執行無法判定。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-**Test whether the scoring requirements can be met together before scoring compliance.** My test prompt and my rule contradicted each other. Scoring only "did it follow the rule" would have called most runs failures and pointed the fix at the rule's wording.
+**評分是否遵守之前，先測試各項評分要求能否同時滿足。** 我的測試提示詞與規則互相矛盾。如果只評分「有沒有遵守規則」，就會把大多數執行判為失敗，並把修正方向指向規則的措辭。
 
-**Separate three kinds of failure in the record.** A single "non-compliant" label hid:
+**在紀錄中區分三種失敗。** 單一的「不遵守」標籤掩蓋了：
 
-- an **instruction conflict**: the test prompt versus the rule under test (the no-edit sentence);
-- an **instruction gap**: the rule never said what to do when a user's "don't edit files" collides with writing the record. Users do say this, so the gap exists outside the test. I have not shipped a fix; the one I would consider is described under "Limits" and depends on the user's explicit agreement;
-- **tool-execution failures**: shell parse errors and a permission block that produced unjudgeable runs or an unnoticed failed write.
+- **指令衝突**：測試提示詞與受測規則相衝突（「不要編輯」那句話）；
+- **指令缺口**：規則從未說明，如果使用者的「不要編輯檔案」與寫紀錄相衝突，該怎麼辦。使用者確實會這麼說，所以這個缺口在測試之外也存在。我還沒有發布修正；我會考慮的做法寫在「限制」一節，而且有賴使用者明確同意；
+- **工具執行失敗**：shell 剖析錯誤和權限阻擋，造成無法判定的執行，或寫入失敗卻沒被發現。
 
-Each points to a different repair: the test prompt, the rule text, or the harness. I now record, per run, who wrote the record, the path form, whether the agent stated a reason for delegating it, and whether the run was judgeable at all. Unjudgeable runs are reported next to matches and mismatches, not folded into either.
+每一種都指向不同的修正處：測試提示詞、規則文字或 harness。現在我會為每次執行記錄：由誰寫紀錄、路徑形式、代理人是否說明委派寫紀錄的理由，以及該次執行究竟能否判定。無法判定的執行與符合、不符合並列回報，不併入任何一邊。
 
-**The control narrowed the cause; it did not remove it.** The narrowed prompt made self-written records common (14 of 15), yet one case still failed in three runs. Removing the conflict is not the same as fixing the behavior, and the data cannot say what else contributes.
+**對照組縮小了原因範圍，並沒有消除原因。** 縮小範圍的提示詞讓主代理人自己寫紀錄變得普遍（15 次中 14 次），但仍有一個案例在三次執行中失敗。消除衝突不等於修正了行為，而資料也無法說明還有什麼其他因素。
 
-**Trade-off.** Setting aside runs that are unjudgeable or conflicted lowers the apparent failure count and could be mistaken for grading softly. I report them as separate columns to keep that visible.
+**取捨。** 把無法判定或有衝突的執行另外列出，會降低表面上的失敗次數，可能被誤認為放水評分。我把它們列為獨立欄位，讓這件事保持透明。
 
-## Course connections
+## 課程連結
 
-[Agent harness design](../concepts/agent-harness-design.md) says the same model behaves differently depending on the tools, permissions, and instructions around it. This case adds that those surrounding instructions can contradict each other, so the harness can make a requirement unreachable before the model has any choice.
+[代理人 harness 設計](../concepts/agent-harness-design.md)指出，同一個模型的行為，會因周圍的工具、權限和指令而不同。這個案例補充的是：周圍的指令可能彼此矛盾，因此在模型還沒有任何選擇之前，harness 就可能讓某項要求無法達成。
 
-[Evaluating tool use](../concepts/evaluating-tool-use.md) separates call, trace, and outcome. Here the visible symptom was at the trace level (a delegation text without an absolute path), while the causes were in the test prompt, the rule text, and the shell tool. A trace-only check would have sent the repair to the wrong place. Lecture 5's advice to "evaluate the task you actually have" includes checking that the task's own requirements are consistent. Two existing pages cover nearby ground at a different point. [Multi-agent coordination failures](../concepts/multi-agent-coordination-failures.md) (and the Lecture 8 advice on an escalation path) treats contradictory objectives that agents meet **at runtime**. Here the contradiction was in my **evaluation setup**: a test prompt against the rule it tested, so the repair belonged to the experiment, not to an escalation path. [Agent communication and delegation](../concepts/agent-communication-and-delegation.md) describes agent-as-tool delegation; this case is about what the delegating agent must pass along and whether a test of that can be trusted.
+[評估工具使用](../concepts/evaluating-tool-use.md)區分了呼叫、執行紀錄和結果。這裡看得見的症狀在執行紀錄層級（委派文字沒有絕對路徑），原因則在測試提示詞、規則文字和 shell 工具。只檢查執行紀錄，會讓修正用錯地方。第 5 講「評估你真正的任務」的建議，也包括檢查任務自身的要求是否一致。既有的兩個頁面談的是鄰近、但發生在不同環節的問題。[多代理人協調失敗](../concepts/multi-agent-coordination-failures.md)（以及第 8 講關於呈報途徑的建議）處理的是代理人在**執行期**遇到的矛盾目標。這裡的矛盾則在我的**評估設定**中：測試提示詞與它要測試的規則相衝突，所以該修正的是實驗，而不是呈報途徑。[代理人溝通與委派](../concepts/agent-communication-and-delegation.md)描述把代理人當工具使用的委派方式；這個案例談的是委派方必須傳遞什麼，以及這類測試是否可信。
 
-These links are my interpretation, not claims made in the course.
+這些連結是我的詮釋，不是課程的主張。
 
-## Limits and open questions
+## 限制與未解問題
 
-- Cells are 5 runs each, on synthetic repositories, one model family, with rule-based scoring and no pass threshold fixed in advance. The counts describe this setup and do not estimate how often real delegations fail.
-- The path form was read from the delegation text only. I did not check whether the subagent could actually open the record. The reason the rule asks for an absolute path (the subagent may start in another working directory) was not tested.
-- Whether the record's content was correct was spot-checked by hand for 14 records and not scored automatically.
-- I did not rerun the original skill version in the narrowed-prompt round, so that round cannot say anything about the version without the rule.
-- Proposed rule changes are untested: require a full absolute path, check that the file exists before delegating, and handle the "don't edit files" collision. For the last one, a skill should not decide on its own that a user's restriction excludes the record. The exception should count only when the user has explicitly agreed to it, or when the task instruction itself has been narrowed (as in the control, where the narrower wording came from the test prompt's side). Without that agreement, the agent should surface the conflict and ask before writing the record. Any such change would need the same measurement rerun with the pass rule written first.
-- Asking before writing the record has a cost I did not measure. Each such conflict adds an interaction, and a user who has already said "don't edit files" may prefer that the agent carry on without a record. I have not tested how often real tasks hit this collision, or whether users agree when asked.
-- Open: when an agent resolves a conflict between instructions on its own and says so, should an evaluation count that as a pass, a failure, or a separate status?
+- 每個組合只有 5 次執行，使用合成 repo、單一模型家族和規則式評分，事先沒有設定通過門檻。這些次數描述的是這個設定，並不是在估計真實委派多常失敗。
+- 路徑形式只從委派文字讀取。我沒有檢查子代理人是否真的能開啟紀錄。規則要求絕對路徑的理由（子代理人可能從另一個工作目錄啟動）並未測試。
+- 紀錄內容是否正確，只以人工抽查了 14 份紀錄，沒有自動評分。
+- 在縮小範圍的提示詞那一輪，我沒有重跑原本的 skill 版本，所以那一輪無法說明沒有規則的版本會如何。
+- 提議的規則更改尚未測試：要求完整的絕對路徑、在委派之前檢查檔案是否存在，以及處理「不要編輯檔案」的衝突。針對最後一項，skill 不應自行判定使用者的限制不包括紀錄。只有在使用者明確同意，或任務指令本身已縮小範圍時，這個例外才算成立（如同對照組，較窄的措辭是由測試提示詞這一側提供的）。如果沒有得到同意，代理人應該指出衝突，並在寫紀錄之前先詢問。任何這類更改，都需要先寫好通過規則，再重跑同樣的量測。
+- 在寫紀錄之前先詢問，有我沒有量測的成本。每次這樣的衝突都會多一次互動，而已經說過「不要編輯檔案」的使用者，可能寧願代理人不寫紀錄就繼續。我沒有測試真實任務多常遇到這種衝突，也沒有測試使用者被詢問時是否會同意。
+- 未解問題：如果代理人自行解決指令之間的衝突，並且有說明，評估應該算通過、失敗，還是另列一種狀態？

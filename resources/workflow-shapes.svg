@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="860" viewBox="0 0 640 860" role="img" aria-labelledby="title description">
-  <title id="title">Five workflow shapes</title>
-  <desc id="description">Simplified redraw based on Anthropic's workflow diagrams. Prompt chaining: input, step 1, step 2, output. Routing: input, a classifier, then path A or path B. Parallelization: input to workers A and B, then combine. Orchestrator-workers: input, an orchestrator defines subtasks for this request, workers run them, then combine. Evaluator-optimizer: generate, evaluate, and check whether the output is good enough; if not, feedback returns to generate; if so, output. The paths are fixed by the builder; the classification, the subtasks, and the feedback are decided for each request.</desc>
+  <title id="title">五種工作流程形狀</title>
+  <desc id="description">依 Anthropic 的工作流程圖簡化重繪。提示詞串接：輸入、步驟 1、步驟 2、輸出。路由：輸入、分類器，然後走路徑 A 或路徑 B。平行化：輸入送到工作者 A 和 B，再合併。編排者-工作者：輸入，由編排者為此請求定義子任務，工作者執行，再合併。評估者-最佳化者：生成、評估，並檢查輸出是否夠好；如果不夠好，回饋回到生成；如果夠好，就輸出。路徑由建置者固定；分類、子任務和回饋則依每個請求決定。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -58,49 +58,49 @@
   </style>
 
   <rect class="background" width="640" height="860" rx="8"/>
-  <text class="heading" x="24" y="46">Five workflow shapes</text>
-  <text class="sub muted" x="24" y="80">The builder fixes the paths.</text>
+  <text class="heading" x="24" y="46">五種工作流程形狀</text>
+  <text class="sub muted" x="24" y="80">路徑由建置者固定。</text>
   <rect class="c-blue" x="24" y="98" width="18" height="18" rx="4"/>
-  <text class="body muted" x="50" y="113">Decided for each request</text>
-  <text class="label" x="24" y="160">Prompt chaining</text>
+  <text class="body muted" x="50" y="113">依每個請求決定</text>
+  <text class="label" x="24" y="160">提示詞串接</text>
   <rect class="f-neutral" x="24" y="176" width="106" height="44" rx="8"/>
-  <text class="body" x="77" y="204.3" text-anchor="middle">Input</text>
+  <text class="body" x="77" y="204.3" text-anchor="middle">輸入</text>
   <rect class="f-neutral" x="186" y="176" width="106" height="44" rx="8"/>
-  <text class="body" x="239" y="204.3" text-anchor="middle">Step 1</text>
+  <text class="body" x="239" y="204.3" text-anchor="middle">步驟 1</text>
   <path class="connector" d="M132 198 L184 198"/>
   <path class="connector" d="M175.0 203.5 L184 198 L175.0 192.5"/>
   <rect class="f-neutral" x="348" y="176" width="106" height="44" rx="8"/>
-  <text class="body" x="401" y="204.3" text-anchor="middle">Step 2</text>
+  <text class="body" x="401" y="204.3" text-anchor="middle">步驟 2</text>
   <path class="connector" d="M294 198 L346 198"/>
   <path class="connector" d="M337.0 203.5 L346 198 L337.0 192.5"/>
   <rect class="f-neutral" x="510" y="176" width="106" height="44" rx="8"/>
-  <text class="body" x="563" y="204.3" text-anchor="middle">Output</text>
+  <text class="body" x="563" y="204.3" text-anchor="middle">輸出</text>
   <path class="connector" d="M456 198 L508 198"/>
   <path class="connector" d="M499.0 203.5 L508 198 L499.0 192.5"/>
-  <text class="label" x="24" y="266">Routing</text>
+  <text class="label" x="24" y="266">路由</text>
   <rect class="f-neutral" x="24" y="312" width="106" height="44" rx="8"/>
-  <text class="body" x="77" y="340.3" text-anchor="middle">Input</text>
+  <text class="body" x="77" y="340.3" text-anchor="middle">輸入</text>
   <path class="f-blue" d="M239 302 L305 334 L239 366 L173 334 Z"/>
-  <text class="body" x="239" y="340.3" text-anchor="middle">Classify</text>
+  <text class="body" x="239" y="340.3" text-anchor="middle">分類</text>
   <path class="connector" d="M132 334 L184 334"/>
   <path class="connector" d="M175.0 339.5 L184 334 L175.0 328.5"/>
   <rect class="f-neutral" x="348" y="282" width="106" height="44" rx="8"/>
-  <text class="body" x="401" y="310.3" text-anchor="middle">Path A</text>
+  <text class="body" x="401" y="310.3" text-anchor="middle">路徑 A</text>
   <rect class="f-neutral" x="348" y="342" width="106" height="44" rx="8"/>
-  <text class="body" x="401" y="370.3" text-anchor="middle">Path B</text>
+  <text class="body" x="401" y="370.3" text-anchor="middle">路徑 B</text>
   <path class="connector" d="M305 334 L320 334 L320 304 L346 304"/>
   <path class="connector" d="M337.0 309.5 L346 304 L337.0 298.5"/>
   <path class="connector" d="M320 334 L320 364 L346 364"/>
   <path class="connector" d="M337.0 369.5 L346 364 L337.0 358.5"/>
-  <text class="label" x="24" y="430">Parallelization</text>
+  <text class="label" x="24" y="430">平行化</text>
   <rect class="f-neutral" x="24" y="476" width="106" height="44" rx="8"/>
-  <text class="body" x="77" y="504.3" text-anchor="middle">Input</text>
+  <text class="body" x="77" y="504.3" text-anchor="middle">輸入</text>
   <rect class="f-neutral" x="186" y="446" width="106" height="44" rx="8"/>
-  <text class="body" x="239" y="474.3" text-anchor="middle">Worker A</text>
+  <text class="body" x="239" y="474.3" text-anchor="middle">工作者 A</text>
   <rect class="f-neutral" x="186" y="506" width="106" height="44" rx="8"/>
-  <text class="body" x="239" y="534.3" text-anchor="middle">Worker B</text>
+  <text class="body" x="239" y="534.3" text-anchor="middle">工作者 B</text>
   <rect class="f-neutral" x="348" y="476" width="106" height="44" rx="8"/>
-  <text class="body" x="401" y="504.3" text-anchor="middle">Combine</text>
+  <text class="body" x="401" y="504.3" text-anchor="middle">合併</text>
   <path class="connector" d="M132 498 L158 498 L158 468 L184 468"/>
   <path class="connector" d="M175.0 473.5 L184 468 L175.0 462.5"/>
   <path class="connector" d="M158 498 L158 528 L184 528"/>
@@ -108,41 +108,41 @@
   <path class="connector" d="M294 468 L320 468 L320 498 L346 498"/>
   <path class="connector" d="M337.0 503.5 L346 498 L337.0 492.5"/>
   <path class="connector" d="M294 528 L320 528 L320 498"/>
-  <text class="label" x="24" y="594">Orchestrator-workers</text>
+  <text class="label" x="24" y="594">編排者-工作者</text>
   <rect class="f-neutral" x="24" y="618" width="106" height="44" rx="8"/>
-  <text class="body" x="77" y="646.3" text-anchor="middle">Input</text>
+  <text class="body" x="77" y="646.3" text-anchor="middle">輸入</text>
   <rect class="f-blue" x="186" y="610" width="124" height="60" rx="8"/>
-  <text class="body" x="248" y="635.9" text-anchor="middle">Orchestrator</text>
-  <text class="small c-blue" x="248" y="657.3" text-anchor="middle">defines subtasks</text>
+  <text class="body" x="248" y="635.9" text-anchor="middle">編排者</text>
+  <text class="small c-blue" x="248" y="657.3" text-anchor="middle">定義子任務</text>
   <rect class="f-neutral" x="372" y="606" width="106" height="44" rx="8"/>
   <rect class="f-neutral" x="366" y="612" width="106" height="44" rx="8"/>
   <rect class="f-neutral" x="360" y="618" width="106" height="44" rx="8"/>
-  <text class="body" x="413" y="646" text-anchor="middle">Workers</text>
+  <text class="body" x="413" y="646" text-anchor="middle">工作者</text>
   <rect class="f-neutral" x="510" y="618" width="106" height="44" rx="8"/>
-  <text class="body" x="563" y="646.3" text-anchor="middle">Combine</text>
+  <text class="body" x="563" y="646.3" text-anchor="middle">合併</text>
   <path class="connector" d="M132 640 L184 640"/>
   <path class="connector" d="M175.0 645.5 L184 640 L175.0 634.5"/>
   <path class="connector" d="M312 640 L358 640"/>
   <path class="connector" d="M349.0 645.5 L358 640 L349.0 634.5"/>
   <path class="connector" d="M468 640 L508 640"/>
   <path class="connector" d="M499.0 645.5 L508 640 L499.0 634.5"/>
-  <text class="label" x="24" y="714">Evaluator-optimizer</text>
+  <text class="label" x="24" y="714">評估者-最佳化者</text>
   <rect class="f-neutral" x="24" y="730" width="106" height="44" rx="8"/>
-  <text class="body" x="77" y="758.3" text-anchor="middle">Generate</text>
+  <text class="body" x="77" y="758.3" text-anchor="middle">生成</text>
   <rect class="f-neutral" x="186" y="730" width="106" height="44" rx="8"/>
-  <text class="body" x="239" y="758.3" text-anchor="middle">Evaluate</text>
+  <text class="body" x="239" y="758.3" text-anchor="middle">評估</text>
   <path class="f-neutral" d="M401 720 L469 752 L401 784 L333 752 Z"/>
-  <text class="body" x="401" y="758.3" text-anchor="middle">Good enough?</text>
+  <text class="body" x="401" y="758.3" text-anchor="middle">夠好嗎？</text>
   <rect class="f-neutral" x="510" y="730" width="106" height="44" rx="8"/>
-  <text class="body" x="563" y="758.3" text-anchor="middle">Output</text>
+  <text class="body" x="563" y="758.3" text-anchor="middle">輸出</text>
   <path class="connector" d="M132 752 L184 752"/>
   <path class="connector" d="M175.0 757.5 L184 752 L175.0 746.5"/>
   <path class="connector" d="M294 752 L331 752"/>
   <path class="connector" d="M322.0 757.5 L331 752 L322.0 746.5"/>
   <path class="connector" d="M469 752 L508 752"/>
   <path class="connector" d="M499.0 757.5 L508 752 L499.0 746.5"/>
-  <text class="tag muted" x="489" y="742" text-anchor="middle">yes</text>
+  <text class="tag muted" x="489" y="742" text-anchor="middle">是</text>
   <path class="connector s-blue" d="M401 784 L401 822 L77 822 L77 776"/>
   <path class="connector s-blue" d="M82.5 785.0 L77 776 L71.5 785.0"/>
-  <text class="tag c-blue" x="239" y="816" text-anchor="middle">no: feedback</text>
+  <text class="tag c-blue" x="239" y="816" text-anchor="middle">否：回饋</text>
 </svg>

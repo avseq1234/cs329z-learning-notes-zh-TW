@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="488" viewBox="0 0 640 488" role="img" aria-labelledby="title description">
-  <title id="title">Resource division</title>
-  <desc id="description">A CooperBench example of resource division, from Khatua et al., in time order. Agent A: I will modify llama-index-core/llama_index/core/base/llms/types.py lines 68 to 84 (ImageBlock.image_to_base64). Agent B: I will not edit lines 68 to 84; my plan is to insert get_image_mimetype() after line 84, starting at new line 85. Agent A edits types.py (ImageBlock.image_to_base64).</desc>
+  <title id="title">資源分工</title>
+  <desc id="description">CooperBench 的資源分工範例，出自 Khatua et al.，依時間順序。代理人 A：我會修改 llama-index-core/llama_index/core/base/llms/types.py 第 68 到 84 行（ImageBlock.image_to_base64）。代理人 B：我不會編輯第 68 到 84 行；我的計畫是在第 84 行之後插入 get_image_mimetype()，從新的第 85 行開始。代理人 A 編輯 types.py（ImageBlock.image_to_base64）。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,24 +61,24 @@
   </style>
 
   <rect class="background" width="640" height="488" rx="8"/>
-  <text class="heading" x="24" y="46">Resource division</text>
-  <text class="sub muted" x="24" y="80">Agree who may edit which lines.</text>
-  <text class="tag c-blue" x="24" y="116">AGENT A</text>
-  <text class="tag c-amber" x="616" y="116" text-anchor="end">AGENT B</text>
+  <text class="heading" x="24" y="46">資源分工</text>
+  <text class="sub muted" x="24" y="80">約定誰可以編輯哪幾行。</text>
+  <text class="tag c-blue" x="24" y="116">代理人 A</text>
+  <text class="tag c-amber" x="616" y="116" text-anchor="end">代理人 B</text>
   <rect class="f-blue" x="24" y="132" width="440" height="116" rx="8"/>
-  <text class="tag muted" x="40" y="158">MESSAGE</text>
-  <text class="tag c-blue" x="448" y="158" text-anchor="end">Agent A</text>
-  <text class="small" x="40" y="184">“I will modify</text>
+  <text class="tag muted" x="40" y="158">訊息</text>
+  <text class="tag c-blue" x="448" y="158" text-anchor="end">代理人 A</text>
+  <text class="small" x="40" y="184">「我會修改</text>
   <text class="small" x="40" y="206">llama-index-core/llama_index/core/base/llms/types.py</text>
-  <text class="small" x="40" y="228">lines 68–84 (ImageBlock.image_to_base64).”</text>
+  <text class="small" x="40" y="228">第 68–84 行（ImageBlock.image_to_base64）。」</text>
   <rect class="f-blue" x="176" y="262" width="440" height="116" rx="8"/>
-  <text class="tag muted" x="192" y="288">MESSAGE</text>
-  <text class="tag c-amber" x="600" y="288" text-anchor="end">Agent B</text>
-  <text class="small" x="192" y="314">“I will NOT edit lines 68–84. My plan is to</text>
-  <text class="small" x="192" y="336">insert get_image_mimetype() AFTER line 84</text>
-  <text class="small" x="192" y="358">(starting at new line 85).”</text>
+  <text class="tag muted" x="192" y="288">訊息</text>
+  <text class="tag c-amber" x="600" y="288" text-anchor="end">代理人 B</text>
+  <text class="small" x="192" y="314">「我不會編輯第 68–84 行。我的計畫是</text>
+  <text class="small" x="192" y="336">在第 84 行之後插入 get_image_mimetype()</text>
+  <text class="small" x="192" y="358">（從新的第 85 行開始）。」</text>
   <rect class="f-teal" x="24" y="392" width="440" height="72" rx="8"/>
-  <text class="tag muted" x="40" y="418">EDIT</text>
-  <text class="tag c-blue" x="448" y="418" text-anchor="end">Agent A</text>
-  <text class="small" x="40" y="444">Edits types.py (ImageBlock.image_to_base64).</text>
+  <text class="tag muted" x="40" y="418">編輯</text>
+  <text class="tag c-blue" x="448" y="418" text-anchor="end">代理人 A</text>
+  <text class="small" x="40" y="444">編輯 types.py（ImageBlock.image_to_base64）。</text>
 </svg>

@@ -1,112 +1,112 @@
-# Queue the risky step, not the run: what a coding agent does with risky steps while its user is away
+# 讓有風險的步驟排隊，而不是整次執行：使用者不在時，程式開發代理人如何處理有風險的步驟
 
-**Contributor:** [@21-BreakinCode](https://github.com/21-BreakinCode)
+**貢獻者：** [@21-BreakinCode](https://github.com/21-BreakinCode)
 
-**Source type:** Personal experience; implementation study of the contributor's own Claude Code plugin
+**來源類型：** 個人經驗；貢獻者對自己的 Claude Code 外掛所做的實作研究
 
-**Evidence basis:** The design log of the plugin, the output of one short test, and the decision logs of 13 tasks. The tasks are the contributor's own, from 2026-12-06 to 2026-12-09. The plugin and the logs are private. The note quotes the records that it uses. Ticket numbers, names, and service names are replaced with [brackets]. A runnable example in [examples/queue-risky-step](../examples/queue-risky-step/README.md) shows the rule. It is a simplified model, not the code of the plugin. The counts come from a hand count of the logs. No controlled comparison was run. The lessons are proposals, not measured results. Drafted with an AI assistant and checked against the logs by the contributor.
+**證據依據：** 外掛的設計日誌、一次短測試的輸出，以及 13 個任務的決策日誌。這些任務是貢獻者自己的，期間為 2026-12-06 到 2026-12-09。外掛和日誌都是私有的。本筆記會引用所使用的紀錄。工單編號、名稱和服務名稱以 [方括號] 取代。[examples/queue-risky-step](../examples/queue-risky-step/README.md) 中有一個可執行的範例，用來示範這條規則。它是簡化模型，不是外掛的程式碼。次數來自對日誌的人工計數。沒有做過對照比較。文中的經驗是提案，不是量測結果。本文由 AI 助理協助起草，並由貢獻者對照日誌查核。
 
-**Course connections:** [Lecture 19: One brief run in an ongoing cycle](../lectures/19-proactive-agents.md#one-brief-run-in-an-ongoing-cycle); [Lecture 17: Wrong action](../lectures/17-safety-and-risks.md#wrong-action-helpful-intent-can-exceed-appropriate-authority); [Runtime monitoring and oversight](../concepts/runtime-monitoring-and-oversight.md); [Durable execution and retries](../concepts/durable-execution-and-retries.md)
+**課程連結：** [第 19 講：持續循環中的一次短暫執行](../lectures/19-proactive-agents.md#one-brief-run-in-an-ongoing-cycle)；[第 17 講：動作錯誤](../lectures/17-safety-and-risks.md#wrong-action-helpful-intent-can-exceed-appropriate-authority)；[執行階段監控與監督](../concepts/runtime-monitoring-and-oversight.md)；[持久化執行與重試](../concepts/durable-execution-and-retries.md)
 
-## Case and context
+## 案例與背景
 
-### The question
+### 這個問題
 
-I run a coding agent (Claude Code) on long tasks while I am away from the keyboard. Some steps change things that other people can see: a push, a pull request, a ticket update. I call these risky steps. If the agent stops and asks about a risky step, the whole task waits until I return. If it does not ask, a step goes out that I did not approve.
+我不在鍵盤前時，會讓程式開發代理人（Claude Code）執行長時間任務。有些步驟會改變其他人看得到的東西：push、pull request、更新工單。我把這些稱為有風險的步驟。如果代理人停下來詢問某個有風險的步驟，整個任務就要等到我回來。如果它不問，就會送出我沒有核准的步驟。
 
-The question of this note: when nobody is there to approve a risky step, what must wait, and what can keep running?
+本筆記的問題是：沒有人在場核准有風險的步驟時，什麼必須等待，什麼可以繼續執行？
 
-### The setup
+### 設定
 
-I wrote a plugin for Claude Code, called wStack. The plugin runs each coding task in four stages:
+我為 Claude Code 寫了一個外掛，叫做 wStack。外掛把每個程式開發任務分成四個階段：
 
-1. Spec: the agent writes what it will do, and I approve it.
-2. Execute: the agent makes the change.
-3. Verify: a second agent reviews the change against the spec.
-4. Deliver: the agent ships the result, for example a push or a pull request.
+1. Spec（規格）：代理人寫下要做什麼，由我核准。
+2. Execute（執行）：代理人進行變更。
+3. Verify（驗證）：第二個代理人對照規格審查變更。
+4. Deliver（交付）：代理人交付結果，例如 push 或 pull request。
 
-The plugin shows each task as one HTML page. The page grows a section at each stage. The second figure below shows the page.
+外掛把每個任務呈現為一個 HTML 頁面，每個階段都會增加一個段落。下面第二張圖就是這個頁面。
 
-Two settings in each repository control what the agent does alone:
+每個 repo 有兩項設定，控制代理人能獨自做什麼：
 
-| | Remote steps: run | Remote steps: hold |
+| | 遠端步驟：執行 | 遠端步驟：保留 |
 | --- | --- | --- |
-| I answer | The agent asks me its questions. A risky step runs, and the plugin logs it. | The agent asks me its questions. A step with no undo, a push to the main branch, and a merge ask me first. |
-| The agent answers | The agent decides alone and logs each decision. A risky step runs, and the plugin logs it. | The agent decides alone and logs each decision. Every step that others can see waits in a queue. |
+| 由我回答 | 代理人向我提問。有風險的步驟會執行，外掛會記錄。 | 代理人向我提問。無法復原的步驟、push 到主分支和合併，都會先問我。 |
+| 由代理人回答 | 代理人獨自決定，並記錄每個決定。有風險的步驟會執行，外掛會記錄。 | 代理人獨自決定，並記錄每個決定。所有別人看得到的步驟都在佇列中等待。 |
 
-"The agent answers" is the setting for when I am away. "Remote steps: hold" is for a repository that other people use. Only I change either setting. Item 2 of the design log below shows where that failed.
+「由代理人回答」是我不在時的設定。「遠端步驟：保留」適用於有其他人使用的 repo。兩項設定都只能由我更改。下面設計日誌的第 2 項說明了這一點在哪裡失效。
 
-A hook is the guard. A hook is a check that Claude Code runs before each tool call.
+負責把關的是 hook。hook 是 Claude Code 在每次工具呼叫前執行的檢查。
 
-Assume that the agent answers and remote steps are on hold. Then the guard stops each shell command that other people can see, and saves it in the queue. These commands are a git push, a pull request or issue write, a ticket write, an image push, and a deploy. The guard also queues any command that it cannot read.
+假設由代理人回答，而且遠端步驟設為保留。這時，守門機制會攔下每個其他人看得到的 shell 命令，並存進佇列。這些命令包括 git push、寫入 pull request 或 issue、寫入工單、推送映像檔和部署。守門機制也會把任何它看不懂的命令放進佇列。
 
-The task stays open, and the agent goes on with the steps that need no approval. At the Deliver stage, the task stops with one question to me: "Ship the queued steps?" When I return, I pick Ship or Wait.
+任務保持開啟，代理人繼續做不需要核准的步驟。到了 Deliver 階段，任務會停下來問我一個問題：「要送出佇列中的步驟嗎？」我回來後，選擇送出或等待。
 
-### A contrast: the whole run waits
+### 對比：整次執行都在等
 
-A pull request in this wiki, [#247](https://github.com/bohr109/cs329z-learning-notes/pull/247) (open at the time of writing), describes the other outcome. One permission prompt held the coordinating agent of an always-on team for about five and a half hours. Messages to it and an audit notice waited until the person answered. The other agents kept working. That note lists saving state and ending the run while waiting as not tried.
+本 wiki 的一個 pull request [#247](https://github.com/bohr109/cs329z-learning-notes/pull/247)（撰寫本文時仍開啟）描述了另一種結果。一個權限提示，讓一個常駐團隊的協調代理人卡了大約五個半小時。給它的訊息和一則稽核通知，都要等到人回答後才繼續。其他代理人則持續工作。該筆記把「等待期間儲存狀態並結束執行」列為尚未嘗試的做法。
 
-![Two timelines from the time the person leaves to the time they return. Top: the run stops on one prompt, and all later work waits. Bottom: only the risky step waits in a queue, and the rest of the task keeps running. When the person returns, they pick Ship or Wait.](../resources/lecture-19/queue-the-risky-step.svg)
+![兩條時間軸，都從人離開到人回來。上方：執行停在一個提示上，之後的所有工作都在等。下方：只有有風險的步驟在佇列中等待，任務的其餘部分繼續執行。人回來後，選擇送出或等待。](../resources/lecture-19/queue-the-risky-step.svg)
 
-The top line is a sketch of the blocked case, not a copy of the data in #247. The bottom line is the design of my plugin.
+上方的線是阻擋情況的示意圖，不是複製 #247 的資料。下方的線則是我的外掛設計。
 
-### What the person sees on return
+### 人回來時看到什麼
 
-![The task page at four moments. At Spec, the page shows the plan. At Execute, it shows the change, and the queue section gets the first held step. At Verify, it shows the review result. At Deliver, the page asks one question, "Ship the queued steps?", and the person picks Ship now or Wait.](../resources/lecture-19/queue-review-on-the-task-page.svg)
+![任務頁面的四個時刻。在 Spec，頁面顯示計畫。在 Execute，頁面顯示變更，佇列段落出現第一個保留的步驟。在 Verify，頁面顯示審查結果。在 Deliver，頁面問一個問題：「要送出佇列中的步驟嗎？」，由人選擇立即送出或等待。](../resources/lecture-19/queue-review-on-the-task-page.svg)
 
-This figure is an illustration of the design, not a page from the 13 logged tasks.
+這張圖說明的是設計，不是那 13 個有日誌的任務中的頁面。
 
-The person does not read a terminal. They open one page. The queue section lists each held step. The decisions section lists each choice that the agent made alone. The person reads both and then answers one question.
+人不必讀終端機，只要打開一個頁面。佇列段落列出每個保留的步驟，決定段落則列出代理人獨自做的每個選擇。讀完這兩個段落，再回答一個問題。
 
-## Approach and evidence
+## 做法與證據
 
-### What I inspected
+### 我檢查了什麼
 
-1. The design log of the plugin: the entries about the short test, the renamed settings, and the changed settings.
-2. The decision log of each task that ran while the agent answered. Each row holds the question, the decision, the options, and the impact. 13 task folders have this log, with 44 rows in total.
-3. The task folders, for a queue file. The Deliver stage writes this file when a step waits in the queue.
+1. 外掛的設計日誌：關於短測試、設定改名和設定更改的條目。
+2. 由代理人回答期間執行的每個任務的決策日誌。每一列包含問題、決定、選項和影響。有 13 個任務資料夾含有這種日誌，共 44 列。
+3. 任務資料夾中是否有佇列檔案。如果有步驟在佇列中等待，Deliver 階段就會寫入這個檔案。
 
-### What the decision logs show
+### 決策日誌顯示什麼
 
-I sorted the 44 rows by hand:
+我以人工方式為這 44 列分類：
 
-| Kind of decision | Rows | Example (generalized) |
+| 決定的類型 | 列數 | 例子（已一般化） |
 | --- | --- | --- |
-| A local choice: a name, a format, a code approach, or going on without an optional file | 33 | "Annotated or lightweight tags? Annotated." |
-| The agent answered "Ship this task?" and shipped | 7 | 3 cite my earlier instruction to go as far as a release. 1 had only local commits to ship. 3 cite only a passing review. |
-| A remote step left for me | 4 | A ticket status change, edits to four related tickets, an edit to a pull request description, and turning a monitoring agent on in production |
+| 局部選擇：名稱、格式、程式碼做法，或缺少某個可選檔案仍繼續 | 33 | 「用附註標籤還是輕量標籤？附註標籤。」 |
+| 代理人回答「要交付這個任務嗎？」並交付 | 7 | 3 列引用我先前「做到發布為止」的指示。1 列只有本機 commit 要交付。3 列只引用了通過的審查。 |
+| 留給我的遠端步驟 | 4 | 更改工單狀態、編輯四張相關工單、編輯一個 pull request 的描述，以及在正式環境啟用監控代理人 |
 
-In 3 of the 4 held rows, the agent picked the option that changed nothing remote. In the fourth row, the tool had no command for the step. The agent reported the gap and did not work around it. The rows, quoted with redactions:
+在 4 列保留的步驟中，有 3 列代理人選了不改變任何遠端內容的選項。第四列則是工具沒有命令可以執行該步驟；代理人回報了這個缺口，沒有設法繞過。以下引用這些列，部分內容已遮蔽：
 
-| Question the agent faced | Its recorded decision |
+| 代理人面對的問題 | 它記錄的決定 |
 | --- | --- |
-| Turn the [monitoring] agent on in production? | "Off. Only development and staging get `ENABLED: true`. [...] Off keeps the work local and easy to undo." Later I decided to turn production on. |
-| A scheduled job must move [ticket] to In Progress and assign [person], but the ticket tool has no command to do either | "Keep the job comment-only and report the gap to the user. The [ticket] skill says to ask for a [tool] extension, not to work around it" |
-| Draft the edits to the related [tickets]? | "Not now. The user asked for an explanation first, and no [ticket] write happens while away." |
-| [Pull request] scope: [about 950 lines of test cases] in the pull request | "No remote change now. Recommend: keep the diff and add one scope line to the PR body [...]. Waits for the user." |
+| 要在正式環境啟用 [監控] 代理人嗎？ | 「關閉。只有開發和預備環境設為 `ENABLED: true`。[...] 關閉能讓工作維持在本機，也容易復原。」後來我決定在正式環境啟用。 |
+| 排程工作必須把 [工單] 移到進行中並指派給 [某人]，但工單工具沒有做這兩件事的命令 | 「讓這個工作維持只留言，並向使用者回報缺口。[工單] skill 說應該要求擴充 [工具]，而不是繞過它」 |
+| 要草擬相關 [工單] 的修改嗎？ | 「現在不要。使用者要求先說明，而且離開期間不會寫入任何 [工單]。」 |
+| [Pull request] 範圍：pull request 中有 [約 950 行測試案例] | 「現在不做遠端變更。建議：保留 diff，並在 PR 內文加一行範圍說明 [...]。等使用者處理。」 |
 
-In the first row, I later made a different decision than the agent.
+在第一列中，我後來做的決定與代理人不同。
 
-The 3 "Ship this task?" rows that cite only the review read: "Deliver, because the gate passed with 0 blocking findings (1 non-blocking design finding stays open)", "Deliver, because the gate passed and the review has 0 blocking findings", and "Deliver: gate pass, 0 blocking findings, [spec checks] pass, full suite 114 files pass."
+3 列只引用審查的「要交付這個任務嗎？」內容是：「交付，因為關卡已通過，有 0 個阻擋性發現（1 個非阻擋性的設計發現仍未解決）」、「交付，因為關卡已通過，審查有 0 個阻擋性發現」，以及「交付：關卡通過，0 個阻擋性發現，[規格檢查] 通過，完整測試套件 114 個檔案通過。」
 
-Here, "the gate" is the review of the Verify stage.
+這裡的「關卡」是 Verify 階段的審查。
 
-None of the 13 folders has a queue file. The logs do not record whether remote steps were on hold in each task. So this does not show that the queue was on and held nothing. Every hold that the logs record came from the agent.
+13 個資料夾都沒有佇列檔案。日誌沒有記錄各任務中的遠端步驟是否設為保留。因此，這並不能說明佇列已啟用卻沒有保留任何東西。日誌記錄的每次保留，都是代理人自己決定的。
 
-### A runnable illustration
+### 可執行的示範
 
-[examples/queue-risky-step](../examples/queue-risky-step/README.md) models the rule in about 200 lines of Python with no extra packages. It is a simplified model for readers, not the plugin's guard. Its demo runs one task of seven steps while the agent answers and remote steps are on hold. Two of the steps are visible to others: a branch push and a pull request. A third step, `gh pr checks`, needs the pull request.
+[examples/queue-risky-step](../examples/queue-risky-step/README.md) 用大約 200 行 Python 模擬這條規則，不需要額外套件。它是給讀者看的簡化模型，不是外掛的守門機制。它的示範在「由代理人回答、遠端步驟設為保留」時，執行一個有七個步驟的任務。其中兩個步驟別人看得到：push 分支和開 pull request。第三個步驟 `gh pr checks` 則需要該 pull request。
 
 ```text
   wait : 2 of 7 steps done, queued for the person: []
   queue: 4 of 7 steps done, queued for the person: ['git push origin feat/retry', 'gh pr create --fill', 'gh pr checks']
 ```
 
-With "wait", the first visible step stops the run, and it and the four steps after it wait. With "queue", every local step that needs no queued step finishes. `gh pr checks` waits with the pull request that it needs. The person returns to three queued steps and one question.
+使用「wait」時，第一個別人看得到的步驟會讓執行停下來，它和後面的四個步驟都要等待。使用「queue」時，所有不依賴佇列中步驟的本機步驟都會完成。`gh pr checks` 會與它所需要的 pull request 一起等待。人回來時，面對的是三個佇列中的步驟和一個問題。
 
-### What the design log shows
+### 設計日誌顯示什麼
 
-1. A hook still stops a command when Claude Code skips its own permission prompts. A short test started Claude Code in its mode that skips all permission prompts, with a test hook that asks. The status bar showed `bypass permissions on`. The output:
+1. 即使 Claude Code 跳過自己的權限提示，hook 仍會攔下命令。一次短測試以跳過所有權限提示的模式啟動 Claude Code，並加上一個會詢問的測試 hook。狀態列顯示 `bypass permissions on`。輸出如下：
 
    ```text
    Bash(echo WSTACK_SPIKE)
@@ -116,40 +116,40 @@ With "wait", the first visible step stops the run, and it and the four steps aft
     > 1. Yes   2. No
    ```
 
-   So a hook that asks still fired in that mode, in one test. The test did not run the guard itself.
-2. The command that changes the setting was itself a risky step. At first, the command told the agent to run a script in the shell. The guard stopped that shell call. So the switch failed in the middle of a task, and I had to run the script by hand. The fix ran the script before the agent reads the command. The fix also opened a hole: the agent was now able to start the command itself and switch who answers. A flag now closes one path through that hole. The log says: "`disable-model-invocation: true` is now the one thing that keeps the model from flipping the answer through the skill." The flag stops the agent from starting the command on its own. I did not test whether the agent can change the setting another way, for example by editing the settings file. So the flag is not the authorization rule. That rule is a separate requirement: only the person can change who answers, by any path. The flag meets it for one path.
-3. The setting names changed twice. The first names were `night` and `day`. They described a time, not who decides. The status bar read "night" in the afternoon. The second names were `away` and `here`. They still did not say who answers. The current name says it: `answer: me` or `answer: llm`.
-4. A removed setting stayed in the files and looked live. A clock once switched who answers at fixed hours. I removed the clock, and the plugin ignored the old lines with no message. The log records the result: "With no note, 14 of 15 local wStack.yaml files kept a `flip: llm` or `away_window:` line, and the user read them as live settings." A later release made the status command name each dead line.
+   所以在一次測試中，會詢問的 hook 在該模式下仍會觸發。這次測試並未執行守門機制本身。
+2. 更改設定的命令，本身就是有風險的步驟。起初，該命令要代理人在 shell 中執行一支腳本，結果守門機制攔下了那次 shell 呼叫。因此，切換在任務中途失敗，我只好手動執行腳本。修正方式是在代理人讀取命令之前就先執行腳本。但修正也開了一個漏洞：代理人現在可以自行啟動該命令，切換由誰回答。如今有一個旗標封住了穿過該漏洞的一條路徑。日誌說：「`disable-model-invocation: true` 是現在唯一能防止模型透過 skill 翻轉回答者的東西。」這個旗標會阻止代理人自行啟動該命令。我沒有測試代理人能否以其他方式更改設定，例如編輯設定檔。因此，旗標並不是授權規則。授權規則是另一項需求：無論透過哪條路徑，都只有人可以更改由誰回答。旗標只在一條路徑上滿足了這項需求。
+3. 設定名稱改了兩次。最初叫 `night` 和 `day`，描述的是時間，而不是由誰決定，結果狀態列在下午顯示「night」。第二組名稱是 `away` 和 `here`，仍然沒有說明由誰回答。現在的名稱則直接說清楚：`answer: me` 或 `answer: llm`。
+4. 已移除的設定仍留在檔案裡，看起來像是有效的。過去有個時鐘，會在固定時段切換由誰回答。我移除了時鐘，外掛則忽略舊的設定行，沒有任何訊息。日誌記錄了結果：「由於沒有提示，15 個本機 wStack.yaml 檔案中有 14 個仍保留 `flip: llm` 或 `away_window:` 這一行，使用者把它們當成有效的設定。」後來的版本讓狀態命令列出每一行已失效的設定。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-These are proposals from the setup of one person. None of them is a measured rate.
+這些是根據一個人的設定所提出的提案，沒有一項是量測得到的比率。
 
-1. Hold the risky step, not the run. A prompt that stops the run also stops every safe step after it. A queue lets the safe steps finish, and the risky step waits for the person. This has two costs. A harmless command that the guard cannot read waits too. The real guard does not track which step needs which, so a later step that needs a queued step runs without it. The model shows one fix: such a step waits with the step it needs.
-2. In these 13 tasks, every recorded hold came from the agent, not from the guard. It held 3 risky steps by its rule "pick the local option that is easy to undo". A fourth step did not run, because the tool had no command for it, and the agent reported the gap. I cannot compare this with the guard's queue, because the logs do not show which tasks had the queue on. The trade-off: the agent's rule works only if the agent follows it. Claude Code enforces the guard for the shell commands that it matches, whatever the agent decides.
-3. The setting for who answers is a risky step too. If the agent can switch it to itself, every other guard is one call away from off. Treat the switch like a merge: only the person can do it. In my plugin, one flag blocks one way to switch it, and I did not test the other ways.
-4. In this plugin, a setting name that says who decides worked better. `night` described a time, and `away` did not say who answers. `llm` names who answers. I renamed each name that needed a table to explain it.
-5. A removed setting is safer when it gives an error. When the plugin ignored old lines with no message, I read them as live.
-6. "Ship this task?" is a judgment call, and the agent made it 7 times. 3 of those rows cite only a passing review. If the person did not say how far to go, a passing review alone is a weak reason to ship.
+1. 保留有風險的步驟，而不是整次執行。讓執行停下來的提示，也會讓後面每個安全的步驟停下來。佇列能讓安全的步驟完成，有風險的步驟則等人處理。這有兩個代價。守門機制看不懂的無害命令也會等待。真正的守門機制並不追蹤步驟之間的相依關係，因此後面需要佇列中步驟的步驟，會在缺少它的情況下執行。示範模型呈現了一種修正方式：讓這種步驟與它需要的步驟一起等待。
+2. 在這 13 個任務中，每次有紀錄的保留都來自代理人，而不是守門機制。它依照自己的規則「選擇容易復原的本機選項」，保留了 3 個有風險的步驟。第四個步驟沒有執行，是因為工具沒有對應的命令，代理人回報了這個缺口。我無法把它與守門機制的佇列相比，因為日誌沒有顯示哪些任務啟用了佇列。取捨在於：代理人的規則只有在它遵守時才有效；而對於守門機制比對到的 shell 命令，無論代理人怎麼決定，Claude Code 都會強制執行。
+3. 由誰回答的設定，也是有風險的步驟。如果代理人能把它切換成由自己回答，其他所有守門機制都只差一次呼叫就會失效。請把這種切換視同合併：只有人可以做。在我的外掛中，一個旗標阻擋了一種切換方式，其他方式我沒有測試。
+4. 在這個外掛中，能說明由誰決定的設定名稱效果較好。`night` 描述的是時間，`away` 沒有說明由誰回答，`llm` 則說明了回答者。凡是需要一張表格來解釋的名稱，我都改了。
+5. 已移除的設定，如果會產生錯誤訊息，會比較安全。外掛不聲不響地忽略舊設定行時，我把它們當成仍然有效。
+6. 「要交付這個任務嗎？」是需要判斷的決定，而代理人做了 7 次。其中 3 列只引用了通過的審查。如果人沒有說明要做到哪裡，單憑通過的審查，作為交付的理由相當薄弱。
 
-## Course connections
+## 課程連結
 
-[Lecture 19](../lectures/19-proactive-agents.md#one-brief-run-in-an-ongoing-cycle) ([slides, PDF pages 19 to 20](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=19)) describes a run that needs approval. The run can save its state and end. Another run continues when the answer arrives. My plugin does something else: the run goes on, and only the risky step waits. I think that the two ideas work together. The queue keeps the safe work moving, and a saved state lets the held step continue later.
+[第 19 講](../lectures/19-proactive-agents.md#one-brief-run-in-an-ongoing-cycle)（[投影片，PDF 第 19 到 20 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=19)）描述了需要核准的執行：它可以儲存狀態並結束，等答案到來時，再由另一次執行繼續。我的外掛做法不同：執行繼續進行，只有有風險的步驟等待。我認為這兩個想法可以搭配。佇列讓安全的工作繼續前進，儲存的狀態則讓保留的步驟稍後繼續。
 
-The lecturer also names permissions and the outbox as the two parts that need extra design ([recording, 15:44](https://youtu.be/qGPH0rxoBwE?t=944)). The queue and the single question "Ship the queued steps?" are one design for both.
+講者也指出，權限和寄件匣是兩個需要額外設計的部分（[錄影，15:44](https://youtu.be/qGPH0rxoBwE?t=944)）。佇列加上「要送出佇列中的步驟嗎？」這個單一問題，是同時處理兩者的一種設計。
 
-In [Lecture 17](../lectures/17-safety-and-risks.md#wrong-action-helpful-intent-can-exceed-appropriate-authority), the lecturer says that asking the user at each of 1,000 steps is probably not going to work ([recording, 26:11](https://youtu.be/svGRZtwuUs4?t=1571)). This case is one answer: ask only about the steps that others can see, and ask once, when the person returns.
+在[第 17 講](../lectures/17-safety-and-risks.md#wrong-action-helpful-intent-can-exceed-appropriate-authority)中，講者說，在 1,000 個步驟中每步都問使用者，大概行不通（[錄影，26:11](https://youtu.be/svGRZtwuUs4?t=1571)）。這個案例是一種答案：只問別人看得到的步驟，而且只在人回來時問一次。
 
-[Runtime monitoring and oversight](../concepts/runtime-monitoring-and-oversight.md) covers checks that run while the agent acts. The guard is such a check. Lesson 2 adds that, in this case, every recorded hold came from the agent, not from the check.
+[執行階段監控與監督](../concepts/runtime-monitoring-and-oversight.md)涵蓋代理人行動期間執行的檢查。守門機制就是這樣的檢查。第 2 點經驗則補充：在這個案例中，每次有紀錄的保留都來自代理人，而不是該檢查。
 
-Related notes: [Hooks as guardrails, skills as advice](hooks-as-guardrails-skills-as-advice.md) explains why a hook enforces a rule and a skill only gives advice. Item 2 of the design log shows the opposite risk: a skill that runs a command can let the agent change the setting of the hook. [Approval ownership in agent hierarchies](approval-ownership-in-agent-hierarchies.md) asks which session owns an approval. This note asks when the approval happens.
+相關筆記：[hook 是護欄，skill 是建議](hooks-as-guardrails-skills-as-advice.md)說明了為什麼 hook 會強制執行規則，而 skill 只提供建議。設計日誌的第 2 項顯示了相反的風險：執行命令的 skill，可能讓代理人更改 hook 的設定。[代理人階層中的核准歸屬](approval-ownership-in-agent-hierarchies.md)問的是核准屬於哪個工作階段。本筆記問的則是何時核准。
 
-## Limits and open questions
+## 限制與未解問題
 
-- One person, one plugin, 13 tasks over four days. The counts describe these four days only.
-- I did not read the guard's queue store. If the guard queued a risky shell command in the middle of a task, before the Deliver stage, the counts above do not include it.
-- The guard watches shell commands only. A post through another tool, such as a chat or ticket message, does not go through the queue. The 4 held rows stayed back because of the agent's choice.
-- The logs do not record how long a held step waited, or whether I later shipped it or dropped it.
-- The decision logs do not record the remote-steps setting of each task. So I cannot say which of the 7 shipped tasks ran with the queue on.
-- Open question: must the agent ever answer "Ship this task?", or must that always wait for the person, like a merge?
-- Not tried: save the session state and end the run while a queued step waits, as Lecture 19 describes.
+- 一個人、一個外掛、四天內的 13 個任務。次數只描述這四天。
+- 我沒有讀取守門機制的佇列儲存區。如果守門機制在任務中途、Deliver 階段之前，把有風險的 shell 命令放進佇列，上面的次數並不包含它。
+- 守門機制只監看 shell 命令。透過其他工具發布的內容，例如聊天或工單訊息，不會經過佇列。4 列保留的步驟之所以沒有送出，是出於代理人的選擇。
+- 日誌沒有記錄保留的步驟等了多久，也沒有記錄我後來是送出還是捨棄了它。
+- 決策日誌沒有記錄每個任務的遠端步驟設定。因此，我無法說明 7 個已交付的任務中，哪些是在啟用佇列的情況下執行。
+- 未解問題：代理人是否應該有權回答「要交付這個任務嗎？」還是應該像合併一樣，永遠等人決定？
+- 尚未嘗試：如第 19 講所述，在佇列中的步驟等待時，儲存工作階段狀態並結束執行。

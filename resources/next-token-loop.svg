@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="848" viewBox="0 0 640 848" role="img" aria-labelledby="title description">
-  <title id="title">From prefix to next token</title>
-  <desc id="description">How a decoder-only Transformer generates text, one token at a time. The prefix is turned into token embeddings plus position information. Repeated Transformer blocks each compute Q·K scores, a softmax, and a weighted sum of V. The language-model head scores the final position's vector against every token in the vocabulary, and softmax turns the scores into next-token probabilities. These steps happen inside the model. Outside the model, a decoding method picks one token, which is appended to the prefix, and the loop repeats with the new prefix.</desc>
+  <title id="title">從前綴到下一個 token</title>
+  <desc id="description">純解碼器 Transformer 如何一次一個 token 地產生文字。前綴會轉成 token 嵌入，並加上位置資訊。重複的 Transformer 區塊各自計算 Q·K 分數、softmax 和 V 的加權和。語言模型輸出頭把最後位置的向量，與詞彙表中的每個 token 相比並給分，softmax 再把分數轉成下一個 token 的機率。這些步驟都在模型內部進行。在模型外部，解碼方法選出一個 token，附加到前綴，然後用新的前綴重複迴圈。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -58,45 +58,45 @@
   </style>
 
   <rect class="background" width="640" height="848" rx="8"/>
-  <text class="heading" x="24" y="46">From prefix to next token</text>
-  <text class="sub muted" x="24" y="80">A decoder-only Transformer generates one token per loop.</text>
+  <text class="heading" x="24" y="46">從前綴到下一個 token</text>
+  <text class="sub muted" x="24" y="80">純解碼器 Transformer 每次迴圈產生一個 token。</text>
   <rect class="c-blue" x="24" y="102" width="18" height="18" rx="4"/>
-  <text class="body muted" x="50" y="117">Inside the model</text>
+  <text class="body muted" x="50" y="117">模型內部</text>
   <rect class="c-teal" x="212" y="102" width="18" height="18" rx="4"/>
-  <text class="body muted" x="238" y="117">Outside the model: a decoding rule</text>
+  <text class="body muted" x="238" y="117">模型外部：解碼規則</text>
   <rect class="f-neutral" x="24" y="146" width="532" height="56" rx="8"/>
-  <text class="label" x="290" y="181" text-anchor="middle">Prefix: the tokens so far</text>
+  <text class="label" x="290" y="181" text-anchor="middle">前綴：目前為止的 token</text>
   <rect class="f-blue" x="24" y="228" width="532" height="56" rx="8"/>
-  <text class="label" x="290" y="263" text-anchor="middle">Token embedding + position</text>
+  <text class="label" x="290" y="263" text-anchor="middle">token 嵌入＋位置</text>
   <path class="connector" d="M290 204 L290 226"/>
   <path class="connector" d="M284.5 217.0 L290 226 L295.5 217.0"/>
   <rect class="f-blue" x="24" y="310" width="532" height="78" rx="8"/>
-  <text class="label" x="290" y="344.3" text-anchor="middle">Transformer blocks, repeated</text>
-  <text class="body muted" x="290" y="368.3" text-anchor="middle">Each block: Q·K scores → softmax → weighted sum of V</text>
+  <text class="label" x="290" y="344.3" text-anchor="middle">Transformer 區塊，重複多次</text>
+  <text class="body muted" x="290" y="368.3" text-anchor="middle">每個區塊：Q·K 分數 → softmax → V 的加權和</text>
   <path class="connector" d="M290 286 L290 308"/>
   <path class="connector" d="M284.5 299.0 L290 308 L295.5 299.0"/>
   <rect class="f-blue" x="24" y="414" width="532" height="56" rx="8"/>
-  <text class="label" x="290" y="449" text-anchor="middle">The final position's vector</text>
+  <text class="label" x="290" y="449" text-anchor="middle">最後位置的向量</text>
   <path class="connector" d="M290 390 L290 412"/>
   <path class="connector" d="M284.5 403.0 L290 412 L295.5 403.0"/>
   <rect class="f-blue" x="24" y="496" width="532" height="78" rx="8"/>
-  <text class="label" x="290" y="530.3" text-anchor="middle">Language-model head</text>
-  <text class="body muted" x="290" y="554.3" text-anchor="middle">Scores it against every token in the vocabulary</text>
+  <text class="label" x="290" y="530.3" text-anchor="middle">語言模型輸出頭</text>
+  <text class="body muted" x="290" y="554.3" text-anchor="middle">為詞彙表中的每個 token 評分</text>
   <path class="connector" d="M290 472 L290 494"/>
   <path class="connector" d="M284.5 485.0 L290 494 L295.5 485.0"/>
   <rect class="f-blue" x="24" y="600" width="532" height="56" rx="8"/>
-  <text class="label" x="290" y="635" text-anchor="middle">Softmax → next-token probabilities</text>
+  <text class="label" x="290" y="635" text-anchor="middle">softmax → 下一個 token 的機率</text>
   <path class="connector" d="M290 576 L290 598"/>
   <path class="connector" d="M284.5 589.0 L290 598 L295.5 589.0"/>
   <rect class="f-teal" x="24" y="682" width="532" height="56" rx="8"/>
-  <text class="label" x="290" y="717" text-anchor="middle">Decoding method picks one token</text>
+  <text class="label" x="290" y="717" text-anchor="middle">解碼方法選出一個 token</text>
   <path class="connector" d="M290 658 L290 680"/>
   <path class="connector" d="M284.5 671.0 L290 680 L295.5 671.0"/>
   <rect class="f-neutral" x="24" y="764" width="532" height="56" rx="8"/>
-  <text class="label" x="290" y="799" text-anchor="middle">Append the token to the prefix</text>
+  <text class="label" x="290" y="799" text-anchor="middle">把 token 附加到前綴</text>
   <path class="connector" d="M290 740 L290 762"/>
   <path class="connector" d="M284.5 753.0 L290 762 L295.5 753.0"/>
   <path class="connector" d="M556 792 L596 792 L596 256 L558 256"/>
   <path class="connector" d="M567.0 250.5 L558 256 L567.0 261.5"/>
-  <text class="small muted" x="618" y="524" text-anchor="middle" transform="rotate(-90 618 524)">repeat with the new prefix</text>
+  <text class="small muted" x="618" y="524" text-anchor="middle" transform="rotate(-90 618 524)">用新的前綴重複</text>
 </svg>

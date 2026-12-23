@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420" role="img" aria-labelledby="title description">
-  <title id="title">Handoff: control moves to the specialist</title>
-  <desc id="description">A handoff, from CellCog's comparison of handoffs and agents as tools. Before: the user talks with the first agent, which owns the conversation. The first agent hands off, passing the relevant history and task details. After: the user talks directly with the specialist, which now owns the conversation and the next steps.</desc>
+  <title id="title">交接：控制權移到專家</title>
+  <desc id="description">交接，出自 CellCog 對交接與「代理人當工具」的比較。之前：使用者與第一個代理人對話，由它負責整段對話。第一個代理人進行交接，傳遞相關的歷史和任務細節。之後：使用者直接與專家對話，由專家負責對話和後續步驟。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,33 +61,33 @@
   </style>
 
   <rect class="background" width="640" height="420" rx="8"/>
-  <text class="heading" x="24" y="46">Handoff: control moves to the specialist</text>
-  <text class="sub muted" x="24" y="80">The receiver takes over the conversation.</text>
-  <text class="tag muted" x="24" y="128">BEFORE</text>
+  <text class="heading" x="24" y="46">交接：控制權移到專家</text>
+  <text class="sub muted" x="24" y="80">接手者接管整段對話。</text>
+  <text class="tag muted" x="24" y="128">之前</text>
   <rect class="f-amber" x="24" y="144" width="110" height="56" rx="8"/>
-  <text class="bodyb" x="79" y="178.3" text-anchor="middle">User</text>
+  <text class="bodyb" x="79" y="178.3" text-anchor="middle">使用者</text>
   <rect class="f-blue" x="196" y="144" width="196" height="56" rx="8"/>
-  <text class="bodyb" x="294" y="167.9" text-anchor="middle">Agent A</text>
-  <text class="small muted" x="294" y="189.3" text-anchor="middle">owns the conversation</text>
+  <text class="bodyb" x="294" y="167.9" text-anchor="middle">代理人 A</text>
+  <text class="small muted" x="294" y="189.3" text-anchor="middle">負責整段對話</text>
   <rect class="f-neutral" x="420" y="144" width="196" height="56" rx="8"/>
-  <text class="bodyb" x="518" y="167.9" text-anchor="middle">Specialist</text>
-  <text class="small muted" x="518" y="189.3" text-anchor="middle">waiting</text>
+  <text class="bodyb" x="518" y="167.9" text-anchor="middle">專家</text>
+  <text class="small muted" x="518" y="189.3" text-anchor="middle">等待中</text>
   <path class="connector" d="M136 172 L194 172"/>
   <path class="connector" d="M185.0 177.5 L194 172 L185.0 166.5"/>
   <path class="connector" d="M145.0 166.5 L136 172 L145.0 177.5"/>
   <path class="connector s-blue" d="M394 172 L418 172"/>
   <path class="connector s-blue" d="M409.0 177.5 L418 172 L409.0 166.5"/>
-  <text class="small muted" x="406" y="228" text-anchor="middle">hands off:</text>
-  <text class="small muted" x="406" y="248" text-anchor="middle">history + task</text>
-  <text class="tag muted" x="24" y="296">AFTER</text>
+  <text class="small muted" x="406" y="228" text-anchor="middle">交接：</text>
+  <text class="small muted" x="406" y="248" text-anchor="middle">歷史 + 任務</text>
+  <text class="tag muted" x="24" y="296">之後</text>
   <rect class="f-amber" x="24" y="312" width="110" height="56" rx="8"/>
-  <text class="bodyb" x="79" y="346.3" text-anchor="middle">User</text>
+  <text class="bodyb" x="79" y="346.3" text-anchor="middle">使用者</text>
   <rect class="f-neutral" x="196" y="312" width="196" height="56" rx="8"/>
-  <text class="bodyb" x="294" y="335.9" text-anchor="middle">Agent A</text>
-  <text class="small muted" x="294" y="357.3" text-anchor="middle">steps back</text>
+  <text class="bodyb" x="294" y="335.9" text-anchor="middle">代理人 A</text>
+  <text class="small muted" x="294" y="357.3" text-anchor="middle">退到一旁</text>
   <rect class="f-blue" x="420" y="312" width="196" height="56" rx="8"/>
-  <text class="bodyb" x="518" y="335.9" text-anchor="middle">Specialist</text>
-  <text class="small muted" x="518" y="357.3" text-anchor="middle">owns the conversation</text>
+  <text class="bodyb" x="518" y="335.9" text-anchor="middle">專家</text>
+  <text class="small muted" x="518" y="357.3" text-anchor="middle">負責整段對話</text>
   <path class="connector" d="M134 352 Q280 412 420 356"/>
   <path class="connector" d="M415.3 365.4 L420 356 L409.5 356.1"/>
   <path class="connector" d="M420 356 Q280 412 134 352"/>

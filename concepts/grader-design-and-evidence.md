@@ -1,52 +1,56 @@
-# Grader design and evidence
+# 評分器設計與證據
 
-**Course source:** [Lecture 15: Motivation](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#part-1-motivation-pdf-pages-3-11) and [grader types](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#part-2-grader-types-pdf-pages-12-23) | [PDF pages 3-23](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=3)
+**課程來源：** [第 15 講：動機](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#part-1-motivation-pdf-pages-3-11)與[評分器類型](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#part-2-grader-types-pdf-pages-12-23) | [PDF 第 3-23 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=3)
 
-## The question
+## 核心問題
 
-What should verify each requirement, and what can a passing verdict miss?
+每項要求該由什麼來驗證？通過的判定又可能漏掉什麼？
 
-## Separate criteria, evidence, and the grader
+<a id="separate-criteria-evidence-and-the-grader"></a>
 
-A **criterion** defines the property being assessed. **Evidence** is what the evaluator can inspect. The **grader** applies the criterion to that evidence and returns a verdict or score. These choices are related but distinct.
+## 把準則、證據與評分器分開
 
-| Choice | Examples | What to ask |
+**準則（criterion）** 定義要評估的性質。**證據（evidence）** 是評估者可以檢視的東西。**評分器（grader）** 把準則套用到證據上，回傳判定或分數。這些選擇彼此相關，但並不相同。
+
+| 選擇 | 例子 | 要問什麼 |
 | --- | --- | --- |
-| Criterion | Correct answer, completed action, clear explanation, respected constraint. | What does success mean for this requirement? |
-| Evidence | Final response, saved artifact, database state, action trajectory. | Could this evidence establish the required property? |
-| Grader | Executable code, a person, a language model. | Can this mechanism assess the property reliably enough? |
+| 準則 | 正確答案、完成的動作、清楚的說明、遵守限制。 | 對這項要求來說，成功是什麼意思？ |
+| 證據 | 最終回應、儲存的產物、資料庫狀態、動作軌跡。 | 這項證據能不能證明所要求的性質？ |
+| 評分器 | 可執行的程式碼、人、語言模型。 | 這種機制能不能夠可靠地評估該性質？ |
 
-Any grader type can assess final-state or trajectory evidence. A script can inspect a trace, and a model can inspect a saved artifact. A tool-call record establishes that a call occurred, not that the intended state change happened. [Evaluating tool use](evaluating-tool-use.md) organizes evidence into call, trace, outcome, and repeatability levels.
+任何類型的評分器都可以評估最終狀態或軌跡證據。腳本可以檢視執行紀錄，模型也可以檢視儲存的產物。工具呼叫紀錄證明呼叫發生過，不能證明預期的狀態變更發生了。[評估工具使用](evaluating-tool-use.md)把證據整理成呼叫、執行紀錄、結果與可重複性四個層級。
 
-## Choose a mechanism for the requirement
+## 依要求選擇機制
 
-- **Code graders** apply explicit, repeatable checks cheaply at scale. They may prescribe an unnecessarily specific implementation or omit a requirement. Determinism does not guarantee validity.
-- **Human graders** bring expertise and nuanced judgment. Rater population, instructions, disagreement, cost, and reproducibility affect the result.
-- **Model graders** apply natural-language criteria at scale. They require appropriate evidence and validation for variation and systematic bias. See [model-based judging](model-based-judging.md).
+- **程式碼評分器**以低成本大規模套用明確、可重複的檢查。它們可能規定了不必要的特定實作，或漏掉某項要求。確定性並不保證有效性。
+- **人類評分者**帶來專業知識與細膩的判斷。評分者的組成、指示、意見分歧、成本與可重現性，都會影響結果。
+- **模型評分器**大規模套用以自然語言寫成的準則。它們需要適當的證據，並針對變異與系統性偏誤加以驗證。請見[以模型為評審](model-based-judging.md)。
 
-Multiple valid answers, process requirements, subjective quality, and partial credit motivate going beyond one exact-match or binary test. They do not imply that code can never inspect a process or award partial credit.
+有多種有效答案、對過程有要求、品質屬於主觀，以及需要部分給分，這些都是不能只靠單一完全相符或二元測試的理由。但這並不表示程式碼永遠不能檢視過程或部分給分。
 
-[Execution-based evaluation of code](execution-based-evaluation-of-code.md) explains what evidence HumanEval, SWE-bench, and ProgramBench obtain by running submitted code, and what a passing verdict can leave unknown.
+[以執行為基礎的程式碼評估](execution-based-evaluation-of-code.md)說明 HumanEval、SWE-bench 與 ProgramBench 執行提交的程式碼後得到什麼證據，以及通過的判定可能有哪些仍屬未知。
 
-## Distinguish the grader's two error directions
+<a id="distinguish-the-graders-two-error-directions"></a>
 
-Here, positive means the grader accepts the attempt:
+## 區分評分器的兩種錯誤方向
 
-| Actual outcome | Accepted | Rejected |
+這裡的「陽性」是指評分器接受該次嘗試：
+
+| 實際結果 | 接受 | 拒絕 |
 | --- | --- | --- |
-| Correct | True positive. | False negative: a valid solution was rejected. |
-| Incorrect | False positive: an invalid solution was accepted. | True negative. |
+| 正確 | 真陽性。 | 偽陰性：拒絕了有效的解答。 |
+| 不正確 | 偽陽性：接受了無效的解答。 | 真陰性。 |
 
-The lecture illustrates an unrecognized valid alternative and a patch that fixes one bug while failing omitted regression checks. Tightening acceptance can reduce some false positives while increasing false negatives. Evaluate the criterion and evidence, not just the strictness of the grader. A reference verdict also needs a defensible basis; it is not automatically ground truth because a different evaluator supplied it.
+課堂舉了兩個例子：未被認出的有效替代做法，以及修好一個 bug、卻沒通過被遺漏的回歸檢查的修補程式。收緊接受標準可以減少部分偽陽性，但也會增加偽陰性。請評估準則與證據，而不只是評分器有多嚴格。參考判定也需要站得住腳的依據；它不會因為由另一個評估者提供，就自動成為標準答案。
 
-## Combine checks with explicit responsibilities
+## 結合檢查，並明確劃分責任
 
-The lecture describes requiring all checks to pass, combining weighted scores, and human spot-checking of model judgments. These are different operations: human calibration evaluates the grader, while a weighted total aggregates task scores.
+課堂提到幾種做法：要求所有檢查都通過、結合加權分數，以及由人抽查模型的判斷。它們是不同的操作：人工校準評估的是評分器，加權總分彙整的則是任務分數。
 
-**Practical extension:** For a generated report, code could check required fields and recompute totals; a model could assess clarity; a person could review uncertain interpretations. Decide which requirements are mandatory before choosing an aggregation. Excellent prose should not compensate for an incorrect total when correctness is required.
+**實務延伸：** 以一份產生的報告為例，程式碼可以檢查必填欄位並重新計算總和；模型可以評估是否清楚；人則可以審查不確定的解讀。在選擇彙整方式之前，先決定哪些要求是必要的。如果要求正確性，文筆再好也不該彌補錯誤的總和。
 
-Keep unavailable or invalid grading output distinct from approval. The [fail-closed critic case](../field-notes/fail-closed-memory-critic.md) separates incorrect parsed verdicts from approvals produced by an error default; changing that default did not fix the critic's judgments.
+無法取得或無效的評分輸出，必須與核准區分開來。[失效關閉的批評者案例](../field-notes/fail-closed-memory-critic.md)把「解析成功但判定錯誤」與「因錯誤時的預設值而產生的核准」分開；改掉該預設值，並沒有修正批評者的判斷。
 
-## Check your understanding
+## 檢查你的理解
 
-A grader accepts a patch that fixes the reported bug but breaks another feature. Which error occurred? If a second grader checks only the patch explanation, what requirement might both still miss?
+評分器接受了一個修補程式，它修好了回報的 bug，卻弄壞另一項功能。這是哪種錯誤？如果第二個評分器只檢查修補程式的說明，兩者仍可能漏掉哪項要求？

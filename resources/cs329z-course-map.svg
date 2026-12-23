@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="560" height="486" viewBox="0 0 560 486" role="img" aria-labelledby="title description">
-  <title id="title">CS 329Z at a glance</title>
-  <desc id="description">Five groups of lecture guides in course order: Foundations, lectures 1–2; Building agents, 3–8; Data and optimization, 9–12; Evaluation and safety, 13, 15, and 17; Coding and proactive agents, 18–19.</desc>
+  <title id="title">CS 329Z 一覽</title>
+  <desc id="description">依課程順序分成五組課堂導讀：基礎，第 1–2 講；打造代理人，第 3–8 講；資料與最佳化，第 9–12 講；評估與安全，第 13、15、17 講；程式設計與主動式代理人，第 18–19 講。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: system-ui, sans-serif; }
@@ -26,47 +26,47 @@
   </style>
 
   <rect class="surface" x="0.5" y="0.5" width="559" height="485" rx="18"/>
-  <text class="title" x="24" y="48">CS 329Z at a glance</text>
+  <text class="title" x="24" y="48">CS 329Z 一覽</text>
   <path class="track" d="M26 111 V423"/>
 
   <g transform="translate(0 74)">
     <circle class="node" cx="26" cy="37" r="8"/>
     <rect class="card" x="45" width="491" height="74" rx="12"/>
     <rect class="chip" x="387" y="12" width="132" height="30" rx="15"/>
-    <text class="name" x="61" y="34">Foundations</text>
+    <text class="name" x="61" y="34">基礎</text>
     <text class="range" x="453" y="35">1–2</text>
-    <text class="detail" x="61" y="61">Agent loops and language models</text>
+    <text class="detail" x="61" y="61">代理人迴圈與語言模型</text>
   </g>
   <g transform="translate(0 152)">
     <circle class="node" cx="26" cy="37" r="8"/>
     <rect class="card" x="45" width="491" height="74" rx="12"/>
     <rect class="chip" x="387" y="12" width="132" height="30" rx="15"/>
-    <text class="name" x="61" y="34">Building agents</text>
+    <text class="name" x="61" y="34">打造代理人</text>
     <text class="range" x="453" y="35">3–8</text>
-    <text class="detail" x="61" y="61">RAG, tools, orchestration, and memory</text>
+    <text class="detail" x="61" y="61">RAG、工具、編排與記憶</text>
   </g>
   <g transform="translate(0 230)">
     <circle class="node" cx="26" cy="37" r="8"/>
     <rect class="card" x="45" width="491" height="74" rx="12"/>
     <rect class="chip" x="387" y="12" width="132" height="30" rx="15"/>
-    <text class="name" x="61" y="34">Data and optimization</text>
+    <text class="name" x="61" y="34">資料與最佳化</text>
     <text class="range" x="453" y="35">9–12</text>
-    <text class="detail" x="61" y="61">Optimization, trajectories, and data quality</text>
+    <text class="detail" x="61" y="61">最佳化、軌跡與資料品質</text>
   </g>
   <g transform="translate(0 308)">
     <circle class="node" cx="26" cy="37" r="8"/>
     <rect class="card" x="45" width="491" height="74" rx="12"/>
     <rect class="chip" x="387" y="12" width="132" height="30" rx="15"/>
-    <text class="name" x="61" y="34">Evaluation and safety</text>
-    <text class="range" x="453" y="35">13, 15, 17</text>
-    <text class="detail" x="61" y="61">Benchmarks, grading, and guardrails</text>
+    <text class="name" x="61" y="34">評估與安全</text>
+    <text class="range" x="453" y="35">13、15、17</text>
+    <text class="detail" x="61" y="61">基準測試、評分與護欄</text>
   </g>
   <g transform="translate(0 386)">
     <circle class="node" cx="26" cy="37" r="8"/>
     <rect class="card" x="45" width="491" height="74" rx="12"/>
     <rect class="chip" x="431" y="12" width="88" height="30" rx="15"/>
-    <text class="name" x="61" y="34">Coding and proactive agents</text>
+    <text class="name" x="61" y="34">程式設計與主動式代理人</text>
     <text class="range" x="475" y="35">18–19</text>
-    <text class="detail" x="61" y="61">Software engineering and timely help</text>
+    <text class="detail" x="61" y="61">軟體工程與適時的協助</text>
   </g>
 </svg>

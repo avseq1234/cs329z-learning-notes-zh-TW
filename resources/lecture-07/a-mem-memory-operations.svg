@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="892" viewBox="0 0 640 892" role="img" aria-labelledby="title description">
-  <title id="title">A-Mem's four memory operations</title>
-  <desc id="description">A-Mem's architecture, from Xu et al. 1, note construction: an LLM turns each conversation into a note with a timestamp, content, context, keywords, tags, and an embedding. Conversation 1 asks for help implementing a custom cache system for a web application that handles both memory and disk storage. Conversation 2 says the cache works but memory use is high in production, and asks to add an LRU eviction policy. 2, link generation: the new note retrieves its top-k most similar notes from memory, an LLM decides which to link, and the note is stored with its links. 3, memory evolution: the LLM revises the linked notes' context, keywords, and tags in light of the new note. 4, memory retrieval: a query is embedded, the top-k notes are retrieved, and they are given to the LLM agent.</desc>
+  <title id="title">A-Mem 的四種記憶操作</title>
+  <desc id="description">A-Mem 的架構，出自 Xu et al.。1，建立筆記：LLM 把每段對話轉成筆記，含有時間戳記、內容、情境、關鍵字、標籤和嵌入。對話 1 請求協助為網頁應用程式實作自訂快取系統，要能處理記憶體和磁碟儲存。對話 2 說快取運作良好，但正式環境的記憶體用量偏高，要求加入 LRU 淘汰策略。2，產生連結：為新筆記從記憶中檢索最相似的前 k 則筆記，由 LLM 決定連結哪些，再把筆記連同連結一起儲存。3，記憶演化：LLM 根據新筆記，修改相連筆記的情境、關鍵字和標籤。4，記憶檢索：為查詢產生嵌入，檢索前 k 則筆記，再交給 LLM 代理人。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,76 +61,76 @@
   </style>
 
   <rect class="background" width="640" height="892" rx="8"/>
-  <text class="heading" x="24" y="46">A-Mem's four memory operations</text>
-  <text class="sub muted" x="24" y="80">Memory notes that link and revise themselves.</text>
+  <text class="heading" x="24" y="46">A-Mem 的四種記憶操作</text>
+  <text class="sub muted" x="24" y="80">會互相連結、自我修正的記憶筆記。</text>
   <circle class="c-blue" cx="36" cy="126" r="12"/>
   <text class="tag on-accent" x="36" y="131.5" text-anchor="middle">1</text>
-  <text class="label" x="56" y="132">Note construction</text>
+  <text class="label" x="56" y="132">建立筆記</text>
   <rect class="f-neutral" x="24" y="150" width="288" height="140" rx="8"/>
-  <text class="tag muted" x="40" y="176">CONVERSATION 1</text>
-  <text class="small" x="40" y="202">Can you help me implement a</text>
-  <text class="small" x="40" y="224">custom cache system for my web</text>
-  <text class="small" x="40" y="246">application? I need it to handle</text>
-  <text class="small" x="40" y="268">both memory and disk storage.</text>
+  <text class="tag muted" x="40" y="176">對話 1</text>
+  <text class="small" x="40" y="202">可以幫我的網頁應用程式</text>
+  <text class="small" x="40" y="224">實作自訂的快取系統嗎？</text>
+  <text class="small" x="40" y="246">記憶體和磁碟儲存</text>
+  <text class="small" x="40" y="268">都需要能處理。</text>
   <path class="connector" d="M168 292 L168 324"/>
   <path class="connector" d="M162.5 315.0 L168 324 L173.5 315.0"/>
-  <text class="small muted" x="180" y="314">LLM writes</text>
+  <text class="small muted" x="180" y="314">LLM 撰寫</text>
   <rect class="f-blue" x="24" y="326" width="288" height="44" rx="8"/>
-  <text class="bodyb" x="168" y="354.3" text-anchor="middle">Note 1</text>
+  <text class="bodyb" x="168" y="354.3" text-anchor="middle">筆記 1</text>
   <rect class="f-neutral" x="328" y="150" width="288" height="140" rx="8"/>
-  <text class="tag muted" x="344" y="176">CONVERSATION 2</text>
-  <text class="small" x="344" y="202">The cache system works great,</text>
-  <text class="small" x="344" y="224">but we're seeing high memory</text>
-  <text class="small" x="344" y="246">usage in production. Can we add</text>
-  <text class="small" x="344" y="268">an LRU eviction policy?</text>
+  <text class="tag muted" x="344" y="176">對話 2</text>
+  <text class="small" x="344" y="202">快取系統運作得很好，</text>
+  <text class="small" x="344" y="224">但正式環境的</text>
+  <text class="small" x="344" y="246">記憶體用量偏高。可以</text>
+  <text class="small" x="344" y="268">加入 LRU 淘汰策略嗎？</text>
   <path class="connector" d="M472 292 L472 324"/>
   <path class="connector" d="M466.5 315.0 L472 324 L477.5 315.0"/>
-  <text class="small muted" x="484" y="314">LLM writes</text>
+  <text class="small muted" x="484" y="314">LLM 撰寫</text>
   <rect class="f-blue" x="328" y="326" width="288" height="44" rx="8"/>
-  <text class="bodyb" x="472" y="354.3" text-anchor="middle">Note 2</text>
-  <text class="small muted" x="320" y="398" text-anchor="middle">Each note: timestamp · content · context · keywords · tags · embedding</text>
+  <text class="bodyb" x="472" y="354.3" text-anchor="middle">筆記 2</text>
+  <text class="small muted" x="320" y="398" text-anchor="middle">每則筆記：時間戳記 · 內容 · 情境 · 關鍵字 · 標籤 · 嵌入</text>
   <path class="rule" d="M24 424 L616 424"/>
   <circle class="c-blue" cx="36" cy="458" r="12"/>
   <text class="tag on-accent" x="36" y="463.5" text-anchor="middle">2</text>
-  <text class="label" x="56" y="464">Link generation</text>
+  <text class="label" x="56" y="464">產生連結</text>
   <rect class="f-neutral" x="24" y="484" width="176" height="72" rx="8"/>
-  <text class="small" x="112" y="515.2" text-anchor="middle">Retrieve the top-k</text>
-  <text class="small" x="112" y="536" text-anchor="middle">most similar notes</text>
+  <text class="small" x="112" y="515.2" text-anchor="middle">檢索最相似的</text>
+  <text class="small" x="112" y="536" text-anchor="middle">前 k 則筆記</text>
   <rect class="f-blue" x="232" y="484" width="176" height="72" rx="8"/>
-  <text class="small" x="320" y="515.2" text-anchor="middle">LLM decides which</text>
-  <text class="small" x="320" y="536" text-anchor="middle">notes to link</text>
+  <text class="small" x="320" y="515.2" text-anchor="middle">由 LLM 決定</text>
+  <text class="small" x="320" y="536" text-anchor="middle">連結哪些筆記</text>
   <path class="connector" d="M202 520 L230 520"/>
   <path class="connector" d="M221.0 525.5 L230 520 L221.0 514.5"/>
   <rect class="f-neutral" x="440" y="484" width="176" height="72" rx="8"/>
-  <text class="small" x="528" y="515.2" text-anchor="middle">Store the new note</text>
-  <text class="small" x="528" y="536" text-anchor="middle">with its links</text>
+  <text class="small" x="528" y="515.2" text-anchor="middle">儲存新筆記</text>
+  <text class="small" x="528" y="536" text-anchor="middle">及其連結</text>
   <path class="connector" d="M410 520 L438 520"/>
   <path class="connector" d="M429.0 525.5 L438 520 L429.0 514.5"/>
   <circle class="c-blue" cx="36" cy="598" r="12"/>
   <text class="tag on-accent" x="36" y="603.5" text-anchor="middle">3</text>
-  <text class="label" x="56" y="604">Memory evolution</text>
+  <text class="label" x="56" y="604">記憶演化</text>
   <rect class="f-neutral" x="24" y="624" width="280" height="72" rx="8"/>
-  <text class="small" x="164" y="665.6" text-anchor="middle">Linked notes</text>
+  <text class="small" x="164" y="665.6" text-anchor="middle">相連的筆記</text>
   <rect class="f-blue" x="336" y="624" width="280" height="72" rx="8"/>
-  <text class="small" x="476" y="655.2" text-anchor="middle">LLM revises their</text>
-  <text class="small" x="476" y="676" text-anchor="middle">context, keywords, tags</text>
+  <text class="small" x="476" y="655.2" text-anchor="middle">LLM 修改它們的</text>
+  <text class="small" x="476" y="676" text-anchor="middle">情境、關鍵字、標籤</text>
   <path class="connector" d="M306 660 L334 660"/>
   <path class="connector" d="M325.0 665.5 L334 660 L325.0 654.5"/>
   <circle class="c-blue" cx="36" cy="738" r="12"/>
   <text class="tag on-accent" x="36" y="743.5" text-anchor="middle">4</text>
-  <text class="label" x="56" y="744">Memory retrieval</text>
+  <text class="label" x="56" y="744">記憶檢索</text>
   <rect class="f-neutral" x="24" y="764" width="124" height="72" rx="8"/>
-  <text class="small" x="86" y="805.6" text-anchor="middle">Query</text>
+  <text class="small" x="86" y="805.6" text-anchor="middle">查詢</text>
   <rect class="f-neutral" x="180" y="764" width="124" height="72" rx="8"/>
-  <text class="small" x="242" y="805.6" text-anchor="middle">Embed it</text>
+  <text class="small" x="242" y="805.6" text-anchor="middle">產生嵌入</text>
   <path class="connector" d="M150 800 L178 800"/>
   <path class="connector" d="M169.0 805.5 L178 800 L169.0 794.5"/>
   <rect class="f-neutral" x="336" y="764" width="124" height="72" rx="8"/>
-  <text class="small" x="398" y="805.6" text-anchor="middle">Top-k notes</text>
+  <text class="small" x="398" y="805.6" text-anchor="middle">前 k 則筆記</text>
   <path class="connector" d="M306 800 L334 800"/>
   <path class="connector" d="M325.0 805.5 L334 800 L325.0 794.5"/>
   <rect class="f-blue" x="492" y="764" width="124" height="72" rx="8"/>
-  <text class="small" x="554" y="805.6" text-anchor="middle">LLM agent</text>
+  <text class="small" x="554" y="805.6" text-anchor="middle">LLM 代理人</text>
   <path class="connector" d="M462 800 L490 800"/>
   <path class="connector" d="M481.0 805.5 L490 800 L481.0 794.5"/>
 </svg>

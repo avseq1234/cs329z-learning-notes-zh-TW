@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="520" viewBox="0 0 640 520" role="img" aria-labelledby="title description">
-  <title id="title">Different models, the same joke</title>
-  <desc id="description">From Zhang et al., Verbalized Sampling. Asked 'Tell me a joke about coffee', models from four providers (OpenAI, Anthropic, Google, and DeepSeek) each give the same most likely joke: Why did the coffee file a police report? Because it got mugged!</desc>
+  <title id="title">不同的模型，相同的笑話</title>
+  <desc id="description">出自 Zhang et al., Verbalized Sampling。被要求「講一個關於咖啡的笑話」時，四家供應商（OpenAI、Anthropic、Google 和 DeepSeek）的模型最可能給出的都是同一個笑話：咖啡為什麼跑去報警？因為它被搶了！（英文的 mugged 是雙關語，既指遭搶，也讓人聯想到馬克杯 mug。）</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,24 +61,24 @@
   </style>
 
   <rect class="background" width="640" height="520" rx="8"/>
-  <text class="heading" x="24" y="46">Different models, the same joke</text>
-  <text class="sub muted" x="24" y="80">The most likely answer is one specific joke.</text>
+  <text class="heading" x="24" y="46">不同的模型，相同的笑話</text>
+  <text class="sub muted" x="24" y="80">最可能的答案是某一個特定的笑話。</text>
   <rect class="f-blue" x="120" y="104" width="400" height="52" rx="8"/>
-  <text class="body" x="320" y="136.3" text-anchor="middle">“Tell me a joke about coffee.”</text>
-  <text class="tag muted" x="24" y="228">OpenAI model</text>
+  <text class="body" x="320" y="136.3" text-anchor="middle">「講一個關於咖啡的笑話。」</text>
+  <text class="tag muted" x="24" y="228">OpenAI 模型</text>
   <rect class="f-pink" x="176" y="188" width="440" height="68" rx="10"/>
-  <text class="small" x="192" y="216">Why did the coffee file a police report?</text>
-  <text class="small" x="192" y="240">Because it got mugged!</text>
-  <text class="tag muted" x="24" y="308">Anthropic model</text>
+  <text class="small" x="192" y="216">咖啡為什麼跑去報警？</text>
+  <text class="small" x="192" y="240">它被搶了（mugged）！</text>
+  <text class="tag muted" x="24" y="308">Anthropic 模型</text>
   <rect class="f-pink" x="176" y="268" width="440" height="68" rx="10"/>
-  <text class="small" x="192" y="296">Why did the coffee file a police report?</text>
-  <text class="small" x="192" y="320">Because it got mugged!</text>
-  <text class="tag muted" x="24" y="388">Google model</text>
+  <text class="small" x="192" y="296">咖啡為什麼跑去報警？</text>
+  <text class="small" x="192" y="320">它被搶了（mugged）！</text>
+  <text class="tag muted" x="24" y="388">Google 模型</text>
   <rect class="f-pink" x="176" y="348" width="440" height="68" rx="10"/>
-  <text class="small" x="192" y="376">Why did the coffee file a police report?</text>
-  <text class="small" x="192" y="400">Because it got mugged!</text>
-  <text class="tag muted" x="24" y="468">DeepSeek model</text>
+  <text class="small" x="192" y="376">咖啡為什麼跑去報警？</text>
+  <text class="small" x="192" y="400">它被搶了（mugged）！</text>
+  <text class="tag muted" x="24" y="468">DeepSeek 模型</text>
   <rect class="f-pink" x="176" y="428" width="440" height="68" rx="10"/>
-  <text class="small" x="192" y="456">Why did the coffee file a police report?</text>
-  <text class="small" x="192" y="480">Because it got mugged!</text>
+  <text class="small" x="192" y="456">咖啡為什麼跑去報警？</text>
+  <text class="small" x="192" y="480">它被搶了（mugged）！</text>
 </svg>

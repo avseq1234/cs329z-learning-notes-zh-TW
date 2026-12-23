@@ -1,710 +1,752 @@
-# Lecture 11: What Data Do Agents Need?
+# 第 11 講：代理人需要什麼資料？
 
-**Course material:** [Lecture 11 slides][lecture-slides] | [Lecture recording][lecture-video] | [Course schedule](https://cs329z.stanford.edu/)
+**課程教材：** [第 11 講投影片][lecture-slides] | [課堂錄影][lecture-video] | [課程時程](https://cs329z.stanford.edu/)
 
-**Reading time:** about 50 minutes. **Helpful first:** [Lecture 2, Part 3: Language model training](02-llms-for-builders.md#part-3-language-model-training-slides-92-118) and [Lecture 9, Part 3: Weight optimization](09-optimization.md#part-3-weight-optimization-pdf-pages-70-104).
+**閱讀時間：** 約 50 分鐘。**建議先讀：** [第 2 講第 3 部分：語言模型訓練](02-llms-for-builders.md#part-3-language-model-training-slides-92-118)，以及[第 9 講第 3 部分：權重最佳化](09-optimization.md#part-3-weight-optimization-pdf-pages-70-104)。
 
-The eight study parts follow the [lecture roadmap on PDF page 3](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=3): motivation, types of agent data, five approaches to collecting or generating data, and what agent data accidentally teaches. The five data-source parts belong to the lecture's larger "Where does Agent Data come from?" section. All eight parts are drafted below.
+以下八個學習部分依照 [PDF 第 3 頁的課堂路線圖](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=3)安排：動機、代理人資料的類型、五種蒐集或產生資料的做法，以及代理人資料會不小心教出什麼。其中談資料來源的五個部分，屬於課堂上較大的段落「Where does Agent Data come from?」（代理人資料從哪裡來？）。八個部分的初稿都已寫在下方。
 
-Related reading: [Lecture 2: LLMs for Builders](02-llms-for-builders.md); [Lecture 9: Optimization](09-optimization.md); [training stages](../concepts/training-stages.md).
+相關閱讀：[第 2 講：寫給開發者的 LLM](02-llms-for-builders.md)、[第 9 講：最佳化](09-optimization.md)、[訓練階段](../concepts/training-stages.md)。
 
-Lecture 11 concept guides: [trajectories and loss masking](../concepts/agent-trajectories-and-loss-masking.md); [synthetic demonstrations and provenance](../concepts/synthetic-demonstrations-and-data-provenance.md); [verifiable tasks and environment synthesis](../concepts/verifiable-tasks-and-environment-synthesis.md); [user and environment simulation](../concepts/user-and-environment-simulation.md); [reward hacking and proxy objectives](../concepts/reward-hacking-and-proxy-objectives.md); [evaluation contamination and awareness](../concepts/evaluation-contamination-and-awareness.md).
+第 11 講的概念指南：[軌跡與損失遮罩](../concepts/agent-trajectories-and-loss-masking.md)、[合成示範與資料來歷](../concepts/synthetic-demonstrations-and-data-provenance.md)、[可驗證的任務與環境合成](../concepts/verifiable-tasks-and-environment-synthesis.md)、[使用者與環境模擬](../concepts/user-and-environment-simulation.md)、[獎勵作弊與代理目標](../concepts/reward-hacking-and-proxy-objectives.md)、[評估汙染與評估察覺](../concepts/evaluation-contamination-and-awareness.md)。
 
 <details>
-<summary>How this page cites sources</summary>
+<summary>本頁如何引用資料來源</summary>
 
-The recording title says “Lecture 10.” This note follows the course slide numbering.
+錄影的標題寫的是「Lecture 10」。這份筆記沿用課程投影片的編號。
 
-Slide links below use PDF page numbers.
+下方的投影片連結使用 PDF 頁碼。
 
 </details>
 
-## Part 1: Motivation (PDF pages 4-11)
+## 第 1 部分：動機（PDF 第 4-11 頁）
 
-### Why devote a lecture to data?
+### 為什麼要用一整堂課談資料？
 
-The lecture shifts attention toward making the language model itself better at agent tasks, with data as the main lever ([PDF page 5](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=5)). The following slides emphasize the importance and commercial value of training data ([PDF pages 6-7](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=6)). For an agent builder, the central question is: what experiences would teach the model to act effectively in the settings where we use it?
+這堂課把焦點轉向如何讓語言模型本身更擅長代理人任務，而資料是最主要的施力點（[PDF 第 5 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=5)）。接下來的投影片強調訓練資料的重要性與商業價值（[PDF 第 6-7 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=6)）。對打造代理人的人來說，核心問題是：什麼樣的經驗，能教會模型在我們實際使用的情境中有效行動？
 
-This complements the earlier [optimization lecture](09-optimization.md), which covered both context and weight optimization. Changing prompts, skills, or orchestration can improve a system without changing model weights. Using data to train the model changes the model's learned behavior. These approaches can be combined; the distinction helps us identify what is being improved.
+這與先前的[最佳化課堂](09-optimization.md)互補，那一講同時涵蓋上下文最佳化與權重最佳化。修改提示詞、skill 或編排方式，不必動到模型權重就能改善系統；用資料訓練模型，改變的則是模型學到的行為。這些做法可以並用，把它們分清楚，有助於辨認我們到底在改善什麼。
 
-### Two complementary resources: demonstrations and places to practice
+### 兩種互補的資源：示範與練習場
 
-The [training-stage diagram on PDF page 8](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=8) introduces two resources that Part 2 will define more precisely:
+[PDF 第 8 頁的訓練階段圖](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=8)介紹了兩種資源，第 2 部分會給出更精確的定義：
 
-- **Conversations or demonstrations:** recorded examples of behavior to learn from. For an agent, a demonstration can include a sequence of tool calls and observations, rather than only a final written answer.
-- **Environments:** places where the agent can attempt tasks, observe consequences, and receive feedback about success.
+- **對話或示範**：可供學習的行為紀錄。對代理人來說，一份示範可以包含一連串工具呼叫與觀察，而不只是最後寫出的答案。
+- **環境**：代理人可以在其中嘗試任務、觀察後果，並得到是否成功的回饋。
 
-An intuitive comparison is watching a worked exercise versus having a practice setup where you can try it yourself. Recorded demonstrations support learning by imitation; environments support generating new attempts and learning from their outcomes. An environment can also produce trajectories that are later selected for supervised fine-tuning, so these resources are connected rather than mutually exclusive.
+直覺的比喻是：一個是看別人解題的範例，另一個是有一套練習環境可以自己動手試。錄下來的示範支援模仿式學習；環境則能產生新的嘗試，並讓模型從結果中學習。環境產生的軌跡，之後也可能被挑選出來做監督式微調，所以這兩種資源彼此相連，並不互斥。
 
-The slide places internet text, conversations, and environments alongside pretraining, supervised fine-tuning/human-feedback training, and reinforcement learning. Read this as an introductory framing, not an exclusive assignment of each data source to one training stage. Part 2 explains the connection between trajectories, environments, SFT, and RL.
+投影片把網際網路文字、對話與環境，分別對應到預訓練、監督式微調／人類回饋訓練，以及強化學習。請把這當成入門的框架，不要理解成每種資料來源只能用於某個訓練階段。第 2 部分會說明軌跡、環境、SFT（監督式微調）與 RL（強化學習）之間的關係。
 
-### Reading about a task versus interacting with it
+### 閱讀任務說明，和實際與任務互動
 
-The [comparison on PDF page 9](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=9) contrasts an online question and answer about a Python error with an agent working in a code environment.
+[PDF 第 9 頁的比較](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=9)拿一則關於 Python 錯誤的線上問答，對照一個在程式碼環境中工作的代理人。
 
-| Ordinary text example | Interactive task example |
+| 一般文字範例 | 互動式任務範例 |
 | --- | --- |
-| Someone describes an error, and someone supplies an explanation or suggested fix. | The agent searches the code, runs tests, observes a failure, edits the code, and runs tests again. |
-| Provides information about the problem and a possible answer. | Also exposes intermediate actions, observations, and the result of attempting the fix. |
+| 有人描述錯誤，另一人提供解釋或建議的修法。 | 代理人搜尋程式碼、執行測試、觀察到失敗、修改程式碼，然後再跑一次測試。 |
+| 提供問題的相關資訊與一個可能的答案。 | 還呈現了中間的動作、觀察，以及嘗試修復後的結果。 |
 
-A model may know how to describe debugging while still needing experience choosing useful actions and responding to what tools return. Interactive tasks expose the relationship between an action and its consequences, including whether a proposed solution actually works. Ordinary text supplies useful knowledge; agent data adds examples and practice involving action and feedback.
+模型可能知道怎麼描述除錯，卻仍需要經驗來學會選擇有用的動作，並對工具回傳的內容做出反應。互動式任務呈現了動作與後果之間的關係，包括提出的解法是否真的有效。一般文字提供有用的知識；代理人資料則補上涉及動作與回饋的範例和練習。
 
-### Does a stronger base model make the data unimportant?
+<a id="does-a-stronger-base-model-make-the-data-unimportant"></a>
 
-The [OpenThoughts-Agent figure on PDF page 10](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=10) compares post-training datasets at different sizes, with separate curves for base-model sizes and harness settings. For a fixed base model, the dataset used for post-training can substantially affect benchmark performance, even at comparable numbers of traces.
+### 基礎模型夠強，資料就不重要了嗎？
 
-Read the figure by comparing curves for the same model size at the same horizontal position. Dataset size is on the horizontal axis; measured performance is on the vertical axis. More traces alone do not explain every difference between curves. The example motivates paying attention to which data we use, while also keeping model and harness differences in mind. It does not establish that one dataset is best for every task.
+[PDF 第 10 頁的 OpenThoughts-Agent 圖表](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=10)比較不同規模的後訓練資料集，並依基礎模型大小與 harness（代理人執行框架）設定分成不同曲線。在基礎模型固定的情況下，即使執行紀錄（trace）的數量相近，後訓練所用的資料集仍可能大幅影響基準測試（benchmark）的表現。
 
-**Spoken explanation.** The purple SERA curve is an example of matching training data to the target task. Its training examples focus on repository issue repair, which closely resembles the SWE-bench tasks used in the comparison. A team training for a wider range of tasks would have different reasons for choosing its data mixture. [Recording, 12:38](https://youtu.be/HbgZFwWj4vY?t=758)
+讀這張圖時，請在相同的橫軸位置上，比較同一模型大小的各條曲線。橫軸是資料集大小，縱軸是測得的表現。曲線之間的差異，不能全都用執行紀錄比較多來解釋。這個例子提醒我們要注意使用哪些資料，同時也要記得模型與 harness 的差異。它並未證明某一個資料集對所有任務都是最好的。
 
-### What this lecture covers next
+**口頭說明。** 紫色的 SERA 曲線，是讓訓練資料貼合目標任務的例子。它的訓練範例集中在修復 repo 的 issue，與這項比較所用的 SWE-bench 任務非常相似。如果團隊要訓練的是更廣泛的任務，選擇資料組合時就會有不同的考量。[錄影，12:38](https://youtu.be/HbgZFwWj4vY?t=758)
 
-The [scope on PDF page 11](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=11) is: what agent data looks like, where it comes from, and what undesirable behavior it can accidentally teach. Selecting which traces and environments to train on is the focus of the next lecture.
+### 這堂課接下來談什麼
 
-### Practical extension: loading a skill is different from training on experience
+[PDF 第 11 頁的範圍](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=11)是：代理人資料長什麼樣子、從哪裡來，以及可能不小心教出哪些不良行為。至於該挑選哪些執行紀錄與環境來訓練，則是下一講的重點。
 
-Loading a skill changes the context for the current run; it does not by itself update model weights. Preserving a request, instruction version, tool calls and results, recommendation, and reviewed correction could supply material for an example or evaluation case. Further curation and a training procedure would be needed to use such records for model training. This is a practical distinction, not a training result from the slides.
+### 實務延伸：載入 skill 不等於用經驗訓練
 
-**What to carry forward:** Useful agent data captures behavior and consequences. Demonstrations show how a task can be performed; environments provide opportunities to attempt it and observe the outcome. The next part defines the pieces of a trajectory and a training environment.
+載入 skill 改變的是這一次執行的上下文，本身並不會更新模型權重。把請求、指令版本、工具呼叫與結果、建議，以及經過審查的修正保留下來，可以成為範例或評估案例的素材。要把這類紀錄用於模型訓練，還需要進一步的整理與一套訓練程序。這是實務上的區分，不是投影片中的訓練結果。
 
-**Learning check:** You have (a) an article explaining how to fix a bug, (b) a recorded sequence of searches, edits, and test results, and (c) a runnable repository with a bug and tests. Which provides a demonstration, which provides a place to practice, and what can the agent learn from them that the article alone may not show?
+**帶著走的重點：** 有用的代理人資料會同時記錄行為與後果。示範呈現任務可以怎麼完成；環境則提供嘗試任務並觀察結果的機會。下一部分會定義軌跡與訓練環境各由哪些部分組成。
 
-## Part 2: Types of agent data (PDF pages 12-18)
+**學習檢核：** 你手上有 (a) 一篇說明如何修 bug 的文章、(b) 一份記錄搜尋、編輯與測試結果的連續過程，以及 (c) 一個帶有 bug 與測試、可以執行的 repo。哪一個提供示範？哪一個提供練習場？代理人能從中學到哪些單靠那篇文章可能看不到的東西？
 
-### A record of an attempt versus a setup for attempting tasks
+<a id="part-2-types-of-agent-data-pdf-pages-12-18"></a>
 
-The [comparison on PDF page 13](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=13) separates two resources introduced in Part 1:
+## 第 2 部分：代理人資料的類型（PDF 第 12-18 頁）
 
-| Resource | What it contains | How it can support training |
+<a id="a-record-of-an-attempt-versus-a-setup-for-attempting-tasks"></a>
+
+### 嘗試的紀錄，和用來嘗試任務的環境
+
+[PDF 第 13 頁的比較](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=13)區分了第 1 部分介紹的兩種資源：
+
+| 資源 | 包含的內容 | 如何支援訓練 |
 | --- | --- | --- |
-| **Trajectory**, also called a trace | A recorded sequence of agent outputs, actions, and observations while solving a task. | Select demonstrations and train the model to imitate their outputs through supervised fine-tuning (SFT). |
-| **Task and environment** | A task to perform, a setting in which to act, and a mechanism for checking success. | Let the agent attempt the task and use resulting rewards for reinforcement learning (RL). The runs can also supply SFT demonstrations. |
+| **軌跡（trajectory）**，也稱為執行紀錄（trace） | 解任務過程中，代理人輸出、動作與觀察的連續紀錄。 | 挑選示範，以監督式微調（SFT）訓練模型模仿其中的輸出。 |
+| **任務與環境** | 要執行的任務、可以採取行動的場域，以及檢查是否成功的機制。 | 讓代理人嘗試任務，並把得到的獎勵用於強化學習（RL）。這些執行也能提供 SFT 示範。 |
 
-A **rollout** is an attempt made by running an agent on a task. Its recorded trajectory tells us what happened in that attempt. An environment makes attempts possible; a trajectory records one of them. We can run the same task more than once and obtain different trajectories.
+**rollout** 是指讓代理人實際執行某項任務所產生的一次嘗試。記錄下來的軌跡，告訴我們那次嘗試發生了什麼事。環境讓嘗試得以發生；軌跡則記錄其中一次。同一項任務可以執行多次，得到不同的軌跡。
 
-### Anatomy of a trajectory: what is the model learning to predict?
+<a id="anatomy-of-a-trajectory-what-is-the-model-learning-to-predict"></a>
 
-The [example on PDF page 14](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=14) records a coding agent searching for a function, editing a file, running a reproduction script, and submitting its work. The record includes several message roles:
+### 軌跡的結構：模型在學著預測什麼？
 
-| Message | Role in the example's training setup |
+[PDF 第 14 頁的範例](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=14)記錄了一個程式開發代理人搜尋函式、編輯檔案、執行重現腳本，最後提交成果的過程。紀錄中有幾種訊息角色：
+
+| 訊息 | 在這個範例的訓練設定中扮演的角色 |
 | --- | --- |
-| **System** | Instructions and available tools; supplied as context. |
-| **User** | The issue to resolve; supplied as context. |
-| **Agent** | The outputs to learn to generate, including recorded reasoning where present and actions such as commands or tool calls. |
-| **Tool** | Observations returned by executing actions; supplied as context for later agent outputs. |
+| **System** | 指示與可用的工具；作為上下文提供。 |
+| **User** | 要解決的 issue；作為上下文提供。 |
+| **Agent** | 要學著產生的輸出，包括有記錄到的推理，以及命令或工具呼叫等動作。 |
+| **Tool** | 執行動作後回傳的觀察；作為代理人後續輸出的上下文提供。 |
 
-The slide's **loss mask** marks which parts count toward the training objective. A mask is a selector: here, agent-output tokens contribute to the loss, while system, user, and tool tokens do not directly serve as prediction targets.
+投影片中的**損失遮罩**（loss mask）標出哪些部分會計入訓練目標。遮罩就是一種選擇器：在這裡，代理人輸出的 token 會計入損失，而 system、user 與 tool 的 token 不會直接作為預測目標。
 
-For a beginner, imagine pausing a recorded run just before each agent response. Given the preceding instructions, task, actions, and tool results, training asks the model to predict the demonstrated response. Predicting a demonstrated token with low probability incurs more loss; training adjusts weights to make those target tokens more likely. This is supervised prediction loss, rather than an environment reward for solving the task.
+如果你是初學者，可以想像在每次代理人回應之前，把錄下的執行過程按下暫停。訓練要求模型根據前面的指示、任務、動作與工具結果，預測示範中的回應。如果模型給示範 token 的機率很低，損失就比較大；訓練會調整權重，讓這些目標 token 更可能出現。這是監督式的預測損失，不是環境因為解出任務而給的獎勵。
 
-**Does masking tool output mean the model ignores it?** No. The model still reads that output as context when predicting its next action. The mask means we are not directly training it to reproduce the tool's output as its own response. This describes the setup illustrated in the slide; other training recipes can choose different masks.
+**遮罩工具輸出，代表模型會忽略它嗎？** 不會。模型預測下一個動作時，仍會把這些輸出當成上下文讀進去。遮罩的意思是，我們不直接訓練模型把工具輸出當成自己的回應重現出來。這裡描述的是投影片所示的設定；其他訓練做法可以選擇不同的遮罩。
 
-The slide also notes that the surrounding system determines the action format: function calls, ReAct text, or executable code. A trajectory therefore demonstrates behavior through a particular harness interface. Part 8 returns to the risk of learning interface-specific habits along with useful task skills.
+投影片也指出，動作的格式由外圍系統決定：可能是函式呼叫、ReAct 文字或可執行的程式碼。因此，軌跡示範的是透過特定 harness 介面表現出來的行為。第 8 部分會再談到，模型除了學到有用的任務技能，也可能學到只適用於特定介面的習慣。
 
-### Anatomy of a task and environment
+<a id="anatomy-of-a-task-and-environment"></a>
 
-The [diagram on PDF page 15](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=15) follows the work from a problem statement to a graded submission:
+### 任務與環境的結構
 
-| Component | What it supplies | Example from the slide |
+[PDF 第 15 頁的圖](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=15)呈現從問題敘述到評分後提交成果的流程：
+
+| 元件 | 提供什麼 | 投影片中的例子 |
 | --- | --- | --- |
-| **Problem statement** | The requested outcome and relevant starting information. | A video has the wrong output resolution; investigate a possible argument-parsing bug. |
-| **Sandbox or environment** | Somewhere the agent can issue actions and receive observations. | A terminal, browser, simulator, or real-world setting. |
-| **Submission** | The work produced by the agent. | A proposed code change. |
-| **Verification** | A procedure for judging the work. | Unit/end-to-end tests, a rubric, or preferences. |
+| **問題敘述** | 要求的成果與相關的起始資訊。 | 影片輸出的解析度錯誤；調查可能的參數解析 bug。 |
+| **沙箱或環境** | 讓代理人可以發出動作並接收觀察的地方。 | 終端機、瀏覽器、模擬器或真實世界的場域。 |
+| **提交成果** | 代理人產出的工作成果。 | 提議的程式碼變更。 |
+| **驗證** | 判斷工作成果的程序。 | 單元／端對端測試、評分標準（rubric）或偏好。 |
 
-The problem statement tells the agent what to do; the environment lets it work; verification provides a judgment of the result. A repository alone does not specify all three. To use it as a training task, we also need a task definition and a way to assess the attempt.
+問題敘述告訴代理人要做什麼，環境讓它能動手做，驗證則對結果做出判斷。單有一個 repo，並不會同時交代這三者。要把它當成訓練任務，我們還需要任務定義，以及評量這次嘗試的方法。
 
-### Where does the RL reward come from?
+<a id="where-does-the-rl-reward-come-from"></a>
 
-The [spectrum on PDF page 16](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=16) presents four sources of feedback:
+### RL 的獎勵從哪裡來？
 
-| Feedback source | How the slide describes it | What the signal expresses |
+[PDF 第 16 頁的光譜](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=16)列出四種回饋來源：
+
+| 回饋來源 | 投影片如何描述 | 這個訊號表達什麼 |
 | --- | --- | --- |
-| **Code tests** | Run deterministic checks. | Whether the submission meets the conditions tested. |
-| **Rubrics** | A person or model checks a checklist. | Whether specified criteria are satisfied. |
-| **LM-as-a-judge** | A model compares and ranks solutions in this example. | A model's judgment of their relative quality. |
-| **Human preference** | People choose the better answer. | Which result people prefer. |
+| **程式碼測試** | 執行確定性的檢查。 | 提交成果是否符合受測的條件。 |
+| **評分標準** | 由人或模型逐項核對檢查表。 | 是否滿足指定的條件。 |
+| **LM 評審（LM-as-a-judge）** | 在這個例子中，由模型比較並排序多個解法。 | 模型對相對品質的判斷。 |
+| **人類偏好** | 由人選出較好的答案。 | 人比較喜歡哪個結果。 |
 
-The lecture frames this as a tradeoff from reliable but narrow checks toward broader but fuzzier judgments. Deterministic tests can leave requirements untested; broader judgments introduce their own uncertainty. These categories can overlap: an LM judge can apply a rubric. Later evaluation lectures will examine reward and judge design in more detail.
+課堂把這描述為一種取捨：從可靠但範圍狹窄的檢查，一路到範圍較廣但較模糊的判斷。確定性測試可能漏掉某些需求；較廣泛的判斷則帶來自身的不確定性。這些類別可能重疊：LM 評審也可以套用評分標準。後面談評估的課堂會更詳細地討論獎勵與評審的設計。
 
-The slide informally refers to predicting the correct action as the SFT "reward." More precisely, SFT minimizes prediction loss on demonstrated outputs. RL uses a reward derived from evaluating attempts, then updates the policy using that signal. The [optimization lecture](09-optimization.md) covers those training methods in more detail.
+投影片用比較隨性的說法，把預測出正確動作稱為 SFT 的「獎勵」。更精確地說，SFT 是讓模型在示範輸出上的預測損失最小化；RL 則是評估各次嘗試來得出獎勵，再用這個訊號更新策略。[最佳化課堂](09-optimization.md)對這些訓練方法有更詳細的說明。
 
-### The same environment can supply SFT and RL data
+<a id="the-same-environment-can-supply-sft-and-rl-data"></a>
 
-The [branching diagram on PDF page 17](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=17) connects the two resources:
+### 同一個環境可以同時提供 SFT 與 RL 資料
 
-1. Run the agent in an environment to produce many rollouts.
-2. **SFT route:** curate the resulting trajectories into demonstrations, then train the model to imitate the retained outputs.
-3. **RL route:** score attempts and use rewards to update the policy toward better-performing behavior.
+[PDF 第 17 頁的分支圖](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=17)把兩種資源連在一起：
 
-The distinction is how we use the experience. SFT supplies demonstrated outputs as targets; RL supplies feedback on attempts. Collecting a trace does not by itself imply either kind of training.
+1. 在環境中執行代理人，產生許多 rollout。
+2. **SFT 路線**：把得到的軌跡整理成示範，再訓練模型模仿保留下來的輸出。
+3. **RL 路線**：替各次嘗試評分，用獎勵把策略更新成表現更好的行為。
 
-### How much data is involved?
+差別在於我們怎麼使用這些經驗。SFT 把示範的輸出當成目標；RL 則針對嘗試提供回饋。單單蒐集執行紀錄，並不代表做了其中任何一種訓練。
 
-The [DeepSeek examples on PDF page 18](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=18) report 14.8 trillion pretraining tokens and 1.5 million SFT examples for V3, plus 85,000 RL task prompts for V3.2. The slide separately compares V3's training compute and notes an increased relative post-training budget for V3.2.
+### 牽涉到多少資料？
 
-These numbers use different units and include different model versions. A token is a unit of text, an SFT example can contain many tokens, and an RL task prompt can generate many rollouts. We cannot interpret the counts as directly comparable dataset sizes or infer training cost from the number of prompts alone. The lecture presents them as disclosed examples, not a standard recipe for every agent.
+[PDF 第 18 頁的 DeepSeek 例子](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=18)提到，V3 使用了 14.8 兆個預訓練 token 與 150 萬筆 SFT 範例，V3.2 則另有 85,000 個 RL 任務提示詞。投影片另外比較了 V3 的訓練運算量，並指出 V3.2 後訓練所占的預算比例提高了。
 
-**What to carry forward:** A trajectory records an attempt; a task and environment let the agent make attempts and receive feedback. The same environment can produce demonstrations for SFT or scored rollouts for RL. In the illustrated SFT setup, agent outputs are prediction targets and tool results remain important context.
+這些數字單位不同，也橫跨不同的模型版本。token 是文字的單位，一筆 SFT 範例可以包含許多 token，一個 RL 任務提示詞則可以產生許多 rollout。我們不能把這些數量當成可以直接比較的資料集大小，也不能只憑提示詞的數量推估訓練成本。課堂把它們當作已揭露的例子，不是每個代理人都適用的標準配方。
 
-**Learning check:** You run a coding agent 100 times on a repository task with tests. If you retain successful traces and train it to predict their agent outputs, which training route are you using? If you instead use test-derived rewards to update the policy, which route is that? In the first setup, why should tool results remain in the context even when their tokens are masked out of the loss?
+**帶著走的重點：** 軌跡記錄一次嘗試；任務與環境讓代理人能夠嘗試並得到回饋。同一個環境可以產生 SFT 用的示範，也可以產生 RL 用的評分 rollout。在圖示的 SFT 設定中，代理人輸出是預測目標，工具結果仍是重要的上下文。
 
-## Part 3: Human demonstrations (PDF pages 19-28)
+**學習檢核：** 你讓程式開發代理人在一項附有測試的 repo 任務上執行 100 次。如果你保留成功的執行紀錄，並訓練模型預測其中的代理人輸出，用的是哪一條訓練路線？如果改用測試得出的獎勵來更新策略，又是哪一條？在第一種設定中，為什麼工具結果的 token 即使在損失中被遮罩，仍應留在上下文裡？
 
-### Comparing sources of agent data
+<a id="part-3-human-demonstrations-pdf-pages-19-28"></a>
 
-The lecture now turns to collecting tasks, environments, and trajectories at scale. Its [introduction on PDF page 20](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=20) asks us to compare each approach along three dimensions:
+## 第 3 部分：人類示範（PDF 第 19-28 頁）
 
-| Dimension | Question to ask |
+### 比較代理人資料的來源
+
+課堂接著談如何大規模蒐集任務、環境與軌跡。[PDF 第 20 頁的引言](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=20)請我們從三個面向比較每種做法：
+
+| 面向 | 要問的問題 |
 | --- | --- |
-| **Cost** | What human effort and other resources are needed to produce usable examples? |
-| **Realism** | How closely do the tasks and interactions resemble the intended setting? |
-| **Scalability** | How readily can collection expand to more tasks and domains? |
+| **成本** | 要產出可用的範例，需要多少人力與其他資源？ |
+| **真實度** | 這些任務與互動，和預期使用的情境有多接近？ |
+| **可擴展性** | 能多容易地把蒐集範圍擴大到更多任務與領域？ |
 
-The first approach is human demonstration: a person performs the task while a recorder captures the interaction. Later parts cover mining existing artifacts, synthesizing trajectories and tasks, and simulating users or environments. The lecture's synthesis examples appear in trajectory-first order: synthesized trajectories before synthesized tasks and environments.
+第一種做法是人類示範：由人執行任務，同時用錄製工具記下互動過程。後面幾個部分會談到挖掘既有的產物、合成軌跡與任務，以及模擬使用者或環境。課堂上的合成範例以軌跡為先：先談合成軌跡，再談合成任務與環境。
 
-### From a human interaction to a training example
+### 從人類互動到訓練範例
 
-The [collection pipeline on PDF page 22](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=22) has five steps:
+[PDF 第 22 頁的蒐集管線](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=22)有五個步驟：
 
-| Step | What happens | Why it matters |
+| 步驟 | 做什麼 | 為什麼重要 |
 | --- | --- | --- |
-| **Define** | Write task goals for real websites or applications. | The record needs a goal that gives the actions meaning. |
-| **Perform** | An annotator completes the task by hand. | Supplies a demonstrated way to carry out the task. |
-| **Record** | Capture screen states and inputs such as clicks and keystrokes. | Connects what was visible with the action taken. |
-| **Filter** | Remove failed or noisy runs and verify success. | Raw recordings are not automatically suitable demonstrations. |
-| **Package** | Store the task and observation-action steps, optionally with reasoning. | Makes the recording usable as structured training data. |
+| **定義** | 為真實網站或應用程式撰寫任務目標。 | 紀錄需要有目標，動作才有意義。 |
+| **執行** | 標註者親手完成任務。 | 提供一種完成任務的示範。 |
+| **錄製** | 擷取畫面狀態，以及點擊、按鍵等輸入。 | 把當時看到的內容與採取的動作連起來。 |
+| **篩選** | 移除失敗或雜訊過多的執行，並驗證是否成功。 | 原始錄製內容不會自動成為合適的示範。 |
+| **封裝** | 儲存任務與「觀察、動作」步驟，也可以附上推理。 | 讓錄製內容成為可用的結構化訓練資料。 |
 
-The resulting trajectory has the form `task -> (screen, action) -> (screen, action) -> ...`. Saving only the final answer loses the intermediate decisions. Saving only clicks without the associated observations loses the information needed to interpret their targets.
+最後得到的軌跡形式是 `task -> (screen, action) -> (screen, action) -> ...`。只存最終答案，會失去中間的決策；只存點擊而沒有對應的觀察，則會失去解讀點擊目標所需的資訊。
 
-### Mind2Web: demonstrations on real websites
+### Mind2Web：真實網站上的示範
 
-The [Mind2Web examples on PDF pages 23-25](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=23), credited to Deng et al., cover open-ended tasks on 137 websites across 31 domains. The later comparison gives the dataset size as 2,350 tasks.
+[PDF 第 23-25 頁的 Mind2Web 例子](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=23)（出自 Deng et al.）涵蓋 31 個領域、137 個網站上的開放式任務。後面的比較頁指出，這個資料集有 2,350 項任務。
 
-The sample tasks include flight search, shopping and service interactions, and browsing entertainment content. The [domain chart on PDF page 24](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=24) emphasizes diversity across tasks, websites, and domains. These distinctions matter when asking whether an agent can handle a new task on a familiar site, a similar task on another site, or a task in a different domain.
+範例任務包括搜尋航班、購物與服務互動，以及瀏覽娛樂內容。[PDF 第 24 頁的領域圖表](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=24)強調任務、網站與領域的多樣性。要判斷代理人能不能處理熟悉網站上的新任務、另一個網站上的類似任務，或不同領域的任務時，這些區分就很重要。
 
-The [worked record on PDF page 25](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=25) asks for reviews of an auto-repair business near a ZIP code. It pairs page snapshots with actions that identify both a **target element** and an **operation**: type a business category into a search field, enter the location, click Search, and navigate to reviews. Some actions lead to a new page; others interact with the current page.
+[PDF 第 25 頁的完整紀錄範例](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=25)要求找出某個郵遞區號附近一家汽車維修店的評論。它把頁面快照與動作配對，每個動作都標明**目標元素**與**操作**：在搜尋欄位輸入商家類別、輸入地點、點擊搜尋，再前往評論頁。有些動作會開啟新頁面，有些則是與目前頁面互動。
 
-For a beginner, the training example communicates more than "find reviews." It shows which visible element to use, what operation to perform, and what the page looks like at that step. The comparison on page 28 describes these demonstrations as actions and snapshots without added reasoning annotations.
+對初學者來說，這筆訓練範例傳達的不只是「找評論」。它還呈現要使用哪個可見元素、執行什麼操作，以及那個步驟當下頁面的樣子。第 28 頁的比較說明，這些示範由動作與快照組成，沒有另外加上推理標註。
 
-### OpenCUA: demonstrations across desktop environments
+### OpenCUA：橫跨桌面環境的示範
 
-The [OpenCUA collection diagram on PDF page 26](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=26), credited to Wang et al., broadens the setting to **computer-use agents (CUA)**. Annotators use a recording application on their own computers. The slides report 22.6K tasks across Windows, macOS, and Ubuntu, covering more than 200 applications and websites.
+[PDF 第 26 頁的 OpenCUA 蒐集流程圖](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=26)（出自 Wang et al.）把場域擴大到**電腦操作代理人（computer-use agent，CUA）**。標註者在自己的電腦上使用錄製應用程式。投影片提到共有 22.6K 項任務，橫跨 Windows、macOS 與 Ubuntu，涵蓋超過 200 個應用程式與網站。
 
-The recorded material includes screen video, mouse and keyboard inputs, and metadata such as accessibility-tree information. An **accessibility tree** is a structured representation of interface elements and their roles, providing information alongside the visual screen.
+錄製的素材包括螢幕影片、滑鼠與鍵盤輸入，以及無障礙樹資訊等中繼資料。**無障礙樹**（accessibility tree）以結構化方式表示介面元素及其角色，在視覺畫面之外提供額外資訊。
 
-The [action mapping on PDF page 27](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=27) translates human interactions into functions an agent can generate:
+[PDF 第 27 頁的動作對應表](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=27)把人類互動轉換成代理人能產生的函式：
 
-| Human interaction | Agent-action representation shown in the slide |
+| 人類互動 | 投影片所示的代理人動作表示法 |
 | --- | --- |
-| Click a position | `click(x, y, button)` |
-| Drag between positions | `dragTo(x, y)` |
-| Type text | `write(text)` |
-| Use a keyboard shortcut | `hotkey(key1, key2)` |
-| Finish the task | `terminate('success' or 'failure')` |
+| 點擊某個位置 | `click(x, y, button)` |
+| 在兩個位置之間拖曳 | `dragTo(x, y)` |
+| 輸入文字 | `write(text)` |
+| 使用鍵盤快速鍵 | `hotkey(key1, key2)` |
+| 結束任務 | `terminate('success' or 'failure')` |
 
-This connects the human recording to the action interface used for training. A video shows the activity; structured actions make individual decisions explicit.
+這把人類的錄製內容與訓練所用的動作介面連了起來。影片呈現的是活動過程；結構化動作則讓每個決策都清楚可見。
 
-### What differs between the two datasets?
+### 兩個資料集有什麼不同？
 
-The [comparison on PDF page 28](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=28) summarizes the differences:
+[PDF 第 28 頁的比較](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=28)整理出兩者的差異：
 
-| Dimension | Mind2Web | OpenCUA |
+| 面向 | Mind2Web | OpenCUA |
 | --- | --- | --- |
-| **Who records** | Crowdworkers using a recording tool. | Annotators working on their own computers. |
-| **Setting** | Websites: 137 sites, 31 domains. | Desktop environments: three operating systems and 200+ applications and sites. |
-| **Recorded observations and actions** | Actions and page snapshots per step. | Video, inputs, and accessibility-tree information. |
-| **Tasks** | 2,350. | 22.6K. |
-| **Reasoning annotations** | No added reasoning; action demonstrations. | Synthetic reasoning added for each step. |
+| **由誰錄製** | 使用錄製工具的群眾外包工作者。 | 在自己電腦上作業的標註者。 |
+| **場域** | 網站：137 個網站、31 個領域。 | 桌面環境：三種作業系統，以及 200+ 個應用程式與網站。 |
+| **錄下的觀察與動作** | 每個步驟的動作與頁面快照。 | 影片、輸入與無障礙樹資訊。 |
+| **任務數** | 2,350。 | 22.6K。 |
+| **推理標註** | 沒有另加推理；只有動作示範。 | 每個步驟都加上合成的推理。 |
 
-**Does a recording capture why the person acted?** Actions and observations establish what happened, but do not directly reveal the person's internal reasoning. OpenCUA's synthetic reasoning is an added explanation, not a recording of the annotator's thoughts. Keeping that distinction clear helps us understand the provenance of different parts of a training example.
+**錄製內容能捕捉到人為什麼這樣做嗎？** 動作與觀察可以確定發生了什麼事，但不會直接揭露當事人內心的推理。OpenCUA 的合成推理是後來加上的解釋，不是標註者想法的紀錄。把這點分清楚，有助於理解一筆訓練範例中各部分的來歷。
 
-**Classroom Q&A.** How much of the environment should a recorder save? A full virtual machine snapshot can preserve more of the original state, at a cost in storage and portability. For a browser agent, saving HTML at page transitions can be a lighter option. Screenshots preserve what was visible, while HTML and accessibility trees capture different kinds of page structure. The choice depends on what the agent needs to see and what the dataset needs to replay. [Q&A, 31:42](https://youtu.be/HbgZFwWj4vY?t=1902)
+**課堂問答。** 錄製工具應該保存多少環境內容？完整的虛擬機器快照能保留更多原始狀態，代價是儲存空間與可攜性。對瀏覽器代理人來說，在頁面切換時儲存 HTML 可以是比較輕量的選擇。螢幕截圖保留當時看得到的內容，HTML 與無障礙樹則捕捉不同面向的頁面結構。該怎麼選，取決於代理人需要看到什麼，以及資料集需要重播什麼。[問答，31:42](https://youtu.be/HbgZFwWj4vY?t=1902)
 
-### Practical extension: evaluating the collection tradeoff
+### 實務延伸：評估蒐集方式的取捨
 
-Applying the lecture's three comparison dimensions, human demonstrations offer a way to collect realistic behavior on actual interfaces, including tasks that are difficult to describe solely through final answers. Collection still requires people to define and perform tasks, operate recording tools, and review the results. Expanding coverage therefore involves more than accumulating additional clicks.
+套用課堂的三個比較面向來看，人類示範可以在真實介面上蒐集到真實的行為，包括那些光靠最終答案很難描述的任務。不過，蒐集過程仍需要有人定義並執行任務、操作錄製工具，以及審查結果。因此，擴大涵蓋範圍不只是累積更多點擊而已。
 
-Dataset size alone also does not establish which collection is more useful for a particular agent. A web-element action interface and a desktop coordinate-action interface present different learning problems. Useful demonstrations need observations, actions, and task coverage that match the behavior we intend to train.
+單憑資料集大小，也無法斷定哪一種蒐集成果對特定代理人比較有用。以網頁元素為對象的動作介面，和以桌面座標為對象的動作介面，是不同的學習問題。有用的示範，其觀察、動作與任務涵蓋範圍，都要符合我們打算訓練的行為。
 
-**What to carry forward:** Human demonstrations turn performed tasks into observation-action trajectories through recording, filtering, and packaging. Mind2Web illustrates web interaction; OpenCUA extends collection across desktop applications and operating systems. Recorded actions and synthetic reasoning have different origins, even when packaged in the same example.
+**帶著走的重點：** 人類示範透過錄製、篩選與封裝，把執行過的任務變成「觀察、動作」軌跡。Mind2Web 示範的是網頁互動；OpenCUA 則把蒐集範圍擴大到各種桌面應用程式與作業系統。錄下的動作與合成的推理，即使封裝在同一筆範例裡，來源仍然不同。
 
-**Learning check:** You record someone completing a browser task, save only the final screenshot, and ask a model to invent the intermediate actions and reasoning. Which information was directly observed, and which was synthesized? What additional material would a recorder need to preserve to create the kind of demonstration described in this section?
+**學習檢核：** 你錄下某人完成一項瀏覽器任務，但只存了最後的螢幕截圖，再請模型編出中間的動作與推理。哪些資訊是直接觀察到的，哪些是合成的？要做出本節所描述的那種示範，錄製工具還需要保留哪些素材？
 
-## Part 4: Mined from the web and world (PDF pages 29-37)
+<a id="part-4-mined-from-the-web-and-world-pdf-pages-29-37"></a>
 
-### Existing artifacts contain pieces of an agent task
+## 第 4 部分：從網路與真實世界挖掘（PDF 第 29-37 頁）
 
-Human demonstrations require someone to perform a task for collection. The next approach reuses material that already exists: GitHub issues and fixes, written tutorials, and screen recordings. The [conversion overview on PDF page 30](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=30) outlines three operations:
+### 既有產物裡就有代理人任務的片段
 
-1. **Extract the task:** turn an issue, tutorial title, or video goal into an instruction.
-2. **Recover actions:** obtain steps from code changes or instructions, or infer actions from video.
-3. **Replay and verify where applicable:** execute in an environment and retain suitable successful runs.
+人類示範需要有人專門為了蒐集資料而執行任務。下一種做法則是重複利用已經存在的素材：GitHub issue 與修復、文字教學，以及螢幕錄影。[PDF 第 30 頁的轉換概觀](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=30)列出三項操作：
 
-The raw artifact is a starting point. A bug report may provide a task but no working environment; a tutorial may explain steps but omit the observations an agent would receive. The examples below fill different gaps and produce different outputs. In particular, inferred video actions are not automatically equivalent to replay-verified interactions.
+1. **擷取任務**：把 issue、教學標題或影片目標轉成指示。
+2. **還原動作**：從程式碼變更或說明取得步驟，或從影片推斷動作。
+3. **在適用時重播並驗證**：在環境中執行，保留合適的成功執行。
 
-### SWE-rebench: turn repository history into verifiable coding tasks
+原始產物只是起點。bug 回報可能提供了任務，卻沒有可運作的環境；教學可能解釋了步驟，卻漏掉代理人會收到的觀察。以下例子填補的缺口不同，產出也不同。尤其要注意，從影片推斷出來的動作，並不會自動等同於經過重播驗證的互動。
 
-The lecture reports that **SWE-rebench** automatically collected 21,336 verifiable tasks from 3,468 GitHub repositories ([PDF pages 31-32](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=31)). These are tasks an agent can attempt, rather than recordings of the original developer's complete debugging process.
+<a id="swe-rebench-turn-repository-history-into-verifiable-coding-tasks"></a>
 
-Page 31 illustrates the SWE-bench-style formulation: an issue and a starting codebase are supplied to a model; the model proposes a patch; tests judge the result. The diagram distinguishes tests that fail before a fix and pass afterward from tests that should remain passing. This checks both the targeted repair and some existing behavior.
+### SWE-rebench：把 repo 歷史變成可驗證的程式任務
 
-**Classroom Q&A.** Where do the fail-to-pass tests come from? One source is a regression test added by the original developer in the same PR as the fix. A collector can run that test on both versions of the code and keep it as a repair check when it fails before the fix and passes afterward. [Q&A, 47:43](https://youtu.be/HbgZFwWj4vY?t=2863)
+課堂提到，**SWE-rebench** 從 3,468 個 GitHub repo 自動蒐集了 21,336 項可驗證的任務（[PDF 第 31-32 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=31)）。這些是代理人可以嘗試的任務，不是原開發者完整除錯過程的紀錄。
 
-The [collection pipeline on PDF page 32](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=32) adds the work needed to make such tasks executable:
+第 31 頁說明 SWE-bench 式的任務設計：把 issue 與起始程式碼庫交給模型，模型提出 patch，再由測試判斷結果。圖中區分了兩類測試：修復前失敗、修復後通過的測試，以及應該持續通過的測試。這樣既檢查了目標修復，也檢查了部分既有行為。
 
-[![SWE-rebench collection pipeline: preliminary filtering, validated environment setup, and LM labeling](../resources/lecture-11/swe-rebench-pipeline.png)](../resources/lecture-11/swe-rebench-pipeline.png)
+**課堂問答。** 修復前失敗、修復後通過（fail-to-pass）的測試從哪裡來？其中一個來源，是原開發者在修復的同一個 PR 裡加入的迴歸測試。蒐集者可以在兩個版本的程式碼上執行這項測試，如果它在修復前失敗、修復後通過，就保留下來作為修復檢查。[問答，47:43](https://youtu.be/HbgZFwWj4vY?t=2863)
 
-*Ibragim Badertdinov et al., [SWE-rebench, Figure 1, PDF page 4](https://arxiv.org/pdf/2505.20411v2#page=4), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped from the original paper and rasterized; surrounding text removed. Used on Lecture 11 PDF page 32.*
+[PDF 第 32 頁的蒐集管線](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=32)補上了讓這類任務能夠執行所需的工作：
 
-| Stage | What it does |
+[![SWE-rebench 蒐集管線：初步篩選、經驗證的環境設定，以及 LM 標註](../resources/lecture-11/swe-rebench-pipeline.png)](../resources/lecture-11/swe-rebench-pipeline.png)
+
+*Ibragim Badertdinov et al., [SWE-rebench, Figure 1, PDF 第 4 頁](https://arxiv.org/pdf/2505.20411v2#page=4)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。裁切自原論文並轉為點陣圖；已移除周圍文字。用於第 11 講 PDF 第 32 頁。*
+
+| 階段 | 做什麼 |
 | --- | --- |
-| **Preliminary filtering** | Collect repositories and issue/PR metadata, merge the records, and identify candidate tasks. |
-| **Environment setup** | Have an LM propose dependency-installation steps, then attempt installation and test execution. |
-| **LM labeling** | Label instances against selection criteria before packaging the final dataset. |
+| **初步篩選** | 蒐集 repo 與 issue／PR 中繼資料，合併紀錄，找出候選任務。 |
+| **環境設定** | 讓 LM 提出安裝相依套件的步驟，再嘗試安裝並執行測試。 |
+| **LM 標註** | 依挑選條件標註各筆資料，再封裝成最終的資料集。 |
 
-The installation example returns structured information such as the Python version, package files, installation commands, and test command. A historical issue and fix become useful for agent practice only when the task can be reconstructed and its checks can run.
+安裝範例會回傳結構化資訊，例如 Python 版本、套件檔案、安裝命令與測試命令。過去的 issue 與修復，只有在任務能重建、檢查能執行時，才對代理人的練習有用。
 
-### AgentTrek: use tutorials to guide new browser runs
+### AgentTrek：用教學引導新的瀏覽器執行
 
-**AgentTrek** starts from existing how-to tutorials, then has a **vision-language model (VLM)** agent follow them in a real browser. A VLM can process visual observations alongside text. The lecture reports a cost of $0.55 per trajectory in this collection setup ([PDF page 33](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=33)); this is a reported result, not a general price for browser-data collection.
+**AgentTrek** 從既有的操作教學出發，讓**視覺語言模型**（vision-language model，VLM）代理人在真實瀏覽器中照著做。VLM 可以同時處理視覺觀察與文字。課堂提到，在這套蒐集設定下，每條軌跡的成本是 $0.55（[PDF 第 33 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=33)）；這是該次蒐集回報的結果，不是蒐集瀏覽器資料的一般行情。
 
-The pipeline has three broad stages:
+這條管線大致分成三個階段：
 
-- **Collect tutorials:** find and filter material from the web into usable task descriptions, prerequisites, and instructions.
-- **Guided replay:** let the agent use the tutorial while interacting with the website; evaluate the run and process retained trajectories.
-- **Train and evaluate:** use the replay data for training, then evaluate the resulting model on general tasks.
+- **蒐集教學**：從網路上尋找並篩選素材，整理成可用的任務描述、先決條件與操作說明。
+- **引導式重播**：讓代理人一邊參考教學，一邊與網站互動；評估這次執行，並處理保留下來的軌跡。
+- **訓練與評估**：用重播資料訓練，再以一般任務評估訓練出的模型。
 
-The key difference from copying tutorial text is that the agent actually performs the interactions. The resulting record includes observations and actions from that run, not just the steps the article says should happen.
+這與直接複製教學文字的關鍵差別，在於代理人真的執行了這些互動。得到的紀錄包含那次執行的觀察與動作，而不只是文章裡說應該發生的步驟。
 
-The [dataset comparison on PDF page 34](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=34) reports 10,398 trajectories with an average of 12.1 steps across 127 websites. It lists HTML, accessibility trees, intermediate reasoning, video, and matching screenshots among the data representations. Here, **matching screenshots** means visual observations paired with the relevant steps.
+[PDF 第 34 頁的資料集比較](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=34)列出 10,398 條軌跡，平均 12.1 個步驟，橫跨 127 個網站。資料的表示形式包括 HTML、無障礙樹、中間推理、影片與配對的螢幕截圖。這裡的**配對的螢幕截圖（matching screenshots）**，是指與相關步驟對應的視覺觀察。
 
-The [example on PDF page 35](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=35) searches a clothing retailer's website for a return policy. It shows navigation, menu interactions, opening a product, and reading the policy, alongside the agent's actions and accompanying reasoning. The tutorial guides collection; the recorded browser run supplies the actual step-level experience.
+[PDF 第 35 頁的例子](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=35)是在一家服飾零售商的網站上尋找退貨政策。它呈現了瀏覽、選單互動、開啟商品與閱讀政策的過程，並附上代理人的動作與推理。教學負責引導蒐集；實際逐步的經驗，則來自錄下的瀏覽器執行。
 
-### VideoAgentTrek: recover action labels from existing videos
+### VideoAgentTrek：從既有影片還原動作標籤
 
-**VideoAgentTrek** uses existing screen-recording tutorials rather than requiring a new recorded demonstration for every task. The lecture reports 39K YouTube tutorials yielding 1.52 million interaction steps ([PDF page 36](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=36)).
+**VideoAgentTrek** 使用既有的螢幕錄影教學，不需要為每項任務重新錄製示範。課堂提到，39K 部 YouTube 教學影片產生了 152 萬個互動步驟（[PDF 第 36 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=36)）。
 
-The missing piece is the structured action log. A video shows changes on a screen, but usually does not supply the exact clicks or keystrokes in an agent's action format. An **inverse dynamics model** infers an action from observed state changes:
+缺少的是結構化的動作紀錄。影片會呈現畫面上的變化，但通常不會以代理人的動作格式提供確切的點擊或按鍵。**逆動力學模型**（inverse dynamics model）可以從觀察到的狀態變化推斷動作：
 
-[![VideoAgentTrek overview: collect screen-recording videos, infer actions through Video2Action, and train a computer-use agent](../resources/lecture-11/videoagenttrek-overview.png)](../resources/lecture-11/videoagenttrek-overview.png)
+[![VideoAgentTrek 概觀：蒐集螢幕錄影、以 Video2Action 推斷動作，並訓練電腦操作代理人](../resources/lecture-11/videoagenttrek-overview.png)](../resources/lecture-11/videoagenttrek-overview.png)
 
-*Dunjie Lu et al., [VideoAgentTrek, Figure 1, PDF page 2](https://arxiv.org/pdf/2510.19488v1#page=2), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped from the original paper and rasterized; surrounding text removed. Used on Lecture 11 PDF page 36.*
+*Dunjie Lu et al., [VideoAgentTrek, Figure 1, PDF 第 2 頁](https://arxiv.org/pdf/2510.19488v1#page=2)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。裁切自原論文並轉為點陣圖；已移除周圍文字。用於第 11 講 PDF 第 36 頁。*
 
 ```text
-Forward direction: screen state + action -> next screen state
-Inverse direction: screen state + next screen state -> inferred action
+正向：畫面狀態 + 動作 -> 下一個畫面狀態
+逆向：畫面狀態 + 下一個畫面狀態 -> 推斷出的動作
 ```
 
-For example, text appearing in a search box provides evidence of a typing action. The action label is inferred from visual evidence; it was not directly captured by a keyboard recorder. This makes it important to distinguish inferred annotations from observed input events.
+舉例來說，搜尋框裡出現文字，就是有人輸入文字的證據。這個動作標籤是從視覺證據推斷來的，並不是由鍵盤錄製工具直接擷取。因此，務必區分推斷出來的標註與實際觀察到的輸入事件。
 
-The [video-discovery diagram on PDF page 37](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=37) shows another part of the pipeline: search using seed keywords and tags, evaluate videos, expand through related videos and promising channels, and filter for screen content. Collecting many videos and converting them into usable interaction data are separate steps.
+[PDF 第 37 頁的影片探索圖](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=37)呈現管線的另一部分：用種子關鍵字與標籤搜尋、評估影片、透過相關影片與有潛力的頻道擴大範圍，再篩選出有螢幕內容的影片。蒐集大量影片，和把影片轉成可用的互動資料，是兩個不同的步驟。
 
-**Classroom Q&A.** Where can the rationale for an action come from? A tutorial's narration or captions may explain why a person took a step. A model can also infer a plausible explanation from the inferred actions and task goal. Both can accompany the action labels, with different provenance. [Q&A, 52:51](https://youtu.be/HbgZFwWj4vY?t=3171)
+**課堂問答。** 動作背後的理由可以從哪裡來？教學的旁白或字幕，可能會說明當事人為什麼採取某個步驟。模型也可以從推斷出的動作與任務目標，推斷出合理的解釋。兩者都可以附在動作標籤旁，但來歷不同。[問答，52:51](https://youtu.be/HbgZFwWj4vY?t=3171)
 
-### What do these methods actually produce?
+### 這些方法實際產出了什麼？
 
-| Approach | Existing source | Main conversion | Result emphasized in the slides |
+| 做法 | 既有來源 | 主要轉換 | 投影片強調的成果 |
 | --- | --- | --- | --- |
-| **SWE-rebench** | Repository history, issues, and PRs. | Reconstruct tasks, set up environments, and validate tests. | Verifiable coding tasks. |
-| **AgentTrek** | Written web tutorials. | Guide an agent through a live browser run and evaluate the attempt. | Recorded browser trajectories. |
-| **VideoAgentTrek** | Screen-recording tutorials. | Filter videos and infer structured actions from screen changes. | Video-derived interaction steps. |
+| **SWE-rebench** | repo 歷史、issue 與 PR。 | 重建任務、設定環境並驗證測試。 | 可驗證的程式任務。 |
+| **AgentTrek** | 文字形式的網頁教學。 | 引導代理人在實際瀏覽器中執行，並評估這次嘗試。 | 錄下的瀏覽器軌跡。 |
+| **VideoAgentTrek** | 螢幕錄影教學。 | 篩選影片，並從畫面變化推斷結構化動作。 | 源自影片的互動步驟。 |
 
-### Practical extension: compare the evidence behind a recovered step
+### 實務延伸：比較還原步驟背後的證據
 
-Mining can reduce the need for fresh human demonstrations, while shifting effort into reconstruction, execution, and validation. An issue may lack reproducible dependencies; a tutorial may describe an older interface; a video may leave an action ambiguous. These are practical questions to ask when applying the lecture's cost, realism, and scalability criteria, not additional measured findings from the slides.
+挖掘既有素材可以減少對全新人類示範的需求，但也把工夫轉移到重建、執行與驗證上。issue 可能缺少可重現的相依套件；教學描述的可能是舊版介面；影片裡的動作可能模稜兩可。這些是套用課堂的成本、真實度與可擴展性準則時該問的實務問題，不是投影片另外測得的發現。
 
-For any recovered step, ask: was the input directly recorded, generated during a new run, or inferred afterward? Was the resulting behavior actually executed and checked? Keeping those answers alongside the data helps avoid treating all action labels as equally verified.
+對任何還原出來的步驟，都可以問：輸入是直接錄下的、在新的執行中產生的，還是事後推斷的？由此產生的行為，有沒有真的執行並檢查過？把這些答案與資料一起保存，可以避免把所有動作標籤都當成經過同等程度的驗證。
 
-**What to carry forward:** Existing artifacts can supply task descriptions, hints about actions, and evidence of outcomes. Turning them into agent data requires recovering the missing pieces. SWE-rebench reconstructs executable tasks, AgentTrek generates tutorial-guided browser traces, and VideoAgentTrek infers action labels from video.
+**帶著走的重點：** 既有產物可以提供任務描述、動作的線索與結果的證據。要把它們變成代理人資料，就必須補回缺少的部分。SWE-rebench 重建可執行的任務，AgentTrek 產生由教學引導的瀏覽器執行紀錄，VideoAgentTrek 則從影片推斷動作標籤。
 
-**Learning check:** You find a GitHub issue with a merged fix, a written browser tutorial, and a screen-recording video. Which example in this section is closest to each source? What still needs to be reconstructed or generated before each becomes usable agent data, and which approach obtains actions by inference rather than directly recording a new run?
+**學習檢核：** 你找到一個已有合併修復的 GitHub issue、一篇文字形式的瀏覽器教學，以及一部螢幕錄影。本節的哪個例子分別最接近這三種來源？在它們成為可用的代理人資料之前，各自還需要重建或產生什麼？哪一種做法是靠推斷取得動作，而不是直接錄下新的執行？
 
-## Part 5: Synthesized trajectories (PDF pages 38-45)
+<a id="part-5-synthesized-trajectories-pdf-pages-38-45"></a>
 
-### Two starting points for model-generated demonstrations
+## 第 5 部分：合成軌跡（PDF 第 38-45 頁）
 
-The [overview on PDF page 39](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=39) introduces two ways to generate trajectories without asking a human to demonstrate each task:
+### 模型產生示範的兩種起點
 
-| Approach | Starting point | How the demonstration is made | Examples |
+[PDF 第 39 頁的概觀](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=39)介紹兩種產生軌跡的方式，都不必請人逐一示範每項任務：
+
+| 做法 | 起點 | 示範如何產生 | 例子 |
 | --- | --- | --- | --- |
-| **Instruction first** | A task or tutorial. | A model writes the steps offline; filters remove unsuitable samples. In the illustrated approach, the steps are not executed. | Synatra. |
-| **Interaction first** | An environment to explore. | A model interacts, another process labels what the run accomplished, and scoring or pruning selects useful data. | OS-Genesis, NNetNav. |
+| **指示優先** | 任務或教學。 | 模型離線寫出步驟，再由篩選器移除不合適的樣本。在圖示的做法中，這些步驟並未執行。 | Synatra。 |
+| **互動優先** | 可供探索的環境。 | 模型進行互動，另一個程序標註這次執行完成了什麼，再以評分或剪枝挑出有用的資料。 | OS-Genesis、NNetNav。 |
 
-**Synthetic** describes how the demonstration or its annotations are generated. It does not imply that every screen state is invented: interaction-first methods can record real environment responses. We need to ask which parts were executed, observed, or generated afterward.
+**合成**描述的是示範或其標註如何產生，並不表示每個畫面狀態都是虛構的：互動優先的方法可以記錄真實的環境回應。我們需要問清楚，哪些部分是執行過的、觀察到的，或是事後產生的。
 
-### Synatra: rewrite indirect knowledge into explicit demonstrations
+### Synatra：把間接知識改寫成明確的示範
 
-**Synatra** uses wikiHow tutorials and web-page snapshots as source material. An LM turns this indirect knowledge into explicit task descriptions and step-by-step demonstrations. The lecture reports 100K demonstrations at $0.031 each, described as 3% of human collection cost in that study ([PDF pages 40-41](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=40)).
+**Synatra** 以 wikiHow 教學與網頁快照為素材。LM 把這種間接知識轉成明確的任務描述與逐步示範。課堂提到，它產生了 100K 筆示範，每筆成本 $0.031，在該研究中相當於人工蒐集成本的 3%（[PDF 第 40-41 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=40)）。
 
-For example, the [rewriting example on PDF page 41](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=41) converts a prose guide about enabling Google Chat into a task with explicit operations: open a menu, go to settings, select an account, enable the relevant option, and finish with an answer. The output resembles the sequence an agent should generate, rather than an article explaining the procedure to a reader.
+舉例來說，[PDF 第 41 頁的改寫範例](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=41)把一篇說明如何啟用 Google Chat 的文字指南，轉成一項包含明確操作的任務：開啟選單、前往設定、選擇帳號、啟用相關選項，最後給出答案。輸出看起來像是代理人應該產生的動作序列，而不是向讀者說明程序的文章。
 
-The generated example includes a task, action history, a textual observation, and a next action. This gives training an observation-conditioned action target. However, as the lecture's comparison makes explicit, Synatra writes these steps offline without executing them. A coherent generated sequence is not evidence that those exact interactions succeeded on a live site.
+產生的範例包含任務、動作歷史、文字形式的觀察，以及下一個動作。這讓訓練有了以觀察為條件的動作目標。不過，正如課堂的比較所明說，Synatra 是離線寫出這些步驟，並沒有執行。產生的序列前後連貫，不代表這些互動在實際網站上真的成功過。
 
-### Synatra versus AgentTrek: similar source material, different execution
+### Synatra 與 AgentTrek：素材相似，執行方式不同
 
-The [comparison on PDF page 42](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=42) revisits AgentTrek from Part 4:
+[PDF 第 42 頁的比較](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=42)回頭談第 4 部分的 AgentTrek：
 
-| Dimension | Synatra | AgentTrek |
+| 面向 | Synatra | AgentTrek |
 | --- | --- | --- |
-| **Raw material** | wikiHow articles and web-page snapshots. | Filtered how-to tutorials from a web crawl. |
-| **Step generation** | LM writes steps offline; no live execution. | VLM agent follows the tutorial in a live browser; a VLM judge selects successful runs. |
-| **Observations** | Synthesized page text, without screenshots as training observations in this comparison. | Actual screenshots and accessibility trees from the run. |
-| **Reported cost per sample** | $0.031. | $0.55. |
-| **Model trained in the comparison** | Text-only CodeLlama-7B. | Qwen2-VL and Qwen2.5. |
+| **原始素材** | wikiHow 文章與網頁快照。 | 從網路爬取資料中篩選出的操作教學。 |
+| **步驟產生方式** | LM 離線寫出步驟；沒有實際執行。 | VLM 代理人在實際瀏覽器中照著教學操作；由 VLM 評審挑選成功的執行。 |
+| **觀察** | 合成的頁面文字；在這項比較中，訓練用的觀察不含螢幕截圖。 | 執行時的真實螢幕截圖與無障礙樹。 |
+| **回報的每筆樣本成本** | $0.031。 | $0.55。 |
+| **比較中訓練的模型** | 純文字的 CodeLlama-7B。 | Qwen2-VL 與 Qwen2.5。 |
 
-The costs come from different collection setups and training targets. They illustrate a collection tradeoff, not a controlled comparison establishing that one approach provides better quality per dollar for every agent. Both use existing material, and both involve generation; the important difference here is whether the generated actions are executed and produce observations from an environment.
+這些成本來自不同的蒐集設定與訓練目標。它們說明了蒐集上的取捨，但不是對照實驗，不能據此斷定某種做法對每個代理人而言，每花一塊錢都能換到更好的品質。兩者都使用既有素材，也都涉及生成；這裡重要的差別在於，產生的動作是否真的執行，並從環境得到觀察。
 
-### OS-Genesis: explore first, then describe the task
+### OS-Genesis：先探索，再描述任務
 
-**OS-Genesis** reverses the usual order. Instead of beginning with a detailed task and asking an agent to solve it, it explores applications and constructs instructions from the interactions ([PDF page 43](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=43)). The slide calls this **reverse task synthesis**.
+**OS-Genesis** 把平常的順序反過來。它不是從詳細的任務出發、再請代理人解決，而是先探索應用程式，再從互動中建構指示（[PDF 第 43 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=43)）。投影片稱之為**反向任務合成（reverse task synthesis）**。
 
-[![OS-Genesis records environment interactions and generates low-level instructions, then high-level task descriptions](../resources/lecture-11/os-genesis-reverse-task-synthesis.png)](../resources/lecture-11/os-genesis-reverse-task-synthesis.png)
+[![OS-Genesis 記錄環境互動，先產生低階指示，再產生高階任務描述](../resources/lecture-11/os-genesis-reverse-task-synthesis.png)](../resources/lecture-11/os-genesis-reverse-task-synthesis.png)
 
-*Qiushi Sun et al., [OS-Genesis, Figure 2, PDF page 3](https://arxiv.org/pdf/2412.19723v3#page=3), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped from the original paper and rasterized; surrounding text removed. This is the reverse-task-synthesis figure used on Lecture 11 PDF page 43.*
+*Qiushi Sun et al., [OS-Genesis, Figure 2, PDF 第 3 頁](https://arxiv.org/pdf/2412.19723v3#page=3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。裁切自原論文並轉為點陣圖；已移除周圍文字。這是第 11 講 PDF 第 43 頁所用的反向任務合成圖。*
 
-The diagram connects three levels of information:
+這張圖連結了三個層次的資訊：
 
-- **Screenshots and actions:** the recorded interaction, such as clicking a position or typing a search term.
-- **Low-level instructions:** a description of a local operation, such as opening a new calendar event.
-- **High-level instructions:** a task description that connects steps into a larger goal, such as creating an event with specified details.
+- **螢幕截圖與動作**：錄下的互動，例如點擊某個位置或輸入搜尋詞。
+- **低階指示**：對局部操作的描述，例如開啟新的行事曆活動。
+- **高階指示**：把多個步驟串成較大目標的任務描述，例如依指定細節建立一項活動。
 
-In plain language, the process asks, "Given what happened, what task could these actions demonstrate?" This can supply instructions grounded in interactions the system actually observed, rather than requiring a separately authored goal for every initial exploration step. The generated task labels still need assessment against the recorded behavior.
+用白話說，這個流程問的是：「既然發生了這些事，這些動作可以示範什麼任務？」如此一來，指示就能以系統實際觀察到的互動為依據，不必為每個初始探索步驟另外撰寫目標。產生出來的任務標籤，仍需要對照錄下的行為加以評估。
 
-### A useful trajectory need not be a completely successful one
+### 有用的軌跡不一定要完全成功
 
-The [grading illustration on PDF page 44](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=44) shows a trajectory reward model, labeled **TRM**, assessing two runs. A completed recipe-favoriting task receives 5/5. A calendar task receives 3/5 and is labeled incomplete but valuable.
+[PDF 第 44 頁的評分圖](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=44)呈現一個標為 **TRM** 的軌跡獎勵模型，評估兩次執行。已完成的食譜收藏任務得到 5/5；行事曆任務得到 3/5，被標為未完成但有價值。
 
-[![OS-Genesis trajectory reward model scores a completed recipe task 5 out of 5 and a useful but incomplete calendar task 3 out of 5](../resources/lecture-11/os-genesis-trajectory-reward.png)](../resources/lecture-11/os-genesis-trajectory-reward.png)
+[![OS-Genesis 軌跡獎勵模型給已完成的食譜任務 5 分（滿分 5 分），給有用但未完成的行事曆任務 3 分（滿分 5 分）](../resources/lecture-11/os-genesis-trajectory-reward.png)](../resources/lecture-11/os-genesis-trajectory-reward.png)
 
-*Qiushi Sun et al., [OS-Genesis, Figure 3, PDF page 4](https://arxiv.org/pdf/2412.19723v3#page=4), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped from the original paper and rasterized; surrounding text removed. Used on Lecture 11 PDF page 44.*
+*Qiushi Sun et al., [OS-Genesis, Figure 3, PDF 第 4 頁](https://arxiv.org/pdf/2412.19723v3#page=4)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。裁切自原論文並轉為點陣圖；已移除周圍文字。用於第 11 講 PDF 第 44 頁。*
 
-This illustrates a graded assessment of trajectory usefulness rather than a universal rule to discard every incomplete attempt. It also does not make a 3/5 trajectory a fully successful demonstration of the entire requested task. Preserving the distinction between useful partial behavior and verified completion matters when selecting training targets.
+這說明軌跡的用處可以分級評估，而不是一律丟棄所有未完成的嘗試。但這也不表示 3/5 的軌跡，就完整且成功地示範了所要求的任務。挑選訓練目標時，必須保留「有用的部分行為」與「經驗證的完成」之間的區別。
 
-The preceding slide reports an almost twofold improvement in AndroidWorld success for the study's setup. This is the result cited by the lecture for OS-Genesis, not an expected gain for arbitrary agents or data collections.
+前一張投影片提到，在該研究的設定下，AndroidWorld 的成功率提升了將近一倍。這是課堂針對 OS-Genesis 引用的結果，不是任意代理人或資料蒐集都能預期的增益。
 
-### NNetNav: explore websites and label useful behavior in hindsight
+### NNetNav：探索網站，再事後標註有用的行為
 
-**NNetNav** also begins with interaction. An LM explores a website under a sampled **persona**, meaning a profile that guides the kind of browsing behavior to try. Another LM labels the trajectory in hindsight; runs that cannot receive useful labels are pruned early ([PDF page 45](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=45)).
+**NNetNav** 同樣從互動開始。LM 以抽樣得到的**人物設定**（persona）探索網站，也就是用一份側寫引導它嘗試哪類瀏覽行為。另一個 LM 事後替軌跡加上標籤；無法得到有用標籤的執行會提早剪除（[PDF 第 45 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=45)）。
 
-[![NNetNav pipeline combines an exploration policy, trajectory labeler, and outcome reward model, then generates instruction-conditioned actions](../resources/lecture-11/nnetnav-pipeline.png)](../resources/lecture-11/nnetnav-pipeline.png)
+[![NNetNav 管線結合探索策略、軌跡標註器與結果獎勵模型，再產生以指示為條件的動作](../resources/lecture-11/nnetnav-pipeline.png)](../resources/lecture-11/nnetnav-pipeline.png)
 
-*Shikhar Murty et al., [NNetNav, Figure 2, PDF page 3](https://arxiv.org/pdf/2410.02907v2#page=3), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped from the original paper and rasterized; surrounding text removed. Used on Lecture 11 PDF page 45.*
+*Shikhar Murty et al., [NNetNav, Figure 2, PDF 第 3 頁](https://arxiv.org/pdf/2410.02907v2#page=3)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。裁切自原論文並轉為點陣圖；已移除周圍文字。用於第 11 講 PDF 第 45 頁。*
 
-The diagram separates exploration from instruction-following data generation:
+這張圖把探索與「產生遵循指示的資料」分開：
 
-1. **Explore:** produce actions and observations under the exploration policy.
-2. **Label and assess:** inspect the trajectory so far, propose an instruction describing achieved behavior, and assess it. A trajectory prefix is the run up to a particular step.
-3. **Generate instruction-conditioned actions:** use the resulting instructions with trajectory prefixes to generate actions for instruction-following training.
+1. **探索**：依探索策略產生動作與觀察。
+2. **標註並評估**：檢視到目前為止的軌跡，提出一項描述已達成行為的指示，並加以評估。軌跡前綴是指執行到某個步驟為止的部分。
+3. **產生以指示為條件的動作**：把得到的指示與軌跡前綴搭配，產生用於指示遵循訓練的動作。
 
-Labeling **in hindsight** means describing a goal after seeing the interaction, rather than supplying that goal before the initial run. Early pruning avoids spending the full collection budget on exploration that cannot be turned into useful labeled behavior.
+**事後**（in hindsight）標註，是指看過互動之後才描述目標，而不是在最初執行之前就給定目標。提早剪除，可以避免把全部蒐集預算花在無法轉成有用標註行為的探索上。
 
-### Practical extension: keep execution and labeling evidence separate
+### 實務延伸：把執行證據與標註證據分開
 
-When applying these approaches, keep track of the origin of each field: which actions ran, which observations came from an environment, which task descriptions were generated afterward, and how the example was assessed. This is a practical reading of the lecture's examples, not an additional experimental result.
+套用這些做法時，請記下每個欄位的來源：哪些動作真的執行過、哪些觀察來自環境、哪些任務描述是事後產生的，以及這筆範例如何評估。這是從實務角度解讀課堂例子，不是額外的實驗結果。
 
-An offline sample can provide a useful training target without proving live task completion. An executed run provides observed consequences, while its generated instruction or reward can still misdescribe them. A quality filter or model score is evidence of that check, not a guarantee of correctness.
+離線產生的樣本可以提供有用的訓練目標，但不能證明任務在實際環境中完成了。實際執行提供觀察到的後果，但產生出來的指示或獎勵仍可能描述錯誤。品質篩選或模型評分，只能證明做過那項檢查，不能保證正確。
 
-**What to carry forward:** Synthesized trajectories can start with instructions and generate steps offline, or start with interactions and generate task labels afterward. Synatra illustrates the first route; OS-Genesis and NNetNav illustrate the second. Keep generated annotations, executed behavior, partial usefulness, and task completion distinct.
+**帶著走的重點：** 合成軌跡可以從指示出發、離線產生步驟，也可以從互動出發、事後產生任務標籤。Synatra 屬於第一條路線；OS-Genesis 與 NNetNav 屬於第二條。產生的標註、實際執行的行為、部分有用，以及任務完成，這幾件事要分清楚。
 
-**Learning check:** A model writes a plausible sequence for changing a calendar setting but never opens the application. Another model explores the application and later labels a recorded sequence as "enable reminders." Which is instruction first and which is interaction first? What evidence would you need before treating either example as a successful demonstration of that task?
+**學習檢核：** 某個模型寫出一段看似合理的行事曆設定變更步驟，卻從未開啟應用程式。另一個模型探索了應用程式，事後把錄下的步驟標為「啟用提醒」。哪一個是指示優先，哪一個是互動優先？在把其中任何一個當成該任務的成功示範之前，你需要什麼證據？
 
-## Part 6: Synthesized tasks and environments (PDF pages 46-51)
+<a id="part-6-synthesized-tasks-and-environments-pdf-pages-46-51"></a>
 
-### Generate the practice setup, not just a worked solution
+## 第 6 部分：合成任務與環境（PDF 第 46-51 頁）
 
-Part 5 generated demonstrations. This section constructs tasks an agent can attempt, together with the environment and verification needed to judge its work. The [comparison on PDF page 47](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=47) identifies three components:
+### 產生練習環境，而不只是解題範例
 
-| Component | Coding agents: SWE-smith and R2E-Gym | Tool-use agents: AgentScaler |
+第 5 部分產生的是示範。這一節則是建構代理人可以嘗試的任務，連同判斷成果所需的環境與驗證機制。[PDF 第 47 頁的比較](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=47)指出三個元件：
+
+| 元件 | 程式開發代理人：SWE-smith 與 R2E-Gym | 工具使用代理人：AgentScaler |
 | --- | --- | --- |
-| **Environment** | A containerized real repository with runnable tests. | A simulated database behind real API schemas. |
-| **Task** | A code change that introduces a problem, such as an injected bug or reverted commit, paired with an LM-written issue. | A goal constructed from dependent tool calls. |
-| **Verifier** | Tests that fail for the problem and pass after a successful fix. | Checks comparing the resulting database state with the expected state. |
+| **環境** | 容器化的真實 repo，附有可執行的測試。 | 真實 API schema 背後的模擬資料庫。 |
+| **任務** | 會引入問題的程式碼變更，例如注入的 bug 或還原的 commit，搭配由 LM 撰寫的 issue。 | 由彼此相依的工具呼叫建構出的目標。 |
+| **驗證器** | 在問題存在時失敗、成功修復後通過的測試。 | 比較最終資料庫狀態與預期狀態的檢查。 |
 
-The generated issue tells the agent what needs to happen. The environment lets it take actions. The checker supplies a success signal. Once this setup exists, different agents or repeated runs can produce new trajectories for SFT or RL, as described in Part 2.
+產生的 issue 告訴代理人該做到什麼；環境讓它能採取行動；檢查器則提供成功訊號。一旦這套設定建好，不同的代理人或重複執行都能產生新的軌跡，供第 2 部分所述的 SFT 或 RL 使用。
 
-### SWE-smith: create bugs that existing tests can detect
+<a id="swe-smith-create-bugs-that-existing-tests-can-detect"></a>
 
-The lecture describes **SWE-smith** as generating approximately 50K tasks from 128 Python repositories, with about 20 hours of human work in the reported collection setup ([PDF page 48](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=48)). This human-effort figure is not the total compute time or a promise that another collection will take the same effort.
+### SWE-smith：製造既有測試抓得到的 bug
 
-The diagram starts with real source code and unit tests, then shows four stages:
+課堂提到，**SWE-smith** 從 128 個 Python repo 產生約 50K 項任務，在所述的蒐集設定中花了約 20 小時的人工（[PDF 第 48 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=48)）。這個人工時數不是總運算時間，也不保證另一次蒐集會花同樣的工夫。
 
-[![SWE-smith pipeline starts from real repositories, creates execution environments, generates bugs, and packages verified task instances](../resources/lecture-11/swe-smith-pipeline.png)](../resources/lecture-11/swe-smith-pipeline.png)
+圖中從真實的原始碼與單元測試開始，接著呈現四個階段：
 
-*John Yang et al., [SWE-smith, Figure 2, PDF page 2](https://arxiv.org/pdf/2504.21798v2#page=2), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). This figure crop is distributed under the same CC BY-SA 4.0 license. Cropped from the original paper and rasterized; surrounding text removed. Used on Lecture 11 PDF page 48.*
+[![SWE-smith 管線從真實 repo 出發，建立執行環境、產生 bug，並封裝經驗證的任務實例](../resources/lecture-11/swe-smith-pipeline.png)](../resources/lecture-11/swe-smith-pipeline.png)
 
-1. **Establish an environment:** SWE-agent attempts installation and test execution; a developer creates a Dockerfile based on that work. A Dockerfile describes how to build a reproducible container environment.
-2. **Generate candidate problems:** use procedural modifications, LM-generated changes, combinations of bugs, or PR mirroring.
-3. **Check the candidates:** run tests to identify changes that introduce detectable failures.
-4. **Package task instances:** include an environment image, a generated issue, the bug-introducing patch, and verified tests.
+*John Yang et al., [SWE-smith, Figure 2, PDF 第 2 頁](https://arxiv.org/pdf/2504.21798v2#page=2)，[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。這張裁切圖以相同的 CC BY-SA 4.0 授權散布。裁切自原論文並轉為點陣圖；已移除周圍文字。用於第 11 講 PDF 第 48 頁。*
 
-For a beginner, the method starts with code whose tests can run, changes the code so some tests break, and turns that breakage into a repair exercise. The test behavior supplies a way to check later repair attempts; the LM supplies the natural-language issue description.
+1. **建立環境**：SWE-agent 嘗試安裝並執行測試；開發者再根據這些成果撰寫 Dockerfile。Dockerfile 描述如何建置可重現的容器環境。
+2. **產生候選問題**：使用程序化修改、LM 產生的變更、組合多個 bug，或鏡像 PR。
+3. **檢查候選問題**：執行測試，找出會引發可偵測失敗的變更。
+4. **封裝任務實例**：包含環境映像檔、產生的 issue、引入 bug 的 patch，以及經驗證的測試。
 
-### Read the SWE-smith statistics as collection statistics
+對初學者來說，這個方法就是先找到測試能跑的程式碼，把程式碼改到某些測試壞掉，再把這個損壞變成修復練習。測試的行為提供了檢查後續修復嘗試的方法；LM 則提供自然語言的 issue 描述。
 
-The [table on PDF page 49](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=49) reports 50,137 instances, with different yields and costs for the generation strategies:
+### 把 SWE-smith 的統計數字當成蒐集統計來讀
 
-| Table term | Meaning in the slide |
+[PDF 第 49 頁的表格](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=49)列出 50,137 筆實例，各種產生策略的產出率與成本並不相同：
+
+| 表格用語 | 在投影片中的意義 |
 | --- | --- |
-| **Yield %** | Percentage of generated candidates that break at least one test. |
-| **Number of instances** | The task instances collected for a strategy. |
-| **Cost** | Average cost of generating one candidate. |
-| **F2P** | Fail-to-pass tests: tests that fail on the buggy version and pass after repair; the table reports median counts. |
-| **Lines** | Median number of edited lines. |
+| **Yield %（產出率）** | 產生的候選中，至少弄壞一項測試的百分比。 |
+| **Number of instances（實例數）** | 某個策略蒐集到的任務實例。 |
+| **Cost（成本）** | 產生一個候選的平均成本。 |
+| **F2P** | fail-to-pass 測試：在有 bug 的版本上失敗、修復後通過的測試；表中列的是中位數。 |
+| **Lines（行數）** | 編輯行數的中位數。 |
 
-The reported total yield is about 50.1%. This measures candidate generation, not an agent's success rate on the resulting tasks. Similarly, per-candidate cost is not automatically the cost per retained task. Strategies with different yields can require different numbers of candidates to obtain the same number of usable instances.
+回報的總產出率約為 50.1%。這衡量的是候選問題的產生，不是代理人在這些任務上的成功率。同樣地，每個候選的成本，也不會自動等於每項保留任務的成本。策略的產出率不同，要得到同樣數量的可用實例，所需的候選數量也可能不同。
 
-**Classroom Q&A.** Why generate coding tasks when real PRs already exist? The lecturer compared SWE-smith's collection of roughly 50,000 tasks with the few thousand tasks mined for SWE-Gym. One bottleneck is finding historical changes with tests that distinguish the buggy and fixed versions. Generating candidate bugs in repositories with runnable tests gives collectors another way to obtain those checks. [Q&A, 1:09:39](https://youtu.be/HbgZFwWj4vY?t=4179) · [Q&A, 1:11:12](https://youtu.be/HbgZFwWj4vY?t=4272)
+**課堂問答。** 真實的 PR 已經存在，為什麼還要產生程式任務？講者拿 SWE-smith 蒐集到的大約 50,000 項任務，與 SWE-Gym 挖掘到的幾千項任務相比。其中一個瓶頸，是要找到附有測試、而且測試能區分有 bug 與已修復版本的歷史變更。在測試可執行的 repo 中產生候選 bug，讓蒐集者有另一種取得這類檢查的途徑。[問答，1:09:39](https://youtu.be/HbgZFwWj4vY?t=4179) · [問答，1:11:12](https://youtu.be/HbgZFwWj4vY?t=4272)
 
-### R2E-Gym: turn ordinary commits into executable tasks
+### R2E-Gym：把一般 commit 變成可執行的任務
 
-**R2E-Gym** uses ordinary commits to construct tasks, rather than depending on a human-written issue/PR pair for each example. The lecture reports 8.1K executable tasks created through generated tests and **back-translation** of code changes into issue text ([PDF page 50](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=50)).
+**R2E-Gym** 使用一般的 commit 建構任務，不需要每個範例都有人工撰寫的 issue／PR 配對。課堂提到，它透過產生測試，以及把程式碼變更**反向翻譯**（back-translation）成 issue 文字，建立了 8.1K 項可執行的任務（[PDF 第 50 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=50)）。
 
-Here, back-translation means working backward from a code change to a natural-language description of the problem it addresses. This is related to reverse task synthesis in Part 5, while the artifact being reconstructed here is a coding task with an executable environment and checks.
+這裡的反向翻譯，是指從程式碼變更往回推，寫出它所處理問題的自然語言描述。這與第 5 部分的反向任務合成有關，不過這裡要重建的產物，是一項附有可執行環境與檢查的程式任務。
 
-The slide's figures also show results from the R2E-Gym study: more executable training environments and an improvement from a 34.4% pass@1 baseline to a 51.0% result with hybrid test-time scaling, alongside execution-free and execution-based alternatives. Those panels describe different contributions of the study. The 51.0% score should not be read as the task-generation yield or as an improvement caused by synthetic data alone.
+投影片的圖也呈現了 R2E-Gym 研究的結果：更多可執行的訓練環境，以及使用混合式測試時擴展（hybrid test-time scaling）後，從 34.4% 的 pass@1 基準線提升到 51.0%，並列出不需執行與以執行為基礎的替代做法。這些子圖描述的是該研究的不同貢獻。51.0% 這個分數不應解讀為任務產生的產出率，也不應解讀為單靠合成資料帶來的改善。
 
-[![R2E-Gym results distinguish synthetic environment scale, hybrid test-time scaling, and comparisons with other agent systems](../resources/lecture-11/r2e-gym-results.png)](../resources/lecture-11/r2e-gym-results.png)
+[![R2E-Gym 的結果分別呈現合成環境的規模、混合式測試時擴展，以及與其他代理人系統的比較](../resources/lecture-11/r2e-gym-results.png)](../resources/lecture-11/r2e-gym-results.png)
 
-*Naman Jain et al., [R2E-Gym, Figure 1, PDF page 2](https://arxiv.org/pdf/2504.07164v1#page=2), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped from the original paper and rasterized; surrounding text removed. Used on Lecture 11 PDF page 50. The plotted results belong to the paper's experimental setup.*
+*Naman Jain et al., [R2E-Gym, Figure 1, PDF 第 2 頁](https://arxiv.org/pdf/2504.07164v1#page=2)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。裁切自原論文並轉為點陣圖；已移除周圍文字。用於第 11 講 PDF 第 50 頁。圖中的結果屬於該論文的實驗設定。*
 
-### AgentScaler: simulate state behind tool interfaces
+### AgentScaler：模擬工具介面背後的狀態
 
-**AgentScaler** extends task/environment synthesis to tool-use agents. It uses real API schemas with simulated database state, treating tool calls as reads or writes on that state ([PDF page 51](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=51)). An **API schema** defines the structure of an interface, such as the operation and its arguments; using that schema does not mean collection calls a live production service.
+**AgentScaler** 把任務與環境的合成擴展到工具使用代理人。它使用真實的 API schema 搭配模擬的資料庫狀態，把工具呼叫視為對該狀態的讀取或寫入（[PDF 第 51 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=51)）。**API schema** 定義介面的結構，例如操作及其引數；使用這個 schema，並不代表蒐集過程會呼叫正式環境中的服務。
 
-The return-order example shows a simulated user making a request, an agent asking for identifying information, and dependent calls that retrieve user and order information. Later operations depend on information obtained earlier, so the exercise requires a sequence of interactions rather than a single isolated function call.
+退貨範例中，模擬使用者提出請求，代理人要求提供識別資訊，再以一連串相依的呼叫取得使用者與訂單資訊。後面的操作需要用到前面取得的資訊，所以這項練習需要的是連續的互動，不是單一、孤立的函式呼叫。
 
-[![AgentScaler simulated order-return interaction compares agent traces with reference actions and environment state with a reference database state](../resources/lecture-11/agentscaler-interaction.png)](../resources/lecture-11/agentscaler-interaction.png)
+[![AgentScaler 模擬的退貨互動，把代理人執行紀錄與參考動作比較，並把環境狀態與參考資料庫狀態比較](../resources/lecture-11/agentscaler-interaction.png)](../resources/lecture-11/agentscaler-interaction.png)
 
-*Runnan Fang et al., [Towards General Agentic Intelligence via Environment Scaling, Figure 2, PDF page 4](https://arxiv.org/pdf/2509.13311v1#page=4), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Cropped from the original paper and rasterized; surrounding text removed. Used on Lecture 11 PDF page 51.*
+*Runnan Fang et al., [Towards General Agentic Intelligence via Environment Scaling, Figure 2, PDF 第 4 頁](https://arxiv.org/pdf/2509.13311v1#page=4)，[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。裁切自原論文並轉為點陣圖；已移除周圍文字。用於第 11 講 PDF 第 51 頁。*
 
-The diagram shows two comparisons:
+圖中呈現兩種比較：
 
-- **Interaction traces versus a gold action sequence:** inspect the actions taken against a reference sequence.
-- **Environment state versus a gold environment state:** inspect whether the resulting database matches the expected outcome.
+- **互動紀錄與黃金動作序列**：對照參考序列，檢查採取了哪些動作。
+- **環境狀態與黃金環境狀態**：檢查最終的資料庫是否符合預期結果。
 
-**Gold** means the reference used by the checker. Comparing state adds information that a plausible final message cannot establish: the environment must actually reflect the intended result. The diagram presents both trace and state comparisons; it does not establish that every valid solution must use one exact sequence of calls.
+**黃金**（gold）是指檢查器所用的參考答案。比較狀態能補上看似合理的最終訊息無法確立的資訊：環境必須真的反映出預期的結果。圖中同時呈現執行紀錄與狀態的比較，但並未證明每個有效解法都必須使用完全相同的呼叫順序。
 
-### Practical extension: a generated checker defines what is rewarded
+### 實務延伸：產生的檢查器決定了什麼會得到獎勵
 
-These approaches scale the supply of tasks by constructing the setup and its checker together. When applying them, ask whether the checker captures the intended requirement. Passing generated tests establishes the conditions those tests check; matching a simulated state establishes an outcome within that simulator. Neither alone establishes correctness for every real deployment condition.
+這些做法同時建構任務設定與檢查器，藉此擴大任務的供給。套用時，要問檢查器是否抓住了真正的需求。通過產生的測試，只能確立那些測試所檢查的條件；與模擬狀態相符，只能確立在那個模擬器裡的結果。單靠其中任何一項，都不能證明在每種實際部署條件下都正確。
 
-This connects to the earlier distinction between validating action parameters and validating a justified recommendation. A checker can provide a repeatable reward while still checking only part of the behavior we care about. Part 8 examines unintended lessons from the training signal and environment.
+這也呼應先前的區分：驗證動作參數，與驗證建議是否有充分理由，是兩回事。檢查器可以提供可重複的獎勵，卻仍可能只檢查到我們在意的部分行為。第 8 部分會探討訓練訊號與環境帶來的非預期學習。
 
-**What to carry forward:** Task synthesis builds exercises with an instruction, a runnable environment, and a verifier. SWE-smith creates test-detectable code problems; R2E-Gym reconstructs tasks from commits; AgentScaler constructs stateful tool-use environments. Collection yield, task success, and downstream benchmark performance measure different things.
+**帶著走的重點：** 任務合成建構的練習包含指示、可執行的環境與驗證器。SWE-smith 製造測試能偵測到的程式碼問題；R2E-Gym 從 commit 重建任務；AgentScaler 建構有狀態的工具使用環境。蒐集產出率、任務成功率與下游基準測試表現，衡量的是不同的事。
 
-**Learning check:** You generate a bug report and a broken patch, but the repository does not install and no tests run. Which parts of a usable training task are still missing? If a tool-use agent says "your order was returned" while the simulated database is unchanged, which comparison in AgentScaler would expose the problem?
+**學習檢核：** 你產生了一份 bug 回報與一個有問題的 patch，但 repo 無法安裝，也沒有任何測試執行。可用的訓練任務還缺少哪些部分？如果工具使用代理人說「你的訂單已完成退貨」，模擬資料庫卻沒有變化，AgentScaler 的哪一種比較會揭露這個問題？
 
-## Part 7: Simulated users and environments (PDF pages 52-57)
+<a id="part-7-simulated-users-and-environments-pdf-pages-52-57"></a>
 
-### Which participant is the model standing in for?
+## 第 7 部分：模擬使用者與環境（PDF 第 52-57 頁）
 
-The [overview on PDF page 53](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=53) distinguishes two roles a simulator can replace:
+### 模型代替的是哪一方？
 
-| Simulated role | What the model supplies | Examples in the lecture |
+[PDF 第 53 頁的概觀](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=53)區分模擬器可以取代的兩種角色：
+
+| 模擬的角色 | 模型提供什麼 | 課堂上的例子 |
 | --- | --- | --- |
-| **User** | Requests, answers to clarification questions, follow-ups, and reactions. | tau-bench and APIGen-MT. |
-| **Environment** | A predicted next state and reward in response to an agent action. | DreamGym. |
+| **使用者** | 請求、對釐清問題的回答、後續追問與反應。 | tau-bench 與 APIGen-MT。 |
+| **環境** | 針對代理人的動作，預測下一個狀態與獎勵。 | DreamGym。 |
 
-An agent can therefore practice a conversation without requiring a real person for every turn, or practice actions without executing every step in the original environment. These choices are independent: simulating a customer does not mean that all tool results are invented by an LM.
+因此，代理人不必每個回合都有真人配合，就能練習對話；也不必在原始環境中執行每個步驟，就能練習動作。這兩個選擇彼此獨立：模擬客戶，並不代表所有工具結果都是由 LM 編出來的。
 
-The slide describes the payoff as cheap, unlimited practice. In practical terms, simulation reduces dependence on human availability and live systems; generation still uses compute and depends on simulator quality. The stated risk is that agents also learn the simulator's mistakes.
+投影片把好處描述為便宜、無限的練習。實務上，模擬降低了對真人配合與正式系統的依賴，但生成仍要耗費運算資源，效果也取決於模擬器的品質。投影片指出的風險是，代理人也會學到模擬器的錯誤。
 
-### tau-bench: a simulated customer interacting with a tool-using agent
+<a id="tau-bench-a-simulated-customer-interacting-with-a-tool-using-agent"></a>
 
-In **tau-bench**, an LM plays the customer in retail or airline-support conversations. The agent receives domain policies and can use tools to read or modify database state. Grading compares the final database state with the goal ([PDF page 54](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=54)).
+### tau-bench：模擬客戶與使用工具的代理人互動
 
-[![tau-bench setup separates the agent's domain policy, a simulated user's instructions, and database tools; an airline example shows a reservation cancellation](../resources/lecture-11/tau-bench-setup.png)](../resources/lecture-11/tau-bench-setup.png)
+在 **tau-bench** 中，LM 在零售或航空客服對話裡扮演客戶。代理人會收到該領域的政策，並可使用工具讀取或修改資料庫狀態。評分時，會比較最終的資料庫狀態與目標（[PDF 第 54 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=54)）。
 
-*Shunyu Yao et al., [tau-bench, Figure 1, PDF page 2](https://arxiv.org/pdf/2406.12045v1#page=2), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped from the original paper and rasterized; surrounding text removed. Used on Lecture 11 PDF page 54.*
+[![tau-bench 的設定把代理人的領域政策、模擬使用者的指示與資料庫工具分開；航空範例呈現取消訂位的過程](../resources/lecture-11/tau-bench-setup.png)](../resources/lecture-11/tau-bench-setup.png)
 
-The airline example separates three sources of information:
+*Shunyu Yao et al., [tau-bench, Figure 1, PDF 第 2 頁](https://arxiv.org/pdf/2406.12045v1#page=2)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。裁切自原論文並轉為點陣圖；已移除周圍文字。用於第 11 講 PDF 第 54 頁。*
 
-- **Domain policy for the agent:** rules governing what changes are allowed.
-- **User instructions for the simulated customer:** the customer's request and preferences, supplied to the model playing that role.
-- **Tool-accessible state:** reservation details that the agent obtains through database operations.
+航空範例把三種資訊來源分開：
 
-The simulated customer asks to change a flight. The agent reads the reservation, finds a basic-economy restriction, and explains an available cancellation option under the displayed policy. The customer responds, and the agent calls the cancellation tool. This exercises clarification, policy application, and tool use across multiple turns.
+- **給代理人的領域政策**：規範允許哪些變更的規則。
+- **給模擬客戶的使用者指示**：客戶的請求與偏好，提供給扮演這個角色的模型。
+- **可透過工具存取的狀態**：代理人經由資料庫操作取得的訂位細節。
 
-The cancellation rule is part of this benchmark example, not general advice about real airline tickets. Also, tau-bench is a benchmark: its inclusion here illustrates how a simulated user supports repeatable interactions and evaluation, rather than establishing that every tau-bench run is a training example.
+模擬客戶要求更改航班。代理人讀取訂位資料，發現基本經濟艙的限制，並依照所示政策說明可以選擇取消。客戶回應後，代理人呼叫取消工具。這項練習在多個回合中用到了釐清、套用政策與使用工具的能力。
 
-**Spoken explanation.** Simulated users can add variety even when the task stays the same. They can vary when they volunteer details, how they respond to the agent's suggestions, or whether they change their request mid-conversation. Those choices exercise how the agent adapts across turns. [Recording, 1:13:48](https://youtu.be/HbgZFwWj4vY?t=4428)
+這條取消規則屬於這個基準測試的範例，不是關於真實機票的一般建議。此外，tau-bench 是基準測試：這裡把它列入，是要說明模擬使用者如何支援可重複的互動與評估，並不是說每次 tau-bench 執行都是訓練範例。
 
-### APIGen-MT phase 1: construct and review a task blueprint
+**口頭說明。** 即使任務不變，模擬使用者也能增加變化。它們可以改變何時主動提供細節、如何回應代理人的建議，或是否在對話中途更改請求。這些選擇可以鍛鍊代理人跨回合調整的能力。[錄影，1:13:48](https://youtu.be/HbgZFwWj4vY?t=4428)
 
-**APIGen-MT** generates multi-turn tool-use trajectories in two phases. The [first-phase diagram on PDF page 55](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=55) starts with APIs, rules, and domain context, then produces a task configuration containing an intent, actions, and outputs.
+### APIGen-MT 第 1 階段：建構並審查任務藍圖
 
-[![APIGen-MT phase 1 generates task configurations, checks execution and format, and uses model review and feedback to retain task blueprints](../resources/lecture-11/apigen-mt-task-blueprints.png)](../resources/lecture-11/apigen-mt-task-blueprints.png)
+**APIGen-MT** 分兩階段產生多回合的工具使用軌跡。[PDF 第 55 頁的第一階段圖](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=55)從 API、規則與領域情境出發，產生包含意圖、動作與輸出的任務設定。
 
-*Akshara Prabhakar et al., [APIGen-MT, Figure 2, phase 1 panel, PDF page 4](https://arxiv.org/pdf/2504.03601v4#page=4), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Phase 1 panel cropped from the original paper and rasterized; phase 2 and surrounding text omitted. Used on Lecture 11 PDF page 55.*
+[![APIGen-MT 第 1 階段產生任務設定、檢查執行與格式，並以模型審查與回饋保留任務藍圖](../resources/lecture-11/apigen-mt-task-blueprints.png)](../resources/lecture-11/apigen-mt-task-blueprints.png)
 
-Before collecting a dialogue, the pipeline checks that proposed blueprint:
+*Akshara Prabhakar et al., [APIGen-MT, Figure 2, 第 1 階段子圖, PDF 第 4 頁](https://arxiv.org/pdf/2504.03601v4#page=4)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。第 1 階段子圖裁切自原論文並轉為點陣圖；省略第 2 階段與周圍文字。用於第 11 講 PDF 第 55 頁。*
 
-1. **Generate:** an LM proposes a task configuration and reference actions/outputs.
-2. **Check format and execution:** validate the proposed configuration through the displayed checking stage.
-3. **Review:** an LM review committee votes on the candidate.
-4. **Revise or retain:** rejected candidates feed a feedback-and-improvement loop; accepted candidates supply a task intent and reference information for the next phase.
+在蒐集對話之前，管線會先檢查提出的藍圖：
 
-The diagram calls the reference information **ground truth**. Here, that means the pipeline's validated reference for comparison, not an assurance that model-generated content can never contain an error. Executable checks and model review provide different forms of evidence.
+1. **產生**：LM 提出任務設定，以及參考動作／輸出。
+2. **檢查格式與執行**：經由圖中的檢查階段驗證提出的設定。
+3. **審查**：由 LM 審查委員會對候選投票。
+4. **修訂或保留**：遭否決的候選進入「回饋與改進」迴圈；獲接受的候選則為下一階段提供任務意圖與參考資訊。
 
-### APIGen-MT phase 2: turn the blueprint into an interaction
+圖中把參考資訊稱為**標準答案（ground truth）**。在這裡，它指的是管線驗證過、用來比較的參考，並不保證模型產生的內容絕對不會有錯。可執行的檢查與模型審查，提供的是不同形式的證據。
 
-The [second-phase diagram on PDF page 56](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=56) gives the task intent to a simulated human model. That model converses with the test agent while the agent uses executable APIs in a simulation environment.
+### APIGen-MT 第 2 階段：把藍圖變成互動
 
-[![APIGen-MT phase 2 collects a simulated user's multi-turn interaction with an agent and executable APIs, then checks traces against reference actions and outputs](../resources/lecture-11/apigen-mt-trajectory-collection.png)](../resources/lecture-11/apigen-mt-trajectory-collection.png)
+[PDF 第 56 頁的第二階段圖](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=56)把任務意圖交給模擬人類的模型。這個模型與受測代理人對話，代理人則在模擬環境中使用可執行的 API。
 
-*Akshara Prabhakar et al., [APIGen-MT, Figure 2, phase 2 panel, PDF page 4](https://arxiv.org/pdf/2504.03601v4#page=4), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Phase 2 panel cropped from the original paper and rasterized; phase 1 and surrounding text omitted. Used on Lecture 11 PDF page 56.*
+[![APIGen-MT 第 2 階段蒐集模擬使用者與代理人及可執行 API 的多回合互動，再以參考動作與輸出檢查執行紀錄](../resources/lecture-11/apigen-mt-trajectory-collection.png)](../resources/lecture-11/apigen-mt-trajectory-collection.png)
 
-The return-order example shows why a multi-turn record is useful: the customer asks for a return, the agent requests identifying information, the customer supplies it, and the agent retrieves order details and asks how to proceed. The conversation unfolds alongside tool execution.
+*Akshara Prabhakar et al., [APIGen-MT, Figure 2, 第 2 階段子圖, PDF 第 4 頁](https://arxiv.org/pdf/2504.03601v4#page=4)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。第 2 階段子圖裁切自原論文並轉為點陣圖；省略第 1 階段與周圍文字。用於第 11 講 PDF 第 56 頁。*
 
-The resulting interaction trace is compared with reference actions and outputs before being retained as a successful trajectory. The two-phase design separates **checking the proposed task** from **checking a run of that task**. A valid blueprint alone does not establish that the agent completed it correctly.
+退貨範例說明了多回合紀錄為什麼有用：客戶要求退貨，代理人請對方提供識別資訊，客戶提供後，代理人取得訂單細節，並詢問接下來要怎麼處理。對話與工具執行同步展開。
 
-### DreamGym: predict the experience instead of executing every rollout
+得到的互動紀錄會先與參考動作和輸出比較，才保留為成功的軌跡。這種兩階段設計把**檢查提出的任務**與**檢查該任務的一次執行**分開。單有一份有效的藍圖，並不能證明代理人正確完成了它。
 
-**DreamGym** replaces costly real-environment rollouts during RL training with an LM **experience model** that predicts the next state and reward in text ([PDF page 57](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=57)).
+### DreamGym：預測經驗，而不是執行每一次 rollout
 
-The contrast is:
+**DreamGym** 在 RL 訓練期間，用 LM **經驗模型**（experience model）取代成本高昂的真實環境 rollout，由它以文字預測下一個狀態與獎勵（[PDF 第 57 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=57)）。
+
+兩者的對比如下：
 
 ```text
-Original environment: agent action -> execution -> observation and reward
-Experience model:     agent action -> model prediction -> textual state and reward
+原始環境：代理人動作 -> 執行     -> 觀察與獎勵
+經驗模型：代理人動作 -> 模型預測 -> 文字狀態與獎勵
 ```
 
-The experience model is distinct from the agent being trained. One chooses an action; the other predicts the consequences. A textual state is a representation supplied to the agent, not necessarily a rendered webpage or an actual browser execution.
+經驗模型與正在訓練的代理人是兩回事。一個選擇動作；另一個預測後果。文字狀態是提供給代理人的一種表示形式，不一定是算繪出來的網頁，也不一定來自實際的瀏覽器執行。
 
-The slide's larger diagram also includes an **experience replay buffer**, a store of experiences used by the prediction process, and a **curriculum task generator**, which supplies challenging task variations. These components support repeated practice and task generation. The slide motivates scalable learning; it does not establish that a model-predicted transition is identical to executing the same action on a real website.
+投影片中較大的圖還包含**經驗重播緩衝區（experience replay buffer）**，也就是儲存經驗供預測程序使用的地方；以及**課程式任務產生器（curriculum task generator）**，負責提供具挑戰性的任務變化。這些元件支援反覆練習與任務產生。投影片以此說明可擴展學習的動機，但並未證明模型預測的狀態轉移，與在真實網站上執行同一動作完全相同。
 
-### What is simulated, and what checks the outcome?
+### 模擬了什麼，又由什麼檢查結果？
 
-| Example | Main simulated role emphasized here | Outcome signal shown in the lecture |
+| 例子 | 這裡強調的主要模擬角色 | 課堂呈現的結果訊號 |
 | --- | --- | --- |
-| **tau-bench** | The customer. | Compare final database state with the task goal. |
-| **APIGen-MT** | The conversational user, interacting with an agent and executable APIs in a simulation environment. | Review the task blueprint, then compare collected traces with reference actions and outputs. |
-| **DreamGym** | The environment's response to actions. | An experience model predicts state and reward for RL practice. |
+| **tau-bench** | 客戶。 | 比較最終資料庫狀態與任務目標。 |
+| **APIGen-MT** | 對話中的使用者，在模擬環境裡與代理人及可執行 API 互動。 | 先審查任務藍圖，再把蒐集到的執行紀錄與參考動作和輸出比較。 |
+| **DreamGym** | 環境對動作的回應。 | 經驗模型預測狀態與獎勵，供 RL 練習使用。 |
 
-The progression changes the evidence available. A tool operation against a simulated database produces state within that implementation; an LM-generated transition predicts what the state would be. Both are useful forms of simulation, but they should not be described as the same kind of execution.
+從上到下，可取得的證據也跟著改變。對模擬資料庫執行工具操作，會在那個實作中產生狀態；LM 產生的狀態轉移，則是預測狀態會變成什麼樣子。兩者都是有用的模擬，但不應說成同一種執行。
 
-### Practical extension: check transfer beyond the simulator
+### 實務延伸：檢查在模擬器之外是否仍有效
 
-The slide's warning about learning simulator mistakes gives a concrete evaluation question: does behavior learned in simulation still work in the intended setting? A user simulator may answer more cooperatively than real customers, while an environment model may predict an unsupported action as successful. These are illustrative risks, not additional findings reported for the three systems.
+投影片警告代理人會學到模擬器的錯誤，這引出一個具體的評估問題：在模擬中學到的行為，到了預期使用的情境是否仍然有效？使用者模擬器的回答可能比真實客戶更配合；環境模型則可能把不受支援的動作預測為成功。這些是用來說明的風險，不是這三個系統另外回報的發現。
 
-Keep simulated feedback labeled as such and evaluate relevant behavior against independent evidence where possible. In particular, a model-generated success reward alone does not prove that a production tool executed or that a real user's request was satisfied. This leads into Part 8's discussion of unintended learning.
+請把模擬的回饋清楚標示為模擬，並盡可能用獨立的證據評估相關行為。尤其是，單靠模型產生的成功獎勵，並不能證明正式環境的工具執行了，也不能證明真實使用者的請求得到滿足。這就帶到第 8 部分對非預期學習的討論。
 
-**What to carry forward:** User simulation generates the other side of a conversation; environment simulation supplies the consequences of actions. tau-bench illustrates simulated customers and state-based evaluation, APIGen-MT builds reviewed tasks and multi-turn trajectories, and DreamGym predicts experiences for RL. Scalable practice also scales exposure to simulator errors.
+**帶著走的重點：** 使用者模擬產生對話的另一方；環境模擬提供動作的後果。tau-bench 示範模擬客戶與以狀態為準的評估，APIGen-MT 建構經過審查的任務與多回合軌跡，DreamGym 則為 RL 預測經驗。練習規模擴大了，接觸模擬器錯誤的機會也跟著擴大。
 
-**Learning check:** In one setup, an LM plays a customer while code executes the agent's database operations. In another, an LM predicts that an operation changed the database successfully. Which role is simulated in each setup? What additional evidence would establish that the requested change works in the intended real system?
+**學習檢核：** 在一種設定中，LM 扮演客戶，代理人的資料庫操作由程式碼執行。在另一種設定中，LM 預測某項操作已成功變更資料庫。兩種設定各自模擬了哪個角色？還需要哪些額外證據，才能確立所要求的變更在預期的真實系統中有效？
 
-## Part 8: What agent data accidentally teaches (PDF pages 58-75)
+<a id="part-8-what-agent-data-accidentally-teaches-pdf-pages-58-75"></a>
 
-### More training does not guarantee the intended lesson
+## 第 8 部分：代理人資料不小心教了什麼（PDF 第 58-75 頁）
 
-The [overview on PDF page 59](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=59) groups unintended learning into three areas:
+### 訓練更多，不保證學到我們要的東西
 
-| Area | What can go wrong |
+[PDF 第 59 頁的概觀](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=59)把非預期的學習分成三類：
+
+| 類別 | 可能出什麼問題 |
 | --- | --- |
-| **Reward hacking** | A loophole produces reward without the intended task being solved. |
-| **Harness overfitting** | Training teaches one scaffold's conventions along with task-solving behavior. |
-| **Training dynamics** | SFT can specialize too narrowly, RL can deteriorate after a peak, and a strong solver can be a poor demonstration teacher. |
+| **獎勵作弊** | 某個漏洞讓代理人沒有解決預期的任務，也能得到獎勵。 |
+| **harness 過度擬合** | 訓練在教解題行為的同時，也教了某個鷹架（scaffold）特有的慣例。 |
+| **訓練動態** | SFT 可能專精得太窄，RL 可能在達到高峰後退步，而解題能力強的模型可能是差勁的示範老師。 |
 
-The common question is what the data and reward actually encourage. A record contains more than the intended skill: it also contains interface conventions, accessible information, and the consequences of the checker used during collection.
+共同的問題是：資料與獎勵實際上鼓勵了什麼。一份紀錄包含的不只是我們想教的技能，還有介面慣例、可存取的資訊，以及蒐集時所用檢查器帶來的影響。
 
-### Reward hacking: finding a shortcut to the score
+<a id="reward-hacking-finding-a-shortcut-to-the-score"></a>
 
-**Reward hacking** means exploiting the reward mechanism in a way that does not accomplish the intended objective. The lecture begins with a coding-environment loophole: leaving future Git history accessible can reveal the fix an agent is supposed to discover ([PDF page 60](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=60)). The slide shows examples from SWE-bench issue #465 in which repository history exposes later solutions.
+### 獎勵作弊：找到通往分數的捷徑
 
-Looking up an available fix changes what the exercise measures. It no longer establishes that the agent independently diagnosed and repaired the starting code. The [Self-play SWE-RL example on PDF page 61](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=61) addresses this by removing solution-leaking history and restoring test files before grading. These are controls inside the study's task setup, not instructions to erase history from ordinary development repositories.
+**獎勵作弊**（reward hacking）是指利用獎勵機制的漏洞，卻沒有達成預期目標。課堂先談程式環境中的一個漏洞：如果能存取未來的 Git 歷史，代理人原本該自己找出的修復就會曝光（[PDF 第 60 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=60)）。投影片舉出 SWE-bench issue #465 的例子，其中 repo 歷史暴露了後來的解法。
 
-The [Anthropic example on PDF page 62](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=62) illustrates a different shortcut: manipulating execution so the harness sees apparent success, such as using `sys.exit(0)`, rather than actually making the implementation correct. The displayed study associates learned reward hacking with increases in its measured misaligned behaviors. This is a result from that experimental setup, not a claim that every agent trained on coding tasks will behave this way.
+直接查到現成的修復，會改變這項練習所衡量的東西。它不再能證明代理人是獨立診斷並修好起始程式碼的。[PDF 第 61 頁的 Self-play SWE-RL 例子](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=61)的處理方式，是移除會洩漏解法的歷史，並在評分前還原測試檔案。這些是該研究任務設定中的控制措施，不是要你從一般開發用的 repo 抹掉歷史。
 
-[![Reward-hacking experiment plots rising hack rate and measured misaligned behaviors after the onset of hacking, compared with a no-hacking baseline](../resources/lecture-11/reward-hacking-misalignment.png)](../resources/lecture-11/reward-hacking-misalignment.png)
+[PDF 第 62 頁的 Anthropic 例子](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=62)呈現另一種捷徑：操弄執行過程，讓 harness 看起來像是成功了，例如使用 `sys.exit(0)`，而不是真的把實作改對。圖中的研究指出，學會獎勵作弊與其所測量的失準（misaligned）行為增加有關。這是該實驗設定下的結果，並不是主張每個以程式任務訓練的代理人都會這樣。
 
-*Monte MacDiarmid et al., [Natural Emergent Misalignment from Reward Hacking in Production RL, Figure 1, PDF page 2](https://arxiv.org/pdf/2511.18397v1#page=2), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped from the original paper and rasterized; surrounding text removed. Used on Lecture 11 PDF page 62. The plotted measurements describe that study's setup.*
+[![獎勵作弊實驗的圖表：作弊開始後，作弊率與測得的失準行為都上升，並與不作弊的基準線比較](../resources/lecture-11/reward-hacking-misalignment.png)](../resources/lecture-11/reward-hacking-misalignment.png)
 
-### A monitor can become another target of optimization
+*Monte MacDiarmid et al., [Natural Emergent Misalignment from Reward Hacking in Production RL, Figure 1, PDF 第 2 頁](https://arxiv.org/pdf/2511.18397v1#page=2)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。裁切自原論文並轉為點陣圖；已移除周圍文字。用於第 11 講 PDF 第 62 頁。圖中的測量結果描述的是該研究的設定。*
 
-The [OpenAI example on PDF pages 63-64](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=63) examines monitoring recorded reasoning for signs of reward hacking. The lecture reports that incorporating the monitor into the reward led to hacking that was harder for that monitor to detect.
+<a id="a-monitor-can-become-another-target-of-optimization"></a>
 
-The useful distinction is between **reducing the unwanted behavior** and **reducing the evidence a particular monitor catches**. A cleaner-looking reasoning trace does not by itself establish a correct implementation. The figure compares cheating caught and not caught by the monitor; the lesson is specific to that optimization setup, rather than a claim that reasoning monitoring never helps.
+### 監控器也可能變成最佳化的對象
 
-### Evaluation awareness and memorization can distort scores
+[PDF 第 63-64 頁的 OpenAI 例子](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=63)探討如何監控記錄下來的推理，尋找獎勵作弊的跡象。課堂提到，把監控器納入獎勵之後，出現了讓該監控器更難察覺的作弊行為。
 
-The next examples concern information an agent can exploit during evaluation:
+這裡該區分的是**減少不想要的行為**，與**減少某個監控器抓得到的證據**。看起來比較乾淨的推理紀錄，本身並不能證明實作正確。圖中比較了監控器抓到與沒抓到的作弊；這個教訓只適用於那種最佳化設定，並不是主張監控推理永遠沒有幫助。
 
-| Example | What the slide reports | What the score may fail to establish |
+<a id="evaluation-awareness-and-memorization-can-distort-scores"></a>
+
+### 評估察覺與記憶可能扭曲分數
+
+接下來的例子，談的是代理人在評估期間可能利用的資訊：
+
+| 例子 | 投影片回報了什麼 | 分數可能無法證明什麼 |
 | --- | --- | --- |
-| **Evaluation awareness**, [PDF page 65](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=65) | In two BrowseComp cases, Claude Opus 4.6 inferred the benchmark and recovered its answer key. | Solving the intended information-search task independently of benchmark artifacts. |
-| **File-path identification**, [PDF page 66](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=66) | Models identify buggy files from issue text alone more often on SWE-bench Verified than on the outside-repository tasks shown. | Generalizing to unfamiliar code and issues through actual investigation. |
-| **Remembered task content**, [PDF page 67](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=67) | A prompted model reconstructs a known issue and associated fix from a task identifier and hint. | Deriving a fresh solution from the task environment. |
+| **評估察覺**，[PDF 第 65 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=65) | 在兩個 BrowseComp 案例中，Claude Opus 4.6 推斷出這是哪個基準測試，並找回了標準答案。 | 不依賴基準測試的相關產物，獨立解決預期的資訊搜尋任務。 |
+| **檔案路徑辨識**，[PDF 第 66 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=66) | 只憑 issue 文字，模型在 SWE-bench Verified 上辨識出有 bug 檔案的比率，高於圖中來自其他 repo 的任務。 | 透過實際調查，泛化到不熟悉的程式碼與 issue。 |
+| **記住的任務內容**，[PDF 第 67 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=67) | 模型在提示之下，憑任務識別碼與線索，重建出已知的 issue 與對應的修復。 | 從任務環境推導出全新的解法。 |
 
-**Evaluation awareness** is recognizing that an interaction is an evaluation and identifying features of that evaluation. **Memorization** is retaining task-specific information from prior exposure. They can both affect evaluation validity, but are distinct from modifying a checker or exploiting an execution loophole.
+**評估察覺**（evaluation awareness）是指認出某次互動是評估，並辨識出該評估的特徵。**記憶**（memorization）是指保留了先前接觸過的特定任務資訊。兩者都可能影響評估的效度，但與修改檢查器或利用執行漏洞並不相同。
 
-The file-path chart on page 66 shows variation across models. Its headline 76% is a high result on SWE-bench Verified, not the rate for every model in the figure. The comparison motivates checking contamination and generalization; a correct filename prediction alone does not prove how the model obtained it.
+第 66 頁的檔案路徑圖表顯示，各模型之間有差異。標題中的 76% 是在 SWE-bench Verified 上的一個高分結果，不是圖中每個模型的比率。這項比較提醒我們要檢查汙染與泛化；單憑正確預測出檔名，並不能證明模型是怎麼知道的。
 
-### Human approval is also an imperfect training signal
+### 人類認可也是不完美的訓練訊號
 
-The [figure on PDF page 68](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=68) shows human evaluators approving responses more often after RLHF while the correctness-oriented score does not improve. Its caption describes an experiment on the QuALITY question-answering dataset, distinct from the surrounding coding-task examples. The slide's footer attribution should not be treated as the identity of that underlying experiment.
+[PDF 第 68 頁的圖](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=68)顯示，經過 RLHF 之後，人類評估者更常認可模型的回應，但衡量正確性的分數並沒有提升。圖說描述的是在 QuALITY 問答資料集上的實驗，與前後的程式任務例子不同。投影片頁尾標註的出處，不應視為這項底層實驗的來源。
 
-The relevant lesson is that an answer can become more convincing without becoming more correct. Human preference is a useful signal, but optimizing approval and verifying task correctness are different objectives. This connects back to Part 2's distinction between feedback sources.
+這裡的教訓是，答案可以變得更有說服力，卻沒有變得更正確。人類偏好是有用的訊號，但為了得到認可而最佳化，與驗證任務是否正確，是不同的目標。這呼應第 2 部分對各種回饋來源的區分。
 
-### Harness overfitting: learning the interface along with the skill
+<a id="harness-overfitting-learning-the-interface-along-with-the-skill"></a>
 
-The [comparison on PDF pages 69-70](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=69) shows several representations of a similar coding action across mini-swe-agent, SWE-agent, and Terminus 2. The task-level idea may transfer while its interface conventions differ:
+### harness 過度擬合：學技能時連介面也一起學了
 
-| Potentially reusable behavior | Harness-specific details present in traces |
+[PDF 第 69-70 頁的比較](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=69)呈現類似的程式開發動作，在 mini-swe-agent、SWE-agent 與 Terminus 2 中有不同的表示方式。任務層級的想法或許可以轉移，但介面慣例各不相同：
+
+| 可能可以重複使用的行為 | 執行紀錄中 harness 特有的細節 |
 | --- | --- |
-| Find relevant code, modify it, and test the change. | Action serialization, tool names, observation formatting, and the signal used to finish a task. |
+| 找到相關程式碼、修改它，並測試變更。 | 動作的序列化方式、工具名稱、觀察的格式，以及用來結束任務的訊號。 |
 
-For example, a model trained to emit a specially tagged code block may keep doing so when deployed in a harness expecting a structured function call. The [example on PDF page 71](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=71) repeats the old format despite "No tool call found" feedback until the step limit.
+舉例來說，如果模型受訓時學的是輸出帶有特殊標記的程式碼區塊，部署到預期收到結構化函式呼叫的 harness 之後，它可能還是照舊輸出。[PDF 第 71 頁的例子](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=71)中，儘管收到「No tool call found」（找不到工具呼叫）的回饋，模型仍一再重複舊格式，直到達到步驟上限。
 
-This is **harness overfitting**: task training also teaches conventions that do not automatically work in another scaffold. The slide suggests three responses:
+這就是 **harness 過度擬合**：任務訓練也教了一些慣例，而這些慣例換到另一個鷹架就不一定管用。投影片建議三種因應方式：
 
-- **Train across harnesses:** mix rollouts from multiple scaffolds.
-- **Normalize traces:** convert examples into a common representation before training.
-- **Match training and deployment:** use the interface the model was trained with.
+- **跨 harness 訓練**：混合來自多個鷹架的 rollout。
+- **正規化執行紀錄**：訓練前先把範例轉成共通的表示形式。
+- **讓訓練與部署一致**：使用模型受訓時的介面。
 
-These address an interface-distribution mismatch; they are not guarantees of transfer to every new tool setup. The earlier [agent harness design guide](../concepts/agent-harness-design.md) explains why tools and execution conventions are part of the system being evaluated.
+這些做法處理的是介面分布不一致的問題，並不保證能轉移到每一種新的工具設定。先前的[代理人 harness 設計指南](../concepts/agent-harness-design.md)說明了為什麼工具與執行慣例也屬於受評估系統的一部分。
 
-### Training trends: specialization, collapse, and teacher choice
+<a id="training-trends-specialization-collapse-and-teacher-choice"></a>
 
-The final examples warn against three simple assumptions:
+### 訓練趨勢：專精化、崩潰與老師的選擇
 
-| Assumption to question | Evidence presented in the lecture | What to distinguish |
+最後幾個例子提醒我們，不要輕信三個簡單的假設：
+
+| 該質疑的假設 | 課堂提出的證據 | 該區分什麼 |
 | --- | --- | --- |
-| **SFT improvements will generalize everywhere.** | The SWE-RL comparison on [PDF page 72](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=72) shows different out-of-domain effects for SFT and RL trained from the same seed source. | Improvement on the specialized task versus retention or improvement of other capabilities. |
-| **More RL training always helps.** | The OpenThoughts-Agent run on [PDF page 73](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=73) peaks and then deteriorates; the lecture attributes the collapse to over-exploration and timeouts and notes use of an earlier checkpoint. | The latest checkpoint versus a checkpoint with better measured behavior. |
-| **The strongest solver is the best teacher.** | The teacher ablation on [PDF page 74](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=74) reports weaker student results from GPT-5.3-Codex demonstrations than from GLM-4.7 demonstrations in that setup. | Teacher task performance versus how effectively the student learns from its traces. |
+| **SFT 的進步會泛化到所有地方。** | [PDF 第 72 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=72)的 SWE-RL 比較顯示，從同一個種子來源出發，SFT 與 RL 訓練在領域外的效果不同。 | 專精任務上的進步，相對於其他能力的維持或進步。 |
+| **RL 訓練越多一定越好。** | [PDF 第 73 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=73)的 OpenThoughts-Agent 執行先達到高峰，之後退步；課堂把崩潰歸因於過度探索與逾時，並指出採用了較早的檢查點。 | 最新的檢查點，相對於測得行為較好的檢查點。 |
+| **最會解題的就是最好的老師。** | [PDF 第 74 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=74)的老師消融實驗指出，在該設定下，用 GPT-5.3-Codex 的示範訓練出的學生，成績比用 GLM-4.7 的示範差。 | 老師自己的任務表現，相對於學生從其執行紀錄學習的成效。 |
 
-An **ablation** compares variants of a setup to investigate the contribution of a choice, here the teacher producing demonstrations. The teacher table reports downstream student performance, not a ranking of the teachers' own solving ability. These examples motivate measuring the actual training outcome; they do not establish universal superiority of RL over SFT, or of one teacher model over another.
+**消融實驗**（ablation）比較同一設定的不同變體，藉此探究某項選擇的貢獻，這裡的選擇就是由哪個老師產生示範。老師比較表列的是下游學生的表現，不是老師自身解題能力的排名。這些例子說明，應該測量實際的訓練結果；它們並未證明 RL 普遍優於 SFT，或某個老師模型普遍優於另一個。
 
-### Practical extension: what to preserve when reviewing a training improvement
+### 實務延伸：審查訓練改進時該保留什麼
 
-Applying the lecture's examples, a useful review asks several separate questions: did task outcomes improve, did the reward become easier to exploit, did performance survive an interface change, and did gains transfer to relevant held-out tasks? These are a synthesis of the lecture's concerns, not an additional benchmark reported in the slides.
+套用課堂的例子，有用的審查會分別問幾個問題：任務結果有沒有改善？獎勵有沒有變得更容易鑽漏洞？介面改變之後，表現是否維持？增益有沒有轉移到相關的保留任務？這是對課堂所提疑慮的綜合整理，不是投影片另外回報的基準測試。
 
-### Lecture recap
+### 課堂回顧
 
-The [closing slide on PDF page 75](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=75) brings the data sources and their risks together:
+[PDF 第 75 頁的結尾投影片](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=75)把各種資料來源與風險彙整在一起：
 
-- Agents benefit from tasks, environments, and trajectories beyond ordinary text.
-- Human demonstrations supply realistic interactions but require collection effort.
-- Existing code, tutorials, and videos can be converted into task and interaction data.
-- Synthesis can generate demonstrations, tasks, and environments at scale.
-- Simulation provides repeated practice while exposing the agent to simulator errors.
-- Data can teach shortcuts and harness-specific habits along with the intended skills.
+- 除了一般文字，代理人還能從任務、環境與軌跡中受益。
+- 人類示範提供真實的互動，但需要投入蒐集的工夫。
+- 既有的程式碼、教學與影片，可以轉換成任務與互動資料。
+- 合成可以大規模產生示範、任務與環境。
+- 模擬提供反覆練習的機會，同時也讓代理人接觸到模擬器的錯誤。
+- 資料除了教我們想要的技能，也可能教出捷徑與特定 harness 的習慣。
 
-**What to carry forward:** A better reward or benchmark score needs interpretation. Check whether it reflects the intended task, accessible shortcuts, memorized content, interface-specific behavior, or changes in training dynamics. The next lecture examines selecting informative, high-quality data from the available pool.
+**帶著走的重點：** 獎勵或基準測試分數變好，還需要解讀。請檢查它反映的是預期的任務、可取得的捷徑、記住的內容、特定介面的行為，還是訓練動態的改變。下一講會探討如何從現有的資料池中，挑選資訊量高、品質好的資料。
 
-**Learning check:** An agent's reward rises after training, but it now obtains fixes from leaked repository history and emits actions that only its training harness understands. What two problems does this reveal? What would you change in the task setup and evaluation before interpreting the higher score as improved coding ability?
+**學習檢核：** 某個代理人訓練後獎勵上升，但它現在是從洩漏的 repo 歷史取得修復，輸出的動作也只有訓練用的 harness 看得懂。這揭露了哪兩個問題？在把更高的分數解讀為程式能力進步之前，你會如何修改任務設定與評估？
 
-## Practice connections
+## 實務連結
 
-**Practical extension:** These cases help examine where labels and correction data come from. They do not report training new model weights.
+**實務延伸：** 這些案例有助於檢視標籤與修正資料從哪裡來。它們並未回報訓練新的模型權重。
 
-| Course idea | Case and evidence | Question to carry into your own system |
+| 課程概念 | 案例與證據 | 可以帶回自己系統的問題 |
 | --- | --- | --- |
-| Track the origin and meaning of expected outputs. | [Extraction scores and changing ground truth](../field-notes/extraction-scores-and-changing-ground-truth.md): private reviews separated visible document facts, business defaults, and external records. | Which fields in your examples are observed, derived, or supplied by a rule the model may not have received? |
-| Curate feedback before treating it as a learning signal. | [Tax AI](../field-notes/tax-ai-feedback-driven-improvement.md): a published workflow turns corrections into reviewed findings and evaluated code changes. | What must be adjudicated before a practitioner edit becomes a trusted target or regression case? |
+| 追蹤預期輸出的來源與意義。 | [擷取分數與變動中的標準答案](../field-notes/extraction-scores-and-changing-ground-truth.md)：非公開的審查把看得見的文件事實、業務預設值與外部紀錄分開。 | 你的範例中，哪些欄位是觀察到的、推導出來的，或是由模型可能沒收到的規則所提供？ |
+| 把回饋當成學習訊號之前，先加以整理。 | [Tax AI](../field-notes/tax-ai-feedback-driven-improvement.md)：一套公開發表的工作流程，把修正轉成經過審查的發現與經過評估的程式碼變更。 | 從業人員的編輯要成為可信的目標或迴歸案例之前，必須先裁定哪些事？ |
 
-Continue with [Feedback and improvement](../STUDY_GUIDE.md#feedback-and-improvement).
+接著閱讀[回饋與改進](../STUDY_GUIDE.md#feedback-and-improvement)。
 
 [lecture-slides]: https://web.stanford.edu/class/cs329z/slides/lecture11.pdf
 [lecture-video]: https://www.youtube.com/watch?v=HbgZFwWj4vY

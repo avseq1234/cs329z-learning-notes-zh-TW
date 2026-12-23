@@ -1,25 +1,25 @@
-name: Report a broken link or image
-description: A link, anchor, or image on a page doesn't work.
+name: 回報失效的連結或圖片
+description: 頁面上的連結、錨點或圖片無法使用。
 labels: ["bug"]
 body:
   - type: input
     id: page
     attributes:
-      label: Page
-      description: The page where you found the broken link or image.
+      label: 頁面
+      description: 你在哪個頁面發現失效的連結或圖片？
     validations:
       required: true
   - type: input
     id: link
     attributes:
-      label: Broken link or image
-      description: The link text, URL, or image that fails.
+      label: 失效的連結或圖片
+      description: 失效的連結文字、網址或圖片。
     validations:
       required: true
   - type: textarea
     id: notes
     attributes:
-      label: Anything else?
-      description: For example, where the page seems to have moved.
+      label: 其他補充
+      description: 例如，該頁面可能移到了哪裡。
     validations:
       required: false

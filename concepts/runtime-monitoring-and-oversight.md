@@ -1,35 +1,37 @@
-# Runtime monitoring and oversight
+# 執行階段監控與監督
 
-**Course source:** [Lecture 17: Monitor during deployment](../lectures/17-safety-and-risks.md#monitor-during-deployment-what-signal-is-available) and [scalable oversight](../lectures/17-safety-and-risks.md#scalable-oversight-does-a-reviewer-have-enough-evidence-to-decide) | [PDF pages 60-62](https://web.stanford.edu/class/cs329z/slides/lecture17.pdf#page=60) and [64](https://web.stanford.edu/class/cs329z/slides/lecture17.pdf#page=64)
+**課程來源：** [第 17 講：在部署期間監控](../lectures/17-safety-and-risks.md#monitor-during-deployment-what-signal-is-available)與[可擴展的監督](../lectures/17-safety-and-risks.md#scalable-oversight-does-a-reviewer-have-enough-evidence-to-decide) | [PDF 第 60-62 頁](https://web.stanford.edu/class/cs329z/slides/lecture17.pdf#page=60)與[第 64 頁](https://web.stanford.edu/class/cs329z/slides/lecture17.pdf#page=64)
 
-## The question
+## 核心問題
 
-What can a monitor detect, and what must happen for that signal to support meaningful oversight?
+監控能偵測什麼？這個訊號要能支撐有意義的監督，還必須具備哪些條件？
 
-## Match the detector to the evidence it receives
+<a id="match-the-detector-to-the-evidence-it-receives"></a>
 
-| Signal | What the monitor inspects | Important limitation |
+## 讓偵測器符合它收到的證據
+
+| 訊號 | 監控檢視什麼 | 重要限制 |
 | --- | --- | --- |
-| **Actions and interaction traces** | Proposed or recorded calls and their surrounding context. | Some motives or missing context may not be visible. |
-| **Chain of thought (CoT)** | Model-generated reasoning traces available in the evaluated setup. | A trace can omit relevant influences; optimizing against the monitor can encourage obfuscation. |
-| **Activation probes** | Internal numerical representations from accessible model layers. | Requires internal access and validation for the particular detection task. |
+| **動作與互動紀錄** | 提議或已記錄的呼叫，以及其周邊上下文。 | 部分動機或缺少的上下文可能看不到。 |
+| **思維鏈（CoT）** | 在受評估設定中可取得的模型推理紀錄。 | 推理紀錄可能漏掉相關的影響因素；針對監控最佳化，可能助長掩飾。 |
+| **活化探針**（activation probe） | 可存取的模型層中的內部數值表示。 | 需要存取模型內部，並針對特定的偵測任務做驗證。 |
 
-An ordinary user-facing explanation is not automatically the CoT trace studied by a paper. A text-only API also need not expose activations. Lecture 17's activation-probe example concerns motivated reasoning, not universal detection of harmful intentions. Its AUC measures ranking across thresholds, not the fraction of unsafe actions prevented.
+一般給使用者看的解釋，不會自動等於論文研究的 CoT 紀錄。純文字 API 也不一定會提供活化值。第 17 講的活化探針範例談的是動機性推理（motivated reasoning），不是普遍偵測有害意圖。它的 AUC 衡量的是跨門檻的排序能力，不是阻止了多少比例的不安全動作。
 
-R-Judge evaluates recognition of safety risks in agent interactions. A risk-awareness benchmark is not itself an execution gate. Likewise, detecting more cases with a CoT monitor does not establish that a deployed system prevented those actions.
+R-Judge 評估的是在代理人互動中辨識安全風險的能力。風險意識的基準測試本身並不是執行關卡。同樣地，以 CoT 監控偵測到更多案例，也不能確立已部署的系統阻止了那些動作。
 
-## Separate detection, intervention, and oversight
+## 把偵測、介入與監督分開
 
-**Detection** produces a signal. **Intervention** blocks, pauses, escalates, or otherwise responds. **Oversight** requires an authorized reviewer with enough evidence and actual control over consequential behavior.
+**偵測**產生訊號。**介入**則是阻擋、暫停、升級處理或以其他方式回應。**監督**需要有獲得授權的審查者，掌握足夠的證據，並對影響重大的行為具有實際控制權。
 
-A warning after an irreversible action can support investigation but cannot prevent that action. A human approval button can become rubber-stamping if the reviewer sees only a confident summary or lacks time to inspect it.
+在不可逆的動作之後才發出警告，可以協助調查，但無法阻止該動作。如果審查者只看到自信滿滿的摘要，或沒有時間檢視，人工核准按鈕就可能淪為橡皮圖章。
 
-**Practical extension:** Specify the signal's threshold, false-positive and missed-case trade-offs, who receives it, when execution pauses, and who may resume. Present the exact operation, affected resources, evidence, and unresolved uncertainty to a reviewer. Evaluate whether this improves review quality; more interface detail alone is not proof of effective oversight.
+**實務延伸：** 明定訊號的門檻、偽陽性與漏報之間的取捨、由誰接收、何時暫停執行，以及誰可以恢復執行。向審查者呈現確切的操作、受影響的資源、證據與尚未解決的不確定性。評估這樣是否改善了審查品質；單單增加介面細節，並不能證明監督有效。
 
-## Monitor outputs need independent validation
+## 監控的輸出需要獨立驗證
 
-Optimizing a monitor's score can reduce visible detections without reducing the underlying failure; see [reward hacking and proxy objectives](reward-hacking-and-proxy-objectives.md). Test monitoring and response together, including what happens when evidence is unavailable. [Architectural restrictions](control-flow-and-data-flow-defenses.md) address a different layer by limiting which actions or flows can occur.
+針對監控的分數最佳化，可能減少看得見的偵測，卻沒有減少底層的失敗；請見[獎勵作弊與代理目標](reward-hacking-and-proxy-objectives.md)。把監控與回應一起測試，包括無法取得證據時會怎麼樣。[架構限制](control-flow-and-data-flow-defenses.md)處理的是另一個層面：限制哪些動作或資料流可以發生。
 
-## Check your understanding
+## 檢查你的理解
 
-A monitor reliably flags an unsafe transfer after it completes, and a person approves future transfers from a short summary. What detection evidence exists, and what prevention and oversight questions remain unresolved?
+某個監控能在不安全的轉帳完成後可靠地標記出來，而有人根據簡短摘要核准之後的轉帳。目前有哪些偵測證據？還有哪些關於預防與監督的問題沒有解決？

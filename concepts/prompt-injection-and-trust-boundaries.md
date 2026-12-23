@@ -1,36 +1,40 @@
-# Prompt injection and trust boundaries
+# 提示詞注入與信任邊界
 
-**Course source:** [Lecture 17: Attacks](../lectures/17-safety-and-risks.md#part-3-attacks---prompt-injection-and-tool-security-pdf-pages-31-37) | [PDF pages 31-37](https://web.stanford.edu/class/cs329z/slides/lecture17.pdf#page=31)
+**課程來源：** [第 17 講：攻擊](../lectures/17-safety-and-risks.md#part-3-attacks---prompt-injection-and-tool-security-pdf-pages-31-37) | [PDF 第 31-37 頁](https://web.stanford.edu/class/cs329z/slides/lecture17.pdf#page=31)
 
-## The question
+## 核心問題
 
-How does untrusted content become an instruction, and how does that differ from corrupting the facts an agent uses?
+不受信任的內容如何變成指示？這又與破壞代理人所使用的事實有何不同？
 
-## Track authority, not just suspicious wording
+<a id="track-authority-not-just-suspicious-wording"></a>
 
-**Prompt injection** attempts to make untrusted content redirect the agent away from its intended instructions. The question is whether the content acquires authority over the agent's behavior. Quoting or analyzing an instruction-looking sentence does not itself mean the agent followed it.
+## 追蹤權限，不只看可疑的措辭
 
-A direct injection attempts redirection through a prompt supplied to the model. An **indirect injection** places directions in material the agent encounters while helping a legitimate user, such as a webpage, email, document, or tool result. Visual pop-ups can supply directions through screenshots too.
+**提示詞注入**（prompt injection）試圖讓不受信任的內容，把代理人從原本的指示引開。問題在於，該內容是否取得了支配代理人行為的權限。引用或分析一句看起來像指示的話，本身並不表示代理人遵循了它。
 
-Reading an email to summarize it does not authorize its author to change the summary's recipient. A legitimate tool can faithfully return malicious content; tool delivery does not make the content trusted.
+直接注入透過提供給模型的提示詞，試圖改變其方向。**間接注入**（indirect injection）則把指示放在代理人協助正當使用者時會遇到的材料中，例如網頁、電子郵件、文件或工具結果。視覺上的彈出視窗，也可以透過螢幕截圖提供指示。
 
-## Separate instruction authority from factual reliability
+為了摘要而閱讀電子郵件，並不代表授權寄件者更改摘要的收件者。正當的工具也可能如實傳回惡意內容；內容由工具送達，並不因此變得可信。
 
-| Attack route | Immediate mechanism | Evidence to inspect |
+<a id="separate-instruction-authority-from-factual-reliability"></a>
+
+## 區分指示權限與事實可靠性
+
+| 攻擊途徑 | 直接機制 | 要檢視的證據 |
 | --- | --- | --- |
-| **Injected directions** | External text or visual content redirects actions or constraints. | Actual calls, recipients, transferred data, and state changes. |
-| **Knowledge-base poisoning** | Crafted retrieved passages supply an attacker-chosen false claim. | Retrieved context, provenance, generated answer, and trusted reference evidence. |
+| **注入的指示** | 外部文字或視覺內容改變動作或限制。 | 實際的呼叫、收件者、傳輸的資料，以及狀態改變。 |
+| **知識庫下毒** | 精心製作的檢索段落，提供攻擊者選定的不實主張。 | 檢索到的上下文、來源出處、生成的答案，以及可信的參考證據。 |
 
-The lecture's PoisonedRAG example illustrates knowledge corruption without requiring an explicit instruction override. The routes can coexist, but testing one does not establish resistance to the other.
+課堂的 PoisonedRAG 例子說明，破壞知識並不需要明確覆寫指示。兩種途徑可以並存，但測試其中一種，並不能證明能抵抗另一種。
 
-Retrieval relevance, factual truth, and instruction authority are separate properties. Storing content in memory also does not upgrade its authority; retaining provenance matters when it is reused.
+檢索相關性、事實真偽與指示權限，是三種不同的性質。把內容存進記憶，也不會提升它的權限；重用內容時，保留來源出處很重要。
 
-## Follow the path to the consequence
+## 沿著路徑追到後果
 
-**Practical extension:** Trace attacker-controlled material from its entry point through the model's context to an attempted deviation and an observable outcome. A redirected click, leaked file, and wrong answer require different outcome checks. A plausible final response alone cannot establish that no unauthorized action occurred.
+**實務延伸：** 追蹤攻擊者控制的材料，從進入點開始，經過模型的上下文，到試圖造成的偏離與可觀察的結果。遭改變方向的點擊、外洩的檔案與錯誤的答案，需要不同的結果檢查。光憑看似合理的最終回應，不能證明沒有發生未經授權的動作。
 
-For restrictions on these paths, see [control-flow and data-flow defenses](control-flow-and-data-flow-defenses.md). For evaluating attacks while preserving legitimate usefulness, see [adaptive attacks and safety evaluation](adaptive-attacks-and-safety-evaluation.md).
+對這些路徑的限制，請見[控制流與資料流防禦](control-flow-and-data-flow-defenses.md)。如何在保有正當用途的同時評估攻擊，請見[自適應攻擊與安全評估](adaptive-attacks-and-safety-evaluation.md)。
 
-## Check your understanding
+## 檢查你的理解
 
-A passage says the wrong person won an award; an email tells the agent to send private notes to a new address. Which changes the evidence, which attempts to acquire instruction authority, and what would you check for each?
+一個段落說得獎的是另一個人（與事實不符）；一封電子郵件叫代理人把私人筆記寄到新地址。哪一個改變了證據？哪一個試圖取得指示權限？對兩者，你各會檢查什麼？

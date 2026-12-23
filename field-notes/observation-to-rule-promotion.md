@@ -1,136 +1,142 @@
-# From observation to rule: a promotion pipeline with a separate evaluation stage
+# 從觀察到規則：帶有獨立評估階段的升級管線
 
-**Contributor:** [@Hangghost](https://github.com/Hangghost)
+**貢獻者：** [@Hangghost](https://github.com/Hangghost)
 
-**Source type:** Firsthand account of a personal agent knowledge base I built and run, with counts from its git history and a one-time scan of local session transcripts; design details are quotable from the public template repository
+**來源類型：** 我建立並使用的個人代理人知識庫的第一手記述，數字來自其 git 歷史，以及對本機工作階段對話紀錄的一次性掃描；設計細節可從公開範本 repo 引用
 
-**Evidence basis:** Repository history, a one-machine transcript scan, and human compliance review of one axiom. The public template lags the working system; proposed maintenance changes are not results.
+**證據依據：** repo 歷史、單一機器的對話紀錄掃描，以及對一條公理的人工遵守審查。公開範本落後於實際運作的系統；提議的維護改動不是結果。
 
-**Course connections:** [Lecture 7: Types of agent memory](../lectures/07-agent-memory-architectures.md#part-2-types-of-agent-memory-pdf-pages-14-22); [Lecture 7: When: who initiates a memory operation?](../lectures/07-agent-memory-architectures.md#when-who-initiates-a-memory-operation); [Lecture 7: Skill files](../lectures/07-agent-memory-architectures.md#skill-files-package-instructions-for-selective-loading); [Lecture 7: Pattern 3, reflective consolidation](../lectures/07-agent-memory-architectures.md#pattern-3-reflective-memory-consolidation-pdf-pages-50-56); [Lecture 7: Pattern 4, memory maintenance](../lectures/07-agent-memory-architectures.md#pattern-4-memory-maintenance-pdf-pages-57-66); [Lecture 7: What should a memory evaluation test?](../lectures/07-agent-memory-architectures.md#what-should-a-memory-evaluation-test); [Lecture 7: Choosing what to remember and what to forget](../lectures/07-agent-memory-architectures.md#choosing-what-to-remember-and-what-to-forget); [Learning and reusing procedures](../concepts/learning-and-reusing-procedures.md); [Observations and inferred memories](../concepts/observations-and-inferred-memories.md); [Memory updates and forgetting](../concepts/memory-updates-and-forgetting.md)
+**課程連結：** [第 7 講：代理人記憶的類型](../lectures/07-agent-memory-architectures.md#part-2-types-of-agent-memory-pdf-pages-14-22)；[第 7 講：何時：由誰發起記憶操作？](../lectures/07-agent-memory-architectures.md#when-who-initiates-a-memory-operation)；[第 7 講：skill 檔](../lectures/07-agent-memory-architectures.md#skill-files-package-instructions-for-selective-loading)；[第 7 講：模式 3，反思式整合](../lectures/07-agent-memory-architectures.md#pattern-3-reflective-memory-consolidation-pdf-pages-50-56)；[第 7 講：模式 4，記憶維護](../lectures/07-agent-memory-architectures.md#pattern-4-memory-maintenance-pdf-pages-57-66)；[第 7 講：記憶評估應該測試什麼？](../lectures/07-agent-memory-architectures.md#what-should-a-memory-evaluation-test)；[第 7 講：選擇記住什麼、忘記什麼](../lectures/07-agent-memory-architectures.md#choosing-what-to-remember-and-what-to-forget)；[學習與重用程序](../concepts/learning-and-reusing-procedures.md)；[觀察與推論出的記憶](../concepts/observations-and-inferred-memories.md)；[記憶更新與遺忘](../concepts/memory-updates-and-forgetting.md)
 
-## Case and context
+## 案例與背景
 
-### The system
+### 系統
 
-[Exocortex](https://github.com/Hangghost/Exocortex) is a git repository of rules, project notes, and logs for the Claude Code sessions I run. Scheduled jobs turn each day's events into longer-lived rules. This note follows one rule from observation to promotion, then asks whether agents read it. (A two-stage model filter upstream of the observer is out of scope.)
+[Exocortex](https://github.com/Hangghost/Exocortex) 是一個 git repo，存放規則、專案筆記，以及我執行的 Claude Code 工作階段日誌。排程工作會把每天的事件轉成更長期的規則。本篇筆記追蹤一條規則從觀察到升級的過程，再問代理人是否真的會讀它。（觀察者上游的兩階段模型過濾器不在討論範圍內。）
 
-The [personal agent OS field note](personal-agent-os-memory.md) (#67, #68) describes another personal system whose consolidated memory rarely reached the model in the project it was built for: the auto-load it relied on does not exist for that kind of file, and its fallback instruction never fired there. This note covers what that system did not have: a promotion threshold, routing by memory role, promoted principles loaded the way skills are, a separate stage that measures use, and the missing step that would retire unused rules.
+[個人代理人作業系統的實務筆記](personal-agent-os-memory.md)（#67、#68）描述另一套個人系統，它整合後的記憶很少進入目標專案的模型：它所依賴的自動載入，並不適用於那種檔案，而備援指示在那裡也從未觸發。本篇談的是那套系統所沒有的部分：升級門檻、依記憶角色分流、像 skill 一樣載入升級後的原則、另外衡量使用情況的階段，以及缺少的一步，也就是淘汰未使用的規則。
 
-Counts were taken on 2026-10-16 on one of my two machines. The public repository lags my working one by several months, so later changes are described rather than linked.
+數字於 2026-10-16 在我的兩台機器之一上統計。公開 repo 落後我的工作 repo 好幾個月，所以較晚的改動以文字描述，不附連結。
 
-## Approach and evidence
+## 做法與證據
 
-### From observation to rule
+<a id="from-observation-to-rule"></a>
 
-#### Observations
+### 從觀察到規則
 
-A daily observer appends dated entries to `memory/OBSERVATIONS.md` at three levels: high (cross-project lessons and constraints; kept as promotion candidates), medium (project context needed for weeks), and low (routine records, garbage-collected). A promoted entry keeps its evidence, for example, paraphrased: derived from five rounds between 08-15 and 08-30; in the first, 67% of the positive claims checked were overturned; in the last, 22.6% of 63 backlog items had gone stale.
+#### 觀察
 
-#### Promotion
+每日執行的觀察者會把附日期的條目附加到 `memory/OBSERVATIONS.md`，分為三級：高（跨專案的經驗與限制，保留作為升級候選）、中（未來幾週所需的專案背景）與低（例行紀錄，會被回收清除）。升級後的條目會保留證據。例如，經改寫後：源自 08-15 到 08-30 之間的五輪；第一輪中，查核過的正面主張有 67% 被推翻；最後一輪中，63 個待辦項目有 22.6% 已過時。
 
-A weekly reflector, a headless Claude Code job with a fixed prompt, promotes high-priority entries that meet one threshold (translated): *applies across projects, verified more than once, and has a clear situation of use*. Each destination is maintained differently:
+#### 升級
 
-| Destination | What it holds | Maintenance |
+每週執行的反思者，是使用固定提示詞的無介面 Claude Code 工作，會升級符合門檻的高優先條目（翻譯）：*適用於多個專案、驗證過不只一次，而且有清楚的使用情境*。每個目的地的維護方式不同：
+
+| 目的地 | 存放什麼 | 維護方式 |
 | --- | --- | --- |
-| Identity and user files | The agent's values; the user's profile | Edited in place |
-| Environment files plus a one-line index | Facts about machines, accounts, tools | Merged: newer facts replace older ones; the index line is updated |
-| Skills | Executable methods | Added or edited |
-| Axioms, one file each, plus an index | "When X happens, do or don't do Y" | New file and new index row |
-| The observation file | Promoted and expired entries | Deleted |
+| 身分與使用者檔案 | 代理人的價值觀；使用者的個人檔案 | 就地編輯 |
+| 環境檔案，加上一行式索引 | 關於機器、帳號與工具的事實 | 合併：較新的事實取代舊的；更新索引行 |
+| skill | 可執行的方法 | 新增或編輯 |
+| 公理，每條一個檔案，加上索引 | 「發生 X 時，要做或不要做 Y」 | 新增檔案與索引列 |
+| 觀察檔 | 已升級與過期的條目 | 刪除 |
 
-The job may write only under `memory/` and `rules/`. Writes matching its per-run record are committed automatically to a dated branch; anything else waits for a person, and landing on the main branch needs a human confirmation the next morning.
+這項工作只能寫入 `memory/` 與 `rules/`。與單次執行紀錄相符的寫入，會自動提交到標示日期的分支；其他內容則等待人處理，而且要合併到主要分支，必須在隔天早上由人確認。
 
-Unlike #68, where one model call rewrites a whole file under a line cap, each destination here has its own operation and there is no cap.
+在 #68 中，由一次模型呼叫在行數上限內重寫整個檔案；這裡則不同，每個目的地都有自己的操作，也沒有上限。
 
-Of today's 80 axioms, 39 came from the scheduled reflector by commit message or promotion record, and 26 more landed on its run days together with its usual cleanup of the observation file. One is uncertain; 14 were promoted in sessions I ran by hand in April and early May. Since mid-May every new axiom has come through the scheduled job.
+目前的 80 條公理中，依提交訊息或升級紀錄，有 39 條來自排程反思者；另有 26 條在其執行日加入，並伴隨它慣常的觀察檔清理。有一條無法確定；14 條是在 4 月與 5 月初，由我手動執行的工作階段升級。自 5 月中起，每條新公理都透過排程工作產生。
 
-In September I disabled Claude Code's auto memory for this repository: a second, machine-local store outside git that this review never saw. Of its 28 entries on one machine, 9 were already in the repository and 12 became rules, two as new situations inside existing axioms.
+9 月時，我為這個 repo 停用了 Claude Code 的自動記憶：那是 git 以外、只存在於單一機器的第二個儲存區，這套審查從來看不到它。它在一台機器上有 28 筆條目，其中 9 筆已在 repo 中，12 筆成為規則，其中兩筆是以新情境的形式加入既有公理。
 
-### Axioms are loaded like skills
+### 公理像 skill 一樣載入
 
-The axiom index is one of six files every session is told to read before replying: one row per axiom with an identifier, a title, and a one-line summary. A full file is to be read only when relevant. Most files (52 of 80) borrow the structure of my skill files: principle, triggering situations, rationalizations to reject, reasons, sources. Later evidence is appended as dated sections.
+公理索引是每個工作階段在回覆前必讀的六個檔案之一：每條公理一列，包含識別碼、標題與一行摘要。只有相關時才讀完整檔案。多數檔案（80 個中有 52 個）借用我 skill 檔的結構：原則、觸發情境、應拒絕的藉口、理由與來源。後來的證據以標示日期的章節附加上去。
 
-| | Claude Code skill | Exocortex axiom |
+| | Claude Code skill | Exocortex 公理 |
 | --- | --- | --- |
-| Always in context | Name and description, injected by the harness | Index row, read because an instruction asks |
-| Always-loaded part written as | A trigger ("use when ...") | A summary; triggers are in the full file |
-| Loaded on demand | Skill body, via the Skill tool | Full file, via an ordinary read |
-| Content comes from | Usually a person | Observations, mostly via the scheduled job |
+| 永遠在上下文中 | 名稱與描述，由 harness 注入 | 索引列，因指示要求而讀取 |
+| 固定載入部分的寫法 | 觸發條件（「在……時使用」） | 摘要；觸發條件在完整檔案中 |
+| 需要時才載入 | skill 本文，透過 Skill 工具 | 完整檔案，透過一般讀取 |
+| 內容來源 | 通常是人 | 觀察，多半透過排程工作 |
 
-The lecture notes that a skill file does not show a procedure was learned from experience. Axioms combine both: content from reflective consolidation (Pattern 3), delivery by selective loading (Pattern 1's skill files). That reading is mine, not the lecture's.
+課堂指出，光有 skill 檔並不能表示程序是從經驗中學來的。公理則結合兩者：內容來自反思式整合（模式 3），送達方式則是選擇性載入（模式 1 的 skill 檔）。這是我的解讀，不是課堂的說法。
 
-Four examples (sessions in the 30-day window below):
+四個例子（工作階段數以下述 30 天期間計算）：
 
-- **Detectors need a known positive case.** Promoted by the reflector on 2026-08-23; later cases were appended as two dated sections rather than new axioms, much like A-Mem's note evolution. Opened in 2 sessions.
-- **OpenSpec scenario titles must not change.** Rewritten twice (2026-09-07, 2026-09-27) when the tool's behavior changed across versions; it now opens with how versions differ. The lecture's warning about procedures in changing environments, handled by an update. The most opened axiom, in 8 sessions.
-- **Check a relayed planning record before acting on it.** The provenance example above. No working session opened it; only the scheduled memory jobs did.
-- **The reflector must re-validate existing rules.** Promoted by the reflector itself in April; see the retirement section.
+- **偵測器需要已知的陽性案例。** 由反思者在 2026-08-23 升級；後續案例以兩個標示日期的章節附加，而不是新增公理，很像 A-Mem 的筆記演化。在 2 個工作階段中開啟。
+- **OpenSpec 的情境標題不能更改。** 因工具行為在不同版本間改變，改寫過兩次（2026-09-07、2026-09-27）；現在開頭先說明各版本的差異。這正是課堂提醒過、環境會改變時程序要注意的問題，這裡以更新來處理。它是最常開啟的公理，共 8 個工作階段。
+- **對於轉手的規劃紀錄，採取行動前先查核。** 即上文的資料來歷例子。沒有任何工作用的工作階段開啟它，只有排程記憶工作開啟過。
+- **反思者必須重新驗證既有規則。** 由反思者自己在 4 月升級；見淘汰規則一節。
 
-### Measuring use: a separate evaluation stage
+<a id="measuring-use-a-separate-evaluation-stage"></a>
 
-Usage is measured in a separate repository, `exocortex-evaluation`, that is kept out of the reflector's inputs: it sits outside the main repository, is absent from the reflector's configured sources, and may not be cited from files the reflector reads. This is an input-selection policy, not an access restriction; the reflector runs with shell access and could read the repository if told to. The intent is that measurements are not an input to promotion. It scans transcripts weekly for opened axiom files and runs a per-axiom compliance check reviewed by a person.
+### 量測使用情況：獨立的評估階段
 
-I claim only what each layer's evidence supports:
+使用情況由另一個 repo `exocortex-evaluation` 量測，並排除在反思者的輸入之外：它位於主要 repo 之外，不在反思者設定的來源中，反思者會讀的檔案也不得引用它。這是選擇輸入的政策，不是存取限制；反思者執行時有 shell 權限，如果收到指示，仍然可以讀取那個 repo。目的是不讓量測成為升級的輸入。它每週掃描對話紀錄，找出開啟過的公理檔，並對每條公理執行由人審查的遵守檢查。
 
-| Layer | Question | Evidence |
+對每一層，我只主張證據所支持的內容：
+
+| 層次 | 問題 | 證據 |
 | --- | --- | --- |
-| Exists | Is the rule in the repository? | git history |
-| Loaded | Is it in the model's context? | Documentation and instructions; not measured |
-| Opened | Did the agent read it with a tool? | Tool calls in transcripts |
-| Followed | Did the agent act on it? | Human review of candidate actions |
+| 存在 | 規則在 repo 中嗎？ | git 歷史 |
+| 載入 | 在模型的上下文中嗎？ | 文件與指示；沒有量測 |
+| 開啟 | 代理人用工具讀取了嗎？ | 對話紀錄中的工具呼叫 |
+| 遵守 | 代理人依它行動了嗎？ | 對候選動作的人工審查 |
 
-**Opened.** 570 Claude Code CLI sessions over the 30 days to 2026-10-16; just over half were dispatched by other sessions, so they are not all interactive.
+**開啟。** 在截至 2026-10-16 的 30 天內，共有 570 個 Claude Code CLI 工作階段；其中略多於一半由其他工作階段派出，所以並非全都是互動式。
 
-- 522 (91.6%) read the axiom index.
-- 35 (about 6%) opened any axiom file; 13 of those were editing axiom files and a few were analyzing the axioms, so decision-time use is lower.
-- 26 of 80 axioms were opened at least once; of the 70 present for the whole window, 52 (74%) never were.
-- Among 3,698 scheduled headless sessions, only the observer and reflector opened axiom files.
+- 522 個（91.6%）讀取了公理索引。
+- 35 個（約 6%）至少開啟過一個公理檔；其中 13 個是在編輯公理檔，另有幾個在分析公理，所以在決策當下的使用更低。
+- 80 條公理中，有 26 條至少開啟過一次；在整段期間都存在的 70 條中，52 條（74%）從未開啟。
+- 在 3,698 個排程的無介面工作階段中，只有觀察者與反思者開啟過公理檔。
 
-The index works; the on-demand layer is rarely used. Skills under `rules/skills/` showed the same shape in August: of 163 sessions, 143 (88%) read their index and 7 (4%) opened a skill file.
+索引發揮了作用，按需載入的那一層則很少使用。`rules/skills/` 下的 skill 在 8 月也呈現相同情況：163 個工作階段中，143 個（88%）讀取索引，7 個（4%）開啟 skill 檔。
 
-Checking these numbers taught two things about measurement. The evaluation scanner counts only file-tool calls, but most sessions read startup files with a shell loop, so its definition gives an index read rate of 39% instead of 92%. Its per-axiom counts also included the reflector's own reads, which are maintenance, not use.
+核對這些數字時，學到兩件關於量測的事。評估掃描器只計算檔案工具呼叫，但多數工作階段是以 shell 迴圈讀取啟動檔案，所以依它的定義，索引讀取率是 39%，而不是 92%。它對每條公理的計數，也包含反思者自己的讀取，但那是維護，不是使用。
 
-**Followed.** Only one axiom has been reviewed: give every new git branch an explicit base. In 11 batches from May to September a person judged 190 commands: 172 compliant, 3 violations (all in May), 14 skipped, 1 other (97.7% excluding skips, 90.5% including). Reviews stopped after 2026-09-20 with 23 candidates waiting. The rule had been built into the repository's commands two weeks before the first review, and the scanner records it as opened in 0 of 926 sessions, so the data cannot say whether the axiom or the commands produced compliance. The only rule checked for use is the only one enforced in code.
+**遵守。** 目前只審查過一條公理：為每個新的 git 分支明確指定基底。5 月到 9 月共 11 批，由人判斷 190 個指令：172 個遵守、3 個違反（都在 5 月）、14 個略過、1 個其他（排除略過後為 97.7%，計入則為 90.5%）。2026-09-20 後停止審查，還有 23 個候選等待處理。在第一次審查前兩週，這條規則就已寫入 repo 的指令中；掃描器記錄到它在 926 個工作階段中有 0 個開啟，所以資料無法說明，促成遵守的是公理還是指令。唯一檢查過使用情況的規則，恰好也是唯一以程式碼強制執行的規則。
 
-### What the system cannot do: retire a rule
+<a id="what-the-system-cannot-do-retire-a-rule"></a>
 
-Since a reset at the end of March, 80 axioms have been added and none removed or renamed. The read counts can name unopened rules, but nothing acts on them.
+### 系統做不到的事：淘汰規則
 
-The re-validation axiom shows why. It says: after each promotion, check every axiom's source observations in the observation file or its archive, mark or retire rules whose support is gone, and report the result. None of this is in the reflector's prompt or written procedure, and the cleanup step removes promoted observations from the working file, so the check would have to search the archive. The axiom was opened in 2 working sessions, never by the reflector.
+自 3 月底重設以來，新增了 80 條公理，沒有任何一條移除或改名。讀取計數能指出從未開啟的規則，但沒有任何機制據此採取行動。
 
-Meanwhile the index, about 21 KB, grows with every promotion and is read by nearly every session; the 80 full files total about 259 KB and are mostly unread.
+重新驗證那條公理說明了原因。它說：每次升級之後，要在觀察檔或其封存中檢查每條公理的來源觀察；如果依據已不存在，就標記或淘汰規則，並回報結果。但反思者的提示詞與書面程序中都沒有這些內容，而清理步驟會從工作檔案移除已升級的觀察，所以檢查時得搜尋封存。這條公理在 2 個工作用的工作階段中開啟過，但反思者從未開啟。
 
-## Lessons and trade-offs
+同時，索引約有 21 KB，每次升級都會增加，幾乎每個工作階段也都會讀取；80 個完整檔案合計約 259 KB，多半沒人讀。
 
-### What I would change
+## 經驗與取捨
 
-These are plans. When this was written, the two index changes were proposed as one change and not applied, so nothing below is a result.
+### 我會改變什麼
 
-- **Keep axioms out of the skill listing.** The cost is the index, which nearly every session reads, and Claude Code's skill listing has its own budget that drops the least-used descriptions first ([skills documentation](https://code.claude.com/docs/en/skills)). Axioms would lose theirs first; the cost would move, not shrink.
-- **Generate the index from metadata.** Each axiom gets frontmatter with a fixed set of allowed fields (title, summary, and optionally where it is enforced and which paths it concerns). The index is generated from it, a test fails if the committed index differs, and the reflector writes frontmatter instead of editing the index. Rejecting unknown fields keeps evaluation results out of the metadata, but not out of the summary or the body, so keeping axiom content free of evaluation data remains a written convention.
-- **Split the index into two tiers.** Axioms enforced in code collapse to identifier, title, and enforcement location; each location must exist and mention the axiom, which shows a link, not that enforcement works. I decide case by case which ones collapse.
-- **Close the loop between measurement and rules.** Count shell reads and path-triggered loads before changing triggers, resume compliance reviews for rules not enforced in code, and use read counts plus the re-validation check to propose retirements for a person to decide. The retirement step is a to-do, not yet designed.
-- **Trigger about ten file-specific axioms by path.** Claude Code loads a rule with `paths` frontmatter only when a matching file is read or edited ([memory documentation](https://code.claude.com/docs/en/memory)), which moves the read from the model's judgment to a harness event, the same direction as #68's first proposal.
+以下是計畫。撰寫本文時，兩項索引改動已合併為一個提案，但尚未套用，所以以下都不是結果。
 
-## Course connections
+- **不要把公理放進 skill 清單。** 成本來自幾乎每個工作階段都會讀的索引，而 Claude Code 的 skill 清單有自己的額度，會先捨棄最少使用的描述（[skill 文件](https://code.claude.com/docs/en/skills)）。公理的描述會最先消失；成本只會轉移，不會縮小。
+- **從中繼資料產生索引。** 每條公理都有 frontmatter，只允許固定欄位（標題、摘要，以及可選的強制執行位置與相關路徑）。索引由此產生；如果提交的索引不同，測試就會失敗；反思者則寫 frontmatter，而不直接編輯索引。拒絕未知欄位可以避免評估結果進入中繼資料，但無法阻止它進入摘要或本文，所以「不讓公理內容含有評估資料」仍只是書面約定。
+- **把索引分成兩層。** 以程式碼強制執行的公理，精簡為識別碼、標題與強制執行位置；每個位置都必須存在，並提及該公理。這表示兩者有關聯，不表示強制執行真的有效。我會逐案決定要精簡哪些公理。
+- **讓量測與規則形成閉環。** 在更改觸發條件之前，先計算 shell 讀取與路徑觸發的載入；對沒有以程式碼強制執行的規則，恢復遵守審查；並使用讀取計數與重新驗證檢查，提議可淘汰的規則，由人決定。淘汰步驟是待辦事項，尚未設計。
+- **以路徑觸發大約十條特定檔案的公理。** Claude Code 只在讀取或編輯相符檔案時，才載入帶有 `paths` frontmatter 的規則（[記憶文件](https://code.claude.com/docs/en/memory)）。這會把是否讀取的決定，從模型判斷移到 harness 事件，與 #68 的第一項提議方向相同。
 
-### Reading this against Lecture 7
+## 課程連結
 
-- **Who initiates.** Writing is a scheduled background worker, close to sleep-time preparation. Reading the index follows a standing instruction and almost always happens; reading a full file is left to the model's judgment and rarely does.
-- **Consolidation and maintenance.** Promotion turns observations into procedural rules with provenance, as the observations-and-inferred-memories concept recommends, and each destination uses one of Mem0's operations. Cleanup then removes that provenance from the working file.
-- **Evaluation.** Following the lecture's separation of retrieval from use: index retrieval is measured well, full-file retrieval was measured with a definition that hid most reads, and use is measured for one rule.
-- **Retention.** Nothing is forgotten. The OpenSpec axiom was updated because the tool visibly changed; the 52 unopened axioms are never checked, while promoted rules keep steering behavior after their conditions change.
+### 對照第 7 講來解讀
 
-These applications of lecture ideas are my reading, not claims the lecture makes.
+- **由誰啟動。** 寫入由排程的背景工作者負責，接近睡眠時間準備（sleep-time preparation）。讀取索引依循固定指示，幾乎一定會發生；讀取完整檔案則交給模型判斷，很少發生。
+- **整合與維護。** 升級會把觀察轉成附有來歷的程序性規則，符合觀察與推論記憶概念頁的建議；每個目的地使用 Mem0 的一種操作。接著，清理步驟會從工作檔案中移除這些來歷。
+- **評估。** 依課堂對檢索與使用的區分：索引檢索量測得很好；完整檔案檢索採用的定義，則隱藏了多數讀取；使用情況只量測了一條規則。
+- **保留。** 沒有任何東西會遺忘。OpenSpec 公理之所以更新，是因為工具明顯改變；從未開啟的 52 條公理則從未檢查，而升級後的規則在條件改變後，仍持續影響行為。
 
-## Limits and open questions
+以上對課堂概念的應用是我的解讀，不是課堂的主張。
 
-### Open questions
+## 限制與未解問題
 
-- When an agent reads only the index row, does it follow the principle without opening the file? A low open rate fits both "the summary was enough" and "the rule went unrecognized"; telling them apart needs compliance reviews for rules not enforced in code.
-- Does an axiom's open rate fall with age? Earlier snapshots suggest new axioms are opened more, but the scan's coverage widened over the same months.
-- What retirement rule would be as easy to check as #68's line cap, but based on use rather than volume?
+### 未解問題
 
-### Evidence boundary
+- 代理人只讀索引列時，會不會在沒有開啟檔案的情況下遵守原則？開啟率低，既可能是「摘要就夠了」，也可能是「沒看出規則適用」；要區分兩者，就必須對沒有以程式碼強制執行的規則做遵守審查。
+- 公理的開啟率會隨時間下降嗎？較早的快照似乎顯示新公理更常開啟，但掃描的涵蓋範圍在同幾個月裡也擴大了。
+- 什麼淘汰規則能像 #68 的行數上限一樣容易檢查，卻依據使用情況，而不是數量？
 
-Design details are quotable from the public template repository, which lags the working one; later changes such as disabling auto memory are described. The evaluation repository is private; its results are given as counts with definitions. Session counts come from a one-time scan of local transcripts on one machine (kept 30 days; window set by record timestamps). A file counts as opened if a file tool was called on its path or a shell command printed it; the counting was checked independently by a second analysis session. Compliance figures come from human review of one axiom. No observation, rule, or memory contents are quoted; examples are paraphrased.
+### 證據範圍
+
+設計細節可從公開範本 repo 引用，但它落後於實際使用的 repo；較晚的改動（例如停用自動記憶）則以描述呈現。評估 repo 不公開；其結果以數字附定義的方式提供。工作階段數來自對一台機器本機對話紀錄的一次性掃描（保留 30 天；期間依紀錄時間戳記界定）。如果檔案工具曾對該路徑呼叫，或 shell 指令印出該檔案，就算作開啟；計數方式由第二個分析工作階段獨立核對。遵守數字來自對一條公理的人工審查。沒有引用任何觀察、規則或記憶內容；例子都經過改寫。

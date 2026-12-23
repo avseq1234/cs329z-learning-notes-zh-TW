@@ -1,41 +1,43 @@
-# Auditor: reconstructing file-activity records from inconsistent events
+# Auditor：從不一致的事件重建檔案活動紀錄
 
-**Contributor:** [@chrwu](https://github.com/chrwu)
+**貢獻者：** [@chrwu](https://github.com/chrwu)
 
-**Source type:** Personal experience and planned improvements
+**來源類型：** 個人經驗與規劃中的改進
 
-**Evidence basis:** The contributor's account of building Auditor and reviewing extractions informally. The URL is an illustrative format; automated correctness evaluation remains planned.
+**證據依據：** 貢獻者對建立 Auditor 並以非正式方式審查擷取結果的記述。URL 只是示意格式；自動化的正確性評估仍在規劃中。
 
-**Course connections:** [Structured output and validation](../concepts/structured-output-and-validation.md); [Workflows versus agents](../concepts/workflows-vs-agents.md); [Lecture 1: Tool use](../lectures/01-introduction-to-agentic-systems.md#tool-use); [Lecture 1: Compound systems and control](../lectures/01-introduction-to-agentic-systems.md#compound-systems-and-control)
+**課程連結：** [結構化輸出與驗證](../concepts/structured-output-and-validation.md)；[工作流程與代理人](../concepts/workflows-vs-agents.md)；[第 1 講：工具使用](../lectures/01-introduction-to-agentic-systems.md#tool-use)；[第 1 講：複合系統與控制](../lectures/01-introduction-to-agentic-systems.md#compound-systems-and-control)
 
-## Case and context
+## 案例與背景
 
-### The system
+### 系統
 
-I built Auditor, an LLM-based agent that turns upstream events into a clean record of a user's file operations: who did what, to which file, and where. Each event is supposed to carry a timestamp, a location, a filename, and a file ID. In practice, upstream producers vary widely in how they shape this data, and there was no general code-based method that handled every format we saw.
+我建立了 Auditor，一個以 LLM 為基礎的代理人，把上游事件轉成清楚的使用者檔案操作紀錄：誰在哪裡、對哪個檔案做了什麼。每個事件都應該帶有時間戳記、位置、檔名與檔案 ID。實際上，上游產生者塑造資料的方式差異很大，沒有一種以程式碼為基礎的通用方法，能處理我們看到的所有格式。
 
-## Approach and evidence
+## 做法與證據
 
-The expected fields often don't appear where the schema expects them. A location, file ID, and filename can be missing from their named fields and instead sit concatenated inside a different field, such as a URL: `.../host-xxx/fileid-123/filename.pdf`. A fixed parser written for one upstream format breaks on the next one; the failure mode isn't malformed data, it's data that is well-formed by a different convention than the one the code expected. Since LLMs are comparatively good at interpreting free-form text, I built Auditor to look across an event's fields, recognize where the information actually lives, and assemble it into one consistent activity record.
+預期的欄位常常沒有出現在 schema 所預期的位置。位置、檔案 ID 與檔名可能不在各自的具名欄位中，而是串接在另一個欄位裡，例如 URL：`.../host-xxx/fileid-123/filename.pdf`。為某種上游格式撰寫的固定解析器，遇到下一種格式就會失效；失敗原因不是資料格式錯誤，而是資料依另一種慣例正確地組成，只是與程式碼預期的慣例不同。由於 LLM 比較擅長解讀自由格式文字，我建立 Auditor 來查看事件的各個欄位，辨認資訊實際在哪裡，再組成一致的活動紀錄。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-### What I learned
+<a id="what-i-learned"></a>
 
-The design question closest to the course material is **who decides where to look**. A code-only workflow would need a rule or pattern for every upstream format in advance, and a new or changed format would silently fail or require a new rule. Auditor instead receives the whole event and decides, per field, whether to read a value from its named slot or recognize it embedded in another field's value, the way a person would recognize `fileid-123` inside a URL path. That's a case for giving the model responsibility specifically because the next useful action, which field to look in, depends on interpreting evidence that varies case to case, not because every part of extraction needed to move to the model.
+### 我學到什麼
 
-What I have not solved is validating the result. The [structured-output-and-validation](../concepts/structured-output-and-validation.md) framing is useful here: Auditor mostly addresses **shape**, whether the output matches the expected schema, and partly **meaning**, whether `fileid-123` is actually a file ID rather than, say, a host identifier that happens to look similar. I don't yet have a programmatic way to check meaning independent of trusting the model's own extraction. A field being filled is not evidence that the recorded activity is correct.
+最接近課程內容的設計問題是**由誰決定看哪裡**。只用程式碼的工作流程，必須事先為每種上游格式準備規則或模式；格式新增或改變時，就會悄悄失敗，或需要新規則。Auditor 則接收整個事件，並逐一欄位決定，是從具名位置讀取值，還是從另一欄位的值中辨認出來，就像人會從 URL 路徑中看出 `fileid-123` 一樣。這正是把責任交給模型的理由：下一個有用動作，也就是該看哪個欄位，取決於解讀每次都不同的證據，而不是因為擷取的每個部分都需要交給模型。
 
-## Course connections
+我還沒有解決的是如何驗證結果。[結構化輸出與驗證](../concepts/structured-output-and-validation.md)的架構在這裡很有用：Auditor 主要處理**形式**，也就是輸出是否符合預期 schema；也處理一部分**意義**，也就是 `fileid-123` 是否真的是檔案 ID，而不是剛好看起來相似的主機識別碼。我還沒有以程式檢查意義的方法，能不依賴模型自己的擷取結果。欄位有填，並不能證明記錄的活動正確。
 
-This case connects [workflows versus agents](../concepts/workflows-vs-agents.md) to the choice of where to look inside an event. [Structured output and validation](../concepts/structured-output-and-validation.md) separates a record having the expected shape from its fields identifying the correct activity; the latter remains an evaluation gap here.
+## 課程連結
 
-## Limits and open questions
+這個案例把[工作流程與代理人](../concepts/workflows-vs-agents.md)連結到「要看事件的哪個位置」這個選擇。[結構化輸出與驗證](../concepts/structured-output-and-validation.md)區分了紀錄的形式符合預期，與欄位是否指出正確活動；後者在這裡仍是評估缺口。
 
-### Current review and next step
+## 限制與未解問題
 
-Evaluation today is informal. There is no automated way to check whether an extracted record is correct, so uncertain or inconsistent-looking extractions still need a person to look at them. That is the main gap I want to close next: building evaluation cases with known-correct records across the upstream formats we have seen, so a change to Auditor's prompt or logic can be checked against a fixed set of expected outputs instead of relying on spot-checking. This evaluation loop is planned, not yet implemented.
+### 目前的審查與下一步
 
-### Open question
+目前的評估是非正式的。沒有自動方法能檢查擷取出的紀錄是否正確，所以看起來不確定或不一致的擷取結果，仍需要人來看。這是我接下來最想補上的缺口：針對見過的各種上游格式，建立有已知正確紀錄的評估案例，讓 Auditor 提示詞或邏輯的改動，可以對照一組固定的預期輸出來檢查，而不必依賴抽查。這個評估迴圈仍在規劃中，尚未實作。
 
-Which upstream formats are common enough to justify a fixed, code-based rule instead of relying on Auditor's judgment every time, and would moving them out of the model's scope actually reduce review effort, or just relocate where errors get caught?
+### 未解問題
+
+哪些上游格式夠常見，值得用固定的程式碼規則處理，而不必每次依賴 Auditor 的判斷？把它們移出模型的範圍，真的能減少審查工作量，還是只會改變在哪裡抓到錯誤？

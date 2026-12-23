@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="682" viewBox="0 0 640 682" role="img" aria-labelledby="title description">
-  <title id="title">Role division</title>
-  <desc id="description">A CooperBench example of role division, from Khatua et al., in time order. Agent A runs a quick check up front, then delegates the concrete insertion tasks with a clear plan. Agent A: I'll add the section header and octal_str in outlines/types/__init__.py; you add binary_str between them to keep alphabetical order. Agent B inspects outlines/types/__init__.py to confirm the exact alphabetical insertion point. Agent B: on my branch I'll insert header, then binary_str, then octal_str. Agent A inserts octal_str in outlines/types/__init__.py.</desc>
+  <title id="title">角色分工</title>
+  <desc id="description">CooperBench 的角色分工範例，出自 Khatua et al.，依時間順序排列。代理人 A 先做快速檢查，再以清楚的計畫委派具體的插入任務。代理人 A：我會在 outlines/types/__init__.py 加上區段標題與 octal_str；你把 binary_str 加在兩者之間，維持字母順序。代理人 B 檢視 outlines/types/__init__.py，確認符合字母順序的確切插入位置。代理人 B：我會在自己的分支依序插入標題、binary_str、octal_str。代理人 A 在 outlines/types/__init__.py 插入 octal_str。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,33 +61,33 @@
   </style>
 
   <rect class="background" width="640" height="682" rx="8"/>
-  <text class="heading" x="24" y="46">Role division</text>
-  <text class="sub muted" x="24" y="80">Agree who adds which piece of the file.</text>
-  <text class="tag c-blue" x="24" y="116">AGENT A</text>
-  <text class="tag c-amber" x="616" y="116" text-anchor="end">AGENT B</text>
+  <text class="heading" x="24" y="46">角色分工</text>
+  <text class="sub muted" x="24" y="80">先講好誰負責加入檔案的哪一部分。</text>
+  <text class="tag c-blue" x="24" y="116">代理人 A</text>
+  <text class="tag c-amber" x="616" y="116" text-anchor="end">代理人 B</text>
   <rect class="f-pink" x="24" y="132" width="440" height="94" rx="8"/>
-  <text class="tag muted" x="40" y="158">RUN</text>
-  <text class="tag c-blue" x="448" y="158" text-anchor="end">Agent A</text>
-  <text class="small" x="40" y="184">Runs a quick check up front, then delegates the</text>
-  <text class="small" x="40" y="206">concrete insertion tasks with a clear plan.</text>
+  <text class="tag muted" x="40" y="158">執行</text>
+  <text class="tag c-blue" x="448" y="158" text-anchor="end">代理人 A</text>
+  <text class="small" x="40" y="184">先做快速檢查，再以清楚的計畫，</text>
+  <text class="small" x="40" y="206">委派具體的插入任務。</text>
   <rect class="f-blue" x="24" y="240" width="440" height="116" rx="8"/>
-  <text class="tag muted" x="40" y="266">MESSAGE</text>
-  <text class="tag c-blue" x="448" y="266" text-anchor="end">Agent A</text>
-  <text class="small" x="40" y="292">“I'll add the section header + octal_str in</text>
-  <text class="small" x="40" y="314">outlines/types/__init__.py; you add binary_str</text>
-  <text class="small" x="40" y="336">between them to keep alphabetical order.”</text>
+  <text class="tag muted" x="40" y="266">訊息</text>
+  <text class="tag c-blue" x="448" y="266" text-anchor="end">代理人 A</text>
+  <text class="small" x="40" y="292">「我會在 outlines/types/__init__.py</text>
+  <text class="small" x="40" y="314">加上區段標題 + octal_str；你把 binary_str</text>
+  <text class="small" x="40" y="336">加在兩者之間，維持字母順序。」</text>
   <rect class="f-neutral" x="176" y="370" width="440" height="94" rx="8"/>
-  <text class="tag muted" x="192" y="396">INSPECT</text>
-  <text class="tag c-amber" x="600" y="396" text-anchor="end">Agent B</text>
-  <text class="small" x="192" y="422">Inspects outlines/types/__init__.py to confirm</text>
-  <text class="small" x="192" y="444">the exact alphabetical insertion point.</text>
+  <text class="tag muted" x="192" y="396">檢視</text>
+  <text class="tag c-amber" x="600" y="396" text-anchor="end">代理人 B</text>
+  <text class="small" x="192" y="422">檢視 outlines/types/__init__.py，</text>
+  <text class="small" x="192" y="444">確認符合字母順序的確切插入位置。</text>
   <rect class="f-blue" x="176" y="478" width="440" height="94" rx="8"/>
-  <text class="tag muted" x="192" y="504">MESSAGE</text>
-  <text class="tag c-amber" x="600" y="504" text-anchor="end">Agent B</text>
-  <text class="small" x="192" y="530">“On my branch I'll insert: header → binary_str →</text>
-  <text class="small" x="192" y="552">octal_str.”</text>
+  <text class="tag muted" x="192" y="504">訊息</text>
+  <text class="tag c-amber" x="600" y="504" text-anchor="end">代理人 B</text>
+  <text class="small" x="192" y="530">「我會在自己的分支插入：標題 → binary_str →</text>
+  <text class="small" x="192" y="552">octal_str。」</text>
   <rect class="f-teal" x="24" y="586" width="440" height="72" rx="8"/>
-  <text class="tag muted" x="40" y="612">EDIT</text>
-  <text class="tag c-blue" x="448" y="612" text-anchor="end">Agent A</text>
-  <text class="small" x="40" y="638">Inserts octal_str in outlines/types/__init__.py.</text>
+  <text class="tag muted" x="40" y="612">編輯</text>
+  <text class="tag c-blue" x="448" y="612" text-anchor="end">代理人 A</text>
+  <text class="small" x="40" y="638">在 outlines/types/__init__.py 插入 octal_str。</text>
 </svg>

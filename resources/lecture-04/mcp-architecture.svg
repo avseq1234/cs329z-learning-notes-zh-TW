@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" viewBox="0 0 640 384" role="img" aria-labelledby="title description">
-  <title id="title">MCP architecture: host, clients, servers</title>
-  <desc id="description">Redrawn from Lecture 4, PDF page 52. An MCP host, the AI application, contains four MCP clients. Each client has a dedicated connection to one server: client 1 to MCP Server A, local, for example a filesystem; client 2 to MCP Server B, local, for example a database; clients 3 and 4 both to MCP Server C, remote, for example Sentry.</desc>
+  <title id="title">MCP 架構：主機、客戶端、伺服器</title>
+  <desc id="description">依第 4 講 PDF 第 52 頁重繪。MCP 主機（也就是 AI 應用程式）包含四個 MCP 客戶端。每個客戶端都有連到一台伺服器的專屬連線：客戶端 1 連到 MCP 伺服器 A，位於本機，例如檔案系統；客戶端 2 連到 MCP 伺服器 B，位於本機，例如資料庫；客戶端 3 與 4 都連到 MCP 伺服器 C，位於遠端，例如 Sentry。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,27 +61,27 @@
   </style>
 
   <rect class="background" width="640" height="384" rx="8"/>
-  <text class="heading" x="24" y="46">MCP: host, clients, servers</text>
-  <text class="sub muted" x="24" y="80">Four clients are four connections, not four users</text>
+  <text class="heading" x="24" y="46">MCP：主機、客戶端、伺服器</text>
+  <text class="sub muted" x="24" y="80">四個客戶端是四條連線，不是四位使用者</text>
   <rect class="f-amber" x="24" y="100" width="592" height="104" rx="8"/>
-  <text class="bodyb" x="320" y="126" text-anchor="middle">MCP host (the AI application)</text>
+  <text class="bodyb" x="320" y="126" text-anchor="middle">MCP 主機（AI 應用程式）</text>
   <rect class="f-neutral" x="40" y="140" width="124" height="48" rx="8"/>
-  <text class="bodyb" x="102" y="170.3" text-anchor="middle">MCP client 1</text>
+  <text class="bodyb" x="102" y="170.3" text-anchor="middle">MCP 客戶端 1</text>
   <rect class="f-neutral" x="188" y="140" width="124" height="48" rx="8"/>
-  <text class="bodyb" x="250" y="170.3" text-anchor="middle">MCP client 2</text>
+  <text class="bodyb" x="250" y="170.3" text-anchor="middle">MCP 客戶端 2</text>
   <rect class="f-neutral" x="336" y="140" width="124" height="48" rx="8"/>
-  <text class="bodyb" x="398" y="170.3" text-anchor="middle">MCP client 3</text>
+  <text class="bodyb" x="398" y="170.3" text-anchor="middle">MCP 客戶端 3</text>
   <rect class="f-neutral" x="484" y="140" width="124" height="48" rx="8"/>
-  <text class="bodyb" x="546" y="170.3" text-anchor="middle">MCP client 4</text>
+  <text class="bodyb" x="546" y="170.3" text-anchor="middle">MCP 客戶端 4</text>
   <rect class="f-blue" x="24" y="276" width="176" height="64" rx="8"/>
-  <text class="bodyb" x="112" y="303.9" text-anchor="middle">MCP server A</text>
-  <text class="small muted" x="112" y="325.3" text-anchor="middle">local, e.g. filesystem</text>
+  <text class="bodyb" x="112" y="303.9" text-anchor="middle">MCP 伺服器 A</text>
+  <text class="small muted" x="112" y="325.3" text-anchor="middle">本機，如檔案系統</text>
   <rect class="f-blue" x="220" y="276" width="176" height="64" rx="8"/>
-  <text class="bodyb" x="308" y="303.9" text-anchor="middle">MCP server B</text>
-  <text class="small muted" x="308" y="325.3" text-anchor="middle">local, e.g. database</text>
+  <text class="bodyb" x="308" y="303.9" text-anchor="middle">MCP 伺服器 B</text>
+  <text class="small muted" x="308" y="325.3" text-anchor="middle">本機，如資料庫</text>
   <rect class="f-blue" x="416" y="276" width="200" height="64" rx="8"/>
-  <text class="bodyb" x="516" y="303.9" text-anchor="middle">MCP server C</text>
-  <text class="small muted" x="516" y="325.3" text-anchor="middle">remote, e.g. Sentry</text>
+  <text class="bodyb" x="516" y="303.9" text-anchor="middle">MCP 伺服器 C</text>
+  <text class="small muted" x="516" y="325.3" text-anchor="middle">遠端，如 Sentry</text>
   <path class="connector" d="M102 190 L102 226 L112 254 L112 274"/>
   <path class="connector" d="M106.5 265.0 L112 274 L117.5 265.0"/>
   <path class="connector" d="M107.5 199.0 L102 190 L96.5 199.0"/>
@@ -94,5 +94,5 @@
   <path class="connector" d="M546 190 L546 274"/>
   <path class="connector" d="M540.5 265.0 L546 274 L551.5 265.0"/>
   <path class="connector" d="M551.5 199.0 L546 190 L540.5 199.0"/>
-  <text class="small muted" x="320" y="370" text-anchor="middle">Each line is a dedicated connection; clients 3 and 4 share server C.</text>
+  <text class="small muted" x="320" y="370" text-anchor="middle">每條線都是專屬連線；客戶端 3 與 4 共用伺服器 C。</text>
 </svg>

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="612" viewBox="0 0 640 612" role="img" aria-labelledby="title description">
-  <title id="title">Indexing happens before the question</title>
-  <desc id="description">Before any question arrives, indexing turns source documents into chunks and metadata, optionally adds context, and builds embeddings and search indexes. When a question arrives, the retriever searches those indexes and returns relevant passages. A source can exist while the index misses it, holds a stale copy, or splits it in a way that hides the answer.</desc>
+  <title id="title">建立索引發生在提問之前</title>
+  <desc id="description">在任何問題到來之前，建立索引的過程會把來源文件變成文件區塊和中繼資料，可選擇加上上下文，並建立嵌入和搜尋索引。問題到來時，檢索器搜尋這些索引並回傳相關段落。來源可能存在，索引裡卻沒有它、留著過時的副本，或切分的方式把答案藏了起來。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -58,42 +58,42 @@
   </style>
 
   <rect class="background" width="640" height="612" rx="8"/>
-  <text class="heading" x="24" y="46">Indexing happens before the question</text>
-  <text class="sub muted" x="24" y="80">The retriever can only find what the index holds.</text>
-  <text class="label c-teal" x="24" y="134">Before any question</text>
-  <text class="label c-blue" x="340" y="134">When a question arrives</text>
+  <text class="heading" x="24" y="46">建立索引發生在提問之前</text>
+  <text class="sub muted" x="24" y="80">檢索器只能找到索引裡有的內容。</text>
+  <text class="label c-teal" x="24" y="134">在任何問題之前</text>
+  <text class="label c-blue" x="340" y="134">問題到來時</text>
   <rect class="f-neutral" x="24" y="154" width="276" height="64" rx="8"/>
-  <text class="bodyb" x="162" y="192.3" text-anchor="middle">Source documents</text>
+  <text class="bodyb" x="162" y="192.3" text-anchor="middle">來源文件</text>
   <rect class="f-neutral" x="24" y="244" width="276" height="64" rx="8"/>
-  <text class="bodyb" x="162" y="282.3" text-anchor="middle">Chunks and metadata</text>
+  <text class="bodyb" x="162" y="282.3" text-anchor="middle">文件區塊與中繼資料</text>
   <path class="connector" d="M162 220 L162 242"/>
   <path class="connector" d="M156.5 233.0 L162 242 L167.5 233.0"/>
   <rect class="f-neutral" x="24" y="334" width="276" height="64" rx="8" stroke-dasharray="6 5"/>
-  <text class="bodyb" x="162" y="361.9" text-anchor="middle">Context enrichment</text>
-  <text class="small muted" x="162" y="383.3" text-anchor="middle">optional</text>
+  <text class="bodyb" x="162" y="361.9" text-anchor="middle">補充上下文</text>
+  <text class="small muted" x="162" y="383.3" text-anchor="middle">可選</text>
   <path class="connector" d="M162 310 L162 332"/>
   <path class="connector" d="M156.5 323.0 L162 332 L167.5 323.0"/>
   <rect class="f-teal" x="24" y="424" width="276" height="64" rx="8"/>
-  <text class="bodyb" x="162" y="450.6" text-anchor="middle">Embeddings and</text>
-  <text class="bodyb" x="162" y="474" text-anchor="middle">search indexes</text>
+  <text class="bodyb" x="162" y="450.6" text-anchor="middle">嵌入與</text>
+  <text class="bodyb" x="162" y="474" text-anchor="middle">搜尋索引</text>
   <path class="connector" d="M162 400 L162 422"/>
   <path class="connector" d="M156.5 413.0 L162 422 L167.5 413.0"/>
   <rect class="f-amber" x="340" y="154" width="276" height="154" rx="8"/>
-  <text class="body" x="356" y="202.2">A source can exist while</text>
-  <text class="body" x="356" y="225.6">the index misses it, holds a</text>
-  <text class="body" x="356" y="249">stale copy, or splits it so</text>
-  <text class="body" x="356" y="272.4">the answer is hidden.</text>
+  <text class="body" x="356" y="202.2">來源可能存在，</text>
+  <text class="body" x="356" y="225.6">索引卻沒有它、留著</text>
+  <text class="body" x="356" y="249">過時副本，或切分方式</text>
+  <text class="body" x="356" y="272.4">把答案藏了起來。</text>
   <rect class="f-neutral" x="340" y="334" width="276" height="64" rx="8"/>
-  <text class="bodyb" x="478" y="372.3" text-anchor="middle">Question</text>
+  <text class="bodyb" x="478" y="372.3" text-anchor="middle">問題</text>
   <rect class="f-blue" x="340" y="424" width="276" height="64" rx="8"/>
-  <text class="bodyb" x="478" y="451.9" text-anchor="middle">Retriever</text>
-  <text class="small muted" x="478" y="473.3" text-anchor="middle">searches the indexes</text>
+  <text class="bodyb" x="478" y="451.9" text-anchor="middle">檢索器</text>
+  <text class="small muted" x="478" y="473.3" text-anchor="middle">搜尋索引</text>
   <path class="connector" d="M478 400 L478 422"/>
   <path class="connector" d="M472.5 413.0 L478 422 L483.5 413.0"/>
   <path class="connector" d="M302 456 L338 456"/>
   <path class="connector" d="M329.0 461.5 L338 456 L329.0 450.5"/>
   <rect class="f-neutral" x="340" y="514" width="276" height="64" rx="8"/>
-  <text class="bodyb" x="478" y="552.3" text-anchor="middle">Relevant passages</text>
+  <text class="bodyb" x="478" y="552.3" text-anchor="middle">相關段落</text>
   <path class="connector" d="M478 490 L478 512"/>
   <path class="connector" d="M472.5 503.0 L478 512 L483.5 503.0"/>
 </svg>

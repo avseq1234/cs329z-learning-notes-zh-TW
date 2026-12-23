@@ -1,11 +1,11 @@
-# Concepts
+# 概念
 
-[Browse concepts by topic and question](../INDEX.md#concepts). The index is the complete catalog; this page explains how to contribute.
+[依主題與問題瀏覽概念](../INDEX.md#concepts)。索引是完整目錄；本頁說明如何貢獻。
 
-Use this folder for reusable explanations that help readers connect ideas across lectures. Start with a question, explain the concept and its tradeoffs, and link back to the relevant lecture sections and sources.
+這個資料夾用來放可重複使用的說明，幫助讀者串起不同課堂的概念。請從一個問題開始，解釋概念與取捨，再連回相關的課堂章節與來源。
 
-- Keep the page focused enough to work as a reference. A deep dive that mainly expands one lecture belongs with that [lecture](../lectures/README.md).
-- Distinguish course claims from your own synthesis or external research. Cite the original material when possible.
-- Link each new page once under its primary topic in [INDEX.md](../INDEX.md#concepts). Use a concise question as its description, keeping useful technical terms so readers and agents can find it by either a problem or a concept name. For a particular system or experience, use [field notes](../field-notes/README.md).
+- 讓頁面保持聚焦，才能當作參考資料使用。如果深入說明主要是在延伸單一課堂，就應該放在那一講的[課堂](../lectures/README.md)資料夾。
+- 把課程的主張，與你自己的整理或外部研究區分開來。盡可能引用原始資料。
+- 每個新頁面都要在 [INDEX.md](../INDEX.md#concepts) 的主要主題下連結一次。以簡潔的問題作為描述，並保留有用的技術詞彙，讓讀者與代理人無論從問題或概念名稱都能找到。如果是特定系統或經驗，請使用[實務筆記](../field-notes/README.md)。
 
-See [Retrieval units and indexing](retrieval-units-and-indexing.md) for an example.
+範例請見[檢索單位與索引](retrieval-units-and-indexing.md)。

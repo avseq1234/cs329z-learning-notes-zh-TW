@@ -1,21 +1,21 @@
-# Mixed-initiative interaction and interruption timing
+# 混合主導互動與打斷時機
 
-**Course source:** [Lecture 19: Mixed-initiative systems](../lectures/19-proactive-agents.md#when-is-the-evidence-strong-enough-to-help) | [PDF pages 12–13](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=12) and [page 27](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=27)
+**課程來源：** [第 19 講：混合主導系統](../lectures/19-proactive-agents.md#when-is-the-evidence-strong-enough-to-help) | [PDF 第 12–13 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=12)與[第 27 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=27)
 
-## The question
+## 核心問題
 
-When should an agent stay quiet, ask a question, offer help, or act?
+代理人什麼時候應該保持安靜、提出問題、主動提供協助，或直接行動？
 
-## Weigh the benefit of helping against the cost of getting it wrong
+## 權衡幫助的好處與弄錯的代價
 
-In a **mixed-initiative** system, either the user or the system can start an interaction. Horvitz's example compares the expected value of acting and waiting as the system becomes more confident that a user has a particular goal. GUMBO applies a similar idea to suggestions. It estimates how likely the suggestion is to help, then weighs the benefit of useful help, the cost of an unwanted interruption, and the cost of missing a chance to help. [Horvitz's paper](https://www.microsoft.com/en-us/research/publication/principles-mixed-initiative-user-interfaces/) · [Lecture 19: GUMBO's decision rule](../lectures/19-proactive-agents.md#gumbo-decides-whether-a-suggestion-is-worth-an-interruption)
+在**混合主導（mixed-initiative）** 系統中，使用者或系統都可以發起互動。Horvitz 的例子比較了，隨著系統越來越確信使用者有某個目標，行動與等待各自的期望值。GUMBO 把類似的概念用在建議上：先估計建議有多大機會帶來幫助，再權衡有用協助的好處、不受歡迎的打斷所造成的代價，以及錯過協助機會的代價。[Horvitz 的論文](https://www.microsoft.com/en-us/research/publication/principles-mixed-initiative-user-interfaces/) · [第 19 講：GUMBO 的決策規則](../lectures/19-proactive-agents.md#gumbo-decides-whether-a-suggestion-is-worth-an-interruption)
 
-The same confidence can justify different choices. An alert minutes before a meeting can be worth showing immediately. An uncertain reminder with no deadline may be better held until the user is free. Confidence about the user's goal, the value of a suggestion right now, and permission to carry out the action are separate judgments.
+信心程度相同，也可能支持不同的選擇。會議開始前幾分鐘的提醒，可能值得立即顯示；沒有期限又不確定的提醒，或許更適合等使用者有空再說。對使用者目標的信心、建議在當下的價值，以及執行動作的權限，是三種分開的判斷。
 
-## Practical extension
+## 實務延伸
 
-A calendar assistant sees a conflict. It can stay quiet if the conflict is likely to resolve on its own, ask which meeting has priority, or offer to draft a rescheduling message. Sending the message requires a separate authorization check. [Tool interfaces and execution boundaries](tool-interfaces-and-execution-boundaries.md) · [Evaluating proactive assistance](evaluating-proactive-assistance.md)
+行事曆助理看到時間衝突。如果衝突可能自行解決，它可以保持安靜；也可以詢問哪場會議優先，或主動提議草擬改期訊息。送出訊息則需要另外檢查授權。[工具介面與執行邊界](tool-interfaces-and-execution-boundaries.md) · [評估主動協助](evaluating-proactive-assistance.md)
 
-## Check your understanding
+## 檢查你的理解
 
-How would your decision change if both meetings start in five minutes? What would you still check before sending a message?
+如果兩場會議都在五分鐘後開始，你的決定會如何改變？送出訊息之前，你還會檢查什麼？

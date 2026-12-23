@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="850" viewBox="0 0 640 850" role="img" aria-labelledby="title description">
-  <title id="title">Where each indexing method acts</title>
-  <desc id="description">Source documents are divided at chosen chunk boundaries. From there, each method changes what the retriever can search. Original chunks are indexed as they are. Contextual Retrieval has an LLM write context for each chunk and indexes context plus chunk in BM25 and vector indexes. Late Chunking encodes the whole document, then pools token vectors per chunk, giving chunk vectors with document context. RAPTOR clusters and summarizes level after level, indexing leaves and summary nodes. GraphRAG extracts entities and relations and groups them into communities, indexing communities and their summaries. Paths can be combined.</desc>
+  <title id="title">各種索引方法作用在哪裡</title>
+  <desc id="description">來源文件依選定的區塊邊界切分。從這裡開始，每種方法改變檢索器能搜尋的內容。原始區塊照原樣索引。Contextual Retrieval 由 LLM 為每個區塊寫背景，並把背景加區塊放進 BM25 與向量索引。Late Chunking 先編碼整份文件，再為每個區塊匯聚 token 向量，得到帶有文件背景的區塊向量。RAPTOR 逐層分群並摘要，索引葉節點與摘要節點。GraphRAG 擷取實體與關係，並分組成社群，索引社群及其摘要。各路徑可以組合使用。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -58,71 +58,71 @@
   </style>
 
   <rect class="background" width="640" height="850" rx="8"/>
-  <text class="heading" x="24" y="46">Where each indexing method acts</text>
-  <text class="sub muted" x="24" y="80">Each path changes what the retriever can search.</text>
+  <text class="heading" x="24" y="46">各種索引方法作用在哪裡</text>
+  <text class="sub muted" x="24" y="80">每條路徑都會改變檢索器能搜尋的內容。</text>
   <rect class="f-neutral" x="24" y="108" width="592" height="56" rx="8"/>
-  <text class="bodyb" x="320" y="142.3" text-anchor="middle">Source documents</text>
+  <text class="bodyb" x="320" y="142.3" text-anchor="middle">來源文件</text>
   <rect class="f-neutral" x="24" y="196" width="592" height="70" rx="8"/>
-  <text class="bodyb" x="320" y="226.9" text-anchor="middle">Choose chunk boundaries</text>
-  <text class="small muted" x="320" y="248.3" text-anchor="middle">fixed size, overlapping, or by structure</text>
+  <text class="bodyb" x="320" y="226.9" text-anchor="middle">選擇區塊邊界</text>
+  <text class="small muted" x="320" y="248.3" text-anchor="middle">固定大小、重疊，或依結構</text>
   <path class="connector" d="M320 166 L320 194"/>
   <path class="connector" d="M314.5 185.0 L320 194 L325.5 185.0"/>
-  <text class="tag muted" x="72" y="292">What the method does</text>
-  <text class="tag muted" x="420" y="292">What gets indexed</text>
+  <text class="tag muted" x="72" y="292">方法做什麼</text>
+  <text class="tag muted" x="420" y="292">索引什麼</text>
   <rect class="f-neutral" x="72" y="304" width="316" height="84" rx="8"/>
-  <text class="label c-neutral" x="88" y="342.6">Original chunks</text>
-  <text class="small muted" x="88" y="364.6">indexed as they are</text>
+  <text class="label c-neutral" x="88" y="342.6">原始區塊</text>
+  <text class="small muted" x="88" y="364.6">照原樣索引</text>
   <rect class="f-neutral" x="420" y="304" width="196" height="84" rx="8"/>
-  <text class="body" x="518" y="340.6" text-anchor="middle">The chunks</text>
-  <text class="body muted" x="518" y="364" text-anchor="middle">as written</text>
+  <text class="body" x="518" y="340.6" text-anchor="middle">區塊</text>
+  <text class="body muted" x="518" y="364" text-anchor="middle">原文</text>
   <path class="connector" d="M388 346 L418 346"/>
   <path class="connector" d="M409.0 351.5 L418 346 L409.0 340.5"/>
   <path class="connector" d="M44 346 L70 346"/>
   <path class="connector" d="M61.0 351.5 L70 346 L61.0 340.5"/>
   <rect class="f-neutral" x="72" y="404" width="316" height="84" rx="8"/>
   <text class="label c-blue" x="88" y="432.2">Contextual Retrieval</text>
-  <text class="small muted" x="88" y="454.2">an LLM writes context</text>
-  <text class="small muted" x="88" y="475">for each chunk</text>
+  <text class="small muted" x="88" y="454.2">由 LLM 為每個</text>
+  <text class="small muted" x="88" y="475">區塊寫背景</text>
   <rect class="f-blue" x="420" y="404" width="196" height="84" rx="8"/>
-  <text class="body" x="518" y="440.6" text-anchor="middle">Context + chunk,</text>
-  <text class="body muted" x="518" y="464" text-anchor="middle">BM25 and vectors</text>
+  <text class="body" x="518" y="440.6" text-anchor="middle">背景 + 區塊，</text>
+  <text class="body muted" x="518" y="464" text-anchor="middle">BM25 與向量</text>
   <path class="connector" d="M388 446 L418 446"/>
   <path class="connector" d="M409.0 451.5 L418 446 L409.0 440.5"/>
   <path class="connector" d="M44 446 L70 446"/>
   <path class="connector" d="M61.0 451.5 L70 446 L61.0 440.5"/>
   <rect class="f-neutral" x="72" y="504" width="316" height="84" rx="8"/>
   <text class="label c-teal" x="88" y="532.2">Late Chunking</text>
-  <text class="small muted" x="88" y="554.2">encodes the whole document,</text>
-  <text class="small muted" x="88" y="575">then pools vectors per chunk</text>
+  <text class="small muted" x="88" y="554.2">先編碼整份文件，</text>
+  <text class="small muted" x="88" y="575">再依區塊匯聚向量</text>
   <rect class="f-teal" x="420" y="504" width="196" height="84" rx="8"/>
-  <text class="body" x="518" y="540.6" text-anchor="middle">Chunk vectors with</text>
-  <text class="body muted" x="518" y="564" text-anchor="middle">document context</text>
+  <text class="body" x="518" y="540.6" text-anchor="middle">帶有文件背景</text>
+  <text class="body muted" x="518" y="564" text-anchor="middle">的區塊向量</text>
   <path class="connector" d="M388 546 L418 546"/>
   <path class="connector" d="M409.0 551.5 L418 546 L409.0 540.5"/>
   <path class="connector" d="M44 546 L70 546"/>
   <path class="connector" d="M61.0 551.5 L70 546 L61.0 540.5"/>
   <rect class="f-neutral" x="72" y="604" width="316" height="84" rx="8"/>
   <text class="label c-pink" x="88" y="632.2">RAPTOR</text>
-  <text class="small muted" x="88" y="654.2">clusters and summarizes,</text>
-  <text class="small muted" x="88" y="675">level after level</text>
+  <text class="small muted" x="88" y="654.2">分群並摘要，</text>
+  <text class="small muted" x="88" y="675">逐層進行</text>
   <rect class="f-pink" x="420" y="604" width="196" height="84" rx="8"/>
-  <text class="body" x="518" y="640.6" text-anchor="middle">Leaves and</text>
-  <text class="body muted" x="518" y="664" text-anchor="middle">summary nodes</text>
+  <text class="body" x="518" y="640.6" text-anchor="middle">葉節點與</text>
+  <text class="body muted" x="518" y="664" text-anchor="middle">摘要節點</text>
   <path class="connector" d="M388 646 L418 646"/>
   <path class="connector" d="M409.0 651.5 L418 646 L409.0 640.5"/>
   <path class="connector" d="M44 646 L70 646"/>
   <path class="connector" d="M61.0 651.5 L70 646 L61.0 640.5"/>
   <rect class="f-neutral" x="72" y="704" width="316" height="84" rx="8"/>
   <text class="label c-amber" x="88" y="732.2">GraphRAG</text>
-  <text class="small muted" x="88" y="754.2">extracts entities and relations,</text>
-  <text class="small muted" x="88" y="775">then groups them into communities</text>
+  <text class="small muted" x="88" y="754.2">擷取實體與關係，</text>
+  <text class="small muted" x="88" y="775">再分組成社群</text>
   <rect class="f-amber" x="420" y="704" width="196" height="84" rx="8"/>
-  <text class="body" x="518" y="740.6" text-anchor="middle">Communities and</text>
-  <text class="body muted" x="518" y="764" text-anchor="middle">their summaries</text>
+  <text class="body" x="518" y="740.6" text-anchor="middle">社群與</text>
+  <text class="body muted" x="518" y="764" text-anchor="middle">其摘要</text>
   <path class="connector" d="M388 746 L418 746"/>
   <path class="connector" d="M409.0 751.5 L418 746 L409.0 740.5"/>
   <path class="connector" d="M44 746 L70 746"/>
   <path class="connector" d="M61.0 751.5 L70 746 L61.0 740.5"/>
   <path class="connector" d="M44 266 L44 746"/>
-  <text class="small muted" x="24" y="828">Paths can be combined, such as chunks split at headings plus added context.</text>
+  <text class="small muted" x="24" y="828">路徑可以組合，例如依標題切分的區塊再加上背景。</text>
 </svg>

@@ -1,82 +1,82 @@
-# I corrected one sentence, but its copies elsewhere stayed: how many copies can a text search find?
+# 我更正了一句話，別處的副本卻還在：文字搜尋能找到多少副本？
 
-**Contributor:** [@ericweichun](https://github.com/ericweichun)
+**貢獻者：** [@ericweichun](https://github.com/ericweichun)
 
-**Source type:** Personal experience maintaining an AI-assisted knowledge base; a test of a copy-finding tool against past edits.
+**來源類型：** 維護 AI 輔助知識庫的個人經驗；用過去的編輯測試一個尋找副本的工具。
 
-**Evidence basis:** I retested the tool on one month of my publication-review edits. An AI built the tool, ran the test, and made the item-by-item judgments, as part of a research round I commissioned. I decided what could be published, and I approved adding the tool to the process. I did not review those judgments myself; a second AI spot-checked 11 of them. The numbers come from a private test report. AI-assisted drafting.
+**證據依據：** 我用自己一個月的發布前審查編輯，重新測試了這個工具。工具的建立、測試的執行與逐項判斷都由 AI 完成，屬於我委託的一輪研究。哪些內容可以發布由我決定，把工具加入流程也是我核准的。我沒有親自審閱那些判斷；第二個 AI 抽查了其中 11 項。數字來自一份未公開的測試報告。以 AI 協助起草。
 
-**Course connections:** [Lexical, dense, and hybrid retrieval](../concepts/lexical-dense-and-hybrid-retrieval.md); [Retrieval evaluation and answer grounding](../concepts/retrieval-evaluation-and-grounding.md); [Memory updates and forgetting](../concepts/memory-updates-and-forgetting.md).
+**課程連結：** [詞彙、密集與混合檢索](../concepts/lexical-dense-and-hybrid-retrieval.md)；[檢索評估與答案依據](../concepts/retrieval-evaluation-and-grounding.md)；[記憶更新與遺忘](../concepts/memory-updates-and-forgetting.md)。
 
-## Case and context
+## 案例與背景
 
-My knowledge base is a set of Markdown notes that AI coding agents organize for me. After a meeting there is a meeting note, and the AI then writes its content into many other places: project home pages, lists of open questions, change logs, descriptions of links to other notes, and summaries and keyword lines in Chinese and English. The same fact therefore often appears in several files at once. Part of the knowledge base is published for colleagues to read.
+我的知識庫是一組 Markdown 筆記，由 AI 程式開發代理人幫我整理。每次會議後會有一份會議筆記，AI 再把內容寫進許多其他地方：專案首頁、未解問題清單、變更紀錄、指向其他筆記的連結說明，以及中英文的摘要與關鍵字行。因此，同一項事實常常同時出現在好幾個檔案裡。知識庫的一部分會發布給同事閱讀。
 
-Before publishing, I check for sentences that should not be shared and decide, one by one, whether to rewrite them, mark them private, or delete them. The AI then makes the edits. The rule said that copies of the sentence elsewhere must change too, but it did not say how to find them. In practice the AI searched the whole knowledge base for the original sentence. Some copies were still missed and were found only after publishing.
+發布前，我會檢查有沒有不該分享的句子，逐一決定要改寫、標為不公開，還是刪除，再由 AI 編輯。規則寫著，該句子在別處的副本也必須改，但沒有說該怎麼找。實務上，AI 會在整個知識庫中搜尋原句。仍有一些副本漏掉，直到發布後才發現。
 
-We assumed that a copy was the same sentence, word for word, in another file. In a research round I commissioned, the AI wrote a tool to find such copies and tested it on past edits. I approved adding it to the process after reading the results.
+我們原本假設，副本就是另一個檔案中一字不差的同一句話。在我委託的一輪研究中，AI 寫了一個工具來尋找這類副本，並用過去的編輯測試。我看過結果後，核准把它加入流程。
 
-## Approach and evidence
+## 做法與證據
 
-### How the test worked
+### 測試如何進行
 
-The AI took 30 edits from one month. Together they changed 661 lines of published content. One edit often changed the same fact in several files. The test went back to the version before each edit, searched with one changed line, and checked whether the tool found the other lines changed in the same edit. Those other lines were the correct answers.
+AI 取了一個月內的 30 次編輯，合計改動了 661 行已發布的內容。一次編輯往往會在好幾個檔案中更改同一項事實。測試會回到每次編輯之前的版本，用其中一行改動過的內容來搜尋，再檢查工具能否找到同一次編輯中改動的其他行。那些其他行就是正確答案。
 
-Someone first had to decide which lines counted as copies of the same sentence. The test used two ways of deciding, and they gave very different counts:
+首先必須有人決定，哪些行算是同一句話的副本。測試用了兩種判定方式，得到的數量差異很大：
 
-| How copies were decided | Rule | Copies |
+| 如何判定副本 | 規則 | 副本數 |
 | --- | --- | --- |
-| By wording | Two lines share most of their words | 113 |
-| By meaning | An AI judged, line by line, whether a line said the same thing; a second AI checked 11 of these judgments and agreed with 10 | 312 |
+| 依字面 | 兩行共用大部分字詞 | 113 |
+| 依意義 | AI 逐行判斷該行是否說同一件事；第二個 AI 檢查其中 11 項判斷，同意 10 項 | 312 |
 
-The tool cuts each sentence into small pieces of three characters and counts how many pieces two lines share. The first version counted any shared piece, so one long paragraph matched thousands of short lines and the results were unusable. The second version counted only rare pieces. That threw out common words such as names and dates, and reworded copies stopped matching. The version adopted scores all pieces but requires at least six shared rare ones.
+工具把每個句子切成三個字元的小片段，計算兩行共用多少片段。第一版只要片段相同就計數，結果一個長段落會與數千個短行相符，根本無法使用。第二版只計算罕見片段。這樣排除了名稱與日期等常見字詞，但改寫過的副本也不再相符。最後採用的版本會為所有片段計分，但至少要共用六個罕見片段。
 
-### Results
+### 結果
 
-| Measure | Result |
+| 量測 | 結果 |
 | --- | --- |
-| Copies found when "by wording" was the answer key | 72 of 113 (63.7%) |
-| Copies found when "by meaning" was the answer key | 125 of 312 (40.1%) |
-| Searching again with every copy found | 165 of 312 (52.9%), but extra results rose from 601 to 1,511 |
-| Loosest setting tried | at most about 58% |
-| Copies found that matched the original word for word | 0 |
+| 以「依字面」為標準答案時找到的副本 | 113 個中的 72 個（63.7%） |
+| 以「依意義」為標準答案時找到的副本 | 312 個中的 125 個（40.1%） |
+| 用找到的每個副本再次搜尋 | 312 個中的 165 個（52.9%），但額外結果從 601 增加到 1,511 |
+| 試過最寬鬆的設定 | 最多約 58% |
+| 找到的副本中與原句一字不差的 | 0 |
 
-Of the 187 copies the tool did not find, 153 had been reworded or shortened by the AI, 19 had been translated into English, 13 survived only as a few keywords, and 2 shared no words with the original.
+工具沒有找到的 187 個副本中，153 個經 AI 改寫或縮短，19 個翻譯成英文，13 個只剩下幾個關鍵字，2 個與原句沒有共用任何字詞。
 
-The tool also listed extra results that were not in the answer key. With the adopted setting and one search from each of the 308 lines the AI had labeled as originals, that came to 601 published lines across the 30 edits, after removing duplicates within each edit. The AI checked 91 of them for the content the edit had deleted: 50 drawn at random from the 601, and 41 drawn at random from the list of a slightly different setting, kept only if they were also among the 601. Eight still had the deleted content, which means they had been missed at the time: 8 of 91, about 9%. If the 91 are treated as a random sample of the 601, an exact binomial 95% interval is about 4% to 17%; the two-step draw makes that interval approximate. None of the 91 came from the 1,511 results of repeated searching. Thirty-one only shared a format and were otherwise unrelated. The other 52 described the same event without the deleted part, so they did not need to change.
+工具還列出了一些不在標準答案中的額外結果。以最後採用的設定，從 AI 標為原句的 308 行各搜尋一次，在每次編輯內去除重複後，30 次編輯合計有 601 行已發布的內容。AI 檢查了其中 91 行，看是否仍有該次編輯刪除的內容：50 行從這 601 行中隨機抽出，另外 41 行從一個稍有不同的設定所列清單中隨機抽出，且只保留同時也在這 601 行中的。有八行仍含有已刪除的內容，表示當時漏掉了：91 行中的 8 行，約 9%。如果把這 91 行視為 601 行的隨機樣本，精確二項 95% 區間約為 4% 到 17%；由於是兩步抽樣，這個區間只是近似值。這 91 行沒有一行來自重複搜尋得到的 1,511 個結果。其中三十一行只有格式相同，其他方面並無關聯。另外 52 行描述了同一事件，但沒有被刪除的部分，所以不必改動。
 
-Eight earlier misses had been fixed later. Searching only with the sentence I had decided to change would have found three of them at the time; searching with every line that edit changed would have found all eight. Those eight misses were themselves found through similar wording, so they lean toward the kind of copy this tool can find.
+先前有八個漏掉的地方，後來已經修正。如果只用我決定更改的句子搜尋，當時就會找到其中三個；如果用那次編輯改動的每一行搜尋，八個全都會找到。這八個漏掉的地方本身就是透過相似字面找到的，所以偏向這個工具能找到的那類副本。
 
-### Cleaning up what was left
+### 清理剩下的部分
 
-When the test report was written, six of the eight misses in the sample were still there. When I asked the AI to clean them up this week, four had already been fixed in a later review. Of the other two, one was a single sentence in another meeting note.
+撰寫測試報告時，樣本中八個漏掉的地方還有六個存在。本週我請 AI 清理時，其中四個已在之後的審查中修正。剩下的兩個中，有一個是另一份會議筆記裡的單一句子。
 
-The last one had spread much further than the report showed. The original edit had changed the meeting note and two lines of project summary, and the report had sampled one keyword line. The AI then searched by hand for a few distinctive words and their English equivalents, and found the same content in 11 more lines across 5 files: an English status update, one keyword line in each language, a link description, two change logs, the meeting note's own summary and edit record, a list of open questions, and a page in another project. Several of those lines had already been published.
+最後一個擴散的程度，遠超過報告所示。原本的編輯改了會議筆記，以及專案摘要中的兩行，而報告只抽到其中一行關鍵字。AI 接著用幾個有特色的字詞及其英文對應詞手動搜尋，又在 5 個檔案中找到 11 行相同內容：一份英文近況更新、中英文各一行關鍵字、一則連結說明、兩份變更紀錄、該會議筆記自己的摘要與編輯紀錄、一份未解問題清單，以及另一個專案中的一頁。其中幾行已經發布。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-We had assumed that copies were the same sentence repeated, and in this knowledge base they almost never were. The AI summarizes, translates, and shortens things into keywords when it organizes notes, so searching with the original sentence only finds the places that were easy to notice anyway.
+我們原以為副本就是重複的同一句話，但在這個知識庫裡，幾乎從來不是。AI 整理筆記時會摘要、翻譯，並縮短成關鍵字，所以用原句搜尋，只能找到原本就容易注意到的地方。
 
-Finding nothing does not mean nothing is there. I now treat the tool's results as a list to check, not as proof that the search is complete. The process is now: search with the sentence being changed; after editing, search again with every changed line until nothing new comes up; then search by hand for English keywords and reworded summaries. The test measured the workload of the first step only. One search from each of the 308 original lines produced 601 extra published lines to check, after removing duplicates within each edit: about 2 per search, or about 20 per edit across the 30 edits. In the checked sample, about one in ten was a real miss. Searching again from every copy found raised the total to 1,511, about 50 per edit; the test did not record how many searches that took, and none of those extra results were checked.
+什麼都沒找到，不代表什麼都沒有。我現在把工具的結果當成待檢查清單，而不是搜尋已經完整的證明。現在的流程是：先用要更改的句子搜尋；編輯之後，用每一行改動過的內容再次搜尋，直到沒有新結果；最後手動搜尋英文關鍵字與改寫過的摘要。測試只量測了第一步的工作量。從 308 個原始行各搜尋一次，在每次編輯內去除重複後，會多出 601 行已發布的內容需要檢查：約為每次搜尋 2 行，或在 30 次編輯中每次編輯約 20 行。在檢查過的樣本中，約每十個就有一個真的漏掉了。用找到的每個副本再次搜尋，會使總數升到 1,511，約為每次編輯 50 行；測試沒有記錄總共搜尋了多少次，而那些額外結果也都沒有檢查。
 
-How the answer key is defined changes how good the tool looks. The same tool scored 63.7% when copies were decided by wording and 40.1% when they were decided by meaning, because an answer key built from wording favors a tool that matches wording. I ran into the same problem in an [earlier note on extraction scores](extraction-scores-and-changing-ground-truth.md): where the answers come from affects the score.
+標準答案怎麼定義，會改變工具看起來有多好。同一個工具，依字面判定副本時得到 63.7%，依意義判定時得到 40.1%，因為根據字面建立的標準答案，對比對字面的工具有利。我在[先前談萃取分數的筆記](extraction-scores-and-changing-ground-truth.md)中也遇過同樣的問題：答案從哪裡來，會影響分數。
 
-Translation is another blind spot. The English summaries and keywords are written from Chinese notes, and a search in Chinese does not reach them.
+翻譯是另一個盲點。英文摘要與關鍵字是根據中文筆記寫成的，用中文搜尋就找不到它們。
 
-## Course connections
+## 課程連結
 
-[Lexical, dense, and hybrid retrieval](../concepts/lexical-dense-and-hybrid-retrieval.md) says that word-matching search such as BM25 can miss a reworded sentence: "A paraphrase can miss when its words differ from the source." This test measured exactly that: 153 of the 187 missed copies were rewordings. The same page warns that meaning-based search can return a passage that "may be related but unable to answer the question." Word matching had the same problem here: 52 of the 91 checked extra results were related but did not need to change. I did not test meaning-based search, so I cannot say how many misses it would recover.
+[詞彙、密集與混合檢索](../concepts/lexical-dense-and-hybrid-retrieval.md)說，像 BM25 這樣比對字詞的搜尋，可能漏掉改寫過的句子：「改寫的用詞若與來源不同，就可能找不到。」這項測試量測的正是這一點：漏掉的 187 個副本中，有 153 個是改寫。同一頁也提醒，依意義搜尋可能傳回「相關、但無法回答問題」的段落。比對字詞在這裡也有同樣的問題：檢查過的 91 個額外結果中，有 52 個相關，但不必改動。我沒有測試依意義的搜尋，所以無法說明它能找回多少漏掉的副本。
 
-[Retrieval evaluation and answer grounding](../concepts/retrieval-evaluation-and-grounding.md) says that a search test needs each question labeled with its correct sources, including reworded versions. Here, labeling the same data in two ways moved the result by more than 20 percentage points.
+[檢索評估與答案依據](../concepts/retrieval-evaluation-and-grounding.md)說，搜尋測試需要為每個問題標出正確來源，包括改寫過的版本。在這裡，用兩種方式標記同一份資料，結果就差了 20 個百分點以上。
 
-[Memory updates and forgetting](../concepts/memory-updates-and-forgetting.md) notes that maintenance "can affect relationships and retrieval representations as well as fact text." In my knowledge base, changing one sentence changed one note, while the same fact also lived in summaries, keyword lines, and change logs that the edit did not reach. These are my applications of the course notes to my own case.
+[記憶更新與遺忘](../concepts/memory-updates-and-forgetting.md)指出，維護「不只會影響事實文字，也可能影響關係與檢索表示」。在我的知識庫裡，更改一句話只改了一份筆記，同一項事實卻還存在於編輯沒有觸及的摘要、關鍵字行與變更紀錄中。這些是我把課程筆記應用到自己案例的解讀。
 
-## Limits and open questions
+## 限制與未解問題
 
-These numbers come from my own knowledge base, one month of edits, and two languages, Chinese and English. Another system could look different.
+這些數字來自我自己的知識庫、一個月的編輯，以及中文與英文兩種語言。換成其他系統，結果可能不同。
 
-An AI decided which lines counted as copies. A second AI checked 11 of those decisions and agreed with 10; I did not check them myself. An AI also judged which of the extra results still contained the deleted content. My own bar for "this must change" is looser than the AI's, so if I had judged them, the 9% would probably be lower. The records are private, so readers cannot recount them.
+哪些行算是副本，由 AI 決定。第二個 AI 檢查了其中 11 項決定，同意 10 項；我沒有親自檢查。哪些額外結果仍含有已刪除的內容，也是由 AI 判斷。我自己對「必須更改」的標準比 AI 寬鬆，所以如果由我判斷，那 9% 可能會更低。紀錄沒有公開，讀者無法重新計數。
 
-I have not tried a search that matches meaning instead of words, or an AI that reads every summary, keyword line, and log entry to decide whether it needs the same change.
+我沒有試過比對意義而非字詞的搜尋，也沒有試過讓 AI 讀過每一則摘要、關鍵字行與紀錄項目，判斷是否需要同樣的改動。
 
-One idea I have not tried: whenever an AI writes a summary line or a keyword, it records which sentence it came from. When that sentence is corrected, the AI follows those records to every copy instead of searching the text.
+有一個我還沒試過的想法：每當 AI 寫下摘要行或關鍵字，就記錄它來自哪一句。更正那句話時，AI 就依循這些紀錄找到每個副本，而不必搜尋文字。

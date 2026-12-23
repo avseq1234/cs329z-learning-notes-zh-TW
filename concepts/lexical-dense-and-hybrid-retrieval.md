@@ -1,29 +1,29 @@
-# Lexical, dense, and hybrid retrieval
+# 詞彙、密集與混合檢索
 
-**Course source:** [Lecture 3: Retrieval and ranking](../lectures/03-rag-and-agents.md#part-3-retrieval-ranking-and-measurement-pdf-pages-40-54) | [PDF pages 40-54](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=40)
+**課程來源：** [第 3 講：檢索與排序](../lectures/03-rag-and-agents.md#part-3-retrieval-ranking-and-measurement-pdf-pages-40-54) | [PDF 第 40-54 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=40)
 
-## The question
+## 核心問題
 
-How should a system find evidence when questions contain both exact identifiers and paraphrased descriptions?
+問題中既有確切的識別碼，又有換句話說的描述時，系統該如何尋找證據？
 
-## The approaches
+## 各種做法
 
-| Approach | What it compares | Good starting case | Watch for |
+| 做法 | 比較什麼 | 適合先用的情況 | 要注意什麼 |
 | --- | --- | --- | --- |
-| **BM25** | Query terms against indexed passage terms, accounting for rarity, repetition, and length. | Error codes, names, or policy terms that appear literally. | A paraphrase can miss when its words differ from the source. |
-| **Dense retrieval, such as DPR** | A query vector against precomputed passage vectors. | Similar meaning expressed in different words. | A nearby passage may be related but unable to answer the question. |
-| **ColBERT** | Query-token vectors against passage-token vectors through late interaction. | Fine-grained matching matters enough to justify a larger index. | More storage and matching work than one vector per passage. |
+| **BM25** | 查詢詞與已索引的段落詞彙，並考慮罕見程度、重複次數與長度。 | 會照字面出現的錯誤碼、名稱或政策用語。 | 換句話說時，如果用字與來源不同，就可能漏掉。 |
+| **密集檢索，例如 DPR** | 查詢向量與預先計算的段落向量。 | 用不同字詞表達的相近意思。 | 距離相近的段落可能相關，卻無法回答問題。 |
+| **ColBERT** | 透過延後互動（late interaction），比較查詢 token 向量與段落 token 向量。 | 細緻的比對夠重要，值得使用較大的索引。 | 比起每個段落一個向量，需要更多儲存空間與比對運算。 |
 
-**Hybrid retrieval** combines lexical and dense candidate lists. Reciprocal rank fusion (RRF), shown in the lecture, merges *ranks* rather than treating BM25 scores and vector similarities as if they shared a scale. A later **cross-encoder** can rerank a shortlist by reading the question and each candidate together. This is more work per candidate, so it is usually a second stage, not a way to scan the entire collection.
+**混合檢索**（hybrid retrieval）結合詞彙與密集兩份候選清單。課堂介紹的倒數排名融合（RRF）合併的是*排名*，而不是把 BM25 分數與向量相似度當成同一種尺度。之後的 **cross-encoder**（交叉編碼器）可以把問題與每個候選放在一起讀，對候選短名單重新排序。這樣每個候選的運算量較大，所以通常放在第二階段，而不是用來掃描整個文件集。
 
-For example, BM25 may be the best first check for `ERR-42`; dense retrieval may help when someone asks about "memory exhaustion" and the document says only "OOM." Neither method proves that a returned passage contains the answer. Inspect the actual evidence, then measure whether added stages improve the questions your system receives enough to justify their latency and cost. A known alert-to-skill mapping needs neither lexical nor semantic search to find the skill.
+舉例來說，遇到 `ERR-42`，BM25 可能是最好的第一步；如果有人詢問「記憶體耗盡」，而文件只寫了「OOM」，密集檢索可能有幫助。兩種方法都不能證明回傳的段落包含答案。請檢視實際的證據，再測量增加的階段對系統收到的問題改善了多少，是否值得付出延遲與成本。如果告警與 skill 的對應已知，就不需要詞彙或語意搜尋來找 skill。
 
-## Connection to practice
+## 與實務的連結
 
-The [RAGFlow hybrid retrieval study](../field-notes/ragflow-hybrid-retrieval.md#what-the-code-does) reads the pinned source of an open-source system that can send a text match and a dense match to its document engine together, then ranks candidates with weighted scores; the author contrasts this with the lecture's reciprocal rank fusion example. Because some engines fuse candidates with fixed weights and apply the requested weight later, during scoring, the author notes that the interface's vector weight "is not necessarily the weight used in the first engine query." The note's proposed query set includes an exact incident code and a paraphrase of the same incident, the two kinds of question this page contrasts, and the author advises changing one setting at a time and rerunning the whole set, since "improving one query can hurt another."
+[RAGFlow 混合檢索研究](../field-notes/ragflow-hybrid-retrieval.md#what-the-code-does)閱讀了一套開源系統固定版本的原始碼。這套系統可以把文字比對與密集比對一起送到文件引擎，再用加權分數為候選排名；作者以此對照課堂的倒數排名融合例子。因為有些引擎會先以固定權重融合候選，之後在計分時才套用要求的權重，作者指出，介面上的向量權重「不一定是第一次引擎查詢所用的權重」。該筆記提議的查詢集，包含一個確切的事件代碼，以及對同一事件換句話說的描述，正是本頁對照的兩種問題；作者建議一次只改一項設定，並重新執行整個集合，因為「改善一個查詢，可能傷害另一個」。
 
-This is an implementation study of an open-source system, not a course example or a measured result.
+這是對開源系統的實作研究，不是課程範例，也不是測量結果。
 
-## Check your understanding
+## 檢查你的理解
 
-Your documents contain precise alert codes and prose incident reports. Why might BM25 and dense retrieval return different results for the same question? When would you try hybrid search, and what would you measure before keeping it?
+你的文件同時包含精確的告警代碼與以散文撰寫的事件報告。對同一個問題，為什麼 BM25 與密集檢索可能回傳不同的結果？你會在什麼時候嘗試混合搜尋？決定保留之前，又會測量什麼？

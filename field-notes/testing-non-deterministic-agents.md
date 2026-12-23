@@ -1,131 +1,141 @@
-# Testing and observing a non-deterministic agent
+# 測試與觀測非確定性代理人
 
-**Contributor:** [kevin19930919](https://github.com/kevin19930919)
+**貢獻者：** [kevin19930919](https://github.com/kevin19930919)
 
-**Source type:** Personal experience (items marked "planned" are design intentions, not measured results)
+**來源類型：** 個人經驗（標示為「規劃中」的項目是設計意圖，不是量測結果）
 
-**Evidence basis:** A production ops agent's integration tests, repeated-run gate, and telemetry, described by its builder. Tool names are fictionalized; the final-state comparison and other marked improvements are planned.
+**證據依據：** 由開發者本人描述的一個正式環境維運代理人，包括整合測試、重複執行關卡與遙測。工具名稱皆為虛構；最終狀態比較與其他標示的改進仍在規劃中。
 
-**Course connections:** [Evaluating tool use](../concepts/evaluating-tool-use.md); [Structured output and validation](../concepts/structured-output-and-validation.md); [Inference-time scaling](../concepts/inference-time-scaling.md); [Durable execution and retries](../concepts/durable-execution-and-retries.md); [Workflows versus agents](../concepts/workflows-vs-agents.md); [Alert investigation](alert-investigation.md)
+**課程連結：** [評估工具使用](../concepts/evaluating-tool-use.md)；[結構化輸出與驗證](../concepts/structured-output-and-validation.md)；[推論期擴展](../concepts/inference-time-scaling.md)；[持久化執行與重試](../concepts/durable-execution-and-retries.md)；[工作流程與代理人](../concepts/workflows-vs-agents.md)；[警報調查](alert-investigation.md)
 
-## Case and context
+## 案例與背景
 
-### The question
+### 核心問題
 
-Ordinary software is deterministic: the same input gives the same output, so once a test passes it should keep passing as long as the system's behaviour is unchanged, and a green CI run means the system meets expectations and can ship. An agent breaks that assumption — the same prompt can produce a different tool call, different wording, or a different number of steps each time, and the tools reach live external systems. So when the system under test is non-deterministic, what does CI/CD actually test, and what does it observe? This note first describes plainly what I did on a production ops agent, and then revisits those practices through the course's evaluation framework to see what each one actually guarantees.
+一般軟體是確定性的：相同輸入會得到相同輸出，所以測試通過後，只要系統行為沒變，就應該一直通過；CI 亮綠燈，代表系統符合預期、可以上線。代理人打破了這個假設：同樣的提示詞，每次可能產生不同的工具呼叫、不同的措辭或不同的步驟數，而且工具會接觸真實的外部系統。那麼，受測系統是非確定性的時候，CI/CD 到底在測什麼？又在觀測什麼？本篇筆記先直白描述我在一個正式環境維運代理人上做了什麼，再透過課程的評估框架重新檢視這些做法，看看每一項實際保證了什麼。
 
-## Approach and evidence
+## 做法與證據
 
-### About the sources
+### 關於資料來源
 
-- **Firsthand experience:** from an agent system I actually built and operated. Company, customer, cloud-platform and tool names are de-identified and replaced with fictional tools (such as `list_tasks`, `lookup_resource`, `search_knowledge`) and generic terms.
-- **Upstream components:** evaluation uses the open-source deepeval; repeated execution uses pytest-repeat + pytest-xdist + pytest-json-report.
-- **Not yet built / design observations:** anything marked "planned" is an intention, not a measured result.
+- **第一手經驗：** 來自我實際建置並維運的代理人系統。公司、客戶、雲端平台與工具名稱都已去識別化，改用虛構工具（例如 `list_tasks`、`lookup_resource`、`search_knowledge`）與通用名稱。
+- **上游元件：** 評估使用開源的 deepeval；重複執行使用 pytest-repeat + pytest-xdist + pytest-json-report。
+- **尚未建置／設計觀察：** 標示為「規劃中」的內容都是意圖，不是量測結果。
 
-### Part 1: What we actually did
+### 第 1 部分：我們實際做了什麼
 
-#### Testing
+#### 測試
 
-##### Single-run testing: a set of integration tests over real agent flows
+##### 單次執行測試：在真實代理人流程上跑一組整合測試
 
-We have a set of integration tests that actually drive the agent through a few representative flows (for example "list someone's to-dos" `list_tasks`, "look up a resource" `lookup_resource`, "search internal knowledge" `search_knowledge`). After each run, the result is scored from several independent angles:
+我們有一組整合測試，會實際驅動代理人走過幾個代表性流程（例如「列出某人的待辦事項」`list_tasks`、「查詢資源」`lookup_resource`、「搜尋內部知識」`search_knowledge`）。每次執行後，從幾個獨立角度為結果評分：
 
-- deepeval's `ToolCorrectnessMetric` checks whether it chose the right tool with the right parameters. The settings are `strict_mode=False` with `evaluation_params=[INPUT_PARAMETERS]`; the threshold is deepeval's default `0.5` (we do not set it), and `should_exact_match` and `should_consider_ordering` are left at their defaults (both `False`). **I do not compare call order, because every order-dependent flow has been pushed down into fixed procedures in the backend integration engine (Application Integration)**, so each tool call the agent emits at the decision layer is already orthogonal (this maps to workflows versus agents: the known sequence stays in code). The model rarely omits a required argument but often adds extra optional ones, and exact matching would zero those out, so partial-credit scoring is used instead — an extra optional argument earns partial credit rather than zeroing the score.
-- `GEval` (a hosted model acting as judge) checks whether the final response addresses the user's intent, with a separate rubric per flow (for example "score high if it returns the requested list; low for narration, apologies, empty, or unrelated output").
-- `HallucinationMetric` scores the response for contradiction against the tool responses we pass as context (the `functionResponse` payloads from the session, excluding meta tools that return rules/schemas/identity rather than result data); if there are no such tool responses, the context-requiring metrics are dropped. It flags contradictions with that context, which is weaker than requiring every claim to be supported by a tool result.
+- deepeval 的 `ToolCorrectnessMetric` 檢查它是否選對工具，並使用正確參數。設定為 `strict_mode=False` 與 `evaluation_params=[INPUT_PARAMETERS]`；門檻採 deepeval 預設的 `0.5`（我們沒有設定），`should_exact_match` 與 `should_consider_ordering` 也保留預設值（都是 `False`）。**我不比較呼叫順序，因為每個依賴順序的流程，都已下推到後端整合引擎（Application Integration）的固定程序中**，所以代理人在決策層發出的每個工具呼叫已經互相獨立（這對應到工作流程與代理人的區分：已知順序留在程式碼裡）。模型很少遺漏必要引數，但常常加上額外的選用引數，而完全匹配會讓這種情況歸零，所以改用部分得分：多一個選用引數會得到部分分數，而不是整個歸零。
+- `GEval`（由託管模型擔任評審）檢查最終回應是否滿足使用者意圖，每個流程各有評分標準（例如「回傳要求的清單就給高分；敘述過程、道歉、空白或無關輸出則給低分」）。
+- `HallucinationMetric` 以我們傳入作為上下文的工具回應（工作階段中的 `functionResponse` 內容，不含回傳規則／schema／身分而非結果資料的中介工具），為回應是否矛盾評分；如果沒有這類工具回應，就略過需要上下文的指標。它標示的是與上下文矛盾之處，比起要求每項說法都有工具結果支持，標準較弱。
 
-We also wrote a few deterministic graders of our own, because some things a general metric does not grade well:
+我們也寫了幾個自己的確定性評分器，因為有些事情通用指標評不好：
 
-- checking whether the response carries a completion marker plus the matching task id, status, and parameters;
-- a pure check that the structured message emitted conforms to the defined output schema.
+- 檢查回應是否帶有完成標記，以及相符的任務 ID、狀態與參數；
+- 純粹檢查發出的結構化訊息是否符合定義的輸出 schema。
 
-There is also a plain integration test (the part that corresponds to traditional software) in which a real client calls a real in-process server (not a mock), exercising the deterministic path of request URL, parameters, and error mapping.
+另外還有一般的整合測試（對應傳統軟體的部分）：由真實用戶端呼叫真實的行程內伺服器（不是 mock），走過請求 URL、參數與錯誤對應的確定性路徑。
 
-##### On failure: an agent that diagnoses
+##### 失敗時：由代理人負責診斷
 
-When a case fails the gate, a second agent runs a failure diagnosis. It calls tools first (reading the performance summary and the per-iteration results) before drawing a conclusion. Its tools include:
+案例沒有通過關卡時，第二個代理人會執行失敗診斷。它會先呼叫工具（讀取表現摘要與逐次執行結果），再下結論。它的工具包括：
 
-- reading structured statistics;
-- diffing one passing iteration against one failing iteration;
-- querying server-side logs (Cloud Logging) and worker logs;
-- reading the test definitions.
+- 讀取結構化統計資料；
+- 比對一次通過與一次失敗的執行差異；
+- 查詢伺服器端日誌（Cloud Logging）與 worker 日誌；
+- 讀取測試定義。
 
-The output is a structured diagnosis rather than a pile of logs for a human to grep. From the readable, structured diagnosis a developer can quickly judge the problem and decide what to do next (for example, ignore it if it is just a false alarm, or fix it if it is a real bug).
+輸出是結構化診斷，而不是一堆要人自己 grep 的日誌。開發者可以從這份易讀的結構化診斷快速判斷問題，並決定下一步（例如，若只是誤報就忽略，若是真正的錯誤就修正）。
 
-There is also a principle: when the judge model or an external dependency is unavailable, the affected items are **skipped, not marked green — a skip is not a pass**.
+還有一項原則：評審模型或外部相依服務無法使用時，受影響的項目會**略過，而不是標成綠燈；略過不等於通過**。
 
-##### Handling non-determinism: repeated runs + a pass-rate gate
+<a id="handling-non-determinism-repeated-runs--a-pass-rate-gate"></a>
 
-Each run above only validates "a single run". But because of the non-determinism of an agentic system, and to at least make sure the agent's behaviour matches expectations "as far as possible", we built a separate harness that runs against the deployed dev environment and gates promotion to prod: each case is repeated concurrently, and the whole suite is green only if the **average pass rate ≥ a threshold** (default 0.7); each harness can define its own threshold, because the risk differs case by case — something like "search for documents related to a topic" can tolerate a lower pass rate, while a case that **writes** to an external system gets a higher threshold.
+##### 處理非確定性：重複執行 + 通過率關卡
 
-> **An honest note on the metric:** what I gate on is the "average pass rate" (= passes / N), which is **not the same metric** as the course's `pass^k` (all k runs succeed). `pass^k` is far stricter about reliability — for an agent that is 70% per run, `pass^k` drops toward 0 as k grows and would never clear a 0.7 average threshold. I currently use the average pass rate; whether write-type cases should switch to the stricter `pass^k` is listed under open questions.
+以上每次執行，都只驗證「單次執行」。但代理人系統具有非確定性，為了至少確保代理人的行為「盡可能」符合預期，我們建立了另一套 harness，對已部署的 dev 環境執行，並作為升級到 prod 的關卡：每個案例並行重複執行，只有當**平均通過率 ≥ 門檻**（預設 0.7）時，整套測試才亮綠燈；每個 harness 可以自訂門檻，因為每種案例的風險不同。「搜尋與某主題相關的文件」可以容忍較低的通過率，會**寫入**外部系統的案例則採較高門檻。
 
-Concurrent workers are capped, because the hosted model runtime has a per-minute query quota, so not every stage runs high-repeat tests.
+> **關於指標的誠實說明：** 我用來設關卡的是「平均通過率」（= 通過次數 / N），它與課程的 `pass^k`（全部 k 次執行都成功）**不是同一個指標**。`pass^k` 對可靠性的要求嚴格得多：如果代理人單次成功率為 70%，`pass^k` 會隨 k 增加而趨近於 0，永遠無法通過 0.7 的平均門檻。我目前使用平均通過率；寫入型案例是否應改用更嚴格的 `pass^k`，列在未解問題中。
 
-##### Running tests flexibly by development stage
+並行 worker 的數量有上限，因為託管模型執行環境有每分鐘查詢配額，所以不是每個階段都執行高重複次數的測試。
 
-Because agent-related tests are very resource- and time-intensive, we initially repeated the tests many times at many stages to build confidence (there are currently about 30 cases). The team later felt this design was too slow and a serious drag on development speed. So we adjusted it into several stages:
+##### 依開發階段彈性執行測試
 
-1. **Local development:** the developer decides how many times to run before opening a PR, minimum = 1 (specified in the project's CLAUDE.md).
-2. **After deploying to the dev environment:** each case is repeated 5 times.
-3. **After deploying to the prod environment:** each case is repeated 10 times.
+由於代理人相關測試非常耗費資源與時間，我們一開始在許多階段都多次重複測試，以建立信心（目前大約有 30 個案例）。後來團隊認為這種設計太慢，嚴重拖累開發速度，於是調整為幾個階段：
 
-Also, this agent-related suite does not necessarily run on every PR — it runs only when certain files change (prompts, test cases, the agent loop, and so on).
+1. **本機開發：** 由開發者決定在開 PR 前執行幾次，最少 = 1（寫在專案的 CLAUDE.md 中）。
+2. **部署到 dev 環境後：** 每個案例重複 5 次。
+3. **部署到 prod 環境後：** 每個案例重複 10 次。
 
-#### Observability: two telemetry stacks, and the layer I never wired up
+此外，這套代理人相關測試不一定在每個 PR 上執行，只有特定檔案改變時才會跑（提示詞、測試案例、代理人迴圈等）。
 
-Because of a runtime constraint (Google Vertex AI), telemetry could not be unified into one system, so we use two different telemetry stacks:
+<a id="observability-two-telemetry-stacks-and-the-layer-i-never-wired-up"></a>
 
-- one with a hand-written exporter that pushes metrics straight to the cloud monitoring backend, with logs going through cloud logging (engine side);
-- the other using OpenTelemetry auto-instrumentation, exported via a collector sidecar. Spans come from a mixin that wraps every public adapter method at class-creation time and records the exception on failure.
+#### 可觀測性：兩套遙測堆疊，以及我從未接上的那一層
 
-The signals actually collected are roughly:
+由於執行環境的限制（Google Vertex AI），遙測無法統一到單一系統，所以我們使用兩套不同的遙測堆疊：
 
-- **Tool calls:** a call-count counter labelled by `tool_name`, an error counter labelled by `source`/`error_type`, and a request-duration histogram (several buckets). Easiest to collect, most useful.
-- **Model calls:** `finish_reason` is recorded (a normal stop vs. a malformed function call), along with the kinds of response parts; full prompt/response text is not collected by default (it carries user data), and there is an opt-in switch to record the request, but not the response.
-- **Cost/usage:** production records the **total token count** per interaction (turned into a log-based metric via the event log); the **input/output split exists only in the offline test harness**.
-- **Quality signal:** a "degenerate turn" counter, labelled by `mode` (blank / malformed) and `attempt` (which retry). "Degenerate" means the model returned a useless turn: `malformed` is when a function call is rendered as code and the API deems the format broken and returns empty content; `blank` is `finish_reason=STOP` with neither a function call nor text and zero generated tokens. The key point is that `blank` looks like success at every layer — HTTP, serving metrics, `finish_reason` — and is only visible if you inspect the candidate content, so this counter is its **only** signal.
+- 一套使用自行撰寫的匯出器，把指標直接推送到雲端監控後端，日誌則透過雲端日誌服務（引擎端）；
+- 另一套使用 OpenTelemetry 自動埋點，透過 collector sidecar 匯出。span 來自一個 mixin，它在建立類別時包裝每個公開的 adapter 方法，並在失敗時記錄例外。
 
-  Behind this counter are really three things at once: detection, self-healing, and observability. On detection, the model wrapper re-issues the call (up to 3 times); because both kinds are random server-side flakes, a retry resolves most of them. `blank` is special: it is "carried" by the `thought_signature` of the preceding function-call turn, so re-issuing it verbatim resumes from the same signature and comes back blank ~76% of the time. Re-generating only that function-call turn instead (the tool is not re-run — its cached response is reused, so there is no side effect) drops the blank rate to ~4%. Every detection emits a data point; if the final attempt is still degenerate, it means retries could not recover it and the user actually hit the error.
+實際收集的訊號大致如下：
 
-  This is a signal no framework gives you — you have to define and emit it yourself. It turned out to be a useful production quality signal: we first observed that its rate was not low, and only then designed the corresponding handler.
+- **工具呼叫：** 以 `tool_name` 標記的呼叫次數計數器、以 `source`/`error_type` 標記的錯誤計數器，以及請求耗時的直方圖（數個區間）。最容易收集，也最有用。
+- **模型呼叫：** 記錄 `finish_reason`（正常停止或格式錯誤的函式呼叫），以及回應各部分的種類；預設不收集完整提示詞／回應文字（其中包含使用者資料），另有可自行開啟的開關來記錄請求，但不會記錄回應。
+- **成本／用量：** 正式環境記錄每次互動的**總 token 數**（透過事件日誌轉為以日誌為基礎的指標）；**輸入／輸出的拆分只存在於離線測試 harness**。
+- **品質訊號：** 「退化回合」計數器，以 `mode`（空白 / 格式錯誤）與 `attempt`（第幾次重試）標記。「退化」是指模型回傳了沒有用的回合：`malformed` 是函式呼叫被寫成程式碼，API 認定格式損壞並回傳空內容；`blank` 則是 `finish_reason=STOP`，卻既沒有函式呼叫也沒有文字，生成的 token 數為零。關鍵在於，`blank` 在每一層看起來都是成功：HTTP、服務指標、`finish_reason` 都正常，只有檢查候選內容才看得見，所以這個計數器是它**唯一**的訊號。
 
-  P.S. A known observability limitation: trace context cannot be propagated end-to-end into the engine side (an SDK limitation), so we use `session_id` as a manual correlation key; the engine has its own internal tracing, and correlation across the boundary relies on the developer doing it by hand.
+  這個計數器背後其實同時有三件事：偵測、自我修復與可觀測性。偵測到問題時，模型包裝層會重新發出呼叫（最多 3 次）；因為兩種問題都是伺服器端的隨機不穩定，重試可以解決多數情況。`blank` 比較特別：它由前一個函式呼叫回合的 `thought_signature`「帶著走」，所以原封不動地重發，會從同一個簽章接續，約有 76% 的機率再次得到空白。如果改為只重新生成那個函式呼叫回合（工具不會重跑，而是使用快取的回應，所以沒有副作用），空白率就會降到約 4%。每次偵測都會送出一個資料點；如果最後一次嘗試仍然退化，就代表重試無法恢復，使用者真的碰到了錯誤。
 
-## Lessons and trade-offs
+  沒有任何框架會給你這種訊號，你必須自己定義並送出。它後來成為有用的正式環境品質訊號：我們先觀察到它的比率並不低，之後才設計對應的處理機制。
 
-Reading the [course comparison](#course-connections), the most useful lesson is that **the levels I built most solidly are Call and Trace, while a single green run guarantees little more than Call.** What actually holds non-determinism down is Repeatability — which maps to the course's inference-time scaling idea, "the output is a distribution, not a point": what you can trust is the statistics over repeated samples, not any single run.
+  附註：一項已知的可觀測性限制是，追蹤上下文無法端到端傳入引擎端（SDK 的限制），所以我們用 `session_id` 作為人工關聯的鍵；引擎有自己的內部追蹤，跨邊界的關聯則要靠開發者手動完成。
 
-The weakest is **Outcome**: I checked whether the answer looks right and whether it contradicts the supplied tool responses, but nobody checks whether the final system state is correct. So the classic "wrong account ID" problem, in my setup, actually splits in two:
+<a id="lessons-and-trade-offs"></a>
 
-- **Offline eval:** the Call-level `ToolCorrectnessMetric` compares input parameters against the expected (golden) call, but because scoring is partial credit against the `0.5` threshold, it catches the wrong ID only when that wrong value pulls the proportional score below the threshold; if the other parameters and tools are correct, a single wrong value can still earn partial credit and pass.
-- **Runtime:** there is no golden to compare against, so Call is out; and answer-layer grounding (Hallucination) only checks the narration for contradiction against the tool responses — it **does not compare the tool's return against the real state**. The tool faithfully reports "account X updated" and the agent faithfully relays it, so grounding finds no contradiction even if X is wrong.
+## 經驗與取捨
 
-In other words, on the runtime side I have shape checks (schema, parameter types) and an authority gate (human confirmation), but no real meaning gate (whether this value is correct in this context).
+對照[課程比較](#course-connections)來看，最有用的經驗是：**我做得最扎實的是呼叫與執行紀錄兩個層次，而單次綠燈保證的，幾乎只有呼叫層次。** 真正能壓住非確定性的是重複性，這對應到課程推論時擴展的概念，「輸出是分布，不是一個點」：你能信任的是重複取樣後的統計，而不是任何單次執行。
 
-## Course connections
+最弱的是**結果**：我檢查答案看起來對不對，也檢查是否與提供的工具回應矛盾，卻沒有人檢查最終系統狀態是否正確。因此，經典的「帳號 ID 錯誤」問題，在我的設定中其實分成兩種：
 
-### Part 2: Revisiting it through the four-level framework — what we did, and what each level actually signals
+- **離線評估：** 呼叫層次的 `ToolCorrectnessMetric` 把輸入參數與預期（golden）呼叫比較，但因為採部分得分，並以 `0.5` 為門檻，所以只有當錯誤值把依比例計算的分數拉到門檻以下時，才會抓到錯誤的 ID；如果其他參數與工具都正確，單一錯誤值仍可拿到部分分數並通過。
+- **執行階段：** 沒有 golden 可以比較，所以無法使用呼叫層次；而答案層的依據檢查（幻覺），只會檢查敘述是否與工具回應矛盾，**不會拿工具的回傳與真實狀態比較**。工具如實回報「帳號 X 已更新」，代理人也如實轉述，所以即使 X 錯了，依據檢查也找不到矛盾。
 
-The course's [evaluating tool use](../concepts/evaluating-tool-use.md) splits tool-use evaluation into four levels. Mapping the work above onto them makes it clear what passing at each level actually tells you, and what it does not.
+換句話說，在執行階段，我有形式檢查（schema、參數型別）與權限關卡（人工確認），卻沒有真正的意義關卡（這個值在此情境中是否正確）。
 
-One thing to keep in mind throughout: most of these metrics produce a *score*, and a case passes when the aggregated score clears a threshold (0.5). So they are aggregate signals, not per-item guarantees — a single wrong tool choice or parameter value can be outweighed by correct ones and still pass. Only the deterministic graders (completion marker, output schema) are true per-item checks.
+<a id="course-connections"></a>
 
-| Level (course) | What I used for it | What passing tells you (a signal, not a guarantee) | What it still cannot tell you |
+## 課程連結
+
+<a id="part-2-revisiting-it-through-the-four-level-framework--what-we-did-and-what-each-level-actually-signals"></a>
+
+### 第 2 部分：用四層框架重新檢視：我們做了什麼，每一層實際代表什麼訊號
+
+課程的[評估工具使用](../concepts/evaluating-tool-use.md)把工具使用評估分成四層。把上述工作對應上去，就能清楚看出，每一層通過時實際告訴你什麼，又有什麼沒說。
+
+全程要記住一點：這些指標多數產生的是*分數*，案例的彙總分數超過門檻（0.5）就算通過。所以它們是彙總訊號，不是逐項保證：單一錯誤的工具選擇或參數值，可能被正確的部分抵銷，仍然通過。只有確定性評分器（完成標記、輸出 schema）才是真正的逐項檢查。
+
+| 層次（課程） | 我用了什麼 | 通過時告訴你什麼（訊號，不是保證） | 仍然無法告訴你什麼 |
 | --- | --- | --- | --- |
-| **Call** | `ToolCorrectnessMetric` + self-written completion-marker / handle-resolution / format graders | tool choices and parameters are compared with the golden calls; some mismatches lower the score but can still pass at the 0.5 threshold | a correct tool call ≠ a correct downstream effect; production has no golden, so wrong values have no runtime gate |
-| **Trace** | automatic span wrapping + the failure-diagnosis agent (diff pass/fail, query logs) | the adapter call sequence is visible; failures get a structured root cause | call order is not gated (pushed down to AppInt, deliberately); end-to-end trace is not stitched |
-| **Outcome** | answer layer: `GEval` relevance + `HallucinationMetric` grounding | the answer the user sees is relevant and does not contradict the tool responses passed as context; degenerate turns are counted | no comparison of the final system / DB state vs. the goal (planned) |
-| **Repeatability** | repeat N times, average pass rate ≥ threshold (against deployed environments) | a flaky agent cannot pass on one lucky run; there is a minimum consistency before promotion to prod (verified against deployed dev) | pass rate alone cannot point to which step failed (partly mitigated by the diagnosis agent); whether the threshold reflects real risk is still a moving target (currently tuned by the team's operational feel) |
+| **呼叫** | `ToolCorrectnessMetric` + 自行撰寫的完成標記／handle 解析／格式評分器 | 工具選擇與參數會和 golden 呼叫比較；有些不相符會降低分數，但在 0.5 門檻下仍可通過 | 正確的工具呼叫 ≠ 正確的下游效果；正式環境沒有 golden，所以執行階段沒有關卡能擋下錯誤值 |
+| **執行紀錄** | 自動包裝 span + 失敗診斷代理人（比對通過／失敗、查詢日誌） | 看得見 adapter 呼叫順序；失敗會得到結構化的根本原因 | 呼叫順序沒有關卡（刻意下推到 AppInt）；端到端追蹤沒有串接 |
+| **結果** | 答案層：`GEval` 相關性 + `HallucinationMetric` 依據檢查 | 使用者看到的答案相關，且不與傳入作為上下文的工具回應矛盾；退化回合有計數 | 沒有把最終系統／DB 狀態與目標比較（規劃中） |
+| **重複性** | 重複 N 次，平均通過率 ≥ 門檻（對已部署環境執行） | 不穩定的代理人無法靠一次幸運通過；升級到 prod 前有最低限度的一致性（在已部署的 dev 上驗證） | 光看通過率，無法指出哪個步驟失敗（診斷代理人可部分緩解）；門檻能否反映真實風險，仍沒有定論（目前由團隊依維運經驗調整） |
 
-## Limits and open questions
+## 限制與未解問題
 
-### What I deliberately do not test
+### 我刻意不測試的東西
 
-Multi-turn memory (each test is an isolated single-turn session), tool-call order (`should_consider_ordering=False`; and order dependence is pushed down to AppInt), latency / tokens (collected for visibility, not used as pass/fail — a slow-but-correct run should not be failed), and chain-of-thought (only the output and the tool calls are judged). Stating the non-goals clearly matters as much as the metrics themselves.
+多回合記憶（每個測試都是獨立的單回合工作階段）、工具呼叫順序（`should_consider_ordering=False`；而且順序相依已下推到 AppInt）、延遲／token（會收集以供觀察，但不作為通過或失敗的依據；慢但正確的執行不該判為失敗），以及思維鏈（只評判輸出與工具呼叫）。清楚說明哪些不是目標，與指標本身同樣重要。
 
-### Questions to explore
+### 有待探索的問題
 
-- How should the average pass-rate threshold be chosen so it reflects real reliability? Low-risk reads currently tolerate a higher failure rate, writes even less — how is that difference set sensibly? Should write-type cases switch to the stricter `pass^k`?
-- The weakest point is the system-state layer of Outcome. For an agent that changes external state, what is the minimum viable "final-state comparison" that does not require a fully annotated dataset?
-- Relevance uses a model as judge. How is the judge itself evaluated, and what happens when it drifts? (Currently this, too, relies on a developer judging whether the judge agent needs adjustment.)
+- 平均通過率的門檻該如何選擇，才能反映真正的可靠性？低風險讀取目前可容忍較高失敗率，寫入則更低，這個差距該如何合理設定？寫入型案例是否應改用更嚴格的 `pass^k`？
+- 最弱的一點，是結果中的系統狀態層。對會改變外部狀態的代理人來說，不需要完整標註資料集、又最低限度可行的「最終狀態比較」是什麼？
+- 相關性使用模型當評審。那評審本身如何評估？它逐漸偏移時又會怎樣？（目前這也要靠開發者判斷，評審代理人是否需要調整。）

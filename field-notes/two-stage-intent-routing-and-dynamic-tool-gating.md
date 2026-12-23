@@ -1,115 +1,119 @@
-# Two-stage intent routing and dynamic tool gating in a production travel agent
+# 正式環境旅遊代理人的兩階段意圖路由與動態工具管控
 
-**Contributor:** [@tyrantpiper](https://github.com/tyrantpiper)
+**貢獻者：** [@tyrantpiper](https://github.com/tyrantpiper)
 
-**Source type:** Firsthand experience designing, implementing, and running a real-time mobile travel assistant harness in production ([Tabiji](https://github.com/tyrantpiper/tabiji), pinned implementation commit [`4603b22`](https://github.com/tyrantpiper/tabiji/commit/4603b22c6a261cc4ae5542882b2f91131874d786)); code quotes and benchmark numbers come from the actual FastAPI backend repository and session telemetry.
+**來源類型：** 親身設計、實作並在正式環境中運作即時行動旅遊助理 harness（代理人執行框架）的經驗（[Tabiji](https://github.com/tyrantpiper/tabiji)，固定的實作 commit 為 [`4603b22`](https://github.com/tyrantpiper/tabiji/commit/4603b22c6a261cc4ae5542882b2f91131874d786)）；程式碼引文與基準測試數字來自實際的 FastAPI 後端 repo 與工作階段遙測資料。
 
-**Evidence basis:** Pinned code, a synthetic pre-release benchmark, and September-October 2026 production telemetry reported by the contributor. The cohorts and deployed/target configurations differ; the comparisons are not a matched A/B trial.
+**證據依據：** 固定版本的程式碼、一項上線前的合成基準測試，以及貢獻者回報的 2026 年 9 月至 10 月正式環境遙測資料。各組樣本不同，已部署與目標設定也不同；這些比較不是條件配對的 A/B 試驗。
 
-**Course connections:** [Learning and selecting tools](../concepts/learning-and-selecting-tools.md); [Workflows versus agents](../concepts/workflows-vs-agents.md); [Agent harness design](../concepts/agent-harness-design.md); [Evaluating tool use](../concepts/evaluating-tool-use.md); [Prefill, decode, and the KV cache](../concepts/prefill-decode-and-kv-cache.md); [Structured output and validation](../concepts/structured-output-and-validation.md); [Lecture 4: Tool Use](../lectures/04-tool-use.md); [Lecture 2: Language model inference](../lectures/02-llms-for-builders.md#part-4-language-model-inference-slides-119-148)
-
----
-
-## Case and context
-
-### The system and who built it
-
-I built and operate the AI travel harness for **Tabiji**, an open-source, offline-first Progressive Web App designed for multi-day travel. The system pairs a Next.js 16 front end with a Python 3.11+ / FastAPI backend, coordinating a mix of flagship reasoning models and smaller workhorse models for sub-second responses.
-
-The travel assistant handles four distinct operational domains:
-
-1. **Itinerary modification**: Inserting, reordering, and deleting time-slotted POIs across a multi-day timeline.
-2. **Expense tracking**: Parsing multilingual receipts and logging multi-currency travel expenses (JPY, TWD, USD, EUR) to an active budget.
-3. **Live fact-checking and web research**: Querying live transport timetables, real-time weather alerts, and official opening hours.
-4. **Conversational guidance**: Cultural context, dietary translation, and general itinerary critique.
-
-The core engineering problem this harness had to solve was **tool overload on latency-critical mobile devices**. When travelers walk down a street in Tokyo or Kyoto, they expect an answer in under a second. If an agent loads every possible tool schema on every turn, it pays a massive latency penalty before generating a single word, and it frequently triggers state-mutating tools when the user only asked a casual question.
-
-This note documents the failure of a naive monolithic tool architecture and the two-stage hybrid router we built to replace it.
+**課程連結：** [學習與選擇工具](../concepts/learning-and-selecting-tools.md)；[工作流程與代理人](../concepts/workflows-vs-agents.md)；[代理人 harness 設計](../concepts/agent-harness-design.md)；[評估工具使用](../concepts/evaluating-tool-use.md)；[Prefill、decode 與 KV cache](../concepts/prefill-decode-and-kv-cache.md)；[結構化輸出與驗證](../concepts/structured-output-and-validation.md)；[第 4 講：工具使用](../lectures/04-tool-use.md)；[第 2 講：語言模型推論](../lectures/02-llms-for-builders.md#part-4-language-model-inference-slides-119-148)
 
 ---
 
-## Approach and evidence
+## 案例與背景
 
-### The naive failure: monolithic toolsets and tool confusion
+### 系統與建立者
 
-In our first release, we followed standard framework tutorials: define all tools, bundle them into a single list (`ALL_CHAT_TOOLS`), and pass them to the model's chat completions call on every single message.
+我為 **Tabiji** 建立並營運 AI 旅遊 harness。Tabiji 是開源、離線優先的漸進式網頁應用程式（PWA），專為多日旅行設計。系統搭配 Next.js 16 前端與 Python 3.11+／FastAPI 後端，協調旗艦推理模型與較小的主力（workhorse）模型，以提供一秒內的回應。
 
-The bundled toolset contained the 6 production schemas defined in `backend/services/model_manager.py`:
+這個旅遊助理處理四個不同的運作領域：
 
-- `add_itinerary_item` (nested sub-items, lat/lng coordinates, transport mode, and category schema: ~980 tokens / 3,939 chars)
-- `remove_itinerary_item` (place name, day number, and target item ID: ~180 tokens / 719 chars)
-- `add_expense` (amount, currency code, payment method, category, and line items: ~530 tokens / 2,117 chars)
-- `search_web` (multi-provider live search query and site filter: ~150 tokens / 611 chars)
-- `fetch_webpage` (clean markdown extractor with CSS selector targeting: ~180 tokens / 739 chars)
-- `get_world_time` (IANA timezone query and operating hours converter: ~150 tokens / 602 chars)
+1. **修改行程**：在多日時間軸上插入、重新排序與刪除依時段安排的景點（POI）。
+2. **記錄支出**：解析多語言收據，並把多幣別旅費（JPY、TWD、USD、EUR）記入使用中的預算。
+3. **即時查證與網路研究**：查詢即時交通時刻表、即時天氣警報與官方營業時間。
+4. **對話式指引**：文化背景、飲食需求翻譯，以及一般的行程評論。
 
-This naive setup broke in two distinct ways:
+這個 harness 要解決的核心工程問題，是**在重視延遲的行動裝置上出現工具過載**。旅客走在東京或京都的街上時，期望一秒內得到答案。如果代理人每回合都載入所有可能的工具 schema，在產生第一個字之前就要付出龐大的延遲代價，而且使用者只是隨口一問，它也經常觸發會改變狀態的工具。
 
-#### 1. Prefill latency penalty (The KV-cache tax)
-
-The JSON schemas for these 6 tools consumed **~1,840 to 2,180 tokens** (8,727 characters of JSON schema definition) per turn. Because mobile user prompts are short (median 18 tokens, e.g., _"Good morning"_ or _"Where is the nearest coin locker?"_), the tool definitions accounted for over **98% of the input context**.
-
-On cloud API endpoints, prefilling these 1,840 tokens repeatedly inflated our median Time-To-First-Token (TTFT) from **340ms to 2,180ms**. For a mobile traveler waiting on a train platform, waiting over two seconds for a simple _"Good morning, ready for Day 2?"_ felt broken.
-
-#### 2. Attention dilution and tool false positives
-
-When all tools were active, the model suffered from severe tool confusion on nuanced conversational inputs:
-
-- When a user asked: _"Is 1,500 yen expensive for a bowl of ramen around Shibuya?"_, the model repeatedly invoked `add_expense(amount=1500, currency="JPY", title="ramen")`. The user was asking for price calibration, not logging an expenditure.
-- When a user said: _"I don't think I want to visit Senso-ji anymore"_, the model sometimes invoked `add_itinerary_item` instead of `remove_itinerary_item`, hallucinating an addition of a replacement temple.
-
-Passing all tools simultaneously made the model's tool choice nondeterministic on conversational edge cases.
+這篇筆記記錄了一個天真的單體式工具架構如何失敗，以及我們為取代它而建立的兩階段混合路由器。
 
 ---
 
-### The two-stage hybrid harness architecture
+## 做法與證據
 
-To eliminate schema bloat and tool confusion, we decoupled intent classification from full reasoning by building a **Hybrid Two-Stage Router with Dynamic Tool Gating (H2S-TRDG)**.
+### 天真做法的失敗：單體式工具集與工具混淆
 
-The architecture combines deterministic code rules (System 1: 0ms execution) with a bounded small-model semantic classifier (System 2: 1.0s timeout), dynamically pruning the toolset before the flagship model ever sees the prompt.
+第一個版本中，我們照著常見的框架教學去做：定義所有工具，打包成單一清單（`ALL_CHAT_TOOLS`），並在每一則訊息的 chat completions 呼叫中傳給模型。
 
-| Stage | Mechanism | Latency Scope | Tools Loaded into Flagship Model |
+打包的工具集包含 `backend/services/model_manager.py` 中定義的 6 個正式環境 schema：
+
+- `add_itinerary_item`（巢狀子項目、經緯度座標、交通方式與分類 schema：約 980 個 token／3,939 個字元）
+- `remove_itinerary_item`（地點名稱、第幾天與目標項目 ID：約 180 個 token／719 個字元）
+- `add_expense`（金額、幣別代碼、付款方式、分類與明細：約 530 個 token／2,117 個字元）
+- `search_web`（多供應商即時搜尋查詢與網站篩選：約 150 個 token／611 個字元）
+- `fetch_webpage`（乾淨的 markdown 擷取器，可用 CSS selector 指定目標：約 180 個 token／739 個字元）
+- `get_world_time`（IANA 時區查詢與營業時間轉換器：約 150 個 token／602 個字元）
+
+這種天真的設定在兩個不同的地方出了問題：
+
+<a id="1-prefill-latency-penalty-the-kv-cache-tax"></a>
+
+#### 1. Prefill 延遲代價（KV cache 稅）
+
+這 6 個工具的 JSON schema 每回合消耗**約 1,840 到 2,180 個 token**（JSON schema 定義共 8,727 個字元）。由於行動使用者的提示詞很短（中位數為 18 個 token，例如 *「早安」* 或 *「最近的投幣式置物櫃在哪裡？」*），工具定義占了**輸入上下文的 98%** 以上。
+
+在雲端 API 端點上，反覆 prefill 這 1,840 個 token，讓我們第一個 token 的時間（TTFT）中位數從 **340ms 增加到 2,180ms**。對在月台等車的行動旅客來說，為了一句簡單的 *「早安，準備好第 2 天了嗎？」* 等上兩秒多，感覺就像壞掉了。
+
+#### 2. 注意力稀釋與工具偽陽性
+
+所有工具都啟用時，模型在語意微妙的對話輸入上出現嚴重的工具混淆：
+
+- 使用者問：*「在澀谷附近，一碗拉麵 1,500 日圓算貴嗎？」*，模型一再呼叫 `add_expense(amount=1500, currency="JPY", title="ramen")`。使用者是想知道價格行情，不是要記錄支出。
+- 使用者說：*「我不太想去淺草寺了」*，模型有時會呼叫 `add_itinerary_item`，而不是 `remove_itinerary_item`，憑空加入另一間寺廟作為替代。
+
+同時傳入所有工具，讓模型在對話的邊緣案例中，工具選擇變得不確定。
+
+---
+
+<a id="the-two-stage-hybrid-harness-architecture"></a>
+
+### 兩階段混合 harness 架構
+
+為了消除 schema 膨脹與工具混淆，我們建立了**具動態工具管控的兩階段混合路由器（Hybrid Two-Stage Router with Dynamic Tool Gating，H2S-TRDG）**，把意圖分類與完整推理分開。
+
+這個架構結合確定性的程式碼規則（System 1：執行時間 0ms）與有時限的小模型語意分類器（System 2：逾時 1.0s），在旗艦模型看到提示詞之前，就動態精簡工具集。
+
+| 階段 | 機制 | 延遲範圍 | 載入旗艦模型的工具 |
 | --- | --- | --- | --- |
-| **Stage 1: Fast-Path** | Deterministic Regex & Keyword State Machine | **< 1 ms** (CPU) | None (chat), 1–2 (domain/composite), or all 6 deployed tools (search) |
-| **Stage 2: Workhorse** | Open-weights 31B Dense Model (`gemma-4-31b-it`) | **300 - 600 ms** (Classifier call) | 1–2 (domain/composite), or all 6 deployed tools (search) |
-| **Fallback Gate** | Circuit-breaker timeout on Stage 2 (> 1.0s) | **~1.0 s** (Classifier cancel limit) | Strips all tools (`CHAT`: `[]`); flagship explains safely |
+| **階段 1：快速路徑** | 確定性的正規表示式與關鍵字狀態機 | **< 1 ms**（CPU） | 無（聊天）、1–2 個（單一領域／複合），或已部署的全部 6 個工具（搜尋） |
+| **階段 2：主力模型** | 開放權重的 31B 稠密模型（`gemma-4-31b-it`） | **300 - 600 ms**（分類器呼叫） | 1–2 個（單一領域／複合），或已部署的全部 6 個工具（搜尋） |
+| **備援關卡** | 階段 2 的斷路器逾時（> 1.0s） | **約 1.0 s**（分類器取消上限） | 移除所有工具（`CHAT`：`[]`）；由旗艦模型安全地說明 |
 
 ```mermaid
 flowchart TD
-    UserMsg[User Message] --> Stage1{Stage 1: 0ms Deterministic Regex}
+    UserMsg[使用者訊息] --> Stage1{階段 1：0ms 確定性正規表示式}
 
-    %% Fast path routes
-    Stage1 -- "Pure Greeting / Thanks" --> FastChat[Intent: CHAT<br/>Tools: EMPTY]
-    Stage1 -- "Explicit Removal Pattern" --> FastRemove[Intent: REMOVE_ITINERARY<br/>Tools: [REMOVE_TOOL]]
-    Stage1 -- "Confirmed Expense Syntax" --> FastExpense[Intent: EXPENSE<br/>Tools: [EXPENSE_TOOL]]
-    Stage1 -- "Explicit Search Trigger / URL" --> FastSearch[Intent: SEARCH<br/>Tools: Deployed ALL_CHAT_TOOLS]
+    %% 快速路徑
+    Stage1 -- "純問候／道謝" --> FastChat[意圖：CHAT<br/>工具：空]
+    Stage1 -- "明確的移除句型" --> FastRemove[意圖：REMOVE_ITINERARY<br/>工具：[REMOVE_TOOL]]
+    Stage1 -- "確認為支出語法" --> FastExpense[意圖：EXPENSE<br/>工具：[EXPENSE_TOOL]]
+    Stage1 -- "明確的搜尋觸發詞／URL" --> FastSearch[意圖：SEARCH<br/>工具：已部署的 ALL_CHAT_TOOLS]
 
-    %% Ambiguous route
-    Stage1 -- "Unmatched / Complex query" --> Stage2["Stage 2: 31B Workhorse Classifier<br/>(gemma-4-31b-it with 1.0s Timeout)"]
+    %% 模糊路徑
+    Stage1 -- "未符合／複雜查詢" --> Stage2["階段 2：31B 主力分類器<br/>（gemma-4-31b-it，逾時 1.0s）"]
 
-    Stage2 -- "Returns valid JSON <= 1.0s" --> PrunedInject[Inject Pruned Domain Toolset]
-    Stage2 -- "Timeout > 1.0s or Error" --> SafeFallback[Fallback Gate: Intent CHAT, Tools EMPTY]
+    Stage2 -- "1.0s 內回傳有效 JSON" --> PrunedInject[注入精簡後的領域工具集]
+    Stage2 -- "逾時 > 1.0s 或錯誤" --> SafeFallback[備援關卡：意圖 CHAT，工具為空]
 
-    FastChat --> Flagship[Flagship LLM Reasoning Engine]
+    FastChat --> Flagship[旗艦 LLM 推理引擎]
     FastRemove --> Flagship
     FastExpense --> Flagship
     FastSearch --> Flagship
     PrunedInject --> Flagship
     SafeFallback --> Flagship
 
-    Flagship --> ClientStream[Stream Response to User]
+    Flagship --> ClientStream[串流回應給使用者]
 ```
 
 ---
 
-### Stage 1: Deterministic fast-path (System 1)
+### 階段 1：確定性快速路徑（System 1）
 
-Stage 1 runs entirely in local Python memory before any remote network call, evaluating the stripped message directly against compiled regular expressions. (Input length truncation occurs separately in Stage 2, where `eval_text[:200]` caps prompt length before calling the classifier model).
+階段 1 完全在本機 Python 記憶體中執行，發生在任何遠端網路呼叫之前，直接以編譯過的正規表示式比對去除頭尾空白後的訊息。（輸入長度截斷是在階段 2 另外處理，由 `eval_text[:200]` 在呼叫分類器模型前限制提示詞長度。）
 
-#### 1. Short-circuiting conversational turns
+#### 1. 對話回合直接走捷徑
 
-If a message is short and matches common greetings or acknowledgments, Stage 1 immediately assigns the intent `CHAT` and **strips all tool definitions completely**:
+如果訊息很短，而且符合常見的問候或致謝，階段 1 會立即指派 `CHAT` 意圖，並**完全移除所有工具定義**：
 
 ```python
 GREETING_PATTERN = re.compile(
@@ -125,11 +129,13 @@ def _fast_path_classify(message: str) -> Optional[str]:
     ...
 ```
 
-By unloading tool definitions on greetings, TTFT dropped from 2,180ms to 320ms, and the model never generated unwanted tool cards.
+在問候時卸載工具定義後，TTFT 從 2,180ms 降到 320ms，模型也沒有再產生不想要的工具卡片。
 
-#### 2. Heuristic Tool Exposure vs. Mutation Authorization
+<a id="2-heuristic-tool-exposure-vs-mutation-authorization"></a>
 
-Stage 1 uses keyword heuristics to prune candidate tool schemas:
+#### 2. 啟發式工具曝露，與變更授權的區別
+
+階段 1 用關鍵字啟發式規則來精簡候選工具 schema：
 
 ```python
 EXPENSE_PATTERN = re.compile(
@@ -145,19 +151,19 @@ if has_expense:
     return "EXPENSE"
 ```
 
-**Boundary Limitation**: This pattern represents **heuristic tool exposure**, not an authorization boundary. For example, negative phrasing such as _"我不想記帳"_ matches `EXPENSE_PATTERN` while skipping `is_price_inquiry`, thereby routing to `EXPENSE` and exposing the tool.
+**邊界限制**：這種模式代表的是**啟發式工具曝露**，不是授權邊界。例如，*「我不想記帳」* 這樣的否定說法符合 `EXPENSE_PATTERN`，卻不符合 `is_price_inquiry`，因此會路由到 `EXPENSE` 並曝露該工具。
 
-True mutation safety is enforced downstream:
-1. The flagship model interprets semantic negation in context and avoids calling the tool.
-2. In Tabiji's frontend, state-mutating actions (such as `add_itinerary_item` and expense creation) are gated behind interactive Human-in-the-Loop cards (`components/chat/POIPreviewCard.tsx` / `components/chat/ExpensePreviewCard.tsx`) requiring user confirmation before committing changes to IndexedDB.
+真正的變更安全由下游把關：
+1. 旗艦模型會依上下文解讀語意上的否定，避免呼叫該工具。
+2. 在 Tabiji 的前端，會改變狀態的動作（例如 `add_itinerary_item` 與建立支出）都設在互動式的人機協作（Human-in-the-Loop）卡片之後（`components/chat/POIPreviewCard.tsx`／`components/chat/ExpensePreviewCard.tsx`），使用者確認後才會把變更寫入 IndexedDB。
 
 ---
 
-### Stage 2: 31B semantic classification with bounded timeout (System 2)
+### 階段 2：有時限的 31B 語意分類（System 2）
 
-If Stage 1 cannot classify the input with high certainty (for instance: _"Let's find somewhere quiet near Ueno after the museum"_), the query enters Stage 2.
+如果階段 1 無法有把握地分類輸入（例如：*「看完博物館後，在上野附近找個安靜的地方吧」*），查詢就會進入階段 2。
 
-Here, an open-weights 31B dense model (`gemma-4-31b-it`, backed by `WORKHORSE_ROUTING` in `backend/utils/ai_config.py`, accessed via Google's hosted GenAI API endpoint) receives a strict JSON-only classification prompt. To ensure pre-classification does not stall the pipeline, the call is wrapped in `asyncio.wait_for` set to a **1.0-second timeout**:
+這裡由開放權重的 31B 稠密模型（`gemma-4-31b-it`，由 `backend/utils/ai_config.py` 中的 `WORKHORSE_ROUTING` 支援，透過 Google 代管的 GenAI API 端點存取）接收嚴格限定只輸出 JSON 的分類提示詞。為了確保預先分類不會卡住管線，呼叫包在 `asyncio.wait_for` 中，並設定 **1.0 秒逾時**：
 
 ```python
 async def _workhorse_classify(message: str, api_key: Optional[str] = None) -> str:
@@ -178,15 +184,19 @@ async def _workhorse_classify(message: str, api_key: Optional[str] = None) -> st
     return "CHAT"
 ```
 
-#### Timeout Scope and Cancellation
+<a id="timeout-scope-and-cancellation"></a>
 
-`asyncio.wait_for(..., timeout=1.0)` acts as a bounded cancellation threshold for the pre-classification stage rather than a hard real-time guarantee. In Python's asyncio, cancellation is scheduled asynchronously, and network socket cleanup may take additional cycles. Downstream flagship invocation and streaming occur after Stage 2 and are governed by separate request-level timeouts. When Stage 2 times out, the router safely assigns `CHAT`, which strips all tools (`[]`) and allows the flagship model to answer conversationally.
+#### 逾時範圍與取消
+
+`asyncio.wait_for(..., timeout=1.0)` 是預先分類階段的取消門檻，並不是硬即時（hard real-time）保證。在 Python 的 asyncio 中，取消是以非同步方式排程，網路 socket 的清理可能需要額外的週期。下游的旗艦模型呼叫與串流發生在階段 2 之後，受到另外的請求層級逾時管控。階段 2 逾時時，路由器會安全地指派 `CHAT`，移除所有工具（`[]`），讓旗艦模型以對話方式回答。
 
 ---
 
-### Dynamic toolset injection
+<a id="dynamic-toolset-injection"></a>
 
-Once the intent is determined, the dispatcher injects schemas into the flagship invocation:
+### 動態注入工具集
+
+意圖確定後，分派器把 schema 注入旗艦模型的呼叫：
 
 ```python
 # Extracted from backend/services/intent_router.py (Commit 4603b22)
@@ -200,69 +210,71 @@ tool_map = {
 }
 ```
 
-_Note on Deployed vs. Target Contracts_: In our deployed repository (commit `4603b22`), `SEARCH` currently maps to `ALL_CHAT_TOOLS` as a pragmatic accommodation for composite search-and-add user journeys. Our isolated benchmark target profile maps `SEARCH` strictly to `SEARCH_TOOLS` (`search_web` + `fetch_webpage`, 1,350 characters of schema), reducing injected tokens from ~1,840 to ~420 tokens.
+*關於已部署與目標契約的說明*：在我們已部署的 repo（commit `4603b22`）中，`SEARCH` 目前對應到 `ALL_CHAT_TOOLS`，這是為了配合「先搜尋再加入」的複合使用流程而做的務實安排。我們的獨立基準測試目標設定，則把 `SEARCH` 嚴格對應到 `SEARCH_TOOLS`（`search_web` + `fetch_webpage`，schema 共 1,350 個字元），把注入的 token 從約 1,840 個減少到約 420 個。
 
 ---
 
-### Measured production impact
+<a id="measured-production-impact"></a>
 
-We evaluated this architecture in the Tabiji project, recording operational metrics across pre-release testing and production telemetry. The production metrics below reflect the **deployed operational configuration** (where `SEARCH` maps to all 6 tools `ALL_CHAT_TOOLS`). The substantial token and latency savings are driven by workload composition: 43.8% of turns are zero-token `CHAT` queries, and single-tool actions (180–980 tokens) dominate over search queries, yielding a 380-token weighted average per turn across production sessions:
+### 正式環境實測影響
 
-| Metric | Monolithic Baseline (`ALL_CHAT_TOOLS`) | Hybrid Two-Stage Router (H2S-TRDG) | Change |
+我們在 Tabiji 專案中評估這個架構，記錄上線前測試與正式環境遙測的運作指標。以下正式環境指標反映的是**已部署的運作設定**（其中 `SEARCH` 對應到全部 6 個工具 `ALL_CHAT_TOOLS`）。大幅節省 token 與延遲，靠的是工作負載的組成：43.8% 的回合是零 token 的 `CHAT` 查詢，而單一工具動作（180–980 個 token）的數量多於搜尋查詢，因此正式環境各工作階段每回合的加權平均為 380 個 token：
+
+| 指標 | 單體式基準線（`ALL_CHAT_TOOLS`） | 兩階段混合路由器（H2S-TRDG） | 變化 |
 | --- | --- | --- | --- |
-| **P50 TTFT (Time-To-First-Token)** | 2,180 ms | **340 ms** | **-84.4%**  |
-| **P99 Tail Latency** | 3,850 ms | **1,120 ms** | **-70.9%**  |
-| **Schema Token Overhead per Turn** | 1,840 tokens | **380 tokens** (avg) | **-79.3%**  |
-| **Tool False Positive Rate** | 4.6% (Synthetic baseline) | **< 0.12%** (Observed production) | _Complementary observations_  |
-| **Stage 1 Fast-Path Hit Rate** | N/A (0%) | **43.8% of user turns** | _Zero router latency / Zero tokens_ |
-| **Stage 2 Timeout Trip Rate** | N/A | **0.8% of Stage 2 calls** | _Degraded to CHAT without crashing_ |
+| **P50 TTFT（第一個 token 的時間）** | 2,180 ms | **340 ms** | **-84.4%** |
+| **P99 尾端延遲** | 3,850 ms | **1,120 ms** | **-70.9%** |
+| **每回合的 schema token 額外負擔** | 1,840 個 token | **380 個 token**（平均） | **-79.3%** |
+| **工具偽陽性率** | 4.6%（合成基準線） | **< 0.12%**（正式環境觀察） | *互補的觀察* |
+| **階段 1 快速路徑命中率** | 不適用（0%） | **使用者回合的 43.8%** | *零路由延遲／零 token* |
+| **階段 2 逾時觸發率** | 不適用 | **階段 2 呼叫的 0.8%** | *降級為 CHAT，沒有當掉* |
 
-#### Measurement Cohort Caveats
+#### 測量樣本的注意事項
 
-- **Evaluated Configuration**: Production numbers reflect the deployed router mapping `SEARCH` to `ALL_CHAT_TOOLS`. The target profile (`SEARCH_TOOLS` = 2 tools / ~420 tokens) was measured in an isolated synthetic benchmark where search queries averaged 420 schema tokens rather than ~1,840 tokens.
-- **Unit of Analysis**: Conversational turns (single user prompt-response pairs).
-- **False-Positive Criteria**: Unintended state-mutating tool invocations (e.g., `add_expense` triggered on price inquiries or `add_itinerary_item` on cancellations).
-- **Cohort Distinction**: The 4.6% baseline false-positive rate was measured on a pre-release benchmark of 500 synthetic edge-case queries. The < 0.12% rate reflects post-deployment telemetry across 1,200 multi-turn mobile sessions (~3,800 turns). Because these cohorts differ in prompt complexity and distribution, they represent separate observational data points rather than a perfectly matched A/B trial.
-
----
-
-## Lessons and trade-offs
-
-### What the gates cost me
-
-This architecture solved our mobile latency and tool confusion problems, but it introduced distinct maintenance costs:
-
-1. **Regex maintenance burden**: Language is messy. As users tried new phrases, our Stage 1 regex list grew. In bilingual or multilingual environments (e.g., users mixing English, Japanese kanji, and Traditional Chinese), regex patterns require careful regression testing to avoid false negatives.
-2. **Two LLM calls on Stage 2 hits**: When Stage 1 misses, the system makes two sequential API calls: the 31B classifier (~350ms) followed by the flagship reasoning model. While total TTFT remained well below the monolithic baseline (because the flagship model's prompt was dramatically shorter), it does add complexity to distributed tracing and billing reconciliation.
-3. **Composite intent fragmentation**: Users occasionally combine intents in a single sentence: _"Add Tokyo Skytree to Day 2 and record 2,500 yen for the ticket."_ Handling this required building a dedicated `COMPOSITE` branch that loads both tools, rather than assuming a single-label classification model.
+- **評估的設定**：正式環境數字反映的是把 `SEARCH` 對應到 `ALL_CHAT_TOOLS` 的已部署路由器。目標設定（`SEARCH_TOOLS` = 2 個工具／約 420 個 token）是在獨立的合成基準測試中測量，其中搜尋查詢平均使用 420 個 schema token，而不是約 1,840 個。
+- **分析單位**：對話回合（使用者提示詞與回應的單一配對）。
+- **偽陽性標準**：非預期地呼叫會改變狀態的工具（例如詢問價格時觸發 `add_expense`，或取消行程時觸發 `add_itinerary_item`）。
+- **樣本差異**：4.6% 的基準線偽陽性率，是在上線前以 500 個合成邊緣案例查詢的基準測試上測得。< 0.12% 則來自部署後 1,200 個多回合行動工作階段（約 3,800 個回合）的遙測資料。由於兩組樣本的提示詞複雜度與分布不同，它們是分開的觀察資料點，而不是條件完全配對的 A/B 試驗。
 
 ---
 
-## Course connections
+## 經驗與取捨
 
-### Connections to the course
+### 這些關卡的代價
 
-| Rule in the pipeline | Course concept | Why the connection holds |
+這個架構解決了我們的行動延遲與工具混淆問題，但也帶來明顯的維護成本：
+
+1. **正規表示式的維護負擔**：語言很雜亂。隨著使用者嘗試新的說法，階段 1 的正規表示式清單越來越長。在雙語或多語環境中（例如使用者混用英文、日文漢字與繁體中文），正規表示式需要仔細的回歸測試，以避免偽陰性。
+2. **進入階段 2 時需要兩次 LLM 呼叫**：如果階段 1 未命中，系統會依序進行兩次 API 呼叫：先是 31B 分類器（約 350ms），再來是旗艦推理模型。由於旗艦模型的提示詞大幅縮短，總 TTFT 仍遠低於單體式基準線，但這確實增加了分散式追蹤與帳務對帳的複雜度。
+3. **複合意圖的拆分**：使用者偶爾會在一句話中結合多個意圖：*「把東京晴空塔加到第 2 天，並記下 2,500 日圓的門票。」* 為了處理這種情況，我們必須建立專用的 `COMPOSITE` 分支並載入兩個工具，而不能假設使用單一標籤的分類模型就夠了。
+
+---
+
+## 課程連結
+
+### 與課程的連結
+
+| 管線中的規則 | 課程概念 | 為什麼相關 |
 | --- | --- | --- |
-| Dynamic tool gating via `tool_map` | [Learning and selecting tools](../concepts/learning-and-selecting-tools.md) | Pre-filtering tools preserves attention and avoids schema bloat. |
-| Stage 1 regex vs. Stage 2 semantic model | [Workflows versus agents](../concepts/workflows-vs-agents.md) | Code deterministically defines execution boundaries (workflow), while the LLM resolves semantic parameters (agent). |
-| Bounded 1.0s timeout with `CHAT` fallback | [Agent harness design](../concepts/agent-harness-design.md) | The harness encloses the pre-classifier with bounded latency, ensuring graceful degradation under network stalls. |
-| Stripping tools on conversational turns | [Prefill, decode, and the KV cache](../concepts/prefill-decode-and-kv-cache.md) | Eliminates schema prefill overhead on simple conversational turns. |
-| Heuristic gating + `POIPreviewCard` | [Structured output and validation](../concepts/structured-output-and-validation.md) | Regex provides heuristic tool exposure; Human-in-the-Loop UI confirms actual state mutation. |
-| Gemma 31B workhorse pre-routing | [Lecture 2: Language model inference](../lectures/02-llms-for-builders.md#part-4-language-model-inference-slides-119-148) | Uses a cost-effective, low-latency 31B dense model for lightweight classification before invoking the flagship reasoner. |
+| 透過 `tool_map` 動態管控工具 | [學習與選擇工具](../concepts/learning-and-selecting-tools.md) | 預先篩選工具，能保留注意力並避免 schema 膨脹。 |
+| 階段 1 的正規表示式與階段 2 的語意模型 | [工作流程與代理人](../concepts/workflows-vs-agents.md) | 程式碼以確定性方式界定執行邊界（工作流程），LLM 則解析語意參數（代理人）。 |
+| 逾時上限 1.0s，並以 `CHAT` 備援 | [代理人 harness 設計](../concepts/agent-harness-design.md) | harness 為預先分類器設定延遲上限，確保網路卡住時能平順降級。 |
+| 對話回合移除工具 | [Prefill、decode 與 KV cache](../concepts/prefill-decode-and-kv-cache.md) | 在簡單的對話回合中，消除 schema 的 prefill 額外負擔。 |
+| 啟發式管控 + `POIPreviewCard` | [結構化輸出與驗證](../concepts/structured-output-and-validation.md) | 正規表示式負責啟發式工具曝露；人機協作介面則確認實際的狀態變更。 |
+| 以 Gemma 31B 主力模型預先路由 | [第 2 講：語言模型推論](../lectures/02-llms-for-builders.md#part-4-language-model-inference-slides-119-148) | 先用成本效益高、延遲低的 31B 稠密模型做輕量分類，再呼叫旗艦推理模型。 |
 
 ---
 
-## Limits and open questions
+## 限制與未解問題
 
-### Open questions
+### 未解問題
 
-1. **Embedding classification vs. small LLM**: Could a local small embedding model (e.g. running via ONNX WebAssembly in the client or server memory) replace the 31B Stage 2 classifier entirely, reducing Stage 2 latency from 350ms to < 20ms without losing semantic nuance?
-2. **Dynamic schema generation**: Instead of pruning static schemas, could the router dynamically synthesize a single custom tool schema containing only the fields relevant to the current conversation turn?
-3. **Multilingual generalization**: How can deterministic fast-paths scale to 10+ languages without exploding regex complexity? Is there a principled boundary between code-based pattern matching and lightweight token-level classification?
+1. **嵌入分類與小型 LLM 的比較**：本機的小型嵌入模型（例如透過 ONNX WebAssembly 在客戶端執行，或在伺服器記憶體中執行）能否完全取代階段 2 的 31B 分類器，把階段 2 的延遲從 350ms 降到 < 20ms，又不失去語意上的細微差別？
+2. **動態產生 schema**：與其精簡靜態 schema，路由器能否動態合成單一的自訂工具 schema，只包含與目前對話回合相關的欄位？
+3. **多語言泛化**：確定性的快速路徑要如何擴展到 10 種以上語言，而不讓正規表示式的複雜度暴增？以程式碼為基礎的模式比對，與輕量的 token 層級分類之間，是否有一條有原則可循的界線？
 
 ---
 
-### Evidence boundary
+### 證據範圍
 
-The snippets and data quoted above are drawn directly from `backend/services/intent_router.py`, `backend/services/model_manager.py`, and `backend/utils/ai_config.py` in [Tabiji at commit `4603b22`](https://github.com/tyrantpiper/tabiji/commit/4603b22c6a261cc4ae5542882b2f91131874d786). Schema token lengths are calculated from the serialized JSON declarations in `ALL_CHAT_TOOLS` (8,727 characters) and `SEARCH_TOOLS` (1,350 characters). The 1,200-session telemetry data was captured between September and October 2026. The 4.6% baseline was evaluated on an earlier monolithic build across 500 synthetic test queries. The 1.0s threshold was configured empirically based on our mobile TTFT budget.
+上面引用的程式碼片段與資料，直接取自 [Tabiji commit `4603b22`](https://github.com/tyrantpiper/tabiji/commit/4603b22c6a261cc4ae5542882b2f91131874d786) 中的 `backend/services/intent_router.py`、`backend/services/model_manager.py` 與 `backend/utils/ai_config.py`。schema 的 token 長度，是從 `ALL_CHAT_TOOLS`（8,727 個字元）與 `SEARCH_TOOLS`（1,350 個字元）序列化後的 JSON 宣告計算得出。1,200 個工作階段的遙測資料擷取於 2026 年 9 月至 10 月之間。4.6% 的基準線，是在較早的單體式版本上，以 500 個合成測試查詢評估。1.0s 門檻則是依我們的行動 TTFT 預算，根據經驗設定。

@@ -1,18 +1,18 @@
-# Lecture notes
+# 課堂筆記
 
-Use this folder for notes that follow a CS 329Z lecture. Summarize the course material in the order it is taught, link to the relevant slides, and explain unfamiliar ideas for readers learning the topic.
+這個資料夾用來放依循 CS 329Z 各講的筆記。請依授課順序摘要課程教材、連結到相關投影片，並為學習這個主題的讀者解釋不熟悉的概念。
 
-- Label your own examples, interpretations, and material from outside the slides as **Practical extension**. Cite external sources and keep their claims distinct from the lecture's.
-- Put a longer, lecture-specific deep dive in a companion page here. Add a short summary and link at the relevant point in the main lecture note so readers can follow the lecture without reading the extension. Name a companion with the lecture number and the next free letter, such as `01g-topic.md`, so the main lecture note stays first in the folder.
-- Under the title, give a **Reading time** (about 200 words a minute, rounded to 5 minutes) and, for a main lecture note, a **Helpful first** line naming one or two earlier sections. Put notes on how the page cites slides and recordings in a collapsed "How this page cites sources" section so the overview comes first. Show the reading time in [INDEX.md](../INDEX.md) too.
-- Link new pages from [INDEX.md](../INDEX.md). For a reusable idea that spans lectures, see [concepts](../concepts/README.md); for a real-world case, see [field notes](../field-notes/README.md).
+- 你自己的例子、詮釋，以及投影片以外的素材，請標示為**實務延伸**。引用外部資料來源，並把它們的說法與課堂的說法分開。
+- 篇幅較長、針對單一講的深入探討，請放在這裡的延伸閱讀頁（companion）。在主要課堂筆記的相關位置加上簡短摘要與連結，讓讀者不必讀延伸內容也能跟上課堂。延伸閱讀頁以講次編號加上下一個可用字母命名，例如 `01g-topic.md`，讓主要課堂筆記在資料夾中保持排在最前面。
+- 在標題下方註明**閱讀時間**（以每分鐘約 200 個英文字計算，四捨五入到 5 分鐘）；主要課堂筆記還要加上一行**建議先讀**，列出一兩個較早的章節。關於本頁如何引用投影片與錄影的說明，請放在收合的「本頁如何引用資料來源」區塊中，讓概覽排在最前面。閱讀時間也要顯示在 [INDEX.md](../INDEX.md) 中。
+- 從 [INDEX.md](../INDEX.md) 連結新頁面。跨講次、可重複使用的概念，請見[概念](../concepts/README.md)；真實世界的案例，請見[實務筆記](../field-notes/README.md)。
 
-See [Lecture 3](03-rag-and-agents.md) for an example of a lecture note with practical extensions.
+包含實務延伸的課堂筆記範例，請見[第 3 講](03-rag-and-agents.md)。
 
-## Practice connections
+## 實務連結
 
-Close a main lecture note with two or three curated field-note connections. For each, name the course idea, explain what the case helps examine, and ask a transfer question. Label the section as a practical extension and keep observed results distinct from proposals or source-code studies. Link an appropriate [question path](../STUDY_GUIDE.md#answer-a-specific-question) for cross-lecture comparison; use [INDEX.md](../INDEX.md#field-notes) for the complete catalog rather than expanding the lecture's list indefinitely. Companion pages do not need their own section.
+在主要課堂筆記的結尾，放上兩到三個精選的實務筆記連結。每個連結都要指出課程概念、說明該案例有助於檢視什麼，並提出一個可以帶回自己系統思考的問題。把該節標示為實務延伸，並把觀察到的結果與提議或原始碼研究分開。連結適當的[問題路徑](../STUDY_GUIDE.md#answer-a-specific-question)，供跨講次比較；完整目錄請使用 [INDEX.md](../INDEX.md#field-notes)，不要無止境地擴充課堂筆記的清單。延伸閱讀頁不需要自己的這一節。
 
-When a new field note arrives, change this selection only if it explains an idea more clearly or adds a useful contrast in failure mode, constraint, or design choice. Keep roughly two or three cases by replacing or refining redundant selections rather than continually appending. Preserve evidence limits and repair any links affected by a replacement. Reviewers make this editorial decision; CI does not require every relevant field note to appear here.
+有新的實務筆記時，只有在它能更清楚地解釋某個概念，或在失敗模式、限制條件或設計選擇上提供有用的對比時，才更改這份精選。請以替換或調整重複的項目來維持大約兩到三個案例，而不是不斷往後加。保留證據的限制，並修復因替換而受影響的連結。這項編輯決定由審查者做出；CI 並不要求每篇相關的實務筆記都出現在這裡。
 
-Use the closing section for general case recommendations rather than repeating the same system throughout the lecture. Keep an inline field-note link when it explains a specific local comparison that would be lost by moving it, such as an implementation using a different fusion rule from the slide. Preserve useful explanations and existing heading anchors when consolidating older references.
+請把一般性的案例推薦放在結尾這一節，不要在整份課堂筆記中反覆提到同一個系統。如果內文中的實務筆記連結說明的是特定的局部比較，移走後就會失去意義，請保留它，例如某個實作採用的融合規則與投影片不同。整併較舊的參照時，請保留有用的說明與既有的標題錨點。

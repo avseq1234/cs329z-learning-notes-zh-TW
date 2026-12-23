@@ -1,206 +1,212 @@
-# When an always-on agent team waits for approval: whether the orchestrator or a sub-agent is stuck makes a big difference
+# 常駐代理人團隊等待核准時：卡住的是編排者還是子代理人，差別很大
 
-**Contributor:** [@zack-liao](https://github.com/zack-liao)
+**貢獻者：** [@zack-liao](https://github.com/zack-liao)
 
-**Source type:** Personal experience
+**來源類型：** 個人經驗
 
-**Evidence basis:** From an agent team I run for a work project. The team's director agent compiled the account from the original records and code, with explanations from the agent that maintains the team-management scripts. The records are private; readers can check the course and wiki pages cited here. The two timeline figures are simplified, and commands are described by category only. The two shell lines are an illustration, not the command from either incident. Two proposals are untested: saving state and ending a run while it waits for approval, and keeping each run short; the parser fix is not in place yet. AI-assisted drafting. The original is in Traditional Chinese; the English version was translated with AI.
+**證據依據：** 來自我為一個工作專案執行的代理人團隊。團隊的總監代理人根據原始紀錄與程式碼整理出這份記述，維護團隊管理腳本的代理人則提供說明。紀錄未公開；讀者可以查閱這裡引用的課程與 wiki 頁面。兩張時間軸圖經過簡化，命令只以類別描述。兩行 shell 是說明用的例子，不是任一事件中的命令。有兩項提案尚未測試：等待核准時儲存狀態並結束執行，以及讓每次執行保持簡短；解析器的修正也尚未就位。以 AI 協助起草。原文為繁體中文，英文版由 AI 翻譯。
 
-**Course connections:** [Lecture 8: Centralized: delegate through an orchestrator](../lectures/08-multi-agent-systems.md#centralized-delegate-through-an-orchestrator); [Lecture 17: Wrong action: helpful intent can exceed appropriate authority](../lectures/17-safety-and-risks.md#wrong-action-helpful-intent-can-exceed-appropriate-authority); [Lecture 19: One brief run in an ongoing cycle](../lectures/19-proactive-agents.md#one-brief-run-in-an-ongoing-cycle).
+**課程連結：** [第 8 講：集中式：透過編排者委派](../lectures/08-multi-agent-systems.md#centralized-delegate-through-an-orchestrator)；[第 17 講：動作錯誤：出於好意也可能超出適當權限](../lectures/17-safety-and-risks.md#wrong-action-helpful-intent-can-exceed-appropriate-authority)；[第 19 講：持續循環中的一次短暫執行](../lectures/19-proactive-agents.md#one-brief-run-in-an-ongoing-cycle)。
 
-## Case and context
+## 案例與背景
 
-When an agent stops to wait for approval, who is stuck makes a big difference. One of my projects runs an agent team, and on 2026-11-21 and again on 2026-12-07, an agent on the team stopped to wait for my approval: on 11-21 the director itself, the team's orchestrator, was stuck; on 12-07 it was a sub-agent the director had dispatched.
+代理人停下來等核准時，卡住的是誰，差別很大。我有個專案由一支代理人團隊執行。2026-11-21 和 2026-12-07，團隊中都有代理人停下來等我核准：11-21 卡住的是總監（director）本身，也就是團隊的編排者；12-07 卡住的是總監派出的一個子代理人。
 
-### The team: five roles and the scripts that manage them
+<a id="the-team-five-roles-and-the-scripts-that-manage-them"></a>
 
-The team has five roles: the director and four others. Each is a Claude Code session in its own terminal pane. Only the director talks to me directly: it assigns work to the four roles, pulls together what they report, and reports to me. Below, a run means the stretch from when a session picks up something until it finishes and goes idle; a session goes through many runs a day.
+### 團隊：五個角色，以及管理它們的腳本
 
-The team stays open all day, and each session is renewed automatically once a day, between 04:00 and 05:00. A busy role is skipped and retried 15 minutes later; if it is still busy at the last attempt, at 04:45, it is not renewed that day (see [Open questions](#open-questions)). Each role is offline for a few minutes while it is renewed.
+團隊有五個角色：總監和另外四個。每個角色都是一個 Claude Code 工作階段，各有自己的終端機窗格。只有總監直接跟我對話：它把工作分派給四個角色，彙整它們的回報，再向我報告。以下說的「一次執行」，是指工作階段從接到一件事，到做完並進入閒置的這段過程；一個工作階段一天會經過很多次執行。
 
-Before the renewal, each role writes down where its work stands and what comes next in its own work records; this is not Claude Code's memory feature but a separate one I built. After the old session ends, a brand-new conversation starts and picks up the work by reading those records. This handoff resembles how a run starts and ends in Lecture 19's section [One brief run in an ongoing cycle](../lectures/19-proactive-agents.md#one-brief-run-in-an-ongoing-cycle): before a run ends, it writes back what the next run needs to carry on, and the next run reads that at the start. In my team, though, this handoff happens once a day at renewal, not at the end of every run (see [Open questions](#open-questions)).
+團隊整天開著，每個工作階段每天在 04:00 到 05:00 之間自動更新一次。忙碌中的角色會先跳過，15 分鐘後重試；如果到 04:45 最後一次嘗試時仍在忙，當天就不更新（見[未解問題](#open-questions)）。每個角色更新時會離線幾分鐘。
 
-The team is managed by a set of local scripts I wrote myself (not public), referred to below as the team-management scripts. Two of their parts matter here:
+更新之前，每個角色會把工作進度與下一步寫進自己的工作紀錄；這不是 Claude Code 的記憶功能，而是我另外做的一套。舊工作階段結束後，會開啟全新的對話，讀取這些紀錄接續工作。這種交接類似第 19 講[持續循環中的一次短暫執行](../lectures/19-proactive-agents.md#one-brief-run-in-an-ongoing-cycle)一節中，一次執行的開始與結束方式：執行結束前，寫回下一次執行接續所需的內容，下一次執行開始時再讀取。不過在我的團隊裡，這種交接一天只在更新時發生一次，不是每次執行結束都做（見[未解問題](#open-questions)）。
 
-- Command check: runs on Claude Code's hook mechanism and plays the part of the Permissions layer in [Lecture 19](../lectures/19-proactive-agents.md#one-brief-run-in-an-ongoing-cycle). When its verdict is to ask a person and the command comes from another role, it refuses the command outright; only the director, and the sub-agents it dispatches, stop on a permission prompt and wait for a person.
-- Watchdog: a scheduled job that checks every role once a minute to make sure no role's session has crashed or disappeared. It starts the daily early-morning renewal; once the old session has ended, it opens the new one and tells it to read its work records first. It also checks which pane is sitting on a dialog, such as a permission prompt. For any other role's pane, it notifies the director after 2 minutes and me after 15; for the director's pane, it notifies me after 5 minutes. Each notice is sent only once per stop.
+團隊由我自己寫的一組本機腳本管理（未公開），以下稱為團隊管理腳本。這裡有兩個部分相關：
 
-The scripts' own notices (the daily audit notice, for example) are typed straight into a role's pane; while that pane is on a permission prompt, the scripts hold them back and send them once the prompt clears. The other roles' messages and my questions do not go through the scripts, so the scripts do not hold them back; when the director is stuck on a command, though, those messages still wait until that command finishes.
+- 命令檢查：透過 Claude Code 的 hook 機制執行，扮演[第 19 講](../lectures/19-proactive-agents.md#one-brief-run-in-an-ongoing-cycle)中 Permissions 層的角色。如果判定結果是要問人，而命令來自其他角色，它會直接拒絕；只有總監和它派出的子代理人，會停在權限提示上等人。
+- 看門狗：每分鐘檢查一次所有角色的排程工作，確保沒有任何角色的工作階段當掉或消失。它負責啟動每日清晨的更新；舊工作階段結束後，它會開啟新的，並要新的先讀工作紀錄。它也會檢查哪個窗格停在對話框上，例如權限提示。其他角色的窗格停住時，它在 2 分鐘後通知總監，15 分鐘後通知我；總監的窗格停住時，它在 5 分鐘後通知我。每次停住，每種通知只送一次。
 
-### The morning of 11-21: the director was stuck
+腳本自己的通知（例如每日稽核通知）會直接輸入到角色的窗格；該窗格停在權限提示時，腳本會先扣住通知，等提示消失後再送。其他角色的訊息與我的提問不經過腳本，所以腳本不會扣住；但總監卡在某個命令上時，那些訊息仍要等到該命令結束。
 
-At 08:05 on a Saturday, the director issued a shell command: a loop that counted keyword matches file by file and listed the matching lines. The command check's hook could not parse the quotes in it. Without parsing it, the check cannot tell whether the command contains a forbidden action, but the shell would still run the parts the check could not read. So the check does not let the command through; it raises a permission prompt and leaves the decision to a person. Someone had to answer it before the director could go on, and only Allow would let the command run.
+### 11-21 上午：總監卡住了
 
-At 08:11 the watchdog notified me that the director had been on the permission prompt for 5 minutes. From 08:05 on, the director's run stayed on the prompt. I did not press Allow until 13:32; only then did the command run, and it finished within seconds, about five and a half hours after the prompt appeared at 08:05.
+某個星期六的 08:05，總監發出一個 shell 命令：用迴圈逐檔計算關鍵字的符合數量，並列出符合的行。命令檢查的 hook 無法解析其中的引號。無法解析，檢查就無法判斷命令是否含有禁止的動作，但 shell 仍會執行檢查讀不懂的部分。所以檢查不放行，而是跳出權限提示，把決定交給人。必須有人回答，總監才能繼續，而且只有按 Allow 才會讓命令執行。
 
-![Timeline of 11-21: the director's run is held open from the 08:05 prompt until the command finishes at 13:32, everything sent to it queues, and the other roles' own work carries on](../resources/lecture-19/approval-wait-11-21.svg)
+08:11，看門狗通知我，總監已停在權限提示上 5 分鐘。從 08:05 起，總監的這次執行就一直停在提示上。我直到 13:32 才按下 Allow；命令這時才開始執行，幾秒內就完成了，距離 08:05 出現提示約五個半小時。
 
-### Early on 12-07: a sub-agent was stuck, not the director
+![11-21 時間軸：總監的這次執行從 08:05 的提示一直停到 13:32 命令完成，期間送給它的東西全部排隊，其他角色自己的工作則繼續](../resources/lecture-19/approval-wait-11-21.svg)
 
-The director was running a workflow (several sub-agents dispatched at once). At 01:42 one sub-agent issued a command written the same way and stopped on a permission prompt, shown in the director's pane. The check's response at the time was not recorded; afterwards, the same command, passed to the version of the check installed on 12-07, returned "ask" all 3 times, so the likely cause is the same: the check could not parse it.
+### 12-07 凌晨：卡住的是子代理人，不是總監
 
-At 01:48 the watchdog notified me, but no one pressed Allow; I asked the director at 01:51, and it stopped the workflow at 01:52, by which time the sub-agent had been waiting about 10 minutes.
+總監正在執行一個工作流程（一次派出數個子代理人）。01:42，其中一個子代理人發出寫法相同的命令，停在權限提示上，並顯示在總監的窗格裡。當時檢查的回應沒有記錄下來；事後，把同一個命令交給 12-07 安裝的檢查版本，3 次都傳回「ask」，所以原因很可能相同：檢查無法解析它。
 
-Although the watchdog reported the director as waiting, what waited for permission was the sub-agent; the director itself was not stuck: it dispatched another workflow at 01:43, and when I asked it directly at 01:51 it started responding within seconds.
+01:48，看門狗通知我，但沒有人按 Allow；我在 01:51 問了總監，它在 01:52 停掉工作流程，這時子代理人已經等了約 10 分鐘。
 
-![Timeline of 12-07: one sub-agent waits on a permission prompt for about 10 minutes while the director's main conversation is not blocked and the other 7 sub-agents finish normally](../resources/lecture-19/approval-wait-12-07.svg)
+雖然看門狗回報的是總監在等待，實際等待權限的是子代理人；總監本身沒有卡住：它在 01:43 派出了另一個工作流程，我在 01:51 直接問它時，它幾秒內就開始回應。
 
-### The cost of being stuck: when the director is stuck, the other roles' communication with it stops too
+![12-07 時間軸：一個子代理人在權限提示上等了約 10 分鐘，總監的主對話沒有被阻擋，另外 7 個子代理人正常完成](../resources/lecture-19/approval-wait-12-07.svg)
 
-The director is the only communication bridge between me and the four roles. On 11-21 it stopped for about five and a half hours. During that time, the 6 messages the other roles sent queued until 13:32; the morning message it had scheduled inside its own session for 08:57 went out only at 13:33, when the director sent it itself; and the 09:09 audit notice also queued until 13:32. **So while it was paused, the director could do nothing at all.**
+### 卡住的代價：總監卡住時，其他角色與它的溝通也停了
 
-Luckily it was a Saturday: the other roles' own work did not stop, and although their messages to the director were all held up until 13:32, none of them happened to need the director's reply before carrying on. On a workday, I think it would very likely have delayed work, depending on the situation.
+總監是我與四個角色之間唯一的溝通橋樑。11-21 它停了約五個半小時。這段期間，其他角色送出的 6 則訊息一直排隊到 13:32；它在自己工作階段內排定 08:57 要送的晨間訊息，到 13:33 才由總監自己送出；09:09 的稽核通知也排隊到 13:32。**也就是說，總監停住的期間，什麼都做不了。**
 
-On 12-07 only one sub-agent waited, and the observed cost was much smaller: the director stayed responsive, and no script notice happened to be due in those 10 minutes, so only that workflow was affected. Had a notice been due, it would have waited too, because the prompt was shown in the director's pane (see [Lessons and trade-offs](#lessons-and-trade-offs)). About 10 minutes after the prompt appeared, the director stopped the workflow, then reran the unfinished part using a form of the command that does not raise a permission prompt.
+幸好那天是星期六：其他角色自己的工作沒有停。雖然它們給總監的訊息全都卡到 13:32，但剛好沒有任何角色需要總監回覆才能繼續。如果是工作日，我認為很可能會耽誤工作，視情況而定。
 
-### Bottom line: the notices to me arrived; the trouble was the wait
+12-07 只有一個子代理人在等，觀察到的代價小得多：總監仍能回應，而且那 10 分鐘裡剛好沒有腳本通知要送，所以只影響那個工作流程。要是有通知要送，也會跟著等，因為提示顯示在總監的窗格裡（見[經驗與取捨](#lessons-and-trade-offs)）。提示出現約 10 分鐘後，總監停掉工作流程，再用不會觸發權限提示的命令寫法，重跑未完成的部分。
 
-- On 11-21 the notifications worked as designed: the watchdog notified me at 08:11. The prompt appeared because the command check could not parse the quotes and returned "ask" to hand it to a person.
-- The problem was the wait. I did not reply for hours, and the director's run stayed on the prompt without ending; everything sent to it queued until 13:32.
-- The command, stuck since 08:05, started only after I pressed Allow; it finished at 13:32.
-- On 12-07 what was stuck was one sub-agent in a workflow, not the director: the other 7 finished, and the director's main conversation carried on. When I asked at 01:51, the director could still stop the workflow and rerun the unfinished part with revised instructions.
+### 結論：通知都送到我這裡了，問題出在等待
 
-## Approach and evidence
+- 11-21 的通知依設計運作：看門狗在 08:11 通知了我。出現提示，是因為命令檢查無法解析引號，傳回「ask」把決定交給人。
+- 問題在等待。我好幾個小時沒有回覆，總監的這次執行一直停在提示上沒有結束；送給它的東西全都排隊到 13:32。
+- 從 08:05 起卡住的命令，在我按下 Allow 後才開始，於 13:32 完成。
+- 12-07 卡住的是工作流程中的一個子代理人，不是總監：另外 7 個都完成了，總監的主對話也繼續進行。我在 01:51 詢問時，總監仍能停掉工作流程，並以修改過的指示重跑未完成的部分。
 
-The times and events below were all checked against the original conversation transcripts; the mechanisms come from the code and its merge history; the director's new memory is paraphrased from its original text.
+## 做法與證據
 
-### 1. 11-21: the notice reached me, but the run stopped partway and held up every message behind it
+以下的時間與事件，全都對照原始對話紀錄查核過；機制取自程式碼及其合併歷史；總監的新記憶則改寫自原文。
 
-For those five-plus hours, the director's run did not end, and everything sent into it was held up too:
+### 1. 11-21：通知送到了我這裡，但執行停在半途，擋住了後面的每則訊息
 
-- At 08:11, when the watchdog sent its notice, the run was still on the permission prompt.
-- From 08:06 to 12:53, the other roles sent the director 6 messages, all delivered at 13:32; their communication with the director stopped for more than five hours.
-- A morning message scheduled inside the session for 08:57 did not go out at 08:57. Timed messages inside a session fire only when the session is idle, and that day the director stayed in the same run. After it recovered, the director sent the content itself and then cancelled the timer, so the timer never fired.
-- The audit notice the team-management scripts had for the director at 09:09 was held back by the scripts because the prompt was still showing, and sent in at 13:32, once the prompt cleared.
-- The director's pane showed no output during this time. After I pressed Allow, what finished was the 08:05 command itself; its result came back at 13:32.
-- I pressed Allow at about 13:32. The moment itself was not recorded. The command's first line of output was the time, 13:32, and it finished at 13:32:03, so I pressed Allow between 13:32:00 and 13:32:03. The scripts sent in the audit notice at 13:32:06, once the prompt had cleared, which is consistent with that.
+在那五個多小時裡，總監的這次執行沒有結束，送進來的東西也全都卡住：
 
-As soon as the command finished, without any reminder, the director said on its own that it had been stuck from 08:05 to 13:32.
+- 08:11，看門狗送出通知時，這次執行仍停在權限提示上。
+- 從 08:06 到 12:53，其他角色送給總監 6 則訊息，全都在 13:32 才送達；它們與總監的溝通停了五個多小時。
+- 在工作階段內排定於 08:57 的晨間訊息，08:57 沒有送出。工作階段內的定時訊息只在工作階段閒置時觸發，而那天總監一直停在同一次執行裡。恢復之後，總監自己送出內容，再取消計時器，所以計時器從未觸發。
+- 團隊管理腳本在 09:09 要給總監的稽核通知，因為提示仍在畫面上而被腳本扣住，到 13:32 提示消失後才送進去。
+- 這段期間，總監的窗格沒有任何輸出。我按下 Allow 後，完成的正是 08:05 的那個命令，結果在 13:32 傳回。
+- 我大約在 13:32 按下 Allow，確切時刻沒有記錄。命令輸出的第一行就是時間，13:32；它在 13:32:03 完成，所以我是在 13:32:00 到 13:32:03 之間按下 Allow。提示消失後，腳本在 13:32:06 送進稽核通知，與此相符。
 
-#### Why the quotes could not be parsed
+命令一完成，總監在沒有任何提醒的情況下，自己說它從 08:05 卡到 13:32。
 
-The command check splits the whole command line with shlex, a module in Python's standard library. shlex pairs quotes from left to right and does not know that a `$( … )` inside double quotes opens a new quoting context in bash. So the first double quote inside `$( … )`, even one inside single quotes, is taken as the end of the outer double-quoted string. From there, shlex pairs the remaining quotes, single and double, anew from left to right: if they happen to pair up, the line parses, but not into the words bash reads (see the second line below); if they do not, parsing fails and the check returns "ask".
+#### 為什麼引號無法解析
 
-Below is a similar pair of lines, not the command from that day. Bash runs both without complaint; the shlex results in the comments were checked with Python 3.12:
+命令檢查用 shlex 拆解整行命令，shlex 是 Python 標準函式庫的模組。它從左到右配對引號，不知道在 bash 中，雙引號內的 `$( … )` 會開啟新的引號脈絡。因此，`$( … )` 裡的第一個雙引號，即使位於單引號內，也會被當成外層雙引號字串的結尾。從那裡開始，shlex 重新從左到右配對剩下的單引號與雙引號：如果剛好能配成對，這行就能解析，但拆出來的不是 bash 讀到的字詞（見下方第二行）；如果配不成對，解析就會失敗，檢查便傳回「ask」。
+
+以下是兩行類似的例子，不是當天的命令。Bash 執行兩者都沒有問題；註解中的 shlex 結果以 Python 3.12 查核：
 
 ```sh
-echo "$(echo 'a"b')"      # one double quote: shlex raises "No closing quotation"
-echo "$(echo 'a"b"c')"    # two: no error, but shlex returns $(echo 'abc') and the double quotes are gone
+echo "$(echo 'a"b')"      # 一個雙引號：shlex 拋出 "No closing quotation"
+echo "$(echo 'a"b"c')"    # 兩個：沒有錯誤，但 shlex 傳回 $(echo 'abc')，雙引號不見了
 ```
 
-Afterwards the director and the agent that maintains the team-management scripts both reproduced this by handing test commands written the same way straight to the check, which only reads the text and runs nothing. Each was passed to the check 3 times, and those with one double quote inside `$( … )` returned "ask" every time. The 12-07 command was also passed to the version of the check installed on 12-07: the check failed to parse it and returned "ask" all 3 times.
+事後，總監與維護團隊管理腳本的代理人都重現了這個問題：把寫法相同的測試命令直接交給檢查，檢查只讀文字，不執行任何東西。每個命令都交給檢查 3 次，凡是 `$( … )` 裡有一個雙引號的，每次都傳回「ask」。12-07 的命令也交給了 12-07 安裝的檢查版本：檢查無法解析，3 次都傳回「ask」。
 
-#### Afterwards: one new director memory
+#### 事後：總監新增一則記憶
 
-Afterwards, only one director memory was added, listing three things the director itself should do:
+事後只增加了一則總監記憶，列出總監自己該做的三件事：
 
-- When I may be away and it needs statistics from several files, use Claude Code's Read tool or a few separate simple commands.
-- For a message scheduled inside the session, first save the draft to a file and note "not sent yet" in the work records.
-- After recovering, first check the clock and the messages that came in while it was stuck.
+- 我可能不在，而它需要從多個檔案取得統計時，使用 Claude Code 的 Read 工具，或分成幾個簡單的命令。
+- 在工作階段內排定訊息時，先把草稿存成檔案，並在工作紀錄中註明「尚未送出」。
+- 恢復之後，先看時間，再看卡住期間進來的訊息。
 
-As of 12-07, this memory had not been moved into the rules that every session loads at startup.
+截至 12-07，這則記憶還沒有移到每個工作階段啟動時都會載入的規則裡。
 
-### 2. 12-07: only a sub-agent waited, and the director could still act
+### 2. 12-07：只有一個子代理人在等，總監仍能行動
 
-For those 10 minutes, only that sub-agent was stuck; the director's main conversation was not, and once asked, the director could still deal with it:
+那 10 分鐘裡，只有那個子代理人卡住；總監的主對話沒有，而且被問到之後，總監仍能處理：
 
-- At 01:43 the director dispatched another workflow; its own run ended normally right after, and it then sat idle until I asked.
-- At 01:51 I asked the director what was stuck. The message did not queue, the director started replying within seconds, and I followed up once.
-- Between 01:42 and 01:53 no message from the other roles and no script notice was due for the director, so nothing was held back.
-- The director had not noticed the waiting sub-agent before I asked; only then did it go through the sub-agent's records and find the command.
-- At 01:52, once the other 7 sub-agents had finished, the director stopped the whole workflow.
-- At 01:53 it reran only the unfinished part, with instructions naming the command form to avoid and an alternative; no permission prompt appeared again.
+- 01:43，總監派出另一個工作流程；它自己的這次執行隨後正常結束，之後就閒置到我詢問為止。
+- 01:51，我問總監是什麼卡住了。訊息沒有排隊，總監幾秒內就開始回覆，我又追問了一次。
+- 01:42 到 01:53 之間，沒有其他角色的訊息或腳本通知要送給總監，所以沒有東西被扣住。
+- 在我詢問之前，總監沒有注意到有子代理人在等；問了之後，它才翻查子代理人的紀錄，找到那個命令。
+- 01:52，另外 7 個子代理人都完成後，總監停掉整個工作流程。
+- 01:53，它只重跑未完成的部分，並在指示中寫明要避免的命令寫法與替代方案；權限提示沒有再出現。
 
-The agent that maintains the team-management scripts later checked the records and confirmed the two points about the main conversation at 01:43 and 01:51; the director checked the message records and confirmed that nothing was due for it (times and event types only, in both cases). The affected part was the stuck sub-agent's workflow: that sub-agent's work was held for about 10 minutes, and the unfinished part had to be rerun.
+維護團隊管理腳本的代理人後來查核紀錄，確認了主對話在 01:43 與 01:51 的那兩點；總監則查核訊息紀錄，確認當時沒有東西要送給它（兩者都只看時間與事件類型）。受影響的是卡住的子代理人所在的工作流程：那個子代理人的工作卡了約 10 分鐘，未完成的部分必須重跑。
 
-## Lessons and trade-offs
+<a id="lessons-and-trade-offs"></a>
 
-**When an always-on agent itself stops to wait for approval, what waits is not just that one approval request but the whole session, and possibly even the other roles that communicate through the director.**
+## 經驗與取捨
 
-On 11-21 the whole session waited. The director's run stayed on the prompt, and everything sent into it was held up until 13:32. On 12-07 only a sub-agent waited; the director's main conversation carried on, and after I asked, the director could still stop the workflow and rerun the unfinished part with revised instructions. Until I asked, though, it had not noticed that the sub-agent was waiting.
+**常駐代理人自己停下來等核准時，等待的不只是那一項核准請求，而是整個工作階段，甚至可能包括透過總監溝通的其他角色。**
 
-I think where the wait sits decides the cost: when the director is stuck, everything that goes through it stops; when a sub-agent is stuck, mainly its workflow is delayed. On 12-07 the director itself was not stuck, and in those 10 minutes no script notice happened to be due for it, so nothing was held back. While the permission prompt is shown in the director's pane, though, script notices wait; the longer a sub-agent stays stuck, the longer they wait.
+11-21 是整個工作階段都在等。總監的這次執行停在提示上，送進來的東西全都卡到 13:32。12-07 只有一個子代理人在等；總監的主對話繼續進行，我詢問之後，總監仍能停掉工作流程，並以修改過的指示重跑未完成的部分。不過在我詢問之前，它並沒有注意到子代理人在等。
 
-I think the more serious consequence of the director getting stuck is that work gets delayed: another role may be waiting for the director to pull replies together or make a decision before planned work can move. On 11-21 none of the other roles happened to need the director's reply before carrying on; if one had, it might have been held up along with the director, at worst for more than five hours.
+我認為，等待發生在哪裡，決定了代價：總監卡住時，經過它的一切都停下來；子代理人卡住時，主要是它的工作流程延遲。12-07 總監本身沒有卡住，那 10 分鐘裡剛好也沒有腳本通知要送給它，所以沒有東西被扣住。但只要權限提示顯示在總監的窗格裡，腳本通知就得等；子代理人卡得越久，通知就等得越久。
 
-The always-on agent on Lecture 19's [PDF pages 19-20](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=19) keeps each run short, and in the recording ([15:44](https://youtu.be/qGPH0rxoBwE?t=944)) the lecturer adds that when it is done, it writes back what it will need next time and goes back to sleep. Drawing on Anthropic's architecture guide, the [wiki](../lectures/19-proactive-agents.md#one-brief-run-in-an-ongoing-cycle) adds that a run waiting for approval can save its state and end, and a later run can carry on when the reply arrives. In neither incident did a run do this; in both, the wait sat on the permission prompt.
+我認為總監卡住更嚴重的後果是耽誤工作：可能有其他角色正在等總監彙整回覆或作決定，才能推動已規劃的工作。11-21 剛好沒有其他角色需要總監回覆才能繼續；如果有，它可能會跟著總監一起卡住，最糟會超過五小時。
 
-### If you also run always-on agents, check these five things
+第 19 講 [PDF 第 19-20 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=19)的常駐代理人讓每次執行保持簡短；講者在錄影中（[15:44](https://youtu.be/qGPH0rxoBwE?t=944)）補充，它做完時會寫回下次需要的內容，然後回去休眠。[wiki](../lectures/19-proactive-agents.md#one-brief-run-in-an-ongoing-cycle) 參考 Anthropic 的架構指南，補充說等待核准的執行可以儲存狀態後結束，等回覆到達時再由之後的執行接續。這兩次事件都沒有這樣做；兩次的等待都停在權限提示上。
 
-The parentheses show where my team stands now.
+### 如果你也執行常駐代理人，請檢查這五件事
 
-- When your permission check meets a command it cannot read, does it block it, let it through, or stop and wait for a person? (The director's side stops and waits for a person; the other roles' commands are blocked outright.)
-- Is the agent that stops and waits the one that handles communication? (Yes: when the director stops, the other roles' communication with it stops too.)
-- When waiting for approval, can the agent save its state and end the run, so that no run stays on the permission prompt? (The wiki's approach, drawn from Anthropic's guide; I have not done this.)
-- Is scheduled work queued outside the session or inside it? (Inside the session, so it cannot go out while the session is stuck; what is sent in from outside also waits until the stuck command finishes.)
-- When an agent sits on a permission prompt, does anyone get notified? (The watchdog notifies me once the director's pane has been on a prompt for 5 minutes. On 11-21 the notice arrived at 08:11, but I did not reply for hours, and the command did not finish until 13:32.)
+括號裡是我的團隊目前的狀況。
 
-## Course connections
+- 你的權限檢查遇到讀不懂的命令時，是擋下、放行，還是停下來等人？（總監這一側會停下來等人；其他角色的命令則直接擋下。）
+- 停下來等待的代理人，是不是負責溝通的那一個？（是：總監停住時，其他角色與它的溝通也停了。）
+- 等待核准時，代理人能不能儲存狀態並結束這次執行，讓執行不必停在權限提示上？（這是 wiki 參考 Anthropic 指南提出的做法；我還沒有做。）
+- 排程的工作是在工作階段外排隊，還是在裡面？（在工作階段裡，所以工作階段卡住時送不出去；從外面送進來的，也要等卡住的命令結束。）
+- 代理人停在權限提示上時，會不會有人收到通知？（總監的窗格停在提示上 5 分鐘後，看門狗會通知我。11-21 的通知在 08:11 送達，但我好幾個小時沒有回覆，命令到 13:32 才完成。）
 
-### Comparison table: applied to my team
+## 課程連結
 
-Below is a comparison table I made by applying course concepts to my own team, based on what happened on 11-21. Note that these mappings are fairly conceptual; I think they help in understanding the sections that follow.
+### 對照表：套用到我的團隊
 
-| Course component | In my team | On 11-21 |
+以下是我把課程概念套用到自己團隊所做的對照表，依據的是 11-21 發生的事。請注意，這些對應偏概念性；我認為它們有助於理解後面的小節。
+
+| 課程中的元件 | 在我的團隊中 | 11-21 當天 |
 | --- | --- | --- |
-| Orchestrator (Lecture 8, [PDF page 19](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=19)) | The director: it assigns work to the four roles and pulls together their reports | Stopped on the permission prompt; everything routed through it queued |
-| A run (Lecture 19, [PDF page 20](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=20); same page for the rows below) | A stretch of the director's session from receiving one thing to going idle again | On the prompt from 08:05; did not end before the command finished at 13:32 |
-| Event inbox | Messages sent into the director's session: the other roles' messages and notices from the team-management scripts | The other roles' 6 messages and the 09:09 audit notice queued until 13:32 |
-| Timers | Messages scheduled inside the session | The 08:57 morning message did not go out at 08:57; the director sent it itself at 13:33 |
-| Memory | The director's and the other roles' memories and work records | One new director memory afterwards |
-| Permissions | The command check (on Claude Code's hook mechanism) and the permission prompt | A prompt appeared (the command check could not parse the quotes and returned "ask") |
-| Outbox → The user | The watchdog notifying me | Notice at 08:11 |
-| The answer, as an event | My pressing Allow | Not a new event; it let the command that had been stuck since 08:05 run to completion |
+| 編排者（第 8 講，[PDF 第 19 頁](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=19)） | 總監：把工作分派給四個角色，並彙整它們的回報 | 停在權限提示上；經過它的一切都在排隊 |
+| 一次執行（第 19 講，[PDF 第 20 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=20)；以下各列同頁） | 總監的工作階段從收到一件事到再次閒置的一段過程 | 從 08:05 起停在提示上；到 13:32 命令完成前都沒有結束 |
+| Event inbox（事件收件匣） | 送進總監工作階段的訊息：其他角色的訊息與團隊管理腳本的通知 | 其他角色的 6 則訊息與 09:09 的稽核通知排隊到 13:32 |
+| Timers（計時器） | 在工作階段內排定的訊息 | 08:57 的晨間訊息沒有在 08:57 送出；總監在 13:33 自己送出 |
+| Memory（記憶） | 總監與其他角色的記憶及工作紀錄 | 事後總監新增一則記憶 |
+| Permissions（權限） | 命令檢查（使用 Claude Code 的 hook 機制）與權限提示 | 出現提示（命令檢查無法解析引號，傳回「ask」） |
+| Outbox → 使用者 | 看門狗通知我 | 08:11 通知 |
+| 答覆，作為一個事件 | 我按下 Allow | 不是新事件；它讓從 08:05 起卡住的命令執行完畢 |
 
-### Lecture 8's orchestrator → the director
+### 第 8 講的編排者 → 總監
 
-- In [Lecture 8: Centralized: delegate through an orchestrator](../lectures/08-multi-agent-systems.md#centralized-delegate-through-an-orchestrator), the Tradeoff on [PDF page 19](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=19) reads "Central oversight simplifies coordination, but the orchestrator can become a bottleneck".
-- I map the director to the orchestrator here: it assigns work to the four roles and pulls together what they report. On 11-21 it stopped on the permission prompt. The 6 messages the other roles sent it were held up until 13:32, and the scripts held back the audit notice until the prompt cleared at 13:32. The other roles' own work did not stop, but their communication with the director stopped for more than five hours. **This bears out the trade-off.**
-- **What differs**: the wiki says the orchestrator has to process the results and make the next decisions; in my case it was waiting for approval.
+- [第 8 講：集中式：透過編排者委派](../lectures/08-multi-agent-systems.md#centralized-delegate-through-an-orchestrator)中，[PDF 第 19 頁](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=19)的取捨（Tradeoff）寫道：「集中監督可以簡化協調，但編排者可能成為瓶頸」（Central oversight simplifies coordination, but the orchestrator can become a bottleneck）。
+- 我在這裡把總監對應到編排者：它把工作分派給四個角色，並彙整它們的回報。11-21 它停在權限提示上。其他角色送給它的 6 則訊息卡到 13:32，腳本也扣住稽核通知，直到 13:32 提示消失。其他角色自己的工作沒有停，但它們與總監的溝通停了五個多小時。**這印證了那項取捨。**
+- **不同之處**：wiki 說編排者必須處理結果並作出下一步決策；在我的案例中，它是在等待核准。
 
-### Lecture 17's "keeping users in the loop" → waiting for my approval
+### 第 17 講的「讓使用者留在迴圈中」→ 等待我的核准
 
-- In [Lecture 17: Wrong action: helpful intent can exceed appropriate authority](../lectures/17-safety-and-risks.md#wrong-action-helpful-intent-can-exceed-appropriate-authority), the wiki's notes record a classroom Q&A ([recording, 26:11](https://youtu.be/svGRZtwuUs4?t=1571); the quoted wording is the wiki's paraphrase, not a transcript): the lecturer concludes that "keeping users in the loop is a nice vision that sometimes just does not work in practice", because with many steps there are too many questions to ask.
-- On 11-21 there was only one question, and the request arrived; the hard part was that the whole session stopped for the five-plus hours from the prompt until 13:32. **Here the case contrasts with the lecture.**
+- 在[第 17 講：動作錯誤：出於好意也可能超出適當權限](../lectures/17-safety-and-risks.md#wrong-action-helpful-intent-can-exceed-appropriate-authority)中，wiki 的筆記記錄了一段課堂問答（[錄影，26:11](https://youtu.be/svGRZtwuUs4?t=1571)；引號中的文字是 wiki 的改寫，不是逐字稿）：講者的結論是，「讓使用者留在迴圈中是美好的願景，但有時在實務上就是行不通」，因為步驟一多，要問的問題就太多。
+- 11-21 只有一個問題，而且請求也送達了；難處在於，從提示出現到 13:32 的五個多小時裡，整個工作階段都停住了。**在這一點上，這個案例與課堂所說形成對比。**
 
-### Lecture 19's permissions and outbox → the command check and the watchdog notice
+### 第 19 講的權限與 outbox → 命令檢查與看門狗通知
 
-- In [Lecture 19: One brief run in an ongoing cycle](../lectures/19-proactive-agents.md#one-brief-run-in-an-ongoing-cycle), the wiki records this remark at [recording, 15:44](https://youtu.be/qGPH0rxoBwE?t=944) (the quoted wording is the wiki's paraphrase, not a transcript): the lecturer "singles out permissions and the outbox as the two parts that need extra design, since they cover what the agent may do when no one is watching and how its work gets back to you". 11-21 is **a case in point**.
-  - The 11-21 case touched exactly these two parts.
-  - Because the command check could not parse the quotes, the permissions side raised a permission prompt and handed the decision to a person.
-  - The watchdog, which I map to the outbox, worked as designed, and the request reached me: it notified me at 08:11.
+- 在[第 19 講：持續循環中的一次短暫執行](../lectures/19-proactive-agents.md#one-brief-run-in-an-ongoing-cycle)中，wiki 記錄了[錄影 15:44](https://youtu.be/qGPH0rxoBwE?t=944) 的這段話（引號中的文字是 wiki 的改寫，不是逐字稿）：講者「特別點出權限與 outbox 是需要額外設計的兩個部分，因為它們關係到沒有人在看時代理人可以做什麼，以及它的工作成果如何回到你手上」。11-21 **正是一個例子**。
+  - 11-21 的案例剛好碰到這兩個部分。
+  - 命令檢查無法解析引號，所以權限這一側跳出權限提示，把決定交給人。
+  - 我把看門狗對應到 outbox。它依設計運作，請求也送到了我這裡：它在 08:11 通知我。
 
-### Lecture 19's run → a run in the team's sessions
+### 第 19 講的一次執行 → 團隊工作階段中的一次執行
 
-- The always-on agent in [Lecture 19](../lectures/19-proactive-agents.md#one-brief-run-in-an-ongoing-cycle) keeps each run short: it wakes when an event arrives and sleeps when it is done. When it needs a person's answer, the answer can arrive as a new event that wakes a later run. 11-21 **contrasts** with this.
-- There are three differences:
-  - My team's sessions stay open all day and do not sleep between runs.
-  - The wiki's table says a consequential action may need approval first; on 11-21 approval was needed because the command check could not parse the quotes, not because the command was consequential.
-  - Pressing Allow was not a new event; it let the stuck command run to completion, and the run had still not ended when the command finished at 13:32.
-- I think the third difference shows why the course treats the answer as a new event: then no run has to stay paused while waiting for a person. On 11-21 the run did not end for about five and a half hours, and everything sent to the director queued.
+- [第 19 講](../lectures/19-proactive-agents.md#one-brief-run-in-an-ongoing-cycle)的常駐代理人讓每次執行保持簡短：事件到達就醒來，做完就休眠。需要人回答時，答覆可以作為新事件到達，喚醒之後的一次執行。11-21 與此形成**對比**。
+- 有三點不同：
+  - 我團隊的工作階段整天開著，兩次執行之間不會休眠。
+  - wiki 的表格說，有重大後果的動作可能需要先核准；11-21 之所以需要核准，是因為命令檢查無法解析引號，不是因為命令有重大後果。
+  - 按下 Allow 不是新事件，而是讓卡住的命令執行完畢；命令在 13:32 完成時，這次執行仍未結束。
+- 我認為第三點說明了課程為什麼把答覆當成新事件：這樣就不必讓任何執行一直暫停等人。11-21 那次執行約五個半小時沒有結束，送給總監的東西全都在排隊。
 
-### Lecture 19's Timers → the morning message scheduled inside the session
+### 第 19 講的 Timers → 在工作階段內排定的晨間訊息
 
-- Normally: the director schedules its morning message inside its own session, and when the time comes and the session is idle, the message goes out on time. This does the same job as Lecture 19's Timers: schedule it first, and wake the agent when the time comes.
-- The anomaly on 11-21: the course's Timers sit outside the run and send an event in when the time comes; my morning message was scheduled inside the session and goes out only once the session is idle. That day the director was stuck on the permission prompt, the session did not become idle while it was stuck, and the 08:57 morning message did not go out at 08:57; the director sent it itself only after recovering, at 13:33. The 09:09 audit notice from outside also waited until 13:32, but at least it arrived on its own in the end. I read this as **a contrast** too.
+- 正常情況：總監在自己的工作階段內排定晨間訊息，時間到了，而且工作階段閒置，訊息就會準時送出。這與第 19 講的 Timers 做的是同一件事：先排定，時間到了再喚醒代理人。
+- 11-21 的異常：課程中的 Timers 位於執行之外，時間到了就送進一個事件；我的晨間訊息則排在工作階段裡，只有工作階段閒置時才會送出。那天總監卡在權限提示上，卡住期間工作階段一直沒有閒置，08:57 的晨間訊息就沒有在 08:57 送出；總監要到恢復之後，才在 13:33 自己送出。從外面來的 09:09 稽核通知也等到 13:32，但至少最後是自行送達的。我把這也看成**一項對比**。
 
-### Related field note
+### 相關的實務筆記
 
-- [Each layer signs only as itself](approval-ownership-in-agent-hierarchies.md) holds that an approval assigned to a person in advance has to wait for that person, while other work carries on. The 11-21 prompt was not assigned to me in advance, and during the five-plus hours from the prompt to 13:32, the director's other work was held up too.
+- [每一層只以自己的身分簽署](approval-ownership-in-agent-hierarchies.md)主張，事先指定給某個人的核准必須等那個人，其他工作則可以繼續。11-21 的提示並沒有事先指定給我，而從提示出現到 13:32 的五個多小時裡，總監的其他工作也一起卡住了。
 
-## Limits and open questions
+## 限制與未解問題
 
-### Evidence boundary
+### 證據範圍
 
-- Scope: two incidents in one team, under one set of team-management scripts. Other tools or setups may not stop this way at a permission prompt.
-- Checked: times and events, against the original records; the root cause was reproduced. Not recorded: the moment I pressed Allow on 11-21 (the records place it between 13:32:00 and 13:32:03), and the check's response at the time on 12-07 (passed afterwards to the version of the check installed on 12-07, the same command returned "ask" all 3 times). Not disclosed: what the 6 messages said.
-- The cost was not measured: 11-21 was a Saturday, and none of the other roles happened to need the director's reply; there is no data on how much work would have been delayed on a workday.
-- Not tried: saving state and ending the run while waiting for approval, and keeping each run short; this note mentions both only as proposals.
+- 範圍：同一個團隊、同一組團隊管理腳本下的兩次事件。其他工具或設定，不一定會這樣停在權限提示上。
+- 已查核：時間與事件，對照原始紀錄；根本原因已重現。未記錄：11-21 我按下 Allow 的時刻（紀錄顯示在 13:32:00 到 13:32:03 之間），以及 12-07 當時檢查的回應（事後把同一個命令交給 12-07 安裝的檢查版本，3 次都傳回「ask」）。未揭露：那 6 則訊息的內容。
+- 代價沒有量測：11-21 是星期六，其他角色剛好都不需要總監回覆；如果是工作日會耽誤多少工作，沒有資料。
+- 沒有嘗試過：等待核准時儲存狀態並結束執行，以及讓每次執行保持簡短；本筆記只把兩者當成提案提到。
 
-### Open questions
+<a id="open-questions"></a>
 
-- When the director waits for approval, can it pause only that one command or, as the wiki suggests based on Anthropic's guide, save its state and end the run? After the run ends, can other messages sent to the director still come in?
-- The parser still needs fixing. The director and the agent that maintains the team-management scripts suggest two steps: first add a note to the rules on how to write such commands (do not put quotes inside a `$( … )` that sits inside double quotes), then fix the parser so that the contents of `$( … )` are replaced with a placeholder and checked separately. On 12-09 I decided to do both and handed them to the agent that maintains the team-management scripts; once the fix is in, the test should look at the check's decisions, not just at whether the prompt goes away: harmless commands written this way should stop prompting, while a command that needs my approval should still be asked about and one that should be refused should still be refused. Checking only that the prompt is gone could miss a rule that has stopped working.
-- When a sub-agent is stuck on a permission prompt, who should notice? The watchdog treated it as the director's pane being on a permission prompt, and the director found it only after I asked.
-- A role that stays busy cannot be renewed in the early morning (see [The team](#the-team-five-roles-and-the-scripts-that-manage-them) for the times and retries). Work in progress that was not written back to the work records at wrap-up exists only in the old conversation.
-- At each renewal the team-management scripts move the old conversation into an archive folder without deleting it, and every conversation since 11-02 was still there on 12-07. Local transcripts that have not been moved into the archive folder fall under Claude Code's `cleanupPeriodDays` setting, which defaults to 30 days; those older than that are deleted automatically, and both the conversation and any work in it that was never written back could be lost. My guess is that the approach in Lecture 19's section [One brief run in an ongoing cycle](../lectures/19-proactive-agents.md#one-brief-run-in-an-ongoing-cycle), keeping each run short and writing back when it is done, might help with the renewal problem; writing progress back to the work records at the end of every run should also effectively solve the problem of losing work in progress when a conversation is deleted. I plan to try it later.
+### 未解問題
+
+- 總監等待核准時，能不能只暫停那一個命令？或者像 wiki 根據 Anthropic 指南建議的，儲存狀態並結束執行？執行結束後，送給總監的其他訊息還能進來嗎？
+- 解析器仍需要修正。總監與維護團隊管理腳本的代理人建議分兩步：先在規則中加註這類命令該怎麼寫（位於雙引號內的 `$( … )`，裡面不要再放引號），再修正解析器，把 `$( … )` 的內容換成佔位符，並另外檢查。12-09 我決定兩者都做，交給維護團隊管理腳本的代理人處理；修正完成後，測試應該看檢查的判定，而不只是看提示有沒有消失：這樣寫的無害命令應該不再觸發提示，需要我核准的命令仍應詢問，該拒絕的命令仍應拒絕。只檢查提示是否消失，可能漏掉某條已經失效的規則。
+- 子代理人卡在權限提示上時，應該由誰注意到？看門狗把它當成總監的窗格停在權限提示上，總監則是在我詢問之後才發現。
+- 一直忙碌的角色無法在清晨更新（時間與重試方式見[團隊](#the-team-five-roles-and-the-scripts-that-manage-them)）。收尾時沒有寫回工作紀錄的進行中工作，只存在舊對話裡。
+- 每次更新時，團隊管理腳本會把舊對話移到封存資料夾，不會刪除；到 12-07 為止，11-02 以來的每段對話都還在。沒有移到封存資料夾的本機對話紀錄，適用 Claude Code 的 `cleanupPeriodDays` 設定，預設 30 天；超過期限的會自動刪除，對話以及其中從未寫回的工作都可能遺失。我猜，第 19 講[持續循環中的一次短暫執行](../lectures/19-proactive-agents.md#one-brief-run-in-an-ongoing-cycle)一節的做法，也就是讓每次執行保持簡短、做完就寫回，或許有助於解決更新的問題；如果每次執行結束都把進度寫回工作紀錄，也應該能有效解決對話刪除時遺失進行中工作的問題。我打算之後再試。

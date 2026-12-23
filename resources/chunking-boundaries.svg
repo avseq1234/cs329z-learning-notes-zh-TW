@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="756" viewBox="0 0 640 756" role="img" aria-labelledby="title description">
-  <title id="title">Three ways to choose chunk boundaries</title>
-  <desc id="description">Fixed size: a document is split every N tokens. Chunk 1 holds 'Orion Cloud – Q2 2025'; chunk 2 holds 'Revenue grew by 3%', so it has the fact but not the company or quarter. Overlapping: chunk 1 holds sentences 1 to 3 and chunk 2 holds sentences 3 to 5; sentence 3 is in both, so a fact across the boundary stays whole. By structure: the split follows headings, so chunk A holds the Orion Cloud section and chunk B the Nova Edge section; each section stays in one chunk with its heading.</desc>
+  <title id="title">選擇區塊邊界的三種方式</title>
+  <desc id="description">固定大小：文件每 N 個 token 切一次。區塊 1 是「Orion Cloud – Q2 2025」；區塊 2 是「營收成長 3%」，所以它有事實，卻沒有公司或季度。重疊：區塊 1 包含句子 1 到 3，區塊 2 包含句子 3 到 5；句子 3 兩邊都有，所以跨越邊界的事實仍保持完整。依結構：依標題切分，所以區塊 A 是 Orion Cloud 一節，區塊 B 是 Nova Edge 一節；每一節都連同標題留在同一個區塊。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -58,40 +58,40 @@
   </style>
 
   <rect class="background" width="640" height="756" rx="8"/>
-  <text class="heading" x="24" y="46">Three ways to choose chunk boundaries</text>
-  <text class="sub muted" x="24" y="80">The same kind of report, divided three ways.</text>
-  <text class="label" x="24" y="134">Fixed size: split every N tokens</text>
+  <text class="heading" x="24" y="46">選擇區塊邊界的三種方式</text>
+  <text class="sub muted" x="24" y="80">同一類報告，三種切法。</text>
+  <text class="label" x="24" y="134">固定大小：每 N 個 token 切一次</text>
   <rect class="f-neutral" x="24" y="150" width="286" height="108" rx="8"/>
-  <text class="tag muted" x="40" y="178">Chunk 1</text>
+  <text class="tag muted" x="40" y="178">區塊 1</text>
   <text class="body" x="40" y="210">Orion Cloud – Q2 2025</text>
   <text class="body" x="40" y="238">…</text>
   <rect class="f-neutral" x="330" y="150" width="286" height="108" rx="8"/>
-  <text class="tag muted" x="346" y="178">Chunk 2</text>
-  <text class="body" x="346" y="210">Revenue grew by 3%</text>
+  <text class="tag muted" x="346" y="178">區塊 2</text>
+  <text class="body" x="346" y="210">營收成長 3%</text>
   <text class="body" x="346" y="238">…</text>
-  <text class="body c-amber" x="24" y="288">Chunk 2 has the fact, but not the company or quarter.</text>
-  <text class="label" x="24" y="342">Overlapping: repeat text at the boundary</text>
+  <text class="body c-amber" x="24" y="288">區塊 2 有事實，但沒有公司或季度。</text>
+  <text class="label" x="24" y="342">重疊：在邊界重複文字</text>
   <rect class="f-neutral" x="24" y="358" width="286" height="136" rx="8"/>
-  <text class="tag muted" x="40" y="386">Chunk 1</text>
-  <text class="body" x="40" y="418">Sentence 1</text>
-  <text class="body" x="40" y="446">Sentence 2</text>
+  <text class="tag muted" x="40" y="386">區塊 1</text>
+  <text class="body" x="40" y="418">句子 1</text>
+  <text class="body" x="40" y="446">句子 2</text>
   <rect class="f-pink" x="34" y="454" width="266" height="28" rx="6"/>
-  <text class="body" x="40" y="474">Sentence 3</text>
+  <text class="body" x="40" y="474">句子 3</text>
   <rect class="f-neutral" x="330" y="358" width="286" height="136" rx="8"/>
-  <text class="tag muted" x="346" y="386">Chunk 2</text>
+  <text class="tag muted" x="346" y="386">區塊 2</text>
   <rect class="f-pink" x="340" y="398" width="266" height="28" rx="6"/>
-  <text class="body" x="346" y="418">Sentence 3</text>
-  <text class="body" x="346" y="446">Sentence 4</text>
-  <text class="body" x="346" y="474">Sentence 5</text>
-  <text class="body c-pink" x="24" y="524">Sentence 3 is in both, so a fact across the boundary stays whole.</text>
-  <text class="label" x="24" y="578">By structure: split at headings and paragraphs</text>
+  <text class="body" x="346" y="418">句子 3</text>
+  <text class="body" x="346" y="446">句子 4</text>
+  <text class="body" x="346" y="474">句子 5</text>
+  <text class="body c-pink" x="24" y="524">句子 3 兩邊都有，跨越邊界的事實仍保持完整。</text>
+  <text class="label" x="24" y="578">依結構：在標題與段落處切分</text>
   <rect class="f-neutral" x="24" y="594" width="286" height="108" rx="8"/>
-  <text class="tag muted" x="40" y="622">Chunk A</text>
+  <text class="tag muted" x="40" y="622">區塊 A</text>
   <text class="body" x="40" y="654">## Orion Cloud – Q2 2025</text>
-  <text class="body" x="40" y="682">Revenue grew by 3%. …</text>
+  <text class="body" x="40" y="682">營收成長 3%。…</text>
   <rect class="f-neutral" x="330" y="594" width="286" height="108" rx="8"/>
-  <text class="tag muted" x="346" y="622">Chunk B</text>
+  <text class="tag muted" x="346" y="622">區塊 B</text>
   <text class="body" x="346" y="654">## Nova Edge – Q2 2025</text>
   <text class="body" x="346" y="682">…</text>
-  <text class="body c-teal" x="24" y="732">Each section stays in one chunk, with its heading.</text>
+  <text class="body c-teal" x="24" y="732">每一節連同標題，留在同一個區塊。</text>
 </svg>

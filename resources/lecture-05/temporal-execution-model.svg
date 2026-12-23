@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="438" viewBox="0 0 640 438" role="img" aria-labelledby="title description">
-  <title id="title">Temporal's execution model</title>
-  <desc id="description">Redrawn from Lecture 5, PDF page 98. On the client side, your code defines activities, functional units that can fail, and a workflow that links them together; here the calendar steps extract event, select emoji, and add to calendar. Activity workers and workflow workers run them. On the server side, a task queue holds an activity queue and a workflow queue, and execution history and state are kept in storage, so a run's progress is not only in a worker's memory.</desc>
+  <title id="title">Temporal 的執行模型</title>
+  <desc id="description">依第 5 講 PDF 第 98 頁重繪。在用戶端，你的程式碼定義 activity（可能失敗的功能單位），以及把它們串起來的 workflow；這裡是行事曆的三個步驟：擷取事件、選擇 emoji、加入行事曆。它們由 activity worker 和 workflow worker 執行。在伺服器端，任務佇列包含 activity 佇列和 workflow 佇列，執行歷史與狀態則保存在儲存空間，所以一次執行的進度不會只存在 worker 的記憶體中。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,9 +61,9 @@
   </style>
 
   <rect class="background" width="640" height="438" rx="8"/>
-  <text class="heading" x="24" y="46">Temporal's execution model</text>
-  <text class="sub muted" x="24" y="80">Progress is recorded on the server, not only in a worker</text>
-  <text class="label" x="162" y="120" text-anchor="middle">Your code (client)</text>
+  <text class="heading" x="24" y="46">Temporal 的執行模型</text>
+  <text class="sub muted" x="24" y="80">進度記錄在伺服器上，不只在 worker 裡</text>
+  <text class="label" x="162" y="120" text-anchor="middle">你的程式碼（用戶端）</text>
   <rect class="f-neutral" x="24" y="134" width="276" height="92" rx="8"/>
   <rect class="f-pink" x="40" y="150" width="72" height="36" rx="8"/>
   <text class="small" x="76" y="173.6" text-anchor="middle">extract</text>
@@ -73,8 +73,8 @@
   <rect class="f-pink" x="216" y="150" width="72" height="36" rx="8"/>
   <text class="small" x="252" y="173.6" text-anchor="middle">calendar</text>
   <path class="connector s-teal" d="M200 168 L216 168"/>
-  <text class="small c-teal" x="162" y="212" text-anchor="middle">a workflow links the activities</text>
-  <text class="small c-pink" x="24" y="250">Activities are units of work that can fail.</text>
+  <text class="small c-teal" x="162" y="212" text-anchor="middle">workflow 串起各個 activity</text>
+  <text class="small c-pink" x="24" y="250">activity 是可能失敗的工作單位。</text>
   <rect class="f-neutral" x="24" y="266" width="276" height="112" rx="8"/>
   <rect class="f-pink" x="40" y="282" width="116" height="80" rx="8"/>
   <text class="bodyb" x="98" y="316.6" text-anchor="middle">Activity</text>
@@ -83,21 +83,21 @@
   <text class="bodyb" x="226" y="316.6" text-anchor="middle">Workflow</text>
   <text class="bodyb" x="226" y="340" text-anchor="middle">workers</text>
   <path class="rule" d="M320 110 L320 390"/>
-  <text class="label" x="478" y="120" text-anchor="middle">Server</text>
+  <text class="label" x="478" y="120" text-anchor="middle">伺服器</text>
   <rect class="f-neutral" x="340" y="134" width="276" height="132" rx="8"/>
   <rect class="f-pink" x="356" y="148" width="244" height="40" rx="8"/>
-  <text class="bodyb" x="478" y="174.3" text-anchor="middle">Activity queue</text>
+  <text class="bodyb" x="478" y="174.3" text-anchor="middle">Activity 佇列</text>
   <rect class="f-teal" x="356" y="196" width="244" height="40" rx="8"/>
-  <text class="bodyb" x="478" y="222.3" text-anchor="middle">Workflow queue</text>
-  <text class="small muted" x="478" y="256" text-anchor="middle">task queue</text>
+  <text class="bodyb" x="478" y="222.3" text-anchor="middle">Workflow 佇列</text>
+  <text class="small muted" x="478" y="256" text-anchor="middle">任務佇列</text>
   <rect class="f-blue" x="398" y="282" width="160" height="48" rx="8"/>
-  <text class="bodyb" x="478" y="301.9" text-anchor="middle">Execution history</text>
-  <text class="small muted" x="478" y="323.3" text-anchor="middle">and state</text>
+  <text class="bodyb" x="478" y="301.9" text-anchor="middle">執行歷史</text>
+  <text class="small muted" x="478" y="323.3" text-anchor="middle">與狀態</text>
   <path class="connector" d="M478 332 L478 350"/>
   <path class="connector" d="M472.5 341.0 L478 350 L483.5 341.0"/>
   <path class="connector" d="M483.5 341.0 L478 332 L472.5 341.0"/>
   <path class="f-neutral" d="M418 362 A60 10 0 0 1 538 362 L538 392 A60 10 0 0 1 418 392 Z"/>
   <path class="f-neutral" style="fill: none" d="M418 362 A60 10 0 0 0 538 362"/>
-  <text class="bodyb" x="478" y="388.3" text-anchor="middle">Storage</text>
-  <text class="small muted" x="24" y="428">Workers pull tasks from the queues. Activity names follow the guide’s example.</text>
+  <text class="bodyb" x="478" y="388.3" text-anchor="middle">儲存</text>
+  <text class="small muted" x="24" y="428">worker 從佇列拉取任務。activity 名稱沿用導讀的例子。</text>
 </svg>

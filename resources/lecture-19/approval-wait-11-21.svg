@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="376" viewBox="0 0 720 376" role="img" aria-labelledby="approval-wait-11-21-title approval-wait-11-21-desc">
-  <title id="approval-wait-11-21-title">11-21: the director was stuck</title>
-  <desc id="approval-wait-11-21-desc">Timeline of 11-21. At 08:05 a permission prompt appeared in the director&#x27;s pane, and the director&#x27;s run was held open until the command finished at 13:32, about five and a half hours later. Meanwhile six messages from the other roles and a 09:09 audit notice for the director waited until 13:32. The watchdog notified me at 08:11. I pressed Allow at about 13:32, and the command finished within seconds. The other roles&#x27; own work carried on.</desc>
+  <title id="approval-wait-11-21-title">11-21：director 卡住了</title>
+  <desc id="approval-wait-11-21-desc">11-21 的時間軸。08:05，director 的窗格出現權限提示，director 的這次執行一直保持開啟，直到 13:32 命令完成，約五個半小時後才結束。這段期間，其他角色傳來的六則訊息，以及 09:09 給 director 的稽核通知，都等到 13:32。watchdog 在 08:11 通知我。我約在 13:32 按下 Allow，命令幾秒內就完成了。其他角色自己的工作則照常進行。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -36,7 +36,7 @@
     }
   </style>
   <rect class="background" width="720" height="376" rx="8"/>
-  <text class="heading" x="16" y="40">11-21: the director was stuck</text>
+  <text class="heading" x="16" y="40">11-21：director 卡住了</text>
   <line class="tick" x1="184" y1="88" x2="184" y2="320"/>
   <text class="small muted" x="184" y="80" text-anchor="middle">08:00</text>
   <line class="tick" x1="268" y1="88" x2="268" y2="320"/>
@@ -52,27 +52,27 @@
   <line class="tick" x1="696" y1="88" x2="696" y2="320"/>
   <text class="small muted" x="696" y="80" text-anchor="middle">14:00</text>
   <line class="rule" x1="16" y1="88" x2="696" y2="88"/>
-  <text class="lane" x="16" y="129">Me</text>
+  <text class="lane" x="16" y="129">我</text>
   <circle class="dot" cx="200" cy="124" r="3.5"/>
-  <text class="small" x="210" y="128">08:11 watchdog notice</text>
-  <text class="small muted" x="656" y="128" text-anchor="end">Allowed at about 13:32</text>
+  <text class="small" x="210" y="128">08:11 watchdog 通知</text>
+  <text class="small muted" x="656" y="128" text-anchor="end">約 13:32 按下允許</text>
   <line class="rule" x1="16" y1="152" x2="696" y2="152"/>
   <text class="laneb" x="16" y="185">Director</text>
   <rect class="f-stuck" x="192" y="164" width="464" height="32" rx="6"/>
-  <text class="bar c-stuck" x="202" y="185">Prompt at 08:05, command done at 13:32: run held open</text>
+  <text class="bar c-stuck" x="202" y="185">08:05 出現提示，13:32 命令完成：執行保持開啟</text>
   <line class="rule" x1="16" y1="208" x2="696" y2="208"/>
-  <text class="lane" x="16" y="241">Sent to director</text>
+  <text class="lane" x="16" y="241">送給 director</text>
   <rect class="f-queue" x="192" y="220" width="464" height="32" rx="6"/>
-  <text class="bar c-queue" x="202" y="241">Others&#x27; 6 messages + 09:09 audit notice, until 13:32</text>
+  <text class="bar c-queue" x="202" y="241">其他角色的 6 則訊息 + 09:09 稽核通知，等到 13:32</text>
   <line class="rule" x1="16" y1="264" x2="696" y2="264"/>
-  <text class="lane" x="16" y="297">Others&#x27; own work</text>
+  <text class="lane" x="16" y="297">其他角色的工作</text>
   <rect class="f-run" x="184" y="276" width="512" height="32" rx="6"/>
-  <text class="bar c-run" x="194" y="297">Carries on</text>
+  <text class="bar c-run" x="194" y="297">照常進行</text>
   <line class="rule" x1="16" y1="320" x2="696" y2="320"/>
   <rect class="f-stuck" x="16" y="336" width="28" height="16" rx="4"/>
-  <text class="small muted" x="52" y="349">Run held open</text>
+  <text class="small muted" x="52" y="349">執行保持開啟</text>
   <rect class="f-queue" x="164" y="336" width="28" height="16" rx="4"/>
-  <text class="small muted" x="200" y="349">Queued</text>
+  <text class="small muted" x="200" y="349">排隊等待</text>
   <rect class="f-run" x="268" y="336" width="28" height="16" rx="4"/>
-  <text class="small muted" x="304" y="349">Running normally</text>
+  <text class="small muted" x="304" y="349">正常執行</text>
 </svg>

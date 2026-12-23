@@ -1,108 +1,110 @@
-# Parse once, read by section: keeping course PDFs out of an agent's context
+# 剖析一次，按章節閱讀：不讓課程 PDF 塞進代理人的上下文
 
-**Contributor:** [@chilfox](https://github.com/chilfox)
+**貢獻者：** [@chilfox](https://github.com/chilfox)
 
-**Source type:** Personal experience.
+**來源類型：** 個人經驗。
 
-**Evidence basis:** Observed: problems in my study sessions before I built the tool (those sessions were not kept), and my use of the tool since, including one de-identified reading session described below. Inspected: the tool's design in its public repository, [course-material-parser](https://github.com/nilkong/course-material-parser). Measured: only one conversion timeout on my own machine. Answer quality and context use were not measured; the flow diagram is a simplified illustration.
+**證據依據：** 觀察：打造工具之前，我的讀書工作階段出現的問題（那些工作階段沒有保留），以及之後使用這個工具的經驗，包括下文描述的一次去識別化閱讀工作階段。檢視：工具在公開 repo [course-material-parser](https://github.com/nilkong/course-material-parser) 中的設計。測量：只有在我自己的機器上發生的一次轉換逾時。沒有測量答案品質和上下文用量；流程圖是簡化的示意。
 
-**Course connections:** [Context engineering](../concepts/context-engineering.md); [Lecture 6: Context management patterns](../lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75).
+**課程連結：** [上下文工程](../concepts/context-engineering.md)；[第 6 講：上下文管理模式](../lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75)。
 
-## Case and context
+## 案例與背景
 
-I study with a coding agent and ask it about course PDFs: lecture slides and textbooks several hundred pages long. Before building this tool, I let the agent handle each PDF itself. I observed the same problems across sessions:
+我用程式代理人讀書，並向它詢問課程 PDF 的內容，包括課堂投影片和數百頁的教科書。打造這個工具之前，我讓代理人自行處理每份 PDF。在不同的工作階段中，我都觀察到同樣的問題：
 
-- **Ad hoc scripts in every session.** The agent wrote a new extraction script each time. The script and its output took up context, the tools it chose varied, and so did the quality. When a script was wrong, rewriting it took up more context.
-- **Lost formulas and figures.** Plain text extraction such as `pdftotext` did not keep mathematical formulas readable, and it skipped pictures. Diagrams and charts often carry the point of a slide, but the agent had no sign that a picture was there.
-- **Searching before reading.** For a question about one section of a textbook, the agent first had to find the table of contents, then work out which pages held the section, and only then read them. The section was usually a small part of the book; the search and its scripts took up much more context than the answer needed.
-- **Repeated expensive conversion.** Converting a long textbook with a layout-aware parser takes substantial computation. In one measurement on my own machine, an 898-page textbook did not finish within a 20-minute timeout before I changed how formulas were processed. Converting again in every session is not practical.
+- **每個工作階段都臨時寫腳本。** 代理人每次都寫一支新的擷取腳本。腳本和輸出占用上下文，它選用的工具每次不同，品質也跟著不同。腳本寫錯時，重寫又占用更多上下文。
+- **公式和圖不見了。** 像 `pdftotext` 這類純文字擷取，無法讓數學公式保持可讀，也會略過圖片。圖表往往承載了投影片的重點，代理人卻完全不知道那裡有圖。
+- **先搜尋才能閱讀。** 如果問的是教科書的某一節，代理人得先找到目錄，再弄清楚那一節在哪幾頁，然後才能閱讀。那一節通常只占全書的一小部分；搜尋和相關腳本占用的上下文，遠多於回答所需。
+- **重複做昂貴的轉換。** 用能辨識版面的剖析器轉換一本很長的教科書，需要大量運算。在我自己的機器上有一次測量，一本 898 頁的教科書在 20 分鐘的逾時限制內沒有完成；那是在我更改公式處理方式之前。每個工作階段都重新轉換並不實際。
 
-As the context filled with search and extraction work, the quality of the agent's answers visibly dropped. The question became: **which of this work should leave the reading agent's context entirely?**
+隨著上下文塞滿搜尋和擷取工作，代理人的答案品質明顯下降。於是問題變成：**這些工作當中，哪些應該完全離開負責閱讀的代理人的上下文？**
 
-## Approach and evidence
+## 做法與證據
 
-### Parse once, read through two commands
+### 剖析一次，透過兩個命令閱讀
 
-The skill converts each PDF once with [Docling](https://github.com/docling-project/docling) and stores the result in a local library. Agents use it only through two command-line tools: `parse` to create material and `read` to read it. The agent does not need to know where files are stored, how they are laid out, or what their metadata looks like. It does not list folders or write extraction scripts.
+這個 skill 用 [Docling](https://github.com/docling-project/docling) 把每份 PDF 轉換一次，並把結果存入本機的資料庫。代理人只透過兩個命令列工具使用它：`parse` 用來建立教材，`read` 用來閱讀教材。代理人不需要知道檔案存在哪裡、如何編排，或中繼資料長什麼樣子。它不會列出資料夾，也不會撰寫擷取腳本。
 
-A reading session typically uses three commands: `read list` to find the material, `read toc` to see its chapters and sections, and `read get` to print one section, one chapter, or selected slides. The printed text marks the source page each block came from with `<page N>`, and marks each detected picture with `<visual>`. When a picture matters, `read render` produces an image of that page for the agent to view, so the agent never handles the PDF itself.
+一次閱讀工作階段通常使用三個命令：`read list` 找出教材，`read toc` 查看章節，`read get` 印出一節、一章或選定的投影片。印出的文字以 `<page N>` 標記每個區塊來自哪一頁，並以 `<visual>` 標記每張偵測到的圖片。如果某張圖很重要，`read render` 會產生該頁的圖片供代理人檢視，所以代理人從不直接處理 PDF。
 
 ```mermaid
 flowchart TD
-  subgraph Parse["Parse session (once per PDF)"]
-    P["Code: convert PDF<br/>with Docling"] --> S["Code: list detected<br/>section headers"]
-    S --> A["Agent: plan split into<br/>chapters and sections"]
-    A --> V["Code: validate plan"]
-    V --> U{"User: approve?"}
-    U -->|Changes| A
-    U -->|Approve| L["Code: store in library"]
+  subgraph Parse["剖析工作階段（每份 PDF 一次）"]
+    P["程式碼：用 Docling<br/>轉換 PDF"] --> S["程式碼：列出偵測到的<br/>章節標題"]
+    S --> A["代理人：規劃如何<br/>切分章節"]
+    A --> V["程式碼：驗證計畫"]
+    V --> U{"使用者：核准？"}
+    U -->|修改| A
+    U -->|核准| L["程式碼：存入資料庫"]
   end
-  subgraph Read["Reader sessions (many)"]
-    L --> T["Agent: read toc"]
-    T --> G["Agent: read get<br/>one section"]
-    G --> R{"Agent: visual<br/>matters?"}
-    R -->|Yes| I["Code: render page<br/>Agent: view image"]
-    R -->|No| X["Agent: answer"]
+  subgraph Read["閱讀工作階段（多次）"]
+    L --> T["代理人：read toc"]
+    T --> G["代理人：read get<br/>一節"]
+    G --> R{"代理人：圖片<br/>重要嗎？"}
+    R -->|是| I["程式碼：算繪頁面<br/>代理人：檢視圖片"]
+    R -->|否| X["代理人：回答"]
     I --> X
   end
 ```
 
-### One reading session
+### 一次閱讀工作階段
 
-In one session, I asked the agent to write study notes for a 27-page lecture deck from a machine-learning course that had already been parsed. It used three calls to the tool:
+在某個工作階段中，我請代理人為一份 27 頁的機器學習課程投影片撰寫讀書筆記，這份投影片事先已經剖析過。它呼叫了工具三次：
 
-1. `read toc` to confirm which deck matched the lecture.
-2. `read get` to print the whole deck as text.
-3. `read render` for 16 of the 27 pages.
+1. `read toc`，確認哪一份投影片對應那堂課。
+2. `read get`，把整份投影片印成文字。
+3. `read render`，算繪 27 頁中的 16 頁。
 
-It chose the pages to render from the text, including pages that its reasoning noted "contain only visuals". It then viewed those page images alongside the text. It wrote no extraction script and never located the PDF. The rest of the session went to the notes themselves.
+它根據文字選擇要算繪哪些頁面，包括推理過程中註明「只包含圖像」的頁面。接著，它把那些頁面圖片和文字對照著看。它沒有撰寫任何擷取腳本，也從未去找 PDF 的位置。工作階段其餘的部分都用在撰寫筆記本身。
 
-### Splitting textbooks: from a script to an agent with approval
+### 切分教科書：從腳本到需經核准的代理人
 
-The first version of the tool split textbooks into sections with a fixed script. It often split too much or too little. In one book, the detected headers included chapters 13 and 15 but not 14, so the script merged chapter 14 into its neighbor.
+工具的第一版用固定腳本把教科書切成各節，常常切得太細或太粗。在某本書中，偵測到的標題包含第 13 章和第 15 章，卻沒有第 14 章，所以腳本把第 14 章併入相鄰的章。
 
-The current version keeps conversion in code but gives the split decision to the agent. After conversion, `parse` returns Docling's detected section headers with their pages, as evidence rather than an authoritative outline. The parsing agent reads this list instead of the whole book and proposes where each chapter and section begins. Where the list is doubtful, such as a missing chapter number, it inspects those pages and marks the boundary itself. Code then validates the plan, and the user must approve the proposed split before it is stored. Each plan is tied to the exact conversion it was written for, so a stale or mismatched plan is rejected rather than applied to the wrong book.
+目前的版本仍由程式碼負責轉換，但把切分的決定交給代理人。轉換之後，`parse` 會回傳 Docling 偵測到的章節標題及其頁碼，當成證據，而不是權威的大綱。負責剖析的代理人讀這份清單，而不是整本書，並提出每章和每節從哪裡開始。如果清單有可疑之處，例如缺少某個章號，它就檢視那些頁面，自行標出界線。接著由程式碼驗證計畫，而且提議的切分必須經使用者核准才會儲存。每份計畫都綁定它所針對的那次轉換，所以過時或不相符的計畫會遭到拒絕，而不會套用到錯誤的書上。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-### Move repeatable work out of the reading agent's context
+### 把可重複的工作移出閱讀代理人的上下文
 
-The main lesson for me is that work that does not depend on the question should not be in the reading agent's context at all. Conversion, storage, locating the PDF, and finding a section's pages are the same in every session. Doing them once, in code, before the reader session starts, left the reader's context for the material and the question.
+對我來說，最主要的經驗是：與問題無關的工作，根本不該出現在閱讀代理人的上下文中。轉換、儲存、找到 PDF，以及找出某一節的頁面，在每個工作階段都一樣。在閱讀工作階段開始之前，先用程式碼做一次，就能把閱讀者的上下文留給教材和問題。
 
-The trade-off is that the reading unit is fixed in advance. A question about one section is cheap to answer; a question about a term is only as cheap as the agent's guess about where the term appears (see [Limits and open questions](#limits-and-open-questions)).
+代價是閱讀單位事先就固定了。針對某一節的問題，回答起來很便宜；針對某個術語的問題，成本則取決於代理人猜測該術語出現在哪裡猜得有多準（見[限制與未解問題](#limits-and-open-questions)）。
 
-Markers keep the decision about pictures with the agent without loading them by default. `<visual>` tells the agent that a picture exists, and `<page N>` tells it which page to render. Rendering stays optional and limited to the pages that matter (decided by the agent).
+標記讓「要不要看圖」的決定留給代理人，又不必預設載入圖片。`<visual>` 告訴代理人那裡有圖片，`<page N>` 告訴它要算繪哪一頁。算繪仍是選用的，而且僅限於重要的頁面（由代理人決定）。
 
-### Put the instructions in the tool, not the skill file
+### 把說明放在工具裡，而不是 skill 檔案
 
-The skill file tells the agent little more than how to call the two tools and when to stop and ask the user. How to use each command and how to recover from each error live in the tools: their `--help` output, their responses, and their errors. Short workflow guides keep only what the tools cannot say, such as how to group a textbook into sections and when to ask the user for approval. This keeps command details and the implementation from drifting apart, because they are changed together.
+skill 檔案告訴代理人的內容，大致只有如何呼叫這兩個工具，以及何時該停下來詢問使用者。每個命令如何使用、每種錯誤如何復原，都寫在工具裡：`--help` 輸出、回應和錯誤訊息。簡短的工作流程指南只保留工具無法說明的內容，例如如何把教科書歸納成節，以及何時請使用者核准。這樣可以避免命令的細節和實作逐漸不一致，因為兩者會一起修改。
 
-Each warning or error says what went wrong and how to fix it. For example, when a whole chapter exceeds the configured size, `read get` returns:
+每則警告或錯誤都說明哪裡出錯，以及如何修正。例如，整章超過設定的大小時，`read get` 會回傳：
 
 > chapter … is … characters, over the limit of …; read its reading units one at a time with --id, or re-run with --confirm only if the whole chapter is needed
 
-The first part lets the agent decide whether to tell the user or continue. The second means it does not have to guess a fix each time it meets the same error. Setup problems, such as missing models, are marked as the user's to fix.
+第一部分讓代理人決定要告知使用者還是繼續。第二部分則讓它不必每次遇到同樣的錯誤都去猜修正方法。設定上的問題，例如缺少模型，會標示為由使用者修正。
 
-### Keep judgment in the loop where structure is unreliable
+### 在結構不可靠的地方保留判斷
 
-Code handles what can be checked deterministically: conversion, plan validation, page ranges, and the link between a plan and its conversion. The agent handles what cannot: deciding which detected header is really a chapter or section, and finding a boundary the detector missed. The user approves the result once, and every later reader session relies on it. A fixed script could not recover from incomplete or inconsistent PDF structure; asking the agent to read the whole book would have brought back the context cost this tool was built to remove.
+程式碼處理能以確定方式檢查的事：轉換、計畫驗證、頁碼範圍，以及計畫與轉換之間的關聯。代理人處理做不到這一點的事：判斷哪個偵測到的標題真的是章或節，並找出偵測器漏掉的界線。使用者核准一次結果，之後每個閱讀工作階段都以它為準。固定的腳本無法從不完整或不一致的 PDF 結構中復原；而要求代理人讀完整本書，又會把這個工具原本要消除的上下文成本帶回來。
 
-## Course connections
+## 課程連結
 
-[Context engineering](../concepts/context-engineering.md) includes selecting what the next model call needs instead of loading everything ([Lecture 2, slides 166-167](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=166)). In my interpretation, this tool applies that choice before the session begins: the reading agent requests parsed sections, chapters, slides, or rendered pages, and never extracts the source PDF itself.
+[上下文工程](../concepts/context-engineering.md)包括選擇下一次模型呼叫需要的內容，而不是全部載入（[第 2 講，第 166-167 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=166)）。依我的解讀，這個工具在工作階段開始之前就做了這項選擇：閱讀代理人請求的是剖析過的節、章、投影片或算繪頁面，從不自行擷取原始 PDF。
 
-[Lecture 6's context management patterns](../lectures/06-agent-design-patterns-and-scaffolds.md#five-compatible-patterns) include **memory offloading**, where useful information is stored outside the prompt and brought back when needed. Here, the parsed library is stored outside every reader session and retrieved by section. Splitting parsing and reading into separate sessions also resembles **context isolation** ([PDF page 69](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=69)): the parsing session's long conversion output and planning work never reach the reader's context.
+[第 6 講的上下文管理模式](../lectures/06-agent-design-patterns-and-scaffolds.md#five-compatible-patterns)包括**記憶卸載**：把有用的資訊存在提示詞之外，需要時再取回。在這裡，剖析後的資料庫存在每個閱讀工作階段之外，並按節取用。把剖析和閱讀分成不同的工作階段，也類似**上下文隔離**（[PDF 第 69 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=69)）：剖析工作階段冗長的轉換輸出和規劃工作，從不進入閱讀者的上下文。
 
-The [tool interfaces and execution boundaries](../concepts/tool-interfaces-and-execution-boundaries.md#where-agent-skills-fit) page separates what a skill instructs from the interface that carries the call. In this case, I moved most of the instructions out of the skill file into the tool's own help and error messages.
+[工具介面與執行邊界](../concepts/tool-interfaces-and-execution-boundaries.md#where-agent-skills-fit)頁面區分了 skill 指示的內容，和承載呼叫的介面。在這個案例中，我把大部分說明從 skill 檔案移到工具自己的說明輸出和錯誤訊息中。
 
-The split decision fits the question in [workflows versus agents](../concepts/workflows-vs-agents.md): who chooses the next step? The first version fixed it in code; the current one lets the agent choose split points within code-checked limits, with user approval.
+切分的決定，正好對應[工作流程與代理人](../concepts/workflows-vs-agents.md)中的問題：由誰選擇下一步？第一版用程式碼固定下來；目前的版本讓代理人在程式碼檢查的限制內選擇切分點，並由使用者核准。
 
-## Limits and open questions
+<a id="limits-and-open-questions"></a>
 
-- **No comparative evaluation.** I have not compared token use, number of calls, or answer quality with and without the tool. The improvements described here are my own experience and observations of context use.
-- **No semantic search.** The tool works best for questions about a specific chapter, section, or set of slides. For a question about a specific term, the agent can find it only if the term appears in a title or if it guesses the right section.
-- **Dependence on Docling's detection.** When section headers are missing or wrong, the parsing agent has to inspect pages and the user has to review the split. Parsed text also contains recognition errors, such as garbled non-Latin text in a slide title and occasional formula mistakes. In my use, reader sessions still understood the content from the surrounding text.
+## 限制與未解問題
 
-### Question to explore
+- **沒有比較性評估。** 我沒有比較使用與不使用這個工具時的 token 用量、呼叫次數或答案品質。這裡描述的改進，是我自己的經驗和對上下文用量的觀察。
+- **沒有語意搜尋。** 這個工具最適合關於特定章、節或一組投影片的問題。如果問的是特定術語，只有當術語出現在標題中，或代理人猜對了節，才找得到。
+- **依賴 Docling 的偵測。** 章節標題缺漏或錯誤時，剖析代理人必須檢視頁面，使用者也必須審查切分結果。剖析後的文字也含有辨識錯誤，例如投影片標題中亂掉的非拉丁文字，以及偶爾出現的公式錯誤。在我的使用經驗中，閱讀工作階段仍能從前後文理解內容。
 
-A section is already a [retrieval unit](../concepts/retrieval-units-and-indexing.md). Should semantic search over sections belong inside this tool, or in a separate tool that returns section ids for it to read?
+### 值得探索的問題
+
+一節本來就是一個[檢索單位](../concepts/retrieval-units-and-indexing.md)。針對各節的語意搜尋，應該放在這個工具裡，還是放在另一個工具，由它回傳節的 id 讓這個工具讀取？

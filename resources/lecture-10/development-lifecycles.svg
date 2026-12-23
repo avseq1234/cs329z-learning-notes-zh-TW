@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="404" viewBox="0 0 640 404" role="img" aria-labelledby="title description">
-  <title id="title">Deductive and inductive development lifecycles</title>
-  <desc id="description">Redrawn from Lecture 10, PDF pages 16 and 22. The software engineering lifecycle, labeled deductive, runs one way: Specification, Implementation, Test, Deploy. The inductive lifecycle, which page 16 calls the ML lifecycle and page 22 calls the model, agent and software development lifecycle, runs Objective, Evaluation, Experiments, Optimization, and an arrow labeled iterate returns from Optimization to Evaluation.</desc>
+  <title id="title">演繹式與歸納式開發生命週期</title>
+  <desc id="description">依第 10 講 PDF 第 16 和 22 頁重繪。軟體工程生命週期標示為演繹式，朝單一方向進行：規格、實作、測試、部署。歸納式生命週期在第 16 頁稱為 ML 生命週期，在第 22 頁稱為模型、代理人與軟體開發生命週期，依序是目標、評估、實驗、最佳化，並有一條標示「反覆改進」的箭頭從最佳化回到評估。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,41 +61,41 @@
   </style>
 
   <rect class="background" width="640" height="404" rx="8"/>
-  <text class="heading" x="24" y="46">Two development lifecycles</text>
-  <text class="sub muted" x="24" y="80">Where evaluation sits in each one</text>
-  <text class="body" x="24" y="126" xml:space="preserve"><tspan class="bodyb">Software engineering lifecycle</tspan><tspan class="small muted">   deductive</tspan></text>
+  <text class="heading" x="24" y="46">兩種開發生命週期</text>
+  <text class="sub muted" x="24" y="80">評估在各自流程中的位置</text>
+  <text class="body" x="24" y="126" xml:space="preserve"><tspan class="bodyb">軟體工程生命週期</tspan><tspan class="small muted">   演繹式</tspan></text>
   <rect class="f-neutral" x="24" y="142" width="128" height="52" rx="8"/>
-  <text class="tag" x="88" y="173.6" text-anchor="middle">Specification</text>
+  <text class="tag" x="88" y="173.6" text-anchor="middle">規格</text>
   <rect class="f-neutral" x="180" y="142" width="128" height="52" rx="8"/>
-  <text class="tag" x="244" y="173.6" text-anchor="middle">Implementation</text>
+  <text class="tag" x="244" y="173.6" text-anchor="middle">實作</text>
   <path class="connector" d="M158 168 L174 168"/>
   <path class="connector" d="M165.0 173.5 L174 168 L165.0 162.5"/>
   <rect class="f-neutral" x="336" y="142" width="128" height="52" rx="8"/>
-  <text class="tag" x="400" y="173.6" text-anchor="middle">Test</text>
+  <text class="tag" x="400" y="173.6" text-anchor="middle">測試</text>
   <path class="connector" d="M314 168 L330 168"/>
   <path class="connector" d="M321.0 173.5 L330 168 L321.0 162.5"/>
   <rect class="f-neutral" x="492" y="142" width="128" height="52" rx="8"/>
-  <text class="tag" x="556" y="173.6" text-anchor="middle">Deploy</text>
+  <text class="tag" x="556" y="173.6" text-anchor="middle">部署</text>
   <path class="connector" d="M470 168 L486 168"/>
   <path class="connector" d="M477.0 173.5 L486 168 L477.0 162.5"/>
-  <text class="body" x="24" y="238" xml:space="preserve"><tspan class="bodyb">Model, agent and software development lifecycle</tspan><tspan class="small muted">   inductive</tspan></text>
+  <text class="body" x="24" y="238" xml:space="preserve"><tspan class="bodyb">模型、代理人與軟體開發生命週期</tspan><tspan class="small muted">   歸納式</tspan></text>
   <rect class="f-blue" x="24" y="254" width="128" height="52" rx="8"/>
-  <text class="tag" x="88" y="285.6" text-anchor="middle">Objective</text>
+  <text class="tag" x="88" y="285.6" text-anchor="middle">目標</text>
   <rect class="f-blue" x="180" y="254" width="128" height="52" rx="8"/>
-  <text class="tag" x="244" y="285.6" text-anchor="middle">Evaluation</text>
+  <text class="tag" x="244" y="285.6" text-anchor="middle">評估</text>
   <path class="connector" d="M158 280 L174 280"/>
   <path class="connector" d="M165.0 285.5 L174 280 L165.0 274.5"/>
   <rect class="f-blue" x="336" y="254" width="128" height="52" rx="8"/>
-  <text class="tag" x="400" y="285.6" text-anchor="middle">Experiments</text>
+  <text class="tag" x="400" y="285.6" text-anchor="middle">實驗</text>
   <path class="connector" d="M314 280 L330 280"/>
   <path class="connector" d="M321.0 285.5 L330 280 L321.0 274.5"/>
   <rect class="f-blue" x="492" y="254" width="128" height="52" rx="8"/>
-  <text class="tag" x="556" y="285.6" text-anchor="middle">Optimization</text>
+  <text class="tag" x="556" y="285.6" text-anchor="middle">最佳化</text>
   <path class="connector" d="M470 280 L486 280"/>
   <path class="connector" d="M477.0 285.5 L486 280 L477.0 274.5"/>
   <path class="connector s-blue" d="M556 308 L556 336 L244 336 L244 310"/>
   <path class="connector s-blue" d="M249.5 319.0 L244 310 L238.5 319.0"/>
   <rect class="background" x="364.2" y="325" width="71.6" height="22" rx="4"/>
-  <text class="small c-blue" x="400" y="341.6" text-anchor="middle">iterate</text>
-  <text class="small muted" x="24" y="380">Page 16 calls the second row the ML lifecycle; page 22 renames it as shown.</text>
+  <text class="small c-blue" x="400" y="341.6" text-anchor="middle">反覆改進</text>
+  <text class="small muted" x="24" y="380">第 16 頁稱第二列為 ML 生命週期；第 22 頁改為圖中的名稱。</text>
 </svg>

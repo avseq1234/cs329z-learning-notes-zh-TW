@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="712" viewBox="0 0 640 712" role="img" aria-labelledby="title description">
-  <title id="title">MetaGPT: a software team following an SOP</title>
-  <desc id="description">MetaGPT, from Hong et al. A human gives a one-line requirement: write a classic and simple Flappy Bird game. Following a standard operating procedure, each role produces an artifact for the next: the product manager writes the requirement document (step 1 of 5, define); the architect writes the system design (step 2, design); the project manager writes the tasks and the engineer writes the code (step 3, plan and code); the QA engineer runs the tests (step 4, test). In step 5 the human does the acceptance check: pretty good, I can directly use the interface and keyboard to play Flappy Bird.</desc>
+  <title id="title">MetaGPT：依 SOP 運作的軟體團隊</title>
+  <desc id="description">MetaGPT，出自 Hong et al.。人類給出一行需求：寫一個經典又簡單的 Flappy Bird 遊戲。每個角色依照標準作業程序，為下一個角色產出產物：產品經理撰寫需求文件（5 步中的第 1 步，定義）；架構師撰寫系統設計（第 2 步，設計）；專案經理撰寫任務，工程師撰寫程式碼（第 3 步，規劃與寫程式）；QA 工程師執行測試（第 4 步，測試）。第 5 步由人類做驗收：很不錯，我可以直接用介面和鍵盤玩 Flappy Bird。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,58 +61,58 @@
   </style>
 
   <rect class="background" width="640" height="712" rx="8"/>
-  <text class="heading" x="24" y="46">MetaGPT: a software team following an SOP</text>
-  <text class="sub muted" x="24" y="80">Each role hands a document to the next.</text>
+  <text class="heading" x="24" y="46">MetaGPT：依 SOP 運作的軟體團隊</text>
+  <text class="sub muted" x="24" y="80">每個角色都把文件交給下一個。</text>
   <rect class="f-amber" x="24" y="104" width="592" height="56" rx="8"/>
-  <text class="body" x="320" y="138.3" text-anchor="middle">Human: “Write a classic and simple Flappy Bird game.”</text>
+  <text class="body" x="320" y="138.3" text-anchor="middle">人類：「寫一個經典又簡單的 Flappy Bird 遊戲。」</text>
   <rect class="f-blue" x="24" y="196" width="190" height="52" rx="8"/>
-  <text class="bodyb" x="119" y="228.3" text-anchor="middle">Product manager</text>
+  <text class="bodyb" x="119" y="228.3" text-anchor="middle">產品經理</text>
   <rect class="f-neutral" x="254" y="196" width="210" height="52" rx="8"/>
-  <text class="body" x="359" y="228.3" text-anchor="middle">Requirement document</text>
+  <text class="body" x="359" y="228.3" text-anchor="middle">需求文件</text>
   <path class="connector" d="M216 222 L252 222"/>
   <path class="connector" d="M243.0 227.5 L252 222 L243.0 216.5"/>
-  <text class="tag muted" x="616" y="228" text-anchor="end">1/5 DEFINE</text>
+  <text class="tag muted" x="616" y="228" text-anchor="end">1/5 定義</text>
   <path class="connector" d="M119 162 L119 194"/>
   <path class="connector" d="M113.5 185.0 L119 194 L124.5 185.0"/>
   <rect class="f-blue" x="24" y="278" width="190" height="52" rx="8"/>
-  <text class="bodyb" x="119" y="310.3" text-anchor="middle">Architect</text>
+  <text class="bodyb" x="119" y="310.3" text-anchor="middle">架構師</text>
   <rect class="f-neutral" x="254" y="278" width="210" height="52" rx="8"/>
-  <text class="body" x="359" y="310.3" text-anchor="middle">System design</text>
+  <text class="body" x="359" y="310.3" text-anchor="middle">系統設計</text>
   <path class="connector" d="M216 304 L252 304"/>
   <path class="connector" d="M243.0 309.5 L252 304 L243.0 298.5"/>
-  <text class="tag muted" x="616" y="310" text-anchor="end">2/5 DESIGN</text>
+  <text class="tag muted" x="616" y="310" text-anchor="end">2/5 設計</text>
   <path class="connector" d="M359 248 L359 262 L119 262 L119 276"/>
   <path class="connector" d="M113.5 267.0 L119 276 L124.5 267.0"/>
   <rect class="f-blue" x="24" y="360" width="190" height="52" rx="8"/>
-  <text class="bodyb" x="119" y="392.3" text-anchor="middle">Project manager</text>
+  <text class="bodyb" x="119" y="392.3" text-anchor="middle">專案經理</text>
   <rect class="f-neutral" x="254" y="360" width="210" height="52" rx="8"/>
-  <text class="body" x="359" y="392.3" text-anchor="middle">Tasks</text>
+  <text class="body" x="359" y="392.3" text-anchor="middle">任務</text>
   <path class="connector" d="M216 386 L252 386"/>
   <path class="connector" d="M243.0 391.5 L252 386 L243.0 380.5"/>
-  <text class="tag muted" x="616" y="392" text-anchor="end">3/5 PLAN &amp; CODE</text>
+  <text class="tag muted" x="616" y="392" text-anchor="end">3/5 規劃與寫程式</text>
   <path class="connector" d="M359 330 L359 344 L119 344 L119 358"/>
   <path class="connector" d="M113.5 349.0 L119 358 L124.5 349.0"/>
   <rect class="f-blue" x="24" y="442" width="190" height="52" rx="8"/>
-  <text class="bodyb" x="119" y="474.3" text-anchor="middle">Engineer</text>
+  <text class="bodyb" x="119" y="474.3" text-anchor="middle">工程師</text>
   <rect class="f-neutral" x="254" y="442" width="210" height="52" rx="8"/>
-  <text class="body" x="359" y="474.3" text-anchor="middle">Code</text>
+  <text class="body" x="359" y="474.3" text-anchor="middle">程式碼</text>
   <path class="connector" d="M216 468 L252 468"/>
   <path class="connector" d="M243.0 473.5 L252 468 L243.0 462.5"/>
   <path class="connector" d="M359 412 L359 426 L119 426 L119 440"/>
   <path class="connector" d="M113.5 431.0 L119 440 L124.5 431.0"/>
   <rect class="f-blue" x="24" y="524" width="190" height="52" rx="8"/>
-  <text class="bodyb" x="119" y="556.3" text-anchor="middle">QA engineer</text>
+  <text class="bodyb" x="119" y="556.3" text-anchor="middle">QA 工程師</text>
   <rect class="f-neutral" x="254" y="524" width="210" height="52" rx="8"/>
-  <text class="body" x="359" y="556.3" text-anchor="middle">Tests</text>
+  <text class="body" x="359" y="556.3" text-anchor="middle">測試</text>
   <path class="connector" d="M216 550 L252 550"/>
   <path class="connector" d="M243.0 555.5 L252 550 L243.0 544.5"/>
-  <text class="tag muted" x="616" y="556" text-anchor="end">4/5 TEST</text>
+  <text class="tag muted" x="616" y="556" text-anchor="end">4/5 測試</text>
   <path class="connector" d="M359 494 L359 508 L119 508 L119 522"/>
   <path class="connector" d="M113.5 513.0 L119 522 L124.5 513.0"/>
   <path class="connector" d="M359 576 L359 604"/>
   <path class="connector" d="M353.5 595.0 L359 604 L364.5 595.0"/>
   <rect class="f-amber" x="24" y="606" width="592" height="80" rx="8"/>
-  <text class="body" x="320" y="640.6" text-anchor="middle">Human acceptance check: “Pretty good! I can directly use the</text>
-  <text class="body" x="320" y="664" text-anchor="middle">interface and keyboard to play Flappy Bird.”</text>
-  <text class="tag muted" x="616" y="594" text-anchor="end">5/5 ACCEPT</text>
+  <text class="body" x="320" y="640.6" text-anchor="middle">人類驗收：「很不錯！我可以直接用介面</text>
+  <text class="body" x="320" y="664" text-anchor="middle">和鍵盤玩 Flappy Bird。」</text>
+  <text class="tag muted" x="616" y="594" text-anchor="end">5/5 驗收</text>
 </svg>

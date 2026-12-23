@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="620" viewBox="0 0 640 620" role="img" aria-labelledby="title description">
-  <title id="title">CoALA: where an agent's memories sit</title>
-  <desc id="description">The Cognitive Architectures for Language Agents (CoALA) framework of Sumers et al. Inside the agent, three long-term memories sit at the top. Procedural memory holds the LLM and the agent's code: the decision procedure sends prompts to the LLM, parses its output, and retrieves procedures; learning can write new agent code. Semantic memory holds knowledge and episodic memory holds past experiences; each supports retrieval into working memory and learning from it. Working memory holds what is available for reasoning now and exchanges information with the decision procedure. Working memory sends actions to the environment, which can be dialogue, physical, or digital, and receives observations back.</desc>
+  <title id="title">CoALA：代理人的記憶在哪裡</title>
+  <desc id="description">Sumers et al. 的語言代理人認知架構（Cognitive Architectures for Language Agents，CoALA）框架。代理人內部的上方有三種長期記憶。程序性記憶包含 LLM 和代理人的程式碼：決策程序把提示詞送給 LLM、解析輸出，並檢索程序；學習可以寫入新的代理人程式碼。語意記憶保存知識，情節記憶保存過去經驗；兩者都能檢索到工作記憶，也能從工作記憶學習。工作記憶保存目前可用於推理的內容，並與決策程序交換資訊。工作記憶把動作送往環境（可以是對話、實體或數位環境），再收回觀察。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,70 +61,70 @@
   </style>
 
   <rect class="background" width="640" height="620" rx="8"/>
-  <text class="heading" x="24" y="46">CoALA: where an agent's memories sit</text>
-  <text class="sub muted" x="24" y="80">Long-term memories at the top, the current decision below.</text>
+  <text class="heading" x="24" y="46">CoALA：代理人的記憶在哪裡</text>
+  <text class="sub muted" x="24" y="80">上方是長期記憶，下方是目前的決策。</text>
   <rect class="f-neutral" x="24" y="100" width="592" height="336" rx="8"/>
-  <text class="tag muted" x="40" y="126">AGENT</text>
+  <text class="tag muted" x="40" y="126">代理人</text>
   <rect class="f-blue" x="40" y="138" width="210" height="68" rx="8"/>
-  <text class="bodyb" x="145" y="167.9" text-anchor="middle">Procedural memory</text>
-  <text class="small muted" x="145" y="189.3" text-anchor="middle">the LLM and agent code</text>
+  <text class="bodyb" x="145" y="167.9" text-anchor="middle">程序性記憶</text>
+  <text class="small muted" x="145" y="189.3" text-anchor="middle">LLM 與代理人程式碼</text>
   <rect class="f-teal" x="266" y="138" width="160" height="68" rx="8"/>
-  <text class="bodyb" x="346" y="167.9" text-anchor="middle">Semantic memory</text>
-  <text class="small muted" x="346" y="189.3" text-anchor="middle">knowledge</text>
+  <text class="bodyb" x="346" y="167.9" text-anchor="middle">語意記憶</text>
+  <text class="small muted" x="346" y="189.3" text-anchor="middle">知識</text>
   <rect class="f-amber" x="442" y="138" width="158" height="68" rx="8"/>
-  <text class="bodyb" x="521" y="167.9" text-anchor="middle">Episodic memory</text>
-  <text class="small muted" x="521" y="189.3" text-anchor="middle">past experiences</text>
+  <text class="bodyb" x="521" y="167.9" text-anchor="middle">情節記憶</text>
+  <text class="small muted" x="521" y="189.3" text-anchor="middle">過去經驗</text>
   <path class="connector" d="M70 300 L70 210"/>
   <path class="connector" d="M75.5 219.0 L70 210 L64.5 219.0"/>
-  <text class="small muted" x="62" y="255" text-anchor="middle" transform="rotate(-90 62 255)">Prompt</text>
+  <text class="small muted" x="62" y="255" text-anchor="middle" transform="rotate(-90 62 255)">提示</text>
   <path class="connector" d="M118 210 L118 300"/>
   <path class="connector" d="M112.5 291.0 L118 300 L123.5 291.0"/>
-  <text class="small muted" x="110" y="255" text-anchor="middle" transform="rotate(-90 110 255)">Parse</text>
+  <text class="small muted" x="110" y="255" text-anchor="middle" transform="rotate(-90 110 255)">解析</text>
   <path class="connector" d="M166 210 L166 300"/>
   <path class="connector" d="M160.5 291.0 L166 300 L171.5 291.0"/>
-  <text class="small muted" x="158" y="255" text-anchor="middle" transform="rotate(-90 158 255)">Retrieval</text>
+  <text class="small muted" x="158" y="255" text-anchor="middle" transform="rotate(-90 158 255)">檢索</text>
   <path class="connector" d="M236 300 L236 210"/>
   <path class="connector" d="M241.5 219.0 L236 210 L230.5 219.0"/>
-  <text class="small muted" x="228" y="255" text-anchor="middle" transform="rotate(-90 228 255)">Learning</text>
+  <text class="small muted" x="228" y="255" text-anchor="middle" transform="rotate(-90 228 255)">學習</text>
   <path class="connector" d="M318 210 L318 300"/>
   <path class="connector" d="M312.5 291.0 L318 300 L323.5 291.0"/>
-  <text class="small muted" x="310" y="255" text-anchor="middle" transform="rotate(-90 310 255)">Retrieval</text>
+  <text class="small muted" x="310" y="255" text-anchor="middle" transform="rotate(-90 310 255)">檢索</text>
   <path class="connector" d="M392 300 L392 210"/>
   <path class="connector" d="M397.5 219.0 L392 210 L386.5 219.0"/>
-  <text class="small muted" x="384" y="255" text-anchor="middle" transform="rotate(-90 384 255)">Learning</text>
+  <text class="small muted" x="384" y="255" text-anchor="middle" transform="rotate(-90 384 255)">學習</text>
   <path class="connector" d="M496 210 L496 300"/>
   <path class="connector" d="M490.5 291.0 L496 300 L501.5 291.0"/>
-  <text class="small muted" x="488" y="255" text-anchor="middle" transform="rotate(-90 488 255)">Retrieval</text>
+  <text class="small muted" x="488" y="255" text-anchor="middle" transform="rotate(-90 488 255)">檢索</text>
   <path class="connector" d="M570 300 L570 210"/>
   <path class="connector" d="M575.5 219.0 L570 210 L564.5 219.0"/>
-  <text class="small muted" x="562" y="255" text-anchor="middle" transform="rotate(-90 562 255)">Learning</text>
+  <text class="small muted" x="562" y="255" text-anchor="middle" transform="rotate(-90 562 255)">學習</text>
   <rect class="f-neutral" x="40" y="304" width="156" height="116" rx="8"/>
-  <text class="bodyb" x="118" y="346.2" text-anchor="middle">Decision</text>
-  <text class="bodyb" x="118" y="369.6" text-anchor="middle">procedure</text>
-  <text class="small muted" x="118" y="391" text-anchor="middle">chooses actions</text>
+  <text class="bodyb" x="118" y="346.2" text-anchor="middle">決策</text>
+  <text class="bodyb" x="118" y="369.6" text-anchor="middle">程序</text>
+  <text class="small muted" x="118" y="391" text-anchor="middle">選擇動作</text>
   <rect class="f-blue" x="212" y="304" width="388" height="116" rx="8"/>
-  <text class="bodyb" x="228" y="334">Working memory</text>
-  <text class="small muted" x="228" y="358">what is available for</text>
-  <text class="small muted" x="228" y="378">reasoning right now</text>
+  <text class="bodyb" x="228" y="334">工作記憶</text>
+  <text class="small muted" x="228" y="358">目前可用於</text>
+  <text class="small muted" x="228" y="378">推理的內容</text>
   <path class="connector" d="M470 344 A40 26 0 1 1 470 380"/>
   <path class="connector" d="M480.5 379.1 L470 380 L475.6 388.9"/>
-  <text class="small muted" x="512" y="367" text-anchor="middle">Reasoning</text>
+  <text class="small muted" x="512" y="367" text-anchor="middle">推理</text>
   <path class="connector" d="M198 352 L210 352"/>
   <path class="connector" d="M201.0 357.5 L210 352 L201.0 346.5"/>
   <path class="connector" d="M210 376 L198 376"/>
   <path class="connector" d="M207.0 370.5 L198 376 L207.0 381.5"/>
   <path class="connector" d="M300 422 L300 490"/>
   <path class="connector" d="M294.5 481.0 L300 490 L305.5 481.0"/>
-  <text class="small muted" x="290" y="466" text-anchor="end">Actions</text>
+  <text class="small muted" x="290" y="466" text-anchor="end">動作</text>
   <path class="connector" d="M420 490 L420 422"/>
   <path class="connector" d="M425.5 431.0 L420 422 L414.5 431.0"/>
-  <text class="small muted" x="430" y="466">Observations</text>
+  <text class="small muted" x="430" y="466">觀察</text>
   <rect class="f-neutral" x="24" y="494" width="592" height="104" rx="8"/>
-  <text class="tag muted" x="40" y="522">ENVIRONMENT</text>
+  <text class="tag muted" x="40" y="522">環境</text>
   <rect class="f-neutral" x="40" y="538" width="176" height="44" rx="8"/>
-  <text class="body" x="128" y="566.3" text-anchor="middle">Dialogue</text>
+  <text class="body" x="128" y="566.3" text-anchor="middle">對話</text>
   <rect class="f-neutral" x="234" y="538" width="176" height="44" rx="8"/>
-  <text class="body" x="322" y="566.3" text-anchor="middle">Physical</text>
+  <text class="body" x="322" y="566.3" text-anchor="middle">實體</text>
   <rect class="f-neutral" x="428" y="538" width="176" height="44" rx="8"/>
-  <text class="body" x="516" y="566.3" text-anchor="middle">Digital</text>
+  <text class="body" x="516" y="566.3" text-anchor="middle">數位</text>
 </svg>

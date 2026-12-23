@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="452" viewBox="0 0 640 452" role="img" aria-labelledby="title description">
-  <title id="title">Pretraining, midtraining, posttraining</title>
-  <desc id="description">Drawn for this guide from Lecture 2, PDF pages 101 to 116, and the lecturer's answer about how the stages differ. Pretraining predicts next tokens over a broad, filtered and deduplicated text mix. Midtraining shifts the mix toward target domains such as code or math. Posttraining shapes assistant behavior with instruction fine-tuning, learning from human preferences, and reinforcement learning with verifiable rewards. Across the stages, mostly the data changes: in pretraining you don't really know what is in it, in midtraining you have a sense of it, and in posttraining you know exactly.</desc>
+  <title id="title">預訓練、中期訓練、後訓練</title>
+  <desc id="description">本指南依據第 2 講 PDF 第 101 到 116 頁，以及講者對各階段差異的回答繪製。預訓練在廣泛、經過過濾並去除重複的文字組合上預測下一個 token。中期訓練把組合轉向程式碼或數學等目標領域。後訓練以指令微調、從人類偏好中學習，以及使用可驗證獎勵的強化學習，塑造助理的行為。各階段之間，主要是資料改變：預訓練時你並不真正知道裡面有什麼，中期訓練時你有大致的概念，後訓練時你完全清楚。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,34 +61,34 @@
   </style>
 
   <rect class="background" width="640" height="452" rx="8"/>
-  <text class="heading" x="24" y="46">Three training stages</text>
-  <text class="sub muted" x="24" y="80">Mostly, what changes is the data</text>
+  <text class="heading" x="24" y="46">三個訓練階段</text>
+  <text class="sub muted" x="24" y="80">主要改變的是資料</text>
   <rect class="f-neutral" x="24" y="104" width="184" height="188" rx="8"/>
-  <text class="label" x="116" y="136" text-anchor="middle">Pretraining</text>
-  <text class="small" x="116" y="168" text-anchor="middle">broad text mix</text>
-  <text class="small muted" x="116" y="212" text-anchor="middle">extract text, detect</text>
-  <text class="small muted" x="116" y="234" text-anchor="middle">language, filter,</text>
-  <text class="small muted" x="116" y="256" text-anchor="middle">deduplicate</text>
+  <text class="label" x="116" y="136" text-anchor="middle">預訓練</text>
+  <text class="small" x="116" y="168" text-anchor="middle">廣泛的文字組合</text>
+  <text class="small muted" x="116" y="212" text-anchor="middle">擷取文字、辨識</text>
+  <text class="small muted" x="116" y="234" text-anchor="middle">語言、過濾、</text>
+  <text class="small muted" x="116" y="256" text-anchor="middle">去除重複</text>
   <rect class="f-amber" x="228" y="104" width="184" height="188" rx="8"/>
-  <text class="label" x="320" y="136" text-anchor="middle">Midtraining</text>
-  <text class="small" x="320" y="168" text-anchor="middle">mix shifts toward</text>
-  <text class="small muted" x="320" y="190" text-anchor="middle">target domains</text>
-  <text class="small muted" x="320" y="234" text-anchor="middle">e.g. code, math</text>
+  <text class="label" x="320" y="136" text-anchor="middle">中期訓練</text>
+  <text class="small" x="320" y="168" text-anchor="middle">組合轉向</text>
+  <text class="small muted" x="320" y="190" text-anchor="middle">目標領域</text>
+  <text class="small muted" x="320" y="234" text-anchor="middle">如程式碼、數學</text>
   <path class="connector" d="M212 198 L224 198"/>
   <path class="connector" d="M215.0 203.5 L224 198 L215.0 192.5"/>
   <rect class="f-teal" x="432" y="104" width="184" height="188" rx="8"/>
-  <text class="label" x="524" y="136" text-anchor="middle">Posttraining</text>
-  <text class="small" x="524" y="168" text-anchor="middle">shape behavior</text>
-  <text class="small muted" x="524" y="212" text-anchor="middle">instruction tuning</text>
-  <text class="small muted" x="524" y="234" text-anchor="middle">human preferences</text>
-  <text class="small muted" x="524" y="256" text-anchor="middle">verifiable rewards</text>
+  <text class="label" x="524" y="136" text-anchor="middle">後訓練</text>
+  <text class="small" x="524" y="168" text-anchor="middle">塑造行為</text>
+  <text class="small muted" x="524" y="212" text-anchor="middle">指令微調</text>
+  <text class="small muted" x="524" y="234" text-anchor="middle">人類偏好</text>
+  <text class="small muted" x="524" y="256" text-anchor="middle">可驗證的獎勵</text>
   <path class="connector" d="M416 198 L428 198"/>
   <path class="connector" d="M419.0 203.5 L428 198 L419.0 192.5"/>
-  <text class="bodyb" x="24" y="330">How well do you know the training data?</text>
+  <text class="bodyb" x="24" y="330">你有多了解訓練資料？</text>
   <defs><linearGradient id="know" x1="0" x2="1"><stop offset="0" stop-color="#a1a1aa" stop-opacity="0.15"/><stop offset="1" stop-color="#14b8a6" stop-opacity="0.9"/></linearGradient></defs>
   <rect x="24" y="348" width="592" height="18" rx="9" fill="url(#know)"/>
-  <text class="small muted" x="116" y="392" text-anchor="middle">not really</text>
-  <text class="small muted" x="320" y="392" text-anchor="middle">a sense of it</text>
-  <text class="small muted" x="524" y="392" text-anchor="middle">exactly</text>
-  <text class="small muted" x="24" y="432">The lecturer: between stages, mostly the data distribution changes.</text>
+  <text class="small muted" x="116" y="392" text-anchor="middle">不太了解</text>
+  <text class="small muted" x="320" y="392" text-anchor="middle">大致了解</text>
+  <text class="small muted" x="524" y="392" text-anchor="middle">完全了解</text>
+  <text class="small muted" x="24" y="432">講者：各階段之間，主要是資料分布改變。</text>
 </svg>

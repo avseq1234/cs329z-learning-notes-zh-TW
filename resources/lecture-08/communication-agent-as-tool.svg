@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="388" viewBox="0 0 640 388" role="img" aria-labelledby="title description">
-  <title id="title">Agent as tool: the caller keeps control</title>
-  <desc id="description">An agent used as a tool, from CellCog's comparison of handoffs and agents as tools. The user talks with the caller, which owns the conversation throughout. The caller sends the specialist a bounded request with selected context. The specialist returns an answer or artifact, and the caller continues and delivers the final response.</desc>
+  <title id="title">代理人當工具：呼叫者保有控制權</title>
+  <desc id="description">把代理人當成工具使用，出自 CellCog 對交接與「代理人當工具」的比較。使用者與呼叫者對話，整段對話始終由呼叫者負責。呼叫者把範圍明確的請求連同挑選過的上下文送給專家。專家回傳答案或成品，再由呼叫者繼續，並交付最終回應。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,27 +61,27 @@
   </style>
 
   <rect class="background" width="640" height="388" rx="8"/>
-  <text class="heading" x="24" y="46">Agent as tool: the caller keeps control</text>
-  <text class="sub muted" x="24" y="80">The specialist answers one bounded request.</text>
+  <text class="heading" x="24" y="46">代理人當工具：呼叫者保有控制權</text>
+  <text class="sub muted" x="24" y="80">專家只回答一個範圍明確的請求。</text>
   <rect class="f-amber" x="24" y="140" width="110" height="56" rx="8"/>
-  <text class="bodyb" x="79" y="174.3" text-anchor="middle">User</text>
+  <text class="bodyb" x="79" y="174.3" text-anchor="middle">使用者</text>
   <rect class="f-blue" x="220" y="140" width="180" height="56" rx="8"/>
-  <text class="bodyb" x="310" y="163.9" text-anchor="middle">Caller</text>
-  <text class="small muted" x="310" y="185.3" text-anchor="middle">owns the conversation</text>
+  <text class="bodyb" x="310" y="163.9" text-anchor="middle">呼叫者</text>
+  <text class="small muted" x="310" y="185.3" text-anchor="middle">負責整段對話</text>
   <path class="connector" d="M136 168 L218 168"/>
   <path class="connector" d="M209.0 173.5 L218 168 L209.0 162.5"/>
   <path class="connector" d="M145.0 162.5 L136 168 L145.0 173.5"/>
   <rect class="f-neutral" x="220" y="292" width="180" height="56" rx="8"/>
-  <text class="bodyb" x="310" y="315.9" text-anchor="middle">Specialist</text>
-  <text class="small muted" x="310" y="337.3" text-anchor="middle">a tool for the caller</text>
+  <text class="bodyb" x="310" y="315.9" text-anchor="middle">專家</text>
+  <text class="small muted" x="310" y="337.3" text-anchor="middle">呼叫者的工具</text>
   <path class="connector" d="M280 198 L280 290"/>
   <path class="connector" d="M274.5 281.0 L280 290 L285.5 281.0"/>
   <path class="connector" d="M340 290 L340 198"/>
   <path class="connector" d="M345.5 207.0 L340 198 L334.5 207.0"/>
-  <text class="small muted" x="268" y="238" text-anchor="end">bounded request</text>
-  <text class="small muted" x="268" y="258" text-anchor="end">+ selected context</text>
-  <text class="small muted" x="352" y="238">answer or</text>
-  <text class="small muted" x="352" y="258">artifact</text>
-  <text class="small muted" x="616" y="172" text-anchor="end">The caller writes</text>
-  <text class="small muted" x="616" y="192" text-anchor="end">the final reply.</text>
+  <text class="small muted" x="268" y="238" text-anchor="end">範圍明確的請求</text>
+  <text class="small muted" x="268" y="258" text-anchor="end">+ 挑選的上下文</text>
+  <text class="small muted" x="352" y="238">答案或</text>
+  <text class="small muted" x="352" y="258">成品</text>
+  <text class="small muted" x="616" y="172" text-anchor="end">由呼叫者撰寫</text>
+  <text class="small muted" x="616" y="192" text-anchor="end">最終回覆。</text>
 </svg>

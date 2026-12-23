@@ -1,131 +1,131 @@
-# Is it cheaper to read everything at once? An invalid first comparison, then a noisy corrected one
+# 一次全部讀完比較便宜嗎？先是無效的比較，再是修正後仍有雜訊的比較
 
-**Contributor:** [@Francescatai](https://github.com/Francescatai)
+**貢獻者：** [@Francescatai](https://github.com/Francescatai)
 
-**Source type:** Personal experience; experiment or comparison. The system studied is a private set of workflow skills for coding-agent CLIs, described here without names.
+**來源類型：** 個人經驗；實驗或比較。研究對象是一組供程式開發代理人 CLI 使用的私有工作流程 skill，這裡只描述，不公開名稱。
 
-**Evidence basis:** Saved event logs and per-call token usage from my own runs on 2026-11-01 and 2026-11-03: one offline audit of two earlier runs (no new model calls), then live runs of a corrected design on a small bug-fix task and on a larger feature task, using two different agent CLIs and, for the second CLI, three model tiers from one vendor family. Every run that passed the protocol check was scored for task completion, quality checks, and independent acceptance. Only runs that passed everything enter the paired means in Step 3; failed and setup runs are not in those means, and their counts and costs are reported separately in Step 4. The samples are small (1 to 3 pairs per cell), costs are the tools' own reported figures, and the raw logs contain local paths and are not published. Data end on 2026-11-03: later supplementary runs in the same repository are not included here.
+**證據依據：** 我自己在 2026-11-01 和 2026-11-03 執行時保存的事件日誌，以及每次呼叫的 token 用量：先對兩次較早的執行做一次離線稽核（沒有新的模型呼叫），再以修正後的設計，在一項小型修 bug 任務和一項較大的功能任務上實際執行。使用了兩種代理人 CLI，第二種 CLI 還測試了同一供應商家族的三個模型層級。每次通過協定檢查的執行，都會就任務完成度、品質檢查和獨立驗收評分。只有全部通過的執行才會納入步驟 3 的配對平均；失敗和設定用的執行不在平均內，它們的次數和成本另列於步驟 4。樣本很小（每個組合 1 到 3 對），成本是工具自己回報的數字，原始日誌含有本地路徑，因此不公開。資料截至 2026-11-03；同一個儲存庫後來的補充執行不包含在內。
 
-**Course connections:** [Context engineering](../concepts/context-engineering.md); [Evaluation uncertainty and cost](../concepts/evaluation-uncertainty-and-cost.md); [Evaluating long-running agent tasks](../concepts/evaluating-long-running-agents.md); [Lecture 5: Evaluate the task you actually have](../lectures/05-frameworks-and-orchestration.md#evaluate-the-task-you-actually-have).
+**課程連結：** [上下文工程](../concepts/context-engineering.md)；[評估的不確定性與成本](../concepts/evaluation-uncertainty-and-cost.md)；[評估長時間執行的代理人任務](../concepts/evaluating-long-running-agents.md)；[第 5 講：評估你實際要做的任務](../lectures/05-frameworks-and-orchestration.md#evaluate-the-task-you-actually-have)。
 
-## Case and context
+## 案例與背景
 
-Before a coding agent starts editing, a workflow I maintain has it read four files (the workflow's instructions, two reference pages, and the source file to change) and then run three read-only status queries (directory listing, uncommitted changes, current revision). The agent made those reads in two model round trips: files first, then queries.
+在程式開發代理人開始編輯之前，我維護的一個工作流程會讓它讀取四個檔案（工作流程指示、兩頁參考資料，以及要修改的原始碼檔），再執行三個唯讀狀態查詢（目錄清單、未提交的變更、目前版本）。代理人用兩次模型往返完成這些讀取：先讀檔案，再做查詢。
 
-The idea I wanted to test was simple. The queries do not depend on the file contents, so all seven could go in **one** round trip. One fewer round trip should cost fewer tokens, because every request re-sends the conversation so far.
+我想測試的想法很簡單。查詢不依賴檔案內容，所以七項可以放在**同一次**往返裡。少一次往返應該能少用 token，因為每次請求都會重新送出到目前為止的對話。
 
-The first comparison was run on a boundary bug in a pricing function. Its "bundled" arm put the same four files (three workflow pages and the source file) into one command's output; the three status queries still came in a later round, so it was not yet the one-round design described in Steps 2 and 3. Step 1 explains why that comparison is invalid.
+第一次比較使用的是計價函式中的一個邊界 bug。它的「合併」組把同樣四個檔案（三頁工作流程文件和原始碼檔）放進一個命令的輸出；三個狀態查詢仍在後面的一輪執行，所以還不是步驟 2 和 3 所描述的單輪設計。步驟 1 說明為什麼這次比較無效。
 
-## Approach and evidence
+## 做法與證據
 
-### Step 1: the first comparison was invalid
+### 步驟 1：第一次比較無效
 
-I did not compare the totals first. I rebuilt each run from its saved event log: which shell commands ran, what the model was actually shown, and the usage reported per request.
+我沒有先比較總量，而是從保存的事件日誌重建每次執行：跑了哪些 shell 命令、模型實際看到了什麼，以及每次請求回報的用量。
 
-| Observation | Split reads | Bundled reads |
+| 觀察 | 分開讀取 | 合併讀取 |
 | --- | ---: | ---: |
-| Model requests | 7 | 8 |
-| Tool calls | 13 | 13 |
-| Input tokens (includes cached) | 201,334 | 280,825 |
-| of which cached | 181,376 | 252,800 |
-| Output tokens | 1,128 | 1,518 |
-| Total (input + output) | 202,462 | 282,343 |
-| Same file content printed again by a later command | 0 files | 2 files, 26,143 bytes |
+| 模型請求 | 7 | 8 |
+| 工具呼叫 | 13 | 13 |
+| 輸入 token（含快取） | 201,334 | 280,825 |
+| 其中快取 | 181,376 | 252,800 |
+| 輸出 token | 1,128 | 1,518 |
+| 總計（輸入 + 輸出） | 202,462 | 282,343 |
+| 後來的命令再次印出相同檔案內容 | 0 個檔案 | 2 個檔案，26,143 位元組 |
 
-Taken at face value, the bundled arm looks about 40% worse. The audit showed why the table cannot be read that way:
+如果只看表面，合併組看起來差了約 40%。稽核說明了為什麼不能這樣解讀這張表：
 
-1. **The bundled arm's model-visible output was cut off.** Its tool output was truncated, and the agent later printed two of those files again. The arms were not the same condition: one saw complete input, the other did not. I recorded the comparison as invalid rather than as "bundling costs more."
-2. **A repeated read is not automatically waste.** Because the first view was truncated, the repeat may have been a repair. The 26,143 bytes cannot be subtracted as a saving.
-3. **Cached input is part of input.** The totals count input plus output once; cached tokens are not added again, and they are not free either.
-4. **Not every repeated step was redundant.** Both arms ran the tests twice (fail, edit, pass) and checked repository status before and after the edit. Those serve different purposes and stay in both arms.
+1. **合併組中，模型看得到的輸出被截斷了。** 它的工具輸出遭到截斷，代理人後來又印出其中兩個檔案。兩組條件並不相同：一組看到完整輸入，另一組沒有。我把這次比較記錄為無效，而不是記成「合併讀取成本較高」。
+2. **重複讀取不一定是浪費。** 因為第一次看到的內容被截斷，重複讀取可能是在補救。不能把 26,143 位元組當成可以省下來的量而扣掉。
+3. **快取輸入是輸入的一部分。** 總計只把輸入加輸出計算一次；不會再把快取 token 加一次，但它們也不是免費的。
+4. **不是每個重複步驟都多餘。** 兩組都執行了兩次測試（失敗、編輯、通過），也在編輯前後檢查儲存庫狀態。它們的用途不同，兩組都保留。
 
-### Step 2: the corrected design
+### 步驟 2：修正後的設計
 
-In the corrected design both arms receive the same complete content, and the only difference is one round versus two. Before a run counts, the scorer checks that the model-visible output was complete (not truncated), that the reads happened in the expected number of model responses, and that they finished before the first edit. A run that breaks the protocol, for example by running an undeclared command, is reported as failed with its cost recorded, and is not retried; no token cutoff stops a run early.
+在修正後的設計中，兩組都會收到同樣完整的內容，唯一差別是一輪或兩輪。執行要納入計算之前，評分器會檢查：模型看得到的輸出完整（沒有截斷）、讀取發生在預期次數的模型回應中，而且在第一次編輯前完成。違反協定的執行，例如執行未宣告的命令，會記錄為失敗並註明成本，而且不重試；不會因為 token 上限而提早停止執行。
 
-One setup mistake belongs in the record. My first smoke run on the second CLI used a flag that added an extra output tool; the harness rejected that tool as unknown, so the run failed even though the work was complete. That was my adapter's error, not a model failure. I fixed the adapter rather than loosening the harness, and recorded the failed run's cost (Step 4). After the fix I ran one more smoke run: a one-round run (242,052 tokens, 8 responses). It is a setup run, not a retry, and not one of the three valid pairs in Step 3.
+有一個設定錯誤應該記錄下來。我在第二種 CLI 上的第一次冒煙測試（smoke run），用了一個會多加一項輸出工具的旗標；harness 把它視為未知工具而拒絕，所以即使工作已經完成，該次執行仍算失敗。這是我的轉接器（adapter）錯誤，不是模型失敗。我修正了轉接器，沒有放寬 harness，並記錄該次失敗執行的成本（步驟 4）。修正後，我又跑了一次冒煙測試：單輪執行（242,052 token、8 次回應）。這是設定用的執行，不是重試，也不屬於步驟 3 的三組有效配對。
 
-### Step 3: results
+### 步驟 3：結果
 
-Every table and mean in this step covers only valid comparable runs, meaning runs that passed every check. Failed and setup runs are excluded here and reported in Step 4.
+本步驟的每張表和平均值，只涵蓋有效且可比較的執行，也就是通過所有檢查的執行。失敗和設定用的執行在這裡排除，列在步驟 4。
 
-**First CLI, one model, small task, one pair.** Two-round 235,216 tokens, one-round 232,433, a difference of 2,783 (about 1.2%). The cached token counts differed between the two (213,632 versus 199,296), but with only one valid pair in this data window I cannot estimate within-arm variation or attribute the total-token gap to the read grouping.
+**第一種 CLI、一個模型、小任務、一對。** 兩輪組用了 235,216 token，單輪組用了 232,433，相差 2,783（約 1.2%）。兩者的快取 token 數不同（213,632 和 199,296），但這段資料期間只有一對有效執行，所以我無法估計組內變異，也無法把總 token 差距歸因於讀取分組方式。
 
-**Second CLI, mid-size model, small task, three pairs.**
+**第二種 CLI、中型模型、小任務、三對。**
 
-| Pair | Two-round tokens | One-round tokens | Cost, two-round (USD) | Cost, one-round (USD) |
+| 配對 | 兩輪 token | 單輪 token | 兩輪成本（USD） | 單輪成本（USD） |
 | --- | ---: | ---: | ---: | ---: |
 | 1 | 218,836 | 191,915 | 0.146 | 0.146 |
 | 2 | 219,252 | 191,439 | 0.146 | 0.145 |
 | 3 | 188,829 | 191,763 | 0.144 | 0.145 |
-| Mean | 208,972 | 191,706 | 0.145 | 0.145 |
+| 平均 | 208,972 | 191,706 | 0.145 | 0.145 |
 
-On tokens the one-round variant used 8.3% fewer on average, but pair 3 went the other way. Across the three valid one-round runs the range was narrow (191.4k to 191.9k), while the two-round runs ranged from 188.8k to 219.3k. At three decimal places, both mean costs round to US$0.145. The tokens saved were mostly cheap cache reads.
+以 token 來看，單輪版本平均少用 8.3%，但第 3 對方向相反。三次有效的單輪執行範圍很窄（191.4k 到 191.9k），兩輪執行則從 188.8k 到 219.3k。取到小數點後三位，兩者的平均成本都四捨五入為 US$0.145。省下的 token 大多是便宜的快取讀取。
 
-**Second CLI, large-tier model, small task, two pairs.** Means 160,324 (two-round) and 147,420 (one-round), about 8% fewer, but in one pair the one-round run used 1,744 *more* tokens and in the other 27,551 fewer. Costs were within a few thousandths of a dollar.
+**第二種 CLI、大型模型、小任務、兩對。** 平均為 160,324（兩輪）和 147,420（單輪），約少 8%；但其中一對的單輪執行*多*用了 1,744 token，另一對則少用 27,551。成本差距只有千分之幾美元。
 
-**Second CLI, small-tier model, small task.** Token use varied widely even within one arm (two two-round runs differed by 261,545 tokens). One pair was complete: 573,533 versus 375,859 (34% fewer), but the other pair's one-round run broke the protocol by running an undeclared command and was recorded as failed, so there is only one comparable pair. That is not enough to say anything.
+**第二種 CLI、小型模型、小任務。** 即使在同一組內，token 用量也相差很大（兩次兩輪執行差了 261,545 token）。有一對完整：573,533 和 375,859（少 34%），但另一對的單輪執行因為執行未宣告的命令而違反協定，記錄為失敗，所以只有一對可以比較。這不足以得出任何結論。
 
-**Second CLI, mid-size model, larger task, three pairs.** The larger task spans eight modules and requires changes in four of them. Here the one-round variant used **more**: mean 237,103 versus 216,006 tokens (+9.8%) and 0.217 versus 0.207 USD (+5%). The three pairs disagreed in direction. Tokens ranged from about 192k to 263k within the two-round arm and from about 196k to 275k within the one-round arm. Total model responses ranged from 6 to 8 across these six valid runs, including the initial reads. This combination's own smoke run (9 responses) is excluded here. The saved traces associate much of the token variation with total response count; this small comparison does not isolate the contribution of the initial read grouping. The initial reads were mostly the three workflow pages (about 41 KB) with only about 5.5 KB of task code, so "larger task" did not much enlarge what was read first.
+**第二種 CLI、中型模型、較大任務、三對。** 較大的任務橫跨八個模組，需要修改其中四個。這次單輪版本用得**更多**：平均 237,103 對 216,006 token（+9.8%），成本 0.217 對 0.207 USD（+5%）。三對的方向並不一致。兩輪組的 token 範圍約為 192k 到 263k，單輪組約為 196k 到 275k。這六次有效執行的模型回應總數介於 6 到 8 次，包括初始讀取。這個組合自己的冒煙測試（9 次回應）在這裡排除。保存的執行紀錄顯示，大部分 token 變異與總回應次數相關；這項小型比較無法單獨分離出初始讀取分組的影響。初始讀取的內容主要是三頁工作流程文件（約 41 KB），任務程式碼只有約 5.5 KB，所以「任務較大」並沒有讓一開始讀取的內容增加多少。
 
-### Step 4: failed and setup runs in the corrected design
+### 步驟 4：修正後設計中的失敗與設定執行
 
-The means above leave out two failed runs and the setup runs. The four CLI jobs of the invalid first comparison (954,156 tokens in total) and the per-workspace protection probes are not in any total below.
+以上平均排除了兩次失敗執行和設定執行。無效的第一次比較所用的四個 CLI 工作（合計 954,156 token），以及針對各工作區的保護探測，都不包含在以下任何總計中。
 
-- **Failed runs:** two. One was the adapter error described in Step 2, on the second CLI with the mid-size model (290,797 tokens; the work itself was complete). The other was the small-tier model's one-round run that broke the protocol (280,184 tokens, about US$0.013). There were no quality repairs in any run listed here.
-- **Setup runs:** each model-and-task combination had at least one smoke run before its pairs (the mid-size model on the small task had two), and these are not in the paired means.
-- **Totals by combination, including failed and setup runs:**
+- **失敗執行：** 兩次。一次是步驟 2 所述的轉接器錯誤，發生在第二種 CLI 搭配中型模型（290,797 token；工作本身已完成）。另一次是小型模型的單輪執行違反協定（280,184 token，約 US$0.013）。這裡列出的執行都沒有做品質修補。
+- **設定執行：** 每個模型和任務的組合，在配對執行之前都至少有一次冒煙測試（中型模型搭配小任務則有兩次），這些不包含在配對平均中。
+- **各組合的總計，包括失敗與設定執行：**
 
-| Combination | CLI jobs | Total tokens | Total cost |
+| 組合 | CLI 工作數 | 總 token | 總成本 |
 | --- | ---: | ---: | ---: |
-| First CLI, one model, small task | 3 (1 smoke, 1 pair) | 702,857 | not available |
-| Second CLI, mid-size model, small task | 8 (2 smoke, 3 pairs) | 1,734,883 | about US$1.25 (all 8 jobs) |
-| Second CLI, large-tier model, small task | 5 | 778,535 | about US$1.42 |
-| Second CLI, small-tier model, small task | 5 | 1,753,842 | about US$0.07 |
-| Second CLI, mid-size model, larger task | 7 | 1,707,350 | about US$1.54 |
+| 第一種 CLI、一個模型、小任務 | 3（1 次冒煙測試、1 對） | 702,857 | 無資料 |
+| 第二種 CLI、中型模型、小任務 | 8（2 次冒煙測試、3 對） | 1,734,883 | 約 US$1.25（全部 8 個工作） |
+| 第二種 CLI、大型模型、小任務 | 5 | 778,535 | 約 US$1.42 |
+| 第二種 CLI、小型模型、小任務 | 5 | 1,753,842 | 約 US$0.07 |
+| 第二種 CLI、中型模型、較大任務 | 7 | 1,707,350 | 約 US$1.54 |
 
-The second CLI's mid-size model on the small task used eight jobs: two smoke runs (one failed) and six valid runs forming three pairs. The approximately US$1.25 is the sum of all eight, including the failed adapter run:
+第二種 CLI 的中型模型在小任務上用了八個工作：兩次冒煙測試（一次失敗），以及六次有效執行，組成三對。約 US$1.25 是全部八個工作的總和，包括失敗的轉接器執行：
 
-| Runs covered | CLI jobs | Total tokens | Total cost (USD) |
+| 涵蓋的執行 | CLI 工作數 | 總 token | 總成本（USD） |
 | --- | ---: | ---: | ---: |
-| Failed adapter smoke | 1 | 290,797 | 0.1968 |
-| Successful second smoke | 1 | 242,052 | 0.1804 |
-| Three valid pairs in Step 3 | 6 | 1,202,034 | 0.8724 |
-| Total | 8 | 1,734,883 | 1.2496 |
+| 失敗的轉接器冒煙測試 | 1 | 290,797 | 0.1968 |
+| 成功的第二次冒煙測試 | 1 | 242,052 | 0.1804 |
+| 步驟 3 的三對有效執行 | 6 | 1,202,034 | 0.8724 |
+| 總計 | 8 | 1,734,883 | 1.2496 |
 
-Three small probes outside the CLI, each a few cents, are not in any total. These totals show what running the corrected-design study cost.
+CLI 之外還有三次小型探測，每次花費幾美分，不包含在任何總計中。這些總計顯示了執行修正後設計的研究需要多少成本。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-**Check what the model was shown before comparing what it spent.** A cost difference between two prompts means little if the arms differ in what reached the model. I require evidence from the model-visible side of each tool result (complete, not truncated) before a run counts, and I do not accept the agent saying it read a file as evidence.
+**比較花了多少之前，先檢查模型看到了什麼。** 如果兩組送到模型的內容不同，兩個提示詞之間的成本差異就沒有太大意義。執行要納入計算之前，我要求每個工具結果都有來自模型可見端的證據（完整、沒有截斷），不接受只由代理人聲稱自己讀過檔案。
 
-**Compare the difference with the variation inside one arm.** Within-arm spread differed by combination, and each combination has at most three runs per arm. Large-tier model: the two two-round runs (both 6 responses) differed by 495 tokens; the two one-round runs (6 and 5 responses) differed by 29,790. Mid-size model, small task: the three two-round runs spanned about 30k tokens, and the three one-round runs spanned about 0.5k. A mean difference of a few percent therefore cannot be read without these per-combination spreads. Across the repeated comparisons, pair differences changed direction. The samples do not establish a general token saving or increase.
+**把差異和組內變異相比。** 組內差距會因組合而異，而且每個組合的每組最多只有三次執行。大型模型的兩次兩輪執行（都是 6 次回應）相差 495 token，兩次單輪執行（6 和 5 次回應）則相差 29,790。中型模型在小任務上的三次兩輪執行跨越約 30k token，三次單輪執行則只有約 0.5k。因此，平均差幾個百分點時，必須連同各組合的變異範圍一起看。在重複比較中，配對差異的方向也會改變。這些樣本無法證明普遍的 token 節省或增加。
 
-**Tokens are not cost.** For the mid-size model on the small task, the one-round arm used about 8% fewer tokens on average, mostly from cache reads. Mean reported cost rounded to US$0.145 in both arms.
+**token 不等於成本。** 中型模型在小任務上，單輪組平均少用約 8% 的 token，但主要是快取讀取。兩組回報的平均成本都四捨五入為 US$0.145。
 
-**What the one-round design did reliably.** It removes one model round trip from the start. In the mid-size model's three valid small-task pairs, the one-round arm also had a narrower observed token range; that is a sample observation, not evidence that the design generally reduces variation. The design did not reliably reduce total tokens or cost. The rest of the task (implementation and debugging turns) dominated the totals. I would not present this method as a way to save tokens unless something also reduces the number of turns after the reads.
+**單輪設計穩定做到的事。** 它在開頭省下一次模型往返。在中型模型的三對有效小任務執行中，單輪組觀察到的 token 範圍也較窄；這是樣本觀察，不能證明該設計普遍能降低變異。這個設計沒有穩定降低總 token 或成本。任務的其餘部分（實作和除錯回合）占了總量的大部分。除非還有其他方法能減少讀取之後的回合數，否則我不會把這種做法當成節省 token 的方法。
 
-**Trade-off.** On the first CLI, the one-round design put all seven outputs into one tool result, and a larger result can run into a truncation limit, as the bundled command did in the first comparison. On the second CLI the one-round reads were parallel calls in one response, so each result stayed separate. After both batches have been read, the two arms hold the same complete results in their conversation history, so a larger first result does not by itself make every later request larger. Total usage then depends on the turns that follow and on caching. My saved traces show no later-request difference that I can attribute to the one-round grouping.
+**取捨。** 在第一種 CLI 上，單輪設計把七項輸出放進同一個工具結果，而較大的結果可能碰到截斷上限，就像第一次比較中的合併命令。在第二種 CLI 上，單輪讀取是在同一次回應中平行呼叫，所以每個結果仍然分開。兩批都讀完後，兩組的對話歷史保存的是相同的完整結果，因此第一個結果較大，本身並不會讓後面的每次請求都變大。之後的總用量取決於後續回合和快取。在我保存的執行紀錄中，沒有發現後續請求有任何差異能歸因於單輪分組。
 
-## Course connections
+## 課程連結
 
-[Context engineering](../concepts/context-engineering.md) asks what belongs in the next model call. This case adds a measurement point: the *form* in which context arrives (one combined result versus several separate results) can change what the model sees and what it repeats, so a context change needs a check on the delivered content, not only on the request.
+[上下文工程](../concepts/context-engineering.md)問的是：下一次模型呼叫中該放什麼。這個案例增加了一個量測點：上下文送達的*形式*（合併成一個結果，或分成多個結果）會改變模型看到什麼、重複讀什麼，所以改變上下文時，要檢查實際送達的內容，不能只看請求。
 
-[Evaluation uncertainty and cost](../concepts/evaluation-uncertainty-and-cost.md) says a score difference should be read with repeated-run variation and resource use. This note adds a small worked case: in the mid-size model's small-task study, the mean token difference between arms (about 8%) did not produce an observable dollar saving, and within-arm spread differed by combination (495 tokens between the large-tier two-round runs, about 30k across the mid-size two-round runs). The concept page's leaderboard example is about scores; here the measured quantity is spend.
+[評估的不確定性與成本](../concepts/evaluation-uncertainty-and-cost.md)說，閱讀分數差異時，應該一併考慮重複執行的變異和資源使用。本筆記補充一個小型實例：在中型模型的小任務研究中，兩組的平均 token 差異（約 8%）沒有帶來可觀察到的金額節省，而且組內差距會因組合而異（大型模型的兩次兩輪執行相差 495 token，中型模型的兩輪執行則跨越約 30k）。概念頁的排行榜例子談的是分數；這裡量測的是花費。
 
-[Evaluating long-running agent tasks](../concepts/evaluating-long-running-agents.md) says to count attempts rather than only outcomes. The same applies to comparisons between designs: report failed attempts and their cost alongside each arm, and report cases where the arms were not comparable instead of dropping them. Lecture 5's advice to evaluate the task you actually have extends to evaluating the comparison itself. The [CLI configuration note](cli-calls-inherit-user-config.md) is a different token case: there extra input came from an unseen configuration layer, here the arms differ in how a fixed input was delivered.
+[評估長時間執行的代理人任務](../concepts/evaluating-long-running-agents.md)說，要計算嘗試次數，不要只看結果。比較不同設計時也適用：每組都要一起回報失敗的嘗試及其成本；如果兩組無法比較，也要回報，不要直接刪掉。第 5 講建議評估你實際面對的任務，這項建議也可以延伸到評估比較本身。[CLI 設定筆記](cli-calls-inherit-user-config.md)是另一種 token 案例：那裡多出的輸入來自看不見的設定層，這裡則是兩組交付固定輸入的方式不同。
 
-Two nearby pages are about different things. [Lecture 6's observation masking](../lectures/06-agent-design-patterns-and-scaffolds.md) shortens old tool results on purpose, to focus later prompts; the truncation here was accidental and in the *first* result, so it changed the evidence rather than saving space. [Prefill, decode, and the KV cache](../concepts/prefill-decode-and-kv-cache.md) explains why cached input is cheaper to compute but still counted, and the [verification-gates note](agent-pipeline-verification-gates.md) reports a spend breakdown for a pipeline, not a controlled comparison between two designs.
+附近有兩頁談的是不同的事。[第 6 講的觀察遮罩](../lectures/06-agent-design-patterns-and-scaffolds.md)會刻意縮短舊的工具結果，讓後續提示詞更聚焦；這裡的截斷則是意外，而且發生在*第一個*結果，所以改變的是證據，不是節省空間。[Prefill、decode 與 KV cache](../concepts/prefill-decode-and-kv-cache.md)說明了為什麼快取輸入的計算成本較低，卻仍然會計入用量；[驗證關卡筆記](agent-pipeline-verification-gates.md)回報的是管線的花費明細，不是兩種設計的受控比較。
 
-These links are my interpretation, not claims made in the course.
+這些連結是我的解讀，不是課程的主張。
 
-## Limits and open questions
+## 限制與未解問題
 
-- One task of each size (a small bug fix and a larger feature task), 1 to 3 pairs per cell, synthetic code, tools' own usage figures. Nothing here estimates a general effect, and in every second-CLI pair the two-round arm ran first.
-- All second-CLI results came from one CLI and one vendor family. The first CLI's result is a single pair, and I had no traceable price for it, so it is reported in tokens only.
-- I counted tokens as input (including cache creation and cache reads) plus output so that the two tools' figures line up. Streaming snapshots of output tokens disagreed with the final figure, so I cross-checked only the input side.
-- I did not analyze elapsed time.
-- The small-tier model issued an undeclared command in 1 of its 5 CLI jobs (one smoke run and four pair runs). The mid-size model also had a rejected smoke run because the adapter exposed an extra tool (Step 2). Only the small-tier failure was attributed to the model. That is too few runs to say the model is less compliant.
-- Open: if the first result is large enough to be truncated, does the risk of truncation outweigh the saved round trip, or does what follows (later turns, caching) still decide the total?
-- Open: would a task where the initial reads are the larger share of the work (many large files up front) show a consistent saving?
-- Open: does anything that reduces the number of turns after the initial reads change the picture, since those turns dominated the totals here?
+- 每種大小各一項任務（小型 bug 修正和較大的功能任務），每個組合 1 到 3 對，使用合成程式碼和工具自己的用量數字。這裡沒有估計任何普遍效果，而且第二種 CLI 的每一對都先執行兩輪組。
+- 第二種 CLI 的所有結果都來自同一種 CLI 和同一個供應商家族。第一種 CLI 的結果只有一對，而且我沒有可以追溯來源的價格，所以只回報 token。
+- 我把 token 算成輸入（包括建立快取和讀取快取）加輸出，讓兩種工具的數字能對齊。輸出 token 的串流快照和最終數字不一致，所以我只交叉核對輸入端。
+- 我沒有分析經過時間。
+- 小型模型在 5 個 CLI 工作中，有 1 個執行了未宣告的命令（一次冒煙測試和四次配對執行）。中型模型也有一次冒煙測試被拒絕，原因是轉接器多提供了一個工具（步驟 2）。只有小型模型的失敗歸因於模型。執行次數太少，不能說該模型比較不守規則。
+- 未解：如果第一個結果大到會被截斷，截斷的風險是否會大於省下的一次往返？還是後續的內容（之後的回合、快取）仍然決定總量？
+- 未解：如果任務中，初始讀取占的工作比例更大（一開始就有很多大型檔案），能不能看到穩定的節省？
+- 未解：由於後續回合占了這裡總量的大部分，如果能減少初始讀取之後的回合數，結果會不會改變？

@@ -1,56 +1,56 @@
-# Repeated-trial success and consistency
+# 重複試驗的成功與一致性
 
-**Course source:** [Lecture 15: Handling nondeterminism](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#part-5-handling-nondeterminism-pdf-pages-83-88) | [PDF pages 83-88](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=83)
+**課程來源：** [第 15 講：處理非確定性](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#part-5-handling-nondeterminism-pdf-pages-83-88) | [PDF 第 83-88 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=83)
 
-**Earlier course source:** [Lecture 4: Why repeat the same task?](../lectures/04-tool-use.md#why-repeat-the-same-task-passk)
+**較早的課程來源：** [第 4 講：為什麼要重複同一項任務？](../lectures/04-tool-use.md#why-repeat-the-same-task-passk)
 
-## The question
+## 核心問題
 
-Do we need one successful attempt within a budget, or consistent success across every attempt?
+我們需要的是在預算內成功一次，還是每次嘗試都穩定成功？
 
-## State what is repeated
+## 說明重複的是什麼
 
-A **trial** is a complete attempt at the task under the stated evaluation conditions. An activity can retry several times inside one trial. Repeating whole trials and repairing one attempt using feedback are different protocols; see [evaluating long-running agents](evaluating-long-running-agents.md).
+**試驗**（trial）是在所述評估條件下，對任務的一次完整嘗試。一次試驗之內，某項活動可以重試好幾次。重複整個試驗，與利用回饋修復同一次嘗試，是不同的流程；請見[評估長時間執行的代理人](evaluating-long-running-agents.md)。
 
-| Metric | Per-task question |
+| 指標 | 對每項任務提出的問題 |
 | --- | --- |
-| Single-attempt success | How often does one attempt succeed? |
-| `pass@k` | Does at least one of `k` attempts succeed? |
-| `pass^k` | Do all `k` attempts succeed? |
+| 單次嘗試成功率 | 一次嘗試多常成功？ |
+| `pass@k` | `k` 次嘗試中，是否至少成功一次？ |
+| `pass^k` | `k` 次嘗試是否全部成功？ |
 
-Compute repeated-trial metrics per task before averaging across the task set. The caret notation in `pass^k` does not instruct us to raise the benchmark's overall average to a power.
+先逐項任務計算重複試驗指標，再對整組任務取平均。`pass^k` 中的插入符號，並不是要我們把基準測試的整體平均取次方。
 
-## Estimate from observed trials
+## 從觀察到的試驗估計
 
-For a task with `n` recorded trials and `c` successes, and `1 <= k <= n`:
+對一項有 `n` 次試驗紀錄、`c` 次成功的任務，且 `1 <= k <= n`：
 
 ```text
-estimated pass@k = 1 - C(n - c, k) / C(n, k)
-estimated pass^k = C(c, k) / C(n, k)
+估計的 pass@k = 1 - C(n - c, k) / C(n, k)
+估計的 pass^k = C(c, k) / C(n, k)
 ```
 
-`C(a, b)` counts unordered groups of `b` items selected from `a`, and is zero when `b > a`. At least one success excludes all-failure groups. All-success groups contain only successes. Both estimators equal `c/n` when `k = 1`.
+`C(a, b)` 計算從 `a` 個項目中選出 `b` 個的無序組合數，當 `b > a` 時為零。至少成功一次，就是排除全部失敗的組合；全部成功的組合則只包含成功。`k = 1` 時，兩個估計量都等於 `c/n`。
 
-**Practical extension: one shared example.** With five trials and two successes, there are ten pairs. Three pairs contain only failures, so estimated `pass@2 = 1 - 3/10 = 70%`. Only one pair contains two successes, so estimated `pass^2 = 1/10 = 10%`. This is arithmetic on observed trials, not a guarantee about future calls.
+**實務延伸：共用同一個例子。** 五次試驗、兩次成功時，共有十種兩兩組合。其中三組只包含失敗，所以估計的 `pass@2 = 1 - 3/10 = 70%`。只有一組包含兩次成功，所以估計的 `pass^2 = 1/10 = 10%`。這是對觀察到的試驗所做的算術，不是對未來呼叫的保證。
 
-If a task's true single-attempt success probability is `p` and attempts are independent under fixed conditions, its population probabilities are `1 - (1 - p)^k` and `p^k`. Substituting a sample fraction into these expressions is not the same as the combination-based estimators. The [lecture's worked examples](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#why-the-slides-two-agents-have-the-same-average) explain why the observed four-trial example gives about 83% and 17%, while a hypothetical known 50% coin flip gives 75% and 25%.
+如果某項任務真正的單次成功機率是 `p`，且各次嘗試在固定條件下互相獨立，它的母體機率就是 `1 - (1 - p)^k` 與 `p^k`。把樣本比例代入這些式子，與使用組合式估計量並不相同。[課堂的完整範例](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#why-the-slides-two-agents-have-the-same-average)說明，為什麼觀察四次試驗的例子得到約 83% 與 17%，而假設已知成功率為 50% 的擲硬幣則得到 75% 與 25%。
 
-## An average hides where failures occur
+## 平均值掩蓋了失敗發生在哪裡
 
-An agent that passes half its trials on every task and one that always passes half the tasks but always fails the rest can share the same average. Retries can help the former while doing little for the latter's unsolved tasks. An overall average loses that task-level structure.
+一個代理人在每項任務上都有一半試驗通過，另一個總是通過一半的任務，其餘則總是失敗；兩者可以有相同的平均值。重試對前者可能有幫助，對後者未解決的任務則作用不大。整體平均會失去這種任務層級的結構。
 
-More allowed attempts generally make at-least-one success easier and all-success consistency harder for a task with a nontrivial failure chance. Report `k`, `n`, task counts, grading rules, exclusions, and the cost of the whole procedure.
+對失敗機率不可忽視的任務來說，允許的嘗試次數越多，通常越容易至少成功一次，也越難做到全部成功。請報告 `k`、`n`、任務數、評分規則、排除項目，以及整個程序的成本。
 
-## Match the metric to deployment
+## 依部署情境選擇指標
 
-`pass@k` is useful when candidates can be checked before one is selected, such as patches tested before integration. It does not measure the selector's ability to find the successful candidate. `pass^k` emphasizes consistency when attempts reach users or change the world, such as purchases or customer-service interactions.
+如果候選結果可以先檢查再從中選出一個，例如整合前測試過的修補程式，`pass@k` 就很有用。它並不量測選擇機制找出成功候選的能力。如果每次嘗試都會到達使用者，或改變外部世界，例如購買或客服互動，`pass^k` 則強調一致性。
 
-Neither metric measures failure severity or grants authority to act. Both inherit the grader's mistakes. Adaptive retries, shared state, and correlated failures require the protocol to be described rather than silently treated as independent draws. See [benchmark tasks and evaluation protocols](benchmark-tasks-and-evaluation-protocols.md) and [evaluation uncertainty and cost](evaluation-uncertainty-and-cost.md).
+兩種指標都不量測失敗的嚴重程度，也不授予行動權限。兩者都會承襲評分器的錯誤。如果有自適應重試、共享狀態或彼此相關的失敗，就必須說明流程，而不能默默當成獨立抽樣。請見[基準測試任務與評估協定](benchmark-tasks-and-evaluation-protocols.md)及[評估的不確定性與成本](evaluation-uncertainty-and-cost.md)。
 
-## Connection to practice
+## 與實務的連結
 
-The [nondeterministic-agent testing note](../field-notes/testing-non-deterministic-agents.md#handling-non-determinism-repeated-runs--a-pass-rate-gate) describes a deployed-system promotion gate based on average pass rate and explicitly distinguishes it from `pass^k`. This is a contributor's implementation choice, not evidence that the two metrics are interchangeable.
+[測試非確定性代理人的筆記](../field-notes/testing-non-deterministic-agents.md#handling-non-determinism-repeated-runs--a-pass-rate-gate)描述了一個已部署系統，以平均通過率作為晉升關卡，並明確區分它與 `pass^k`。這是貢獻者的實作選擇，不是兩種指標可以互換的證據。
 
-## Check your understanding
+## 檢查你的理解
 
-Why does finding one correct patch among five candidates answer a different question from executing five customer actions with one success? If later attempts receive earlier failures as feedback, what protocol are you actually measuring?
+在五個候選中找到一個正確的修補程式，與執行五個客戶動作而只有一個成功，為什麼回答的是不同的問題？如果後面的嘗試會收到先前失敗的回饋，你實際上量測的是什麼流程？

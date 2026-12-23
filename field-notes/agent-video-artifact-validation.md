@@ -1,93 +1,101 @@
-# When an agent verified the plan, but the media artifact was wrong
+# 代理人驗證了計畫，媒體產物卻是錯的
 
-**Contributor:** [@guoyutw](https://github.com/guoyutw)
+**貢獻者：** [@guoyutw](https://github.com/guoyutw)
 
-**Source type:** Firsthand production experience, bounded verification results, and proposed tests
+**來源類型：** 第一手的正式環境經驗、範圍有限的驗證結果，以及提議的測試
 
-**Evidence basis:** A private production incident, saved draft readback, and owner playback. The arithmetic is inspectable here; the media and review records are private, and broader regression tests are proposed.
+**證據依據：** 一起未公開的正式環境事件、回讀儲存後的草稿，以及擁有者實際播放。算式可以在這裡檢查；媒體與審查紀錄不公開，更廣泛的迴歸測試則仍是提議。
 
-**Course connections:** [Lecture 4: Evaluating tool use](../lectures/04-tool-use.md#part-5-evaluating-tool-use-pdf-pages-58-68); [Evaluating tool use](../concepts/evaluating-tool-use.md); [Lecture 5: Orchestration and telemetry](../lectures/05-frameworks-and-orchestration.md#part-5-orchestration-and-telemetry-pdf-pages-90-122)
+**課程連結：** [第 4 講：評估工具使用](../lectures/04-tool-use.md#part-5-evaluating-tool-use-pdf-pages-58-68)；[評估工具使用](../concepts/evaluating-tool-use.md)；[第 5 講：編排與遙測](../lectures/05-frameworks-and-orchestration.md#part-5-orchestration-and-telemetry-pdf-pages-90-122)
 
-## Case and context
+## 案例與背景
 
-### The task and what "correct" meant
+### 任務內容，以及「正確」的意思
 
-I use an AI-assisted workflow to turn a recorded conversation into an edited video. One component selects passages for their narrative meaning; an executor locates those passages in the recording and builds an editable, two-track CapCut timeline. Speech-to-text (STT) helps navigate the footage, but the recording and actual editor timeline are the evidence for what will play.
+我用 AI 輔助的工作流程，把錄下的對話剪成影片。其中一個元件依敘事意義挑選段落；執行者則在錄影中找出這些段落的位置，建立可編輯的雙軌 CapCut 時間軸。語音轉文字（STT）有助於瀏覽素材，但實際會播放什麼，要以錄影與編輯器中真正的時間軸為證據。
 
-For this task, success required more than producing a valid project file or an export that decodes. The selected answers needed their questions and context, the timeline needed to point to the intended source media, and I needed to watch and accept the result.
+在這項任務中，光是產生有效的專案檔，或能解碼的匯出檔，還不算成功。選出的回答需要附上對應的問題與前後文，時間軸需要指向預期的來源媒體，而且我必須實際看過並接受結果。
 
-In October 2026, two successive draft failures showed that our checks were answering narrower questions than the task required.
+2026 年 10 月，連續兩次草稿失敗，顯示我們的檢查所回答的問題，比任務要求的更狹窄。
 
-## Approach and evidence
+## 做法與證據
 
-### Failure 1: technically acceptable joins, missing conversational context
+### 失敗 1：技術上可接受的接點，卻缺少對話脈絡
 
-A first draft had passed the executor's pre-playback audiovisual verification. When I opened it in the editor, the opening contained roughly 20 seconds of non-useful material before the intended speech. An answer was also separated from the question that made it intelligible. Another excerpt sounded grammatical in isolation but referred to a subject introduced only in a removed passage.
+第一份草稿通過了執行者在播放前的影音驗證。但我在編輯器中開啟時，預期的談話開始之前，有大約 20 秒沒有用處的內容。有一段回答，和觀眾理解它所需的問題分開了。另一段摘錄單獨聽起來文法通順，卻提到一個只在已移除段落中介紹過的主題。
 
-The pre-check had not established whether a viewer would understand **what each answer was answering**. In this case, coarse STT boundaries and apparently clean joins were insufficient. Owner playback superseded the earlier technical PASS.
+預先檢查並沒有確認觀眾能否理解**每段回答是在回答什麼**。在這個案例中，粗略的 STT 邊界與看似乾淨的接點並不足夠。擁有者的實際播放，推翻了先前技術上的 PASS。
 
-The response was not simply to add a transition or rewrite the missing context. We returned to the conversation-level selection, restored the necessary question and antecedents, and only then localized cuts against the actual media.
+我們的處理方式，不只是加上轉場或改寫缺少的脈絡。我們回到對話層級的選擇，補回必要的問題與前文，之後才對照實際媒體定位剪點。
 
-### Failure 2: the expected cuts passed, but the serialized timeline disagreed
+<a id="failure-2-the-expected-cuts-passed-but-the-serialized-timeline-disagreed"></a>
 
-The next draft contained 15 selected slices. A navigator-side check approved the intended first/last words and edit-axis ranges. But my actual playback showed different material from the approved opening.
+### 失敗 2：預期的剪輯通過了，序列化的時間軸卻對不上
 
-Inspection of the **produced CapCut draft JSON**, rather than the expected selection list, revealed the error. For one slice, the approved edit-axis start was `599.375 s`; the horizontal source track's original offset was `3.041666 s`.
+下一份草稿包含 15 個選出的片段。導覽端的檢查核准了預期的首尾字詞與編輯軸範圍。但我實際播放時，看到的內容與核准的開場不同。
+
+檢視**產生出來的 CapCut 草稿 JSON**，而不是預期的選擇清單，才找出錯誤。以其中一個片段來說，核准的編輯軸起點是 `599.375 s`；橫式來源軌原本的偏移是 `3.041666 s`。
 
 ```text
-Expected horizontal source start:
+預期的橫式來源起點：
   599.375 + 3.041666 = 602.416666 s
 
-Actual horizontal source start in the v2 draft:
+v2 草稿中實際的橫式來源起點：
   1201.916666 s
 
-Unexpected difference:
+非預期的差異：
   1201.916666 - 602.416666 = +599.5 s
 ```
 
-The patch had inserted an extra global `+599.5 s` into source-start mapping. The corresponding vertical track used its own original source offset, `3.166667 s`. The defect was in the patched editor mapping, not evidence that the original source alignment was globally wrong.
+修補程式在來源起點的對應中，多加了一次全域的 `+599.5 s`。對應的直式軌則使用自己原本的來源偏移 `3.166667 s`。缺陷出在經過修補的編輯器對應，並不能證明原本的來源對齊全都有錯。
 
-The earlier audit had checked *what should be in the edit*, not what the editor had actually been instructed to play. A plausible transcript-based audit therefore passed while the real artifact was wrong.
+先前的稽核檢查的是*剪輯裡應該有什麼*，而不是編輯器實際收到指示要播放什麼。因此，以逐字稿為依據、看似合理的稽核通過了，真正的產物卻是錯的。
 
-### What we changed and observed
+### 我們改了什麼，又觀察到什麼
 
-The corrected draft mapped each approved edit-axis start to the actual media source using the original per-track offsets, without adding an extra global origin. We then read back the **actual saved draft JSON** and compared its source ranges against the expected formula:
+修正後的草稿使用各軌原本的偏移，把每個核准的編輯軸起點對應到實際的媒體來源，不再加上額外的全域原點。接著，我們回讀**實際儲存的草稿 JSON**，把其中的來源範圍與預期公式比對：
 
-- All 15 horizontal source starts had zero microsecond difference from the expected mapping.
-- All 15 vertical source starts had zero microsecond difference.
-- Both tracks had matching durations and slice order.
-- A bounded preview was constructed from the *actual draft source ranges*, rather than only from the intended ranges.
+- 全部 15 個橫式來源起點，與預期對應的差異為零微秒。
+- 全部 15 個直式來源起點，差異為零微秒。
+- 兩軌的長度與片段順序一致。
+- 依*草稿的實際來源範圍*建立了範圍有限的預覽，而不只是依預期的範圍。
 
-Those checks supported a source-mapping PASS for that draft; they did **not** independently prove that every editorial decision was good. I subsequently refined the editable timeline, and the final complete video was accepted after actual playback. That acceptance did not imply publication or public release.
+這些檢查足以支持該份草稿的來源對應 PASS；它們**並未**獨立證明每項編輯決策都是好的。之後我又調整了可編輯的時間軸，最終的完整影片則在實際播放後獲得接受。這項接受並不表示影片已發布或公開釋出。
 
-## Lessons and trade-offs
+<a id="lessons-and-trade-offs"></a>
 
-### The transferable distinction
+## 經驗與取捨
 
-This incident made three different checks visible:
+<a id="the-transferable-distinction"></a>
 
-1. **Intent:** Are these the right conversational passages, with the question, setup, and references that make them understandable?
-2. **Artifact:** Does the saved editor project actually encode those passages at the correct source ranges?
-3. **Outcome:** Does the playable result satisfy the intended viewing experience?
+### 可以帶到別處的區分
 
-The first failure crossed an **intent-to-viewer** gap. The second crossed an **intent-to-artifact** gap. Passing a check at one boundary did not certify the others.
+這起事件讓三種不同的檢查變得清楚：
 
-My working rule is to avoid using a proposed plan, a transcript label, or a successful tool call as a substitute for readback from the artifact that will actually be used. Domain-specific human review remains relevant where meaning and viewing experience are not yet captured by reliable checks.
+1. **意圖**：這些是不是正確的對話段落，並附上讓人聽得懂的問題、鋪陳與指涉？
+2. **產物**：儲存的編輯器專案，是否真的以正確的來源範圍編入這些段落？
+3. **結果**：可播放的成果是否滿足預期的觀看體驗？
 
-## Course connections
+第一次失敗跨越了**意圖到觀眾**的落差，第二次則跨越了**意圖到產物**的落差。通過其中一道邊界的檢查，並不能保證其他邊界也沒問題。
 
-[Evaluating tool use](../concepts/evaluating-tool-use.md) separates the call, trace, and outcome being checked. The intended cut list, serialized editor artifact, and accepted playback show why passing one level does not establish the others. [Lecture 5's orchestration and telemetry](../lectures/05-frameworks-and-orchestration.md#part-5-orchestration-and-telemetry-pdf-pages-90-122) connects those checks to the evidence recorded at each stage.
+我的工作準則是：不要用提出的計畫、逐字稿標籤或成功的工具呼叫，來取代對實際會用到的產物做回讀。在可靠的檢查還無法掌握意義與觀看體驗的地方，領域專屬的人工審查仍然重要。
 
-## Limits and open questions
+## 課程連結
 
-### Proposed regression tests, not yet established as a benchmark
+[評估工具使用](../concepts/evaluating-tool-use.md)把受檢查的呼叫、執行紀錄與結果分開。預期的剪輯清單、序列化的編輯器產物與獲得接受的播放，說明了為什麼通過其中一層，並不能確立其他各層。[第 5 講的編排與遙測](../lectures/05-frameworks-and-orchestration.md#part-5-orchestration-and-telemetry-pdf-pages-90-122)則把這些檢查與各階段記錄的證據連結起來。
 
-A small reproducible fixture could deliberately add a global offset to an otherwise valid two-track edit. The grader would parse the **serialized output project**, check per-slice source ranges against independent expected values, and fail even if the agent's planning trace claimed the right cuts. A separate conversational fixture could test whether a selected answer retains a necessary question or antecedent.
+## 限制與未解問題
 
-I have not measured these proposed tests across different agents, editors, or videos. The observed zero-delta readback and owner acceptance concern one repaired production case, not general reliability.
+<a id="proposed-regression-tests-not-yet-established-as-a-benchmark"></a>
 
-### Evidence boundary and open questions
+### 提議的迴歸測試，尚未成為基準測試
 
-The incident notes, original media, editor drafts, and review receipts are in a private project. I have omitted private paths, recordings, transcript passages, and session identifiers here. The numerical mapping example comes from the incident record and its arithmetic can be checked, but the underlying media cannot be independently inspected from this note.
+可以建立一個小型、可重現的測試素材，刻意在原本有效的雙軌剪輯中加入全域偏移。評分器會解析**序列化的輸出專案**，把每個片段的來源範圍與獨立的預期值比對；即使代理人的規劃紀錄聲稱剪輯正確，仍會判定失敗。另一個對話式的測試素材，則可以測試選出的回答是否保留了必要的問題或前文。
 
-How much of intent-to-artifact validation can be deterministic, and when must we examine rendered media? How should evaluations separately score mapping correctness, semantic continuity, and final user acceptance—without turning a human playback check into an unexamined claim of universal correctness?
+我還沒有在不同的代理人、編輯器或影片上測量這些提議的測試。觀察到的零差異回讀與擁有者接受，只涉及一個修好的正式環境案例，不代表一般的可靠度。
+
+### 證據範圍與未解問題
+
+事件筆記、原始媒體、編輯器草稿與審查憑據都在私人專案中。這裡省略了私人路徑、錄影、逐字稿段落與工作階段識別碼。數值對應的例子取自事件紀錄，算式可以檢查，但無法從這篇筆記獨立檢視底層的媒體。
+
+從意圖到產物的驗證，有多少可以做到確定性？又在什麼時候必須檢查算繪後的媒體？評估要如何分別為對應的正確性、語意的連續性與最終使用者接受度評分，又不會把一次人工播放檢查，變成未經檢驗的普遍正確主張？

@@ -1,39 +1,41 @@
-# Learn with an AI assistant
+# 和 AI 助理一起學習
 
-You can use these notes with an assistant that can read files in a local checkout, or upload the relevant Markdown files to a chat assistant. A link to the repository works only if that assistant can fetch web pages; verify that it actually read the files before relying on its answer. If your assistant suggests your next prompt, consider turning that off while studying, so the reply you write in step 3 is your own; in Claude Code, turn off **Prompt suggestions** in `/config`, or set `"promptSuggestionEnabled": false` in your user settings.
+你可以搭配能讀取本機 repo 檔案的助理使用這些筆記，也可以把相關的 Markdown 檔案上傳給聊天助理。只給 repo 連結時，助理必須能擷取網頁才行得通；在相信它的回答之前，請先確認它真的讀了檔案。如果你的助理會建議下一句提示詞，學習時可以考慮關掉這項功能，讓你在步驟 3 寫的回答真正出自自己；在 Claude Code 中，可以到 `/config` 關閉 **Prompt suggestions**，或在使用者設定中加入 `"promptSuggestionEnabled": false`。
 
-## A study session
+## 一次學習的流程
 
-The [study guide](STUDY_GUIDE.md) suggests what to read. For a topic that spans lectures, use one of its [reading routes](STUDY_GUIDE.md#learn-a-topic-in-order) and start with the first step you can't yet explain. For a specific engineering question, use one of its [question paths](STUDY_GUIDE.md#answer-a-specific-question), which compare cases and end with an exercise. Neither requires loading every linked page.
+[學習指南](STUDY_GUIDE.md)會建議該讀什麼。如果主題橫跨多講，選一條[閱讀路線](STUDY_GUIDE.md#learn-a-topic-in-order)，從第一個你還無法解釋的步驟開始。如果是具體的工程問題，選一條[問題路徑](STUDY_GUIDE.md#answer-a-specific-question)，裡面會比較不同案例，最後附上練習。兩種方式都不需要載入所有連結的頁面。
 
-1. Open [the index](INDEX.md) and the [lecture page](INDEX.md#lectures) you want to study, or give those files to your assistant. If you have a practical question instead, choose a [question path](STUDY_GUIDE.md#answer-a-specific-question). Open related concept and field-note pages when a question or topic calls for them.
-2. In its opening message, have the assistant ask what you already know and show a provisional roadmap, completion criteria, and a rough estimate of the time or number of interactions. The roadmap should include reflection questions from the lecture and any relevant pages it has opened, and say whether each will be covered now, deferred to a named later topic, or treated as optional. The assistant can adjust the roadmap after you answer. If you are continuing from an earlier session, have it read your progress file first to see where you left off (attaching it with `@` is more reliable than asking it to read the file). Then have it open the lecture sources as in step 1 and the slide check in the starter prompt below, and before the first exercise briefly review what was covered against those sources and check what you still remember. A saved recap can be out of date or record a misunderstanding, so the sources take precedence.
-3. Ask the assistant to explain one idea, then ask you to apply it to a new example. Answer in your own words before asking for feedback. After feedback, have the assistant offer one or two more examples in different situations, so you can see the idea applied again and deepen your understanding — especially useful when your answer revealed a misunderstanding.
-4. Have the assistant cite the note behind each claim and, when it can access the original lecture PDF, the relevant slide. If a slide's extracted text is sparse, the assistant should first check whether the slide's content is presented as an image; if so, it must render the page as an image and read the image itself before concluding the slide has no answer. If rendering or text extraction fails because no PDF tool is installed, that is a missing tool rather than an unavailable slide; the assistant should name the tool the error identifies instead of reporting the source as inaccessible. Treat field notes as personal experience, not as course claims.
-5. Keep the roadmap visible as the session progresses, marking topics as completed, current, or upcoming. Estimates may change based on your answers.
-6. End with a short recap: what you understood, what remains uncertain, and which source to read next. Once a lecture's closing reflection questions are answered, then have the assistant list the session's applied questions and answers in bullet points. If you want to share a question, source, or experience, have the assistant help draft a small contribution and suggest where it belongs. If you will continue in another session, have the assistant keep a progress file and update it after each completed topic and again at the end: roadmap status, a few lines on each completed topic, misunderstandings to revisit, and where to start next. Updating after each topic means an interrupted session loses at most one topic. Keep the file in `local-notes/`, which Git ignores, or in a folder outside the repo if your assistant cannot write inside the checkout or you want the file to survive a fresh clone. Name lectures and topics rather than relying on file paths, which can change between sessions.
+1. 開啟[索引](INDEX.md)和你想學的[課堂頁面](INDEX.md#lectures)，或把這些檔案交給助理。如果你有的是實務問題，就改選一條[問題路徑](STUDY_GUIDE.md#answer-a-specific-question)。遇到需要的問題或主題時，再開啟相關的概念頁和實務筆記。
+2. 請助理在第一則訊息中詢問你已經知道什麼，並列出暫定的學習路線圖、完成標準，以及粗估的時間或互動次數。路線圖應包含該講的反思問題和助理已開啟的相關頁面，並說明每一項是現在討論、延到後面哪個指定主題，還是列為選讀。你回答之後，助理可以調整路線圖。如果是接續先前的學習，請它先讀你的進度檔，確認上次停在哪裡（用 `@` 附加檔案，比要求它自己去讀更可靠）。接著請它依步驟 1 開啟課堂來源，並完成下方起始提示詞中的投影片檢查；在第一個練習之前，對照這些來源簡短複習已經學過的內容，並確認你還記得什麼。先前存下的回顧可能已經過時，或記錄了錯誤的理解，因此以來源為準。
+3. 請助理先解釋一個觀念，再要你把它套用到新的例子。先用自己的話回答，再請它給回饋。回饋之後，請助理再提供一到兩個不同情境的例子，讓你看到這個觀念如何再次應用，加深理解。如果你的回答顯示有所誤解，這一步特別有用。
+4. 請助理為每個說法引用所依據的筆記，並在能取得原始課堂 PDF 時引用相關投影片。如果從投影片擷取到的文字很少，助理應先檢查內容是否以圖片呈現；如果是，必須把該頁轉成圖片並親自讀圖，才能斷定投影片沒有答案。如果因為沒有安裝 PDF 工具而無法轉圖或擷取文字，問題是缺少工具，不是投影片無法取得；助理應說出錯誤訊息指出的工具名稱，而不是回報來源無法存取。實務筆記應視為個人經驗，不是課程的主張。
+5. 學習過程中，讓路線圖保持可見，並標示哪些主題已完成、正在進行或尚未開始。預估可能會隨你的回答而改變。
+6. 最後做簡短回顧：你理解了什麼、哪些仍不確定，以及接下來該讀哪個來源。回答完該講結尾的反思問題之後，再請助理用條列方式整理這次的應用問題與答案。如果你想分享問題、來源或經驗，請助理協助擬一份小型貢獻草稿，並建議適合放在哪裡。如果之後還要繼續，請助理維護一份進度檔，在每完成一個主題後以及結束時更新：路線圖狀態、每個已完成主題的幾行重點、需要重新釐清的誤解，以及下次從哪裡開始。每完成一個主題就更新，即使學習中斷，最多也只會遺失一個主題的進度。檔案請放在 Git 會忽略的 `local-notes/`；如果助理無法寫入 repo，或你希望重新 clone 後檔案仍在，就放在 repo 以外的資料夾。請記錄課堂與主題的名稱，不要依賴檔案路徑，因為路徑在兩次學習之間可能改變。
 
-### Start studying
+### 開始學習
 
-> Help me study a CS 329Z lecture from this repo. Ask which lecture if I haven't chosen one. If I have a progress file from an earlier session, read it first to see where I left off. Then read INDEX.md and that lecture note; open related concept or field-note pages only when they help answer a question or develop the current topic. Before teaching, confirm you can open the lecture's slide PDF by reporting its page count and the title of one slide the note cites, without summarizing its content; if you cannot, tell me what you observed: no slide PDF listed on the course page, a download that failed, or a downloaded PDF you could not read or render. Name the missing tool when the error identifies it. Then ask what I already know and give me a short roadmap. If I am continuing from a progress file, briefly review the topics it lists as covered against the note and slides before the first exercise, and point out anything in the file they do not support. Teach one concept at a time and check my understanding with examples. Cite the notes and slides when accessible, distinguish course material from field notes, and say when a source is unavailable. If a slide's text extraction is sparse, first check whether the slide's content is presented as an image; if so, render the page as an image and read it before concluding it has no answer. End with a brief recap and what to read next. If I keep a progress file, update it after each topic and with the recap. Once the lecture's closing reflection questions are answered, then list the session's questions, my answers, and the feedback given.
+> 請幫我學習這個 repo 中的一講 CS 329Z。如果我還沒選，請問我要學哪一講。如果我有先前學習的進度檔，請先讀它，確認我上次停在哪裡。接著讀 INDEX.md 和該講的筆記；只有在有助於回答問題或深入目前主題時，才開啟相關的概念頁或實務筆記。開始教學之前，請回報該講投影片 PDF 的總頁數，以及筆記引用的其中一張投影片的標題，不要摘要內容，藉此確認你能開啟它；如果做不到，請告訴我你實際觀察到的情況：課程頁面沒有列出投影片 PDF、下載失敗，或是下載了 PDF 卻無法讀取或轉圖。如果錯誤訊息指出缺少哪個工具，請說出它的名稱。然後問我已經知道什麼，並給我一份簡短的路線圖。如果我是依進度檔接續學習，請在第一個練習之前，對照筆記與投影片簡短複習檔案中列為已學過的主題，並指出檔案中沒有來源支持的內容。一次只教一個觀念，並用例子確認我的理解。能取得時請引用筆記與投影片，區分課程教材與實務筆記，並在來源無法取得時說明。如果從投影片擷取到的文字很少，請先檢查內容是否以圖片呈現；如果是，請把該頁轉成圖片並讀過，再斷定它沒有答案。最後做簡短回顧，並建議接下來讀什麼。如果我有維護進度檔，請在每個主題之後更新，並寫入最後的回顧。回答完該講結尾的反思問題之後，再列出這次的問題、我的答案，以及你給的回饋。
 
-### Learn from a field note
+<a id="learn-from-a-field-note"></a>
 
-Start with a lecture's **Practice connections**, or choose a question in the [study guide](STUDY_GUIDE.md#answer-a-specific-question). Tell the assistant whether you are trying to understand a concept, make a design decision, or debug a failure. You do not need your own deployed system; a hypothetical example is enough.
+### 從實務筆記學習
 
-1. Explain the relevant course idea first, using the linked lecture or concept page.
-2. Read one case. Identify the author's situation, decision, evidence, and limits. Separate observed behavior, source-code findings, illustrations, and proposed improvements; do not turn a small experiment into a general recommendation.
-3. Answer the case's question in your own words, then propose a decision or check for your situation. Ask what evidence would support or change that decision.
-4. When useful, compare a second case with a different failure or constraint. Close with what transfers, what does not, and what remains unverified. Add unresolved questions to the session recap, rather than requiring every path to be completed.
+從某一講的**實務連結**開始，或在[學習指南](STUDY_GUIDE.md#answer-a-specific-question)中選一個問題。告訴助理你是想理解概念、做設計決策，還是除錯。你不需要有自己部署的系統，假設的例子就夠了。
 
-> Help me explore [my question] using the question paths in STUDY_GUIDE.md. Ask about my goal and situation, explain one relevant concept, then read one field note with me. Distinguish observations from proposals and explain what the evidence supports. Ask me to apply the idea before giving feedback or introducing a contrasting case. Cite the pages you actually read.
+1. 先用連結的課堂或概念頁，解釋相關的課程觀念。
+2. 讀一個案例。找出作者的情境、決策、證據與限制。區分觀察到的行為、從原始碼得到的發現、示意說明，以及提議的改進；不要把小型實驗變成通用建議。
+3. 用自己的話回答案例的問題，再為你的情境提出一項決策或檢查。想想什麼證據會支持或改變這項決策。
+4. 有幫助時，再比較第二個失敗情況或限制條件不同的案例。最後整理哪些經驗可以沿用、哪些不行，以及哪些尚未驗證。把未解問題加入這次的回顧，不必要求走完每一條路徑。
 
-### Turn a discussion into a contribution
+> 請用 STUDY_GUIDE.md 的問題路徑，幫我探討［我的問題］。先問我的目標與情境，解釋一個相關概念，再和我一起讀一篇實務筆記。區分觀察與提案，並說明證據能支持什麼。在給回饋或加入對照案例之前，先請我套用這個觀念。引用你實際讀過的頁面。
 
-> I have a question, source, or experience to add to these notes. Ask one clarifying question at a time, help me connect it to the existing material, and draft a small contribution in my words. Suggest where it belongs, or an issue if the placement is unclear. Do not invent evidence or submit anything before I review it.
+### 把討論變成貢獻
 
-The notes are a companion to the [original course materials](https://cs329z.stanford.edu/), which you can open alongside the assistant's explanations.
+> 我有一個問題、來源或經驗，想加入這些筆記。請一次問我一個釐清問題，幫我把它和現有內容連結起來，並用我的話擬一份小型貢獻草稿。請建議它適合放在哪裡；如果不確定，就建議開 issue。不要捏造證據，也不要在我檢視之前提交任何內容。
 
-## A scripted trace you can read or change
+這些筆記是[原始課程教材](https://cs329z.stanford.edu/)的輔助讀物，你可以一邊看教材，一邊對照助理的解釋。
 
-The CoT and ReAct comparison in [Lecture 1](lectures/01-introduction-to-agentic-systems.md#scripted-illustration-no-llm-call) includes a short scripted trace. The [runnable copy](examples/react-trace/README.md) labels itself as a scripted illustration and does not call a language model. If you want to change a passage, that page has a prompt for Claude Code, Codex, or Cursor.
+## 可以閱讀或修改的腳本化執行紀錄
+
+[第 1 講](lectures/01-introduction-to-agentic-systems.md#scripted-illustration-no-llm-call)比較 CoT 與 ReAct 時，附有一段簡短的腳本化執行紀錄。[可執行的版本](examples/react-trace/README.md)標明自己是腳本化示範，不會呼叫語言模型。如果你想改動其中的文字，該頁提供了可用於 Claude Code、Codex 或 Cursor 的提示詞。

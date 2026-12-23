@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="644" viewBox="0 0 640 644" role="img" aria-labelledby="title description">
-  <title id="title">An optimized MIPROv2 module</title>
-  <desc id="description">An example from the lecture's MIPROv2 walkthrough. The starting instruction: 'Given the petal and sepal dimensions in cm, predict the iris species.' After optimization, the module has a new instruction: Given the critical situation in which a rare species of iris is on the brink of extinction, predict the iris species based on the dimensions of the petals and sepals in order to save it from extinction. It also has a worked demonstration: petal length 1.5, petal width 0.1, sepal length 5.2, sepal width 4.1, a rationale reasoning from those measurements, and the answer setosa.</desc>
+  <title id="title">最佳化後的 MIPROv2 模組</title>
+  <desc id="description">課堂 MIPROv2 解說中的例子。起始指令是：「根據花瓣和花萼的尺寸（公分），預測鳶尾花的品種。」最佳化之後，模組有了新的指令：在某種稀有鳶尾花瀕臨滅絕的危急情況下，根據花瓣和花萼的尺寸預測鳶尾花的品種，以拯救它免於滅絕。它還有一個完整示範：花瓣長 1.5、花瓣寬 0.1、花萼長 5.2、花萼寬 4.1，依這些量測值推理的 rationale，以及答案 setosa。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,22 +61,22 @@
   </style>
 
   <rect class="background" width="640" height="644" rx="8"/>
-  <text class="heading" x="24" y="46">An optimized MIPROv2 module</text>
-  <text class="sub muted" x="24" y="80">A new instruction plus a worked demonstration.</text>
-  <text class="tag muted" x="24" y="122">BEFORE</text>
+  <text class="heading" x="24" y="46">最佳化後的 MIPROv2 模組</text>
+  <text class="sub muted" x="24" y="80">一則新指令，加上一個完整示範。</text>
+  <text class="tag muted" x="24" y="122">之前</text>
   <rect class="f-neutral" x="24" y="134" width="592" height="64" rx="8"/>
-  <text class="mono" x="40" y="160" xml:space="preserve">Given the petal and sepal dimensions in cm,</text>
-  <text class="mono" x="40" y="182" xml:space="preserve">predict the iris species.</text>
+  <text class="mono" x="40" y="160" xml:space="preserve">根據花瓣和花萼的尺寸（公分），</text>
+  <text class="mono" x="40" y="182" xml:space="preserve">預測鳶尾花的品種。</text>
   <path class="connector" d="M320 200 L320 226"/>
   <path class="connector" d="M314.5 217.0 L320 226 L325.5 217.0"/>
-  <text class="tag muted" x="24" y="222">AFTER</text>
+  <text class="tag muted" x="24" y="222">之後</text>
   <rect class="f-blue" x="24" y="236" width="592" height="380" rx="8"/>
-  <text class="tag muted" x="40" y="268">INSTRUCTION</text>
-  <text class="mono" x="40" y="294" xml:space="preserve">Given the critical situation in which a rare species of iris is</text>
-  <text class="mono" x="40" y="314" xml:space="preserve">on the brink of extinction, predict the iris species based on the</text>
-  <text class="mono" x="40" y="334" xml:space="preserve">dimensions of the petals and sepals in order to save it from</text>
-  <text class="mono" x="40" y="354" xml:space="preserve">extinction.</text>
-  <text class="tag muted" x="40" y="386">DEMONSTRATION</text>
+  <text class="tag muted" x="40" y="268">指令</text>
+  <text class="mono" x="40" y="294" xml:space="preserve">在某種稀有鳶尾花瀕臨滅絕的危急情況下，</text>
+  <text class="mono" x="40" y="314" xml:space="preserve">請根據花瓣和花萼的尺寸，</text>
+  <text class="mono" x="40" y="334" xml:space="preserve">預測這朵鳶尾花的品種，</text>
+  <text class="mono" x="40" y="354" xml:space="preserve">以免它滅絕。</text>
+  <text class="tag muted" x="40" y="386">示範</text>
   <text class="mono" x="40" y="412" xml:space="preserve">petal_length: "1.5", petal_width: "0.1",</text>
   <text class="mono" x="40" y="432" xml:space="preserve">sepal_length: "5.2", sepal_width: "4.1",</text>
   <text class="mono" x="40" y="452" xml:space="preserve">rationale: "predict the iris species. We know that the petal</text>

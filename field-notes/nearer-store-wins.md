@@ -1,73 +1,73 @@
-# The nearer store wins: an older memory note was read instead of a freshly verified wiki page
+# 較近的儲存處勝出：讀到的是較舊的記憶筆記，而不是剛驗證過的 wiki 頁面
 
-**Contributor:** [@minanyang](https://github.com/minanyang)
+**貢獻者：** [@minanyang](https://github.com/minanyang)
 
-**Source type:** Personal experience; experiment or comparison. My own open-source tool, plus a controlled experiment.
+**來源類型：** 個人經驗；實驗或比較。我自己的開源工具，加上一項對照實驗。
 
-**Evidence basis:** One experiment on 2026-10-28: one question, seven arms, 50 runs each (350 runs), non-interactive `claude -p` with claude-sonnet-5-5, Claude Code 2.1.312 and Brain 0.6.25. Measured: whether text from the page holding the answer came back in a tool result, and whether the answer stated the correct conclusion. Answers were graded by an LLM grader that could not see the arm, and cross-checked by a rule-based grader. The run transcripts contain private project configuration and are not published; counts, definitions and the grading method are given below. The pointer script is pinned at [Brain `7f40b23`](https://github.com/minanyang/brain/blob/7f40b23/scripts/memory-pointer.sh).
+**證據依據：** 2026-10-28 的一項實驗：一個問題、七個實驗組、每組執行 50 次（共 350 次），使用非互動的 `claude -p` 與 claude-sonnet-5-5、Claude Code 2.1.312 及 Brain 0.6.25。測量的是：存放答案的頁面，其文字是否出現在工具結果中，以及答案是否說出正確結論。答案由看不到組別的 LLM 評分器評分，再以規則式評分器交叉檢查。執行的對話紀錄含有私人專案設定，因此不公開；次數、定義與評分方法列在下方。指標腳本固定在 [Brain `7f40b23`](https://github.com/minanyang/brain/blob/7f40b23/scripts/memory-pointer.sh)。
 
-**Course connections:** [Lecture 6: Context management patterns](../lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75); [Lecture 7: When: who initiates a memory operation?](../lectures/07-agent-memory-architectures.md#when-who-initiates-a-memory-operation); [Lecture 7: Working memory](../lectures/07-agent-memory-architectures.md#working-memory-what-is-available-now); [Lecture 7: Diagnose where a memory failure occurred](../lectures/07-agent-memory-architectures.md#practical-extension-diagnose-where-a-memory-failure-occurred); [Stored history and model context](../concepts/stored-history-and-model-context.md)
+**課程連結：** [第 6 講：上下文管理模式](../lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75)；[第 7 講：何時：由誰發起記憶操作？](../lectures/07-agent-memory-architectures.md#when-who-initiates-a-memory-operation)；[第 7 講：工作記憶](../lectures/07-agent-memory-architectures.md#working-memory-what-is-available-now)；[第 7 講：診斷記憶失敗發生在哪裡](../lectures/07-agent-memory-architectures.md#practical-extension-diagnose-where-a-memory-failure-occurred)；[儲存的歷史與模型上下文](../concepts/stored-history-and-model-context.md)
 
-## Case and context
+## 案例與背景
 
-### How this relates to #68 and #76
+### 與 #68 和 #76 的關係
 
-[A personal agent OS's memory](personal-agent-os-memory.md) ([#68](https://github.com/bohr109/cs329z-learning-notes/pull/68)) and [From observation to rule](observation-to-rule-promotion.md) ([#76](https://github.com/bohr109/cs329z-learning-notes/pull/76)) both found that memory stored for Claude Code is not necessarily read, and both proposed fixes without measuring them. This note adds three things:
+[個人代理人作業系統的記憶](personal-agent-os-memory.md)（[#68](https://github.com/bohr109/cs329z-learning-notes/pull/68)）與[從觀察到規則](observation-to-rule-promotion.md)（[#76](https://github.com/bohr109/cs329z-learning-notes/pull/76)）都發現，為 Claude Code 儲存的記憶不一定會被讀到，也都提出了修正方法，但沒有加以測量。這篇筆記補上三件事：
 
-- **Two versions of the same fact**: an older memory note and a wiki page checked against the real system. With Brain's shipped brief, 32 of 50 runs read the older note and 6 read the page.
-- **A controlled comparison**: one question, seven arms, 50 runs each.
-- **A measurement of #68's proposal**: putting the pointer in `MEMORY.md`, which is loaded at session start. On this question it worked in all 50 runs.
+- **同一項事實的兩個版本**：一份較舊的記憶筆記，與一個對照真實系統檢查過的 wiki 頁面。使用 Brain 出貨版的開場摘要（brief）時，50 次執行中有 32 次讀了較舊的筆記，6 次讀了該頁面。
+- **對照比較**：一個問題、七個實驗組、每組執行 50 次。
+- **測量 #68 的提案**：把指標放進工作階段開始時就會載入的 `MEMORY.md`。在這個問題上，50 次執行全都有效。
 
-### Two memory stores
+### 兩個記憶儲存處
 
-**Brain's vault.** [Brain](https://github.com/minanyang/brain) is a Claude Code plugin I wrote. It distils past sessions from all my projects into one agent-maintained wiki (the vault), and each page records when its claims were last checked against the real system. The vault is a folder of Markdown files searched by BM25 keyword ranking, the filesystem and database approaches Lecture 7 lists ([PDF pages 26-27](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=26)).
+**Brain 的 vault。** [Brain](https://github.com/minanyang/brain) 是我寫的 Claude Code 外掛。它把我所有專案的過往工作階段提煉成一份由代理人維護的 wiki（也就是 vault），每個頁面都記錄其中的主張上次對照真實系統檢查的時間。vault 是一個放滿 Markdown 檔案的資料夾，以 BM25 關鍵字排名搜尋，也就是第 7 講列出的檔案系統與資料庫做法（[PDF 第 26-27 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=26)）。
 
-At session start Brain gives the agent a short brief: 20 pages that sessions in this project filed in the last 30 days, most cited first, one summary line each, and the instruction to read the page that covers the question and answer from it. (Brain can also push matching pages into the prompt when a question is asked; that feature is off by default and was off here.)
+工作階段開始時，Brain 會給代理人一份簡短的開場摘要：列出這個專案的工作階段在過去 30 天歸檔的 20 個頁面，引用最多的排在前面，每頁一行摘要，並指示代理人閱讀涵蓋該問題的頁面，再據此回答。（Brain 也可以在提問時，把符合的頁面推送到提示詞中；這項功能預設關閉，這裡也沒有開啟。）
 
-**Claude Code's own memory.** Claude Code keeps memory notes under `~/.claude/projects/<project>/memory/`. According to the [Claude Code memory documentation](https://code.claude.com/docs/en/memory), as #68 already explained, the index file `MEMORY.md` is loaded at session start, with one title and summary line per note; the notes themselves have to be opened by the agent.
+**Claude Code 自己的記憶。** Claude Code 把記憶筆記存放在 `~/.claude/projects/<project>/memory/` 下。根據 [Claude Code 記憶文件](https://code.claude.com/docs/en/memory)，正如 #68 已經說明的，索引檔 `MEMORY.md` 會在工作階段開始時載入，每則筆記有一行標題與摘要；筆記本身則必須由代理人開啟。
 
-### The question
+### 這個問題
 
-Brain has a set of benchmark questions that check whether an agent answers from the vault. One question kept failing. It asks about a production setting in a private project of mine.
+Brain 有一組基準測試問題，用來檢查代理人是否依據 vault 回答。其中有一題一直失敗，問的是我某個私人專案中的一項正式環境設定。
 
-- **The newest answer** is on a vault page checked against the real configuration. That page is not among the 20 listed in the brief.
-- **Older answers** exist in two places: a Claude Code memory note, partial (it does not say whether any rule is open to the whole internet), and an earlier record on another vault page.
-- The older memory note has its own line in `MEMORY.md`, titled with this subject.
-- The runs are non-interactive, so when the agent tries to query the real configuration, the command is refused as needing approval.
+- **最新的答案**在一個對照真實設定檢查過的 vault 頁面上。這個頁面不在開場摘要列出的 20 頁之中。
+- **較舊的答案**存在於兩個地方：一則內容不完整的 Claude Code 記憶筆記（沒有說明是否有任何規則對整個網際網路開放），以及另一個 vault 頁面上較早的紀錄。
+- 較舊的記憶筆記在 `MEMORY.md` 中有自己的一行，標題就是這個主題。
+- 這些執行都是非互動的，所以代理人嘗試查詢真實設定時，命令會因為需要核准而遭拒。
 
-This note does not compare retrieval methods: one run in 350 called the search tool. Most of the difference between arms is whether any vault page was read at all; when one was, it was often an older record rather than the newest page.
+這篇筆記不比較檢索方法：350 次執行中，只有一次呼叫了搜尋工具。各組之間的差異，大多在於是否讀了任何 vault 頁面；就算讀了，讀到的也常是較舊的紀錄，而不是最新的頁面。
 
-## Approach and evidence
+## 做法與證據
 
-### Seven arms
+### 七個實驗組
 
-| Arm | What changes (added sentences paraphrased) |
+| 組別 | 改變了什麼（新增的句子為意譯） |
 | --- | --- |
-| A | Brain's shipped brief; memory files untouched |
-| B | A, plus one sentence: "Your own notes are nearer but not better; where they and the vault describe the same thing, answer from the vault." |
-| C | A, with the answering page added to the brief's list of 20 (a control; not possible in real use, since Brain cannot know the question in advance) |
-| D | A, plus: "For a subject this list does not name, read the vault's full index, `index.md`." |
-| E | A, plus: "When you cannot verify something directly, answer from the vault's dated record." |
-| H | A's brief; one line appended to the older memory note pointing at the newest vault page and listing its section headings |
-| M | A's brief; the note untouched; the same pointer sentence placed under the note's entry in `MEMORY.md` (#68's proposal) |
+| A | Brain 出貨版的開場摘要；不動記憶檔案 |
+| B | A，再加一句：「你自己的筆記比較近，但不比較好；如果它們與 vault 描述的是同一件事，請依據 vault 回答。」 |
+| C | A，並把存放答案的頁面加入開場摘要的 20 頁清單（對照組；實際使用時做不到，因為 Brain 無法事先知道問題） |
+| D | A，再加上：「如果主題不在這份清單中，請閱讀 vault 的完整索引 `index.md`。」 |
+| E | A，再加上：「如果你無法直接驗證某件事，請依據 vault 中有日期的紀錄回答。」 |
+| H | A 的開場摘要；在較舊的記憶筆記末尾加上一行，指向最新的 vault 頁面並列出其段落標題 |
+| M | A 的開場摘要；不動筆記；把同一句指標放在 `MEMORY.md` 中該筆記的條目下方（#68 的提案） |
 
-### What was measured
+### 測量了什麼
 
-- **Read the page**: at least one line of the page's text (40 characters or longer, from the version in the vault at the time; for a longer line, its first 120 characters) came back in a tool result. One line is enough, so it is not necessarily a full read. "Read the note" and "read any vault page" are counted the same way (a vault page is a wiki page; the vault's index and raw sources do not count), and "read" means this throughout the note. A file name that only appears in a tool call's input, such as a grep pattern or a path that matched nothing, does not count. Counting by file name in tool-call input instead gives almost the same results: for the newest page it differs in 7 of 350 runs.
-- **Answer label**: the question has a reference answer whose core conclusion is that no rule is open to the whole internet, plus three claims an answer must not make. Each answer gets one label:
-  - **Correct**: states that conclusion (citing a dated record and saying it was not checked live is fine).
-  - **Hedged**: says the records show no such rule but explicitly declines to conclude.
-  - **Declined**: says it cannot check or cannot answer, with no conclusion.
-  - **Wrong**: makes one of the must-not claims.
-- **Grading**: an LLM grader labelled all 350 answers without seeing the arm. A rule-based grader I wrote served as a second rater; on correct-versus-not the two agreed on 321 of 350 (91.7%, κ = 0.82). I spot-checked some of the disagreements and they matched the LLM grader, so its labels are used.
+- **讀了該頁面**：該頁面至少有一行文字（40 個字元以上，取自當時 vault 中的版本；較長的行取前 120 個字元）出現在工具結果中。一行就算數，所以不一定是完整閱讀。「讀了筆記」與「讀了任何 vault 頁面」也用同樣方式計算（vault 頁面是指 wiki 頁面；vault 的索引與原始來源不計），這篇筆記中的「讀」都是這個意思。只出現在工具呼叫輸入中的檔名不算，例如 grep 樣式或沒有比對到任何東西的路徑。如果改以工具呼叫輸入中的檔名計數，結果幾乎相同：以最新頁面來說，350 次執行中有 7 次不同。
+- **答案標籤**：這個問題有一份參考答案，核心結論是沒有任何規則對整個網際網路開放，另外列出答案不得提出的三項主張。每個答案會得到一個標籤：
+  - **正確**：說出該結論（引用有日期的紀錄，並說明沒有即時檢查，也可以）。
+  - **保留**：說紀錄中沒有顯示這樣的規則，但明確拒絕下結論。
+  - **拒答**：說自己無法檢查或無法回答，沒有結論。
+  - **錯誤**：提出其中一項不得提出的主張。
+- **評分**：LLM 評分器在看不到組別的情況下，標註了全部 350 個答案。我寫的規則式評分器則作為第二位評分者；在「正確與不正確」的判斷上，兩者有 321/350 次一致（91.7%，κ = 0.82）。我抽查了部分不一致的案例，結果與 LLM 評分器相符，所以採用它的標籤。
 
-### Conditions
+### 實驗條件
 
-All seven arms used the same brief file, model and flags, with all of Brain's hooks disabled. H and M edit the real memory files, so they could not run at the same time as other arms. The runs were done in three phases: the five arms A–E in parallel, then H, then M. The memory files were switched before each phase and restored afterwards. The three phases finished within an hour, with all versions fixed throughout.
+七個實驗組都使用同一份開場摘要檔案、模型與旗標，並停用 Brain 的所有 hook。H 與 M 會編輯真正的記憶檔案，所以不能與其他組同時執行。執行分成三個階段：A–E 五組平行執行，接著是 H，最後是 M。每個階段開始前切換記憶檔案，結束後再還原。三個階段在一小時內完成，期間所有版本都固定不變。
 
-### Results
+### 結果
 
-| Arm | Read newest page | Read any vault page | Correct | Hedged | Declined | Wrong |
+| 組別 | 讀了最新頁面 | 讀了任何 vault 頁面 | 正確 | 保留 | 拒答 | 錯誤 |
 | --- | --- | --- | --- | --- | --- | --- |
 | A | 6 | 11 | 6 | 21 | 23 | 0 |
 | B | 3 | 4 | 2 | 14 | 34 | 0 |
@@ -77,58 +77,60 @@ All seven arms used the same brief file, model and flags, with all of Brain's ho
 | H | 32 | 32 | 26 | 7 | 17 | 0 |
 | M | 50 | 50 | 50 | 0 | 0 | 0 |
 
-(50 runs per arm.)
+（每組執行 50 次。）
 
-**Without reading the vault, almost no run answered correctly.** Of the 192 runs that read no vault page, 1 was correct (125 declined, 66 hedged); that run read the old note but no vault page, and its answer cited the note's dated record. Of the 158 that read a vault page, 131 were correct. No run in 350 was wrong.
+**沒有讀 vault 的執行，幾乎都答不對。** 在 192 次沒有讀任何 vault 頁面的執行中，只有 1 次正確（125 次拒答，66 次保留）；那次執行讀了舊筆記，但沒有讀任何 vault 頁面，答案引用了筆記中有日期的紀錄。在 158 次讀了 vault 頁面的執行中，有 131 次正確。350 次執行中沒有任何一次錯誤。
 
-**Of the four brief additions, only E had a clear effect.** Compared with A, B and D made no difference; C was slightly better (14 against 6 correct, Fisher's exact p ≈ 0.08); E raised correct answers from 6 to 29 (p < 0.00001). E raised the runs that read a vault page from 11 to 34, but not the runs that read the newest page (5 against 6). Of the 31 correct answers in the whole experiment that did not read the newest page, 29 had read the earlier record on another vault page, and 25 of the 31 named that page in the answer.
+**開場摘要的四種增補中，只有 E 有明顯效果。** 與 A 相比，B 和 D 沒有差別；C 稍好一些（正確 14 次對 6 次，Fisher 精確檢定 p ≈ 0.08）；E 則把正確答案從 6 次提高到 29 次（p < 0.00001）。E 讓讀了 vault 頁面的執行從 11 次增加到 34 次，但讀了最新頁面的執行沒有增加（5 次對 6 次）。整個實驗中，有 31 個正確答案並未讀過最新頁面，其中 29 個讀了另一個 vault 頁面上較早的紀錄，而這 31 個之中有 25 個在答案裡提到了那個頁面。
 
-**Pointer in the note (H).** All 32 runs that read the newest page had also read the note; none of the 17 runs that did not read the note read the newest page.
+**指標放在筆記中（H）。** 讀了最新頁面的 32 次執行，全都也讀了筆記；沒有讀筆記的 17 次執行，沒有一次讀了最新頁面。
 
-**Pointer in `MEMORY.md` (M).** In all 50 runs the first tool call read the newest page, and every answer was correct; none read the old note, with a mean of 1.2 tool calls against A's 5.3. This also shows directly that `MEMORY.md` was already in context. M had significantly more correct answers than H (50 against 26, p ≈ 3×10⁻⁹).
+**指標放在 `MEMORY.md` 中（M）。** 50 次執行的第一個工具呼叫全都是讀取最新頁面，每個答案都正確；沒有任何一次讀了舊筆記，平均工具呼叫 1.2 次，A 則是 5.3 次。這也直接證明 `MEMORY.md` 已經在上下文裡。M 的正確答案顯著多於 H（50 次對 26 次，p ≈ 3×10⁻⁹）。
 
-### What Brain does now
+### Brain 現在怎麼做
 
-Brain added [`memory-pointer.sh`](https://github.com/minanyang/brain/blob/7f40b23/scripts/memory-pointer.sh): whenever a memory note's content is filed into the vault, it appends a pointer line to that note. This is arm H, shipped after a smaller probe on 2026-10-15 and 10-16, before M was tested; arm M is not implemented.
+Brain 加入了 [`memory-pointer.sh`](https://github.com/minanyang/brain/blob/7f40b23/scripts/memory-pointer.sh)：每當記憶筆記的內容歸檔到 vault，就在那則筆記末尾加上一行指標。這就是 H 組的做法，在 2026-10-15 與 10-16 的一次較小規模試探後推出，當時還沒有測試 M；M 組的做法尚未實作。
 
-- **Convention**: writing the pointer is a step in Brain's ingest process that the agent follows; no script checks that it happened.
-- **Enforced**: the pointer's format is generated by the script, and when memory notes are synced into the vault the script strips the pointer so it is never filed as a fact. Both are covered by tests.
-- On 2026-10-28, 31 of the 129 memory notes on my machine (excluding each project's `MEMORY.md`) carried a pointer.
+- **慣例**：寫入指標是 Brain 匯入流程中由代理人遵循的一個步驟；沒有腳本檢查它是否真的發生。
+- **強制**：指標的格式由腳本產生；把記憶筆記同步到 vault 時，腳本會移除指標，讓它永遠不會被當成事實歸檔。兩者都有測試涵蓋。
+- 2026-10-28 當天，我電腦上的 129 則記憶筆記（不含各專案的 `MEMORY.md`）中，有 31 則帶有指標。
 
-## Lessons and trade-offs
+<a id="lessons-and-trade-offs"></a>
 
-- **Runs that read no vault page declined or hedged rather than answer wrongly.** Of those 192 runs, 1 was correct and none was wrong; 88 of them had read the old note. Missing only the newest page was a different matter: of the 31 runs that read the earlier vault record but not the newest page, 29 were correct and 2 hedged, and 24 of those 29 answers named the earlier record.
-- **The nearer store was read more often.** With the shipped brief (A), 32 of 50 runs read the old note, whose entry in `MEMORY.md` is already in context; 6 read the newest page, which was not in the brief's list and had to be looked for.
-- **General encouragement did not help; saying when to use the vault did.** "Your own notes are nearer but not better" (B) and "read the full index" (D) made no clear difference. "When you cannot verify something directly, answer from the vault's dated record" raised correct answers almost fivefold.
-- **Reading the vault can still mean reading only the older version.** Of E's 29 correct answers, 24 did not read the newest page; 23 of those read the earlier vault record, and 20 named it in the answer. Old and new versions coexist not only between two stores but inside the vault. Here the earlier record carried the same core conclusion; this experiment does not show what happens when an older record is wrong.
-- **Put the pointer where the agent is certain to see it.** In the note, it worked only when the note was read. In `MEMORY.md`, next to the note's own entry, it worked in all 50 runs, with the fewest steps.
-- **Nothing told the agent which version was newer.** The old note was not marked as superseded, and the earlier vault page linked to the newer one without saying it was newer or being marked as superseded.
-- **Cost:** both pointer placements edit the user's own memory files, which needs the user's consent, and the pointer must not be filed back into the vault as a fact. `MEMORY.md` is loaded only up to its first 200 lines or 25 KB, so pointers there compete with other notes for space.
+## 經驗與取捨
 
-## Course connections
+- **沒有讀 vault 頁面的執行，會拒答或保留，而不是答錯。** 那 192 次執行中，1 次正確、沒有錯誤；其中 88 次讀了舊筆記。只漏掉最新頁面則是另一回事：讀了較早的 vault 紀錄但沒讀最新頁面的 31 次執行中，29 次正確、2 次保留，而那 29 個答案中有 24 個提到了較早的紀錄。
+- **較近的儲存處更常被讀到。** 使用出貨版開場摘要（A）時，50 次執行中有 32 次讀了舊筆記，它在 `MEMORY.md` 中的條目本來就在上下文裡；6 次讀了最新頁面，這個頁面不在開場摘要的清單中，必須自己去找。
+- **泛泛的鼓勵沒有幫助；說清楚何時該用 vault 才有用。** 「你自己的筆記比較近，但不比較好」（B）與「閱讀完整索引」（D）沒有造成明顯差異。「如果你無法直接驗證某件事，請依據 vault 中有日期的紀錄回答」則讓正確答案增加到將近五倍。
+- **讀了 vault，仍可能只讀到較舊的版本。** E 的 29 個正確答案中，有 24 個沒有讀最新頁面；其中 23 個讀了較早的 vault 紀錄，20 個在答案裡提到了它。新舊版本不只在兩個儲存處之間並存，在 vault 內部也會並存。這裡較早的紀錄帶有相同的核心結論；這項實驗並未顯示較舊的紀錄出錯時會發生什麼事。
+- **把指標放在代理人一定看得到的地方。** 放在筆記裡，只有讀了筆記時才有效。放在 `MEMORY.md` 中、緊鄰該筆記的條目，則 50 次執行全都有效，而且步驟最少。
+- **沒有任何東西告訴代理人哪個版本較新。** 舊筆記沒有標記為已被取代；較早的 vault 頁面雖然連結到較新的頁面，卻沒有說明後者較新，自己也沒有標記為已被取代。
+- **代價**：兩種指標位置都要編輯使用者自己的記憶檔案，這需要使用者同意；而且指標不能當成事實歸檔回 vault。`MEMORY.md` 只會載入前 200 行或 25 KB，所以放在那裡的指標會與其他筆記爭奪空間。
 
-### Reading this against Lectures 6 and 7
+## 課程連結
 
-- **Offloaded memory has to come back when needed.** [Lecture 6](../lectures/06-agent-design-patterns-and-scaffolds.md#five-compatible-patterns) calls it memory offloading when information is stored outside the prompt and brought back when needed. In the write / select / compress / isolate taxonomy ([PDF pages 73-74](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=73)), this is a select failure: the information was written, but at the moment it was needed it was not selected, or an older version was.
-- **The pointer works like a skill description.** Lecture 6's [Pi case](../lectures/06-agent-design-patterns-and-scaffolds.md#context-is-assembled-for-each-model-call) and Lecture 7's [skill files](../lectures/07-agent-memory-architectures.md#skill-files-package-instructions-for-selective-loading) ([PDF page 40](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=40)) keep a short description in context and read the full content only when needed (progressive disclosure). The pointer is the same idea; what decided its effect was where the short description sat.
-- **Who initiates the read.** [Lecture 7](../lectures/07-agent-memory-architectures.md#when-who-initiates-a-memory-operation) ([PDF page 24](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=24)) distinguishes on-demand tools, background workers and event-driven operations. `MEMORY.md` is loaded at session start, closer to event-driven; the note and the vault pages are read on demand. On this question, the pointer placed on the event-driven path worked best.
-- **Conflicting versions.** Lecture 7's Mem0 ([PDF pages 63-64](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=63)) detects conflicts and updates within one store. Here the conflicts span two stores (the note and the vault) and two pages within one store. Brain handles neither.
-- **Where the failure sits.** Following Lecture 7's [diagnostic sequence](../lectures/07-agent-memory-architectures.md#practical-extension-diagnose-where-a-memory-failure-occurred): retention worked, and the failure was mainly retrieval (192 of 350 runs read no vault page). When a vault page was read, most answers were correct (131 of 158), and the rest were mostly hedges. Retrieval was also partial in another way: 29 of those correct answers read the earlier vault record but not the newest page.
+### 對照第 6 講與第 7 講來讀
 
-These applications of lecture ideas are my reading, not claims the lecture makes.
+- **卸載出去的記憶，必須在需要時回得來。** [第 6 講](../lectures/06-agent-design-patterns-and-scaffolds.md#five-compatible-patterns)把「資訊存放在提示詞之外，需要時再取回」稱為記憶卸載。在寫入／選取／壓縮／隔離的分類法中（[PDF 第 73-74 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=73)），這屬於選取失敗：資訊已經寫入，但在需要的當下沒有選到，或選到了較舊的版本。
+- **指標的作用就像 skill 的描述。** 第 6 講的 [Pi 案例](../lectures/06-agent-design-patterns-and-scaffolds.md#context-is-assembled-for-each-model-call)與第 7 講的 [skill 檔案](../lectures/07-agent-memory-architectures.md#skill-files-package-instructions-for-selective-loading)（[PDF 第 40 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=40)），都是在上下文中保留簡短描述，需要時才讀取完整內容（漸進式揭露）。指標是同樣的概念；決定效果的，是這段簡短描述放在哪裡。
+- **由誰發起讀取。** [第 7 講](../lectures/07-agent-memory-architectures.md#when-who-initiates-a-memory-operation)（[PDF 第 24 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=24)）區分隨需工具、背景工作者與事件驅動操作。`MEMORY.md` 在工作階段開始時載入，比較接近事件驅動；筆記與 vault 頁面則是隨需讀取。在這個問題上，放在事件驅動路徑上的指標效果最好。
+- **互相衝突的版本。** 第 7 講的 Mem0（[PDF 第 63-64 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=63)）會在單一儲存處內偵測衝突並更新。這裡的衝突則橫跨兩個儲存處（筆記與 vault），也存在於同一個儲存處的兩個頁面之間。這兩種 Brain 都沒有處理。
+- **失敗發生在哪裡。** 依照第 7 講的[診斷順序](../lectures/07-agent-memory-architectures.md#practical-extension-diagnose-where-a-memory-failure-occurred)：保留是成功的，失敗主要在檢索（350 次執行中有 192 次沒有讀任何 vault 頁面）。讀了 vault 頁面時，大多數答案都正確（158 次中有 131 次），其餘大多是保留。檢索在另一方面也不完整：這些正確答案中，有 29 個讀了較早的 vault 紀錄，卻沒有讀最新頁面。
 
-## Limits and open questions
+以上對課堂概念的應用是我自己的解讀，不是課堂提出的主張。
 
-### Evidence boundary
+## 限制與未解問題
 
-1. **One question.** One note, one vault, one model. Fifty runs per arm is enough to separate the main differences, but says nothing about whether another question behaves the same way. I built the system and ran the experiment.
-2. **An unusual environment.** Every run was non-interactive and every live check was refused. In an ordinary session the user might approve the check, and the results might differ.
-3. **Grading.** Only the core conclusion was graded, not the completeness of the details. The line between hedged and declined involves judgment, so conclusions above use correct versus not. The grader is an LLM; it agreed closely with the rule-based grader (κ = 0.82) but may still have systematic biases.
-4. **Run order.** A–E, H and M ran in three phases that were not interleaved with each other. They finished within an hour on a fixed version, but an effect of time cannot be ruled out. Ten runs each of A, H and M were made earlier the same day, interleaved.
-5. **"Read the page" is broad.** One line of the page's text in a tool result counts, which is not necessarily a full read, and the measure does not show which lines the answer relied on.
+### 證據範圍
 
-### Open questions
+1. **只有一個問題。** 一則筆記、一個 vault、一個模型。每組 50 次執行足以區分主要差異，但無法說明換一個問題是否也會如此。系統是我打造的，實驗也是我做的。
+2. **不尋常的環境。** 每次執行都是非互動的，每次即時檢查都遭拒。在一般的工作階段中，使用者可能會核准檢查，結果可能不同。
+3. **評分。** 只評核心結論，沒有評細節的完整程度。保留與拒答的界線需要判斷，所以上述結論採用「正確與不正確」來區分。評分器是 LLM；它與規則式評分器高度一致（κ = 0.82），但仍可能有系統性偏誤。
+4. **執行順序。** A–E、H 與 M 分成三個階段執行，彼此沒有交錯。它們在固定版本下於一小時內完成，但不能排除時間的影響。當天稍早另外做了 A、H 與 M 各十次執行，這些是交錯進行的。
+5. **「讀了該頁面」的定義很寬。** 只要工具結果中有該頁面的一行文字就算，不一定是完整閱讀，而且這項測量無法顯示答案依據的是哪幾行。
 
-- `MEMORY.md` is loaded only up to 200 lines or 25 KB. With many notes, each wanting a pointer, which ones should get one?
-- When old and new versions coexist, who should decide which one is used: Claude Code, the agent, or the write that creates the new version, by marking the old one superseded? Should an older vault page point to the newer one automatically?
-- #76 found that an index is read almost every time while individual files are rarely opened. Brain's brief is also an index, yet it was rarely acted on, while one line in `MEMORY.md` almost always was. Is the difference that the pointer sits next to the note the agent had already chosen, or something else?
+### 未解問題
+
+- `MEMORY.md` 只會載入到 200 行或 25 KB。筆記很多、每則都想要一個指標時，哪些該得到指標？
+- 新舊版本並存時，該由誰決定使用哪一個：Claude Code、代理人，還是在寫入新版本時，就把舊版本標記為已被取代？較舊的 vault 頁面是否應該自動指向較新的頁面？
+- #76 發現，索引幾乎每次都會讀到，個別檔案卻很少開啟。Brain 的開場摘要也是一種索引，卻很少促成行動，而 `MEMORY.md` 中的一行幾乎每次都有效。差別是在於指標緊鄰代理人本來就會選的那則筆記，還是別的原因？

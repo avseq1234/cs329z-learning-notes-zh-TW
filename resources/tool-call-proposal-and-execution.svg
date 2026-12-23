@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="688" viewBox="0 0 640 688" role="img" aria-labelledby="title description">
-  <title id="title">Proposing a tool call is not running it</title>
-  <desc id="description">Lecture 4's calculator example, PDF page 20. One: the user asks what 17,423 times 892 is. Two: the model proposes a calculator call; nothing has run yet. Three: the surrounding application, which decides which tools are available, runs the call outside the model and returns 15,541,316. Four: the model answers using the returned value.</desc>
+  <title id="title">提出工具呼叫，不等於執行</title>
+  <desc id="description">第 4 講的計算機例子，PDF 第 20 頁。一：使用者問 17,423 乘以 892 是多少。二：模型提出計算機呼叫；這時還沒有執行任何東西。三：外圍的應用程式決定有哪些工具可用，在模型外部執行呼叫，並回傳 15,541,316。四：模型用回傳的值作答。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; }
@@ -29,8 +29,8 @@
   </style>
 
   <rect class="background" width="640" height="688" rx="8"/>
-  <text class="heading" x="24" y="46">Proposing a call is not running it</text>
-  <text class="detail" x="24" y="78">Lecture 4's calculator example (PDF page 20).</text>
+  <text class="heading" x="24" y="46">提出呼叫，不等於執行</text>
+  <text class="detail" x="24" y="78">第 4 講的計算機例子（PDF 第 20 頁）。</text>
 
   <g class="connector">
     <path d="M48 184 V274 m-5 -6 5 6 5 -6"/>
@@ -42,31 +42,31 @@
   <rect x="92" y="128" width="4" height="68" rx="2" fill="#52525b"/>
   <circle cx="48" cy="162" r="22" fill="#52525b"/>
   <text class="number" x="48" y="169">1</text>
-  <text class="title" x="116" y="142">The user asks</text>
-  <text class="detail" x="116" y="174">What is 17,423 × 892?</text>
-  <text class="detail" x="116" y="200">Exact arithmetic in text can be brittle.</text>
+  <text class="title" x="116" y="142">使用者提問</text>
+  <text class="detail" x="116" y="174">17,423 × 892 是多少？</text>
+  <text class="detail" x="116" y="200">用文字做精確算術可能不可靠。</text>
 
   <rect class="model" x="92" y="252" width="524" height="116" rx="8"/>
   <rect x="92" y="276" width="4" height="68" rx="2" fill="#2563eb"/>
   <circle cx="48" cy="310" r="22" fill="#2563eb"/>
   <text class="number" x="48" y="317">2</text>
-  <text class="title" x="116" y="290">The model proposes a call</text>
+  <text class="title" x="116" y="290">模型提出呼叫</text>
   <text class="code" x="116" y="322">calculator("17423 * 892")</text>
-  <text class="detail" x="116" y="348">A request only. Nothing has run yet.</text>
+  <text class="detail" x="116" y="348">只是請求，還沒有執行。</text>
 
   <rect class="app" x="92" y="400" width="524" height="116" rx="8"/>
   <rect x="92" y="424" width="4" height="68" rx="2" fill="#0f766e"/>
   <circle cx="48" cy="458" r="22" fill="#0f766e"/>
   <text class="number" x="48" y="465">3</text>
-  <text class="title" x="116" y="438">The application runs it</text>
-  <text class="detail" x="116" y="470">It decides which tools are available,</text>
-  <text class="detail" x="116" y="496">runs the call, and returns <tspan class="result">15,541,316</tspan>.</text>
+  <text class="title" x="116" y="438">應用程式執行呼叫</text>
+  <text class="detail" x="116" y="470">它決定有哪些工具可用、</text>
+  <text class="detail" x="116" y="496">執行呼叫，並回傳 <tspan class="result">15,541,316</tspan>。</text>
 
   <rect class="model" x="92" y="548" width="524" height="116" rx="8"/>
   <rect x="92" y="572" width="4" height="68" rx="2" fill="#2563eb"/>
   <circle cx="48" cy="606" r="22" fill="#2563eb"/>
   <text class="number" x="48" y="613">4</text>
-  <text class="title" x="116" y="586">The model answers</text>
-  <text class="detail" x="116" y="618">It uses the returned value in its answer:</text>
-  <text class="detail" x="116" y="644">17,423 × 892 = <tspan class="result">15,541,316</tspan>.</text>
+  <text class="title" x="116" y="586">模型作答</text>
+  <text class="detail" x="116" y="618">它在答案中使用回傳的值：</text>
+  <text class="detail" x="116" y="644">17,423 × 892 = <tspan class="result">15,541,316</tspan>。</text>
 </svg>

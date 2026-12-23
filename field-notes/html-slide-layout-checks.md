@@ -1,26 +1,26 @@
-# Which checks belong in code, and which need a model? A case from HTML slides
+# 哪些檢查該寫成程式碼，哪些需要模型？一個 HTML 投影片案例
 
-**Contributor:** [@cablate](https://github.com/cablate)
+**貢獻者：** [@cablate](https://github.com/cablate)
 
-**Source type:** Personal experience and design trade-offs.
+**來源類型：** 個人經驗與設計取捨。
 
-**Evidence basis:** Adding a layout check to a presentation system I helped build, and carrying the same split into UI verification work afterward. The slide example in this note is simplified.
+**證據依據：** 在我協助建置的簡報系統中加入版面檢查，之後把同樣的分工帶到 UI 驗證工作。本筆記中的投影片例子已經簡化。
 
-**Course connections:** [Lecture 15: Combine graders without hiding their responsibilities](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#combine-graders-without-hiding-their-responsibilities); [Lecture 6: Workflows versus agents](../lectures/06-agent-design-patterns-and-scaffolds.md#part-1-workflows-versus-agents-pdf-pages-1-12); [Workflows versus agents](../concepts/workflows-vs-agents.md)
+**課程連結：** [第 15 講：結合多種評分器，但別模糊各自的責任](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#combine-graders-without-hiding-their-responsibilities)；[第 6 講：工作流程與代理人](../lectures/06-agent-design-patterns-and-scaffolds.md#part-1-workflows-versus-agents-pdf-pages-1-12)；[工作流程與代理人](../concepts/workflows-vs-agents.md)
 
-## Case and context
+## 案例與背景
 
-I helped build a presentation system that allows HTML content alongside text, images, and interactive elements on each slide. This made custom layouts easy to build, but elements sometimes overlapped or extended beyond the slide edges.
+我協助建置了一套簡報系統，每張投影片除了文字、圖片和互動元素之外，還可以放 HTML 內容。這讓自訂版面很容易製作，但元素有時會重疊，或超出投影片邊緣。
 
-Whenever a model adjusted a layout, I rendered the slide, captured a screenshot, and sent it to the model for review. Repeating this process after every edit became expensive across a large deck.
+每次模型調整版面後，我都會算繪投影片、擷取螢幕截圖，再送給模型審查。如果是一份很長的簡報，每次編輯後都重複這個流程，成本就變得很高。
 
-I noticed that most of the issues worth fixing after visual review involved overlap or out-of-bounds placement. Both could be measured directly from element positions and dimensions. I began to question whether I was asking the model to inspect screenshots because the task required visual judgment or simply because screenshots were the most convenient evidence available.
+我注意到，視覺審查之後值得修正的問題，大多與重疊或超出邊界有關。這兩者都可以直接從元素的位置和尺寸量測。我開始懷疑：我要模型檢查截圖，是因為這項任務需要視覺判斷，還是只因為截圖是手邊最方便的證據？
 
-## Approach and evidence
+## 做法與證據
 
-I added a layout check that reads element bounding boxes from the browser, measures overlap between elements and the extent to which they exceed the slide boundaries, and reports the severity of each issue. I left questions of readability and visual communication to the model.
+我加入了一項版面檢查，從瀏覽器讀取元素的邊界框，量測元素之間的重疊程度，以及超出投影片邊界的幅度，並回報每個問題的嚴重程度。可讀性和視覺傳達的問題，則留給模型。
 
-Consider a simplified slide with illustrative dimensions, in pixels:
+以下是一張簡化的投影片，尺寸僅供說明，單位為像素：
 
 ```text
 slide      x=0    y=0    w=1280  h=720
@@ -29,50 +29,50 @@ photo      x=80   y=120  w=640   h=400
 label      x=96   y=392  w=420   h=96
 ```
 
-The text box extends 32 pixels beyond the right edge of the slide: 880 + 432 = 1312. If the specification requires the entire text box to remain within the canvas, the measurement is sufficient to establish a failure.
+文字方塊超出投影片右邊緣 32 像素：880 + 432 = 1312。如果規格要求整個文字方塊都在畫布內，這項量測就足以判定失敗。
 
-The label also overlaps the photo across its entire 420 × 96 pixel area. The measurement is just as precise, but the label is intentionally placed over the image. Whether the overlap is acceptable depends on what it obscures and whether the text remains legible.
+標籤也與照片重疊，範圍是它完整的 420 × 96 像素區域。這項量測同樣精確，但標籤是刻意放在圖片上的。重疊能否接受，取決於它遮住了什麼，以及文字是否仍然清楚易讀。
 
-The distinction is between measuring a property and deciding whether it violates a requirement. I made out-of-bounds placement a pass-or-fail criterion and treated overlap measurements as evidence for visual review rather than as failures in themselves.
+這裡的區別在於：量測一項性質，與決定它是否違反要求，是兩回事。我把超出邊界設為通過或失敗的標準，並把重疊量測當成視覺審查的證據，而不是本身就算失敗。
 
-The layout check now runs after every model edit. Because element sizes and positions are directly adjustable, most out-of-bounds issues can be resolved, so the loop aims to clear all out-of-bounds warnings before the model reviews the rendered slide for readability, design intent, and other issues the check cannot catch.
+現在，每次模型編輯之後都會執行版面檢查。因為元素的大小和位置可以直接調整，大多數超出邊界的問題都能解決，所以這個迴圈的目標是先清除所有超出邊界的警告，再由模型審查算繪後的投影片，看可讀性、設計意圖和其他檢查抓不到的問題。
 
-If the same warning persists after three edit attempts, the workflow stops editing and has the model inspect the rendered image to analyze the cause—including the possibility of a false positive from the check—and present options for user intervention. Until the user makes a decision, the slide is not marked as passing. I have since applied the same division of responsibilities to UI verification.
+如果同一個警告在三次編輯嘗試後仍然存在，工作流程就停止編輯，讓模型檢視算繪後的圖片來分析原因（包括檢查本身出現偽陽性的可能），並提出選項供使用者介入。在使用者決定之前，該投影片不會標為通過。之後，我也把同樣的職責分工用在 UI 驗證上。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-A model with browser measurement tools can inspect element coordinates and assess a rendered slide in the same review. I find this useful when exploring layouts whose requirements are not yet settled.
+具備瀏覽器量測工具的模型，可以在同一次審查中檢查元素座標，並評估算繪後的投影片。探索需求尚未確定的版面時，我覺得這很有用。
 
-For repeated verification against a stable specification, I prefer to implement the layout check in code. The elements inspected and the thresholds applied are explicit, and identical inputs and rules yield identical results. I no longer need to establish whether the model measured the relevant elements or applied the same criteria on each run.
+如果要對照穩定的規格重複驗證，我偏好把版面檢查寫成程式碼。檢查哪些元素、套用哪些門檻都很明確，相同的輸入和規則會產生相同的結果。我不必再確認模型每次執行時，是否量測了相關元素，或是否套用了相同標準。
 
-The choice depends on the evidence available, the nature of the requirement, and how often verification must be repeated.
+選擇取決於可用的證據、要求的性質，以及需要多常重複驗證。
 
-| Approach | When I would use it |
+| 做法 | 我什麼時候會用 |
 | --- | --- |
-| Model reviews screenshots | Only screenshots are available, or the layout is still exploratory. |
-| Model uses browser measurement tools | The layout requirements vary across slides, and measurements help identify potential issues. |
-| Layout check followed by visual review | A stable specification must be verified repeatedly across slides and revisions. |
+| 模型審查截圖 | 只有截圖可用，或版面仍在探索階段。 |
+| 模型使用瀏覽器量測工具 | 各張投影片的版面要求不同，而量測有助於找出可能的問題。 |
+| 先做版面檢查，再做視覺審查 | 需要跨投影片、跨版本，重複驗證穩定的規格。 |
 
-For a small, one-off deck, I would not implement a layout check if reviewing screenshots were sufficient. I would also reconsider an existing layout check if a model using browser measurement tools could match its verdicts consistently at an acceptable verification cost.
+對於只用一次的小型簡報，如果審查截圖就夠了，我不會實作版面檢查。如果使用瀏覽器量測工具的模型，能以可接受的驗證成本，穩定得出與版面檢查相同的判定，我也會重新考慮是否保留既有的檢查。
 
-### Exercise
+### 練習
 
-Suppose page numbers must remain within the slide boundaries, while titles may overlap photos provided they do not obscure the main subject.
+假設頁碼必須留在投影片邊界內，而標題可以與照片重疊，只要不遮住主體即可。
 
-What evidence is needed to verify each requirement? Which judgments belong in code, and which require visual review? How would the approach change if only exported screenshots were available?
+驗證每項要求各需要什麼證據？哪些判斷應該寫成程式碼，哪些需要視覺審查？如果只有匯出的截圖可用，做法會有什麼不同？
 
-## Course connections
+## 課程連結
 
-[Lecture 15](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#combine-graders-without-hiding-their-responsibilities) (p. 23 of the PDF) describes combining code-based grading, model judgment, and selective human review while keeping their responsibilities explicit. Its "All must pass" pattern illustrates why an out-of-bounds text box can fail a layout check regardless of the slide's overall visual quality.
+[第 15 講](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#combine-graders-without-hiding-their-responsibilities)（PDF 第 23 頁）描述了如何結合程式碼評分、模型判斷和選擇性的人工審查，同時讓各自的職責保持明確。其中的「All must pass」（必須全部通過）模式說明了，不論投影片整體視覺品質如何，超出邊界的文字方塊為什麼仍可使版面檢查失敗。
 
-The same lecture (p. 16) notes that prescriptive tests can reject valid alternative implementations. I see a parallel in slide verification: a rule prohibiting all overlap would reject intentional layouts that otherwise meet the design requirements.
+同一講（PDF 第 16 頁）指出，規定得太死的測試可能拒絕有效的替代實作。我在投影片驗證中看到相似之處：禁止所有重疊的規則，會拒絕其他方面都符合設計要求的刻意版面。
 
-[Lecture 6](../lectures/06-agent-design-patterns-and-scaffolds.md#part-1-workflows-versus-agents-pdf-pages-1-12) (p. 12 of the PDF) distinguishes workflows from agents by the decisions delegated to the model. When a model uses browser measurement tools, it decides what to measure and when. In my workflow, the layout check fixes that step in code, and the model handles visual judgment. These applications of the lecture concepts are my own.
+[第 6 講](../lectures/06-agent-design-patterns-and-scaffolds.md#part-1-workflows-versus-agents-pdf-pages-1-12)（PDF 第 12 頁）依委派給模型的決定，來區分工作流程與代理人。模型使用瀏覽器量測工具時，由它決定量測什麼、何時量測。在我的工作流程中，版面檢查把那一步固定在程式碼裡，模型則負責視覺判斷。這些對課程概念的應用，是我自己的想法。
 
-## Limits and open questions
+## 限制與未解問題
 
-The layout check depends on access to element positions and dimensions. Exported screenshots do not provide those measurements directly. Even with browser access, bounding boxes alone do not account for intermediate animation states, clipping, or stacking order. These require additional rules or visual review.
+版面檢查必須能取得元素的位置和尺寸。匯出的截圖不會直接提供這些量測值。即使能使用瀏覽器，單靠邊界框也無法涵蓋動畫的中間狀態、裁切或堆疊順序。這些需要額外的規則或視覺審查。
 
-Rules also need to be maintained as requirements change. I would avoid encoding every acceptable overlap as an exception when its acceptability depends on visual context rather than a stable geometric rule.
+需求改變時，規則也需要維護。如果重疊能否接受取決於視覺情境，而不是穩定的幾何規則，我會避免把每一種可接受的重疊都寫成例外。
 
-Slides offer fixed boundaries and directly measurable element positions. Extending this approach to other deliverables requires identifying both measurable properties and explicit acceptance criteria. Where those criteria cannot be stated independently of context, I would retain model or human judgment.
+投影片有固定的邊界，元素位置也能直接量測。要把這種做法延伸到其他交付成果，就必須同時找出可量測的性質與明確的驗收標準。如果這些標準無法脫離情境來陳述，我會保留模型或人的判斷。

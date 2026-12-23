@@ -1,69 +1,69 @@
-# The advice was grounded. The commitment was not.
+# 建議有依據，承諾沒有
 
-**Contributor:** [@guoyutw](https://github.com/guoyutw)
+**貢獻者：** [@guoyutw](https://github.com/guoyutw)
 
-**Source type:** Personal experience / open-source implementation study.
+**來源類型：** 個人經驗／開源實作研究。
 
-**Evidence basis:** Reported reproduction on GBrain v0.60.737.0, synthetic examples, verifier source inspection, and an upstream project bot's acknowledgment in [GBrain #5425](https://github.com/garrytan/gbrain/issues/5425#issuecomment-6971074850). AI-assisted drafting.
+**證據依據：** 在 GBrain v0.60.737.0 上回報的重現、合成範例、對驗證器原始碼的檢視，以及上游專案機器人在 [GBrain #5425](https://github.com/garrytan/gbrain/issues/5425#issuecomment-6971074850) 的確認。以 AI 協助草擬。
 
-**Course connections:** [Lecture 7: Reflective memory consolidation](../lectures/07-agent-memory-architectures.md#pattern-3-reflective-memory-consolidation-pdf-pages-50-56); [Observations and inferred memories](../concepts/observations-and-inferred-memories.md); [Memory updates and forgetting](../concepts/memory-updates-and-forgetting.md).
+**課程連結：** [第 7 講：反思式記憶整合](../lectures/07-agent-memory-architectures.md#pattern-3-reflective-memory-consolidation-pdf-pages-50-56)；[觀察與推論出的記憶](../concepts/observations-and-inferred-memories.md)；[記憶更新與遺忘](../concepts/memory-updates-and-forgetting.md)。
 
-## Case and context
+## 案例與背景
 
-I use a long-term memory system to maintain continuity across conversations and AI agents.
+我使用長期記憶系統，讓不同的對話與 AI 代理人之間保持連貫。
 
-As the amount of conversation history grew, I encountered a problem that was not simply about remembering incorrect information. The system could remember something that had actually been discussed, but incorrectly attribute the decision to me. An assistant's recommendation could become my commitment, even when I had never accepted it.
+隨著對話歷史增加，我遇到的問題並不只是記住了錯誤的資訊。系統可能記住確實討論過的內容，卻把決定錯誤地歸到我身上。即使我從未接受，助理的建議也可能變成我的承諾。
 
-## Approach and evidence
+## 做法與證據
 
-Consider this simplified synthetic transcript, adapted from my public follow-up:
+看看這段簡化的合成對話紀錄，改編自我公開的後續留言：
 
-- **User:** What would you suggest for organizing my week?
-- **Assistant:** You could review open tasks every Friday and archive irrelevant items.
-- **User:** Thanks, that's helpful.
+- **使用者：** 你會建議我怎麼安排一週的工作？
+- **助理：** 你可以每週五檢視未完成的任務，並封存不相關的項目。
+- **使用者：** 謝謝，很有幫助。
 
-An incorrect synthesized memory would be:
+錯誤合成的記憶會是：
 
-> In future weeks I will review my open tasks every Friday.
+> 未來幾週，我會在每週五檢視未完成的任務。
 
-The recommendation is grounded in the transcript. The commitment is not. This example illustrates the failure class rather than reproducing a captured production transcript.
+建議在對話紀錄中有依據，承諾則沒有。這個例子說明的是這一類失敗，並不是重現擷取自正式環境的對話紀錄。
 
-I reported this remaining failure class in [GBrain #5425](https://github.com/garrytan/gbrain/issues/5425#issuecomment-6971074850), originally opened by [@clatyceo](https://github.com/clatyceo). My report describes a reproduction on v0.60.737.0 with `dream.synthesize.attribution_rules=true`, and inspection of the verifier.
+我在 [GBrain #5425](https://github.com/garrytan/gbrain/issues/5425#issuecomment-6971074850) 中回報了這類尚未解決的失敗，該 issue 最初由 [@clatyceo](https://github.com/clatyceo) 開啟。我的回報描述了在 v0.60.737.0 上、設定 `dream.synthesize.attribution_rules=true` 時的重現，以及對驗證器的檢視。
 
-The decision-attribution check required an explicitly resolved speaker before checking numeric or date evidence. A generated first-person commitment without an explicit speaker label could bypass that check; the quote-mismatch check did not cover unquoted prose. General grounding could still recognize the recommendation's content without establishing who accepted it.
+決策歸屬檢查要求先明確判定說話者，才會檢查數字或日期的證據。如果產生的第一人稱承諾沒有明確的說話者標籤，就可能繞過該檢查；而引文不符檢查並不涵蓋未加引號的文字。一般性的依據檢查仍能認出建議的內容，卻不會確認是誰接受了建議。
 
-An [upstream project bot acknowledged this mechanism](https://github.com/garrytan/gbrain/issues/5425#issuecomment-7074826482) and stated that a regression test and a fix were planned. This is an acknowledgment, not evidence that the fix has shipped.
+[上游專案的機器人確認了這個機制](https://github.com/garrytan/gbrain/issues/5425#issuecomment-7074826482)，並表示已規劃回歸測試與修正。這只是確認，不是修正已經發布的證據。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-My preferred solution is not to discard every unconfirmed memory or require human approval for every memory write. As the memory store grows, reviewing everything becomes impractical.
+我偏好的解法，不是丟掉每一筆未確認的記憶，也不是要求每次寫入記憶都由人核准。記憶庫越來越大之後，全部審查並不實際。
 
-Instead, I would distinguish three stages:
+相反地，我會區分三個階段：
 
-| Stage | Design preference |
+| 階段 | 設計偏好 |
 | --- | --- |
-| Memory write | Preserve useful information with its source and acceptance status. |
-| Memory read | Allow agents to proactively surface relevant past recommendations. |
-| Agent action | Do not treat recalled recommendations as authorization. Reuse prior approvals only within their still-valid scope and applicable authorization rules. |
+| 寫入記憶 | 保留有用的資訊，並附上來源與接受狀態。 |
+| 讀取記憶 | 允許代理人主動提出過去的相關建議。 |
+| 代理人動作 | 不要把回想起來的建議視為授權。只有在先前核准仍有效的範圍內，並符合適用的授權規則時，才能重複使用。 |
 
-An assistant recommendation can remain useful without becoming a user decision. For this example, a reasonable record would be: “The assistant suggested reviewing open tasks every Friday; the user has not committed to doing so.”
+助理的建議可以保持有用，而不必變成使用者的決定。以這個例子來說，合理的紀錄會是：「助理建議每週五檢視未完成的任務；使用者尚未承諾這麼做。」
 
-The goal is to reduce the user's cognitive burden, not replace it with a growing memory-review queue.
+目標是減輕使用者的認知負擔，而不是改成一條越來越長的記憶審查佇列。
 
-## Course connections
+## 課程連結
 
-[Lecture 7](../lectures/07-agent-memory-architectures.md#pattern-3-reflective-memory-consolidation-pdf-pages-50-56) and [Observations and inferred memories](../concepts/observations-and-inferred-memories.md) describe how reflective abstraction can introduce unsupported conclusions. This case extends that concern: the content of a recommendation may be supported by the source, while the identity of the person committing to it is not.
+[第 7 講](../lectures/07-agent-memory-architectures.md#pattern-3-reflective-memory-consolidation-pdf-pages-50-56)與[觀察與推論出的記憶](../concepts/observations-and-inferred-memories.md)說明，反思式的抽象化可能帶入沒有依據的結論。這個案例延伸了這項顧慮：建議的內容可能有來源支持，但「是誰做出承諾」卻沒有。
 
-It complements [Approving a memory correction did not verify the claim](inferred-attribution-in-durable-memory.md). That case concerns an incorrectly inferred actor and distinguishes authorization to revise from verification of a claim; this case concerns incorrectly inferred ownership of a commitment during consolidation.
+它與[核准記憶更正，不代表已經驗證內容](inferred-attribution-in-durable-memory.md)互相補充。該案例談的是錯誤推論出的行為者，並區分「授權修改」與「驗證說法」；這個案例談的則是在整合記憶時，錯誤推論了承諾屬於誰。
 
-[Memory updates and forgetting](../concepts/memory-updates-and-forgetting.md) also helps distinguish historical statements from currently valid decisions. These are my applications of the wiki's course notes, not claims about a tested solution from the lecture.
+[記憶更新與遺忘](../concepts/memory-updates-and-forgetting.md)也有助於區分歷史陳述與目前仍有效的決定。這些是我對本 wiki 課程筆記的應用，並不是主張課堂提供了經過測試的解法。
 
-## Limits and open questions
+## 限制與未解問題
 
-The generation-level failure is model-dependent. A deterministic verifier regression test would make the specific failure easier to reproduce. My public follow-up proposes cases covering assistant-only suggestions, explicit acceptance, direct user commitments, assistant first-person statements, and neutral attribution; these are proposed tests, not a completed benchmark.
+生成層面的失敗取決於模型。確定性的驗證器回歸測試，可以讓這項特定失敗更容易重現。我公開的後續留言提出了幾種案例：只有助理提出的建議、明確接受、使用者直接承諾、助理的第一人稱陳述，以及中性的歸屬；這些是提議的測試，不是已完成的基準測試。
 
-The memory and authorization principles above are design preferences, not experimentally validated solutions.
+上面的記憶與授權原則是設計偏好，不是經過實驗驗證的解法。
 
-As of November 30, 2026, the upstream issue remains open. I have not independently verified a completed fix or measured its long-term effectiveness.
+截至 2026 年 11 月 30 日，上游 issue 仍未關閉。我沒有獨立驗證過已完成的修正，也沒有測量它的長期成效。
 
-How can memory systems preserve useful suggestions, corrections, and authorization boundaries without making human review prohibitively expensive?
+記憶系統如何保留有用的建議、更正與授權邊界，又不讓人工審查的成本高得無法負擔？

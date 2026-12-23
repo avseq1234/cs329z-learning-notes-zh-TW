@@ -54,12 +54,13 @@ class LookupTest(unittest.TestCase):
     def test_finds_pass_k(self):
         result = agent.lookup_term("pass^k")
         self.assertTrue(result.startswith("pass^k:"))
-        self.assertIn("all k trials", result)
+        self.assertIn("k 次試驗是否全部成功", result)
         self.assertNotIn("](", result)
 
     def test_matches_name_or_expansion(self):
-        self.assertTrue(agent.lookup_term("react").startswith("ReAct (Reasoning and Acting):"))
+        self.assertTrue(agent.lookup_term("react").startswith("ReAct（推理與行動，Reasoning and Acting）:"))
         self.assertTrue(agent.lookup_term("Reasoning and Acting").startswith("ReAct"))
+        self.assertTrue(agent.lookup_term("思維鏈").startswith("CoT"))
 
     def test_unknown_term(self):
         self.assertEqual(agent.lookup_term("pass^3"), 'No glossary entry for "pass^3".')
@@ -89,12 +90,12 @@ class LoopTest(unittest.TestCase):
         events = agent.run(agent.QUESTION, chat)
         kinds = [event["type"] for event in events]
         self.assertEqual(kinds, ["proposal", "observation", "proposal", "observation", "answer", "stop"])
-        self.assertIn("all k trials", events[1]["result"])
+        self.assertIn("k 次試驗是否全部成功", events[1]["result"])
         self.assertEqual(events[3]["result"], "0.729")
         self.assertEqual(events[-1]["reason"], "answered")
         second_request = chat.seen[1]
         self.assertEqual(second_request[-1]["role"], "tool")
-        self.assertIn("all k trials", second_request[-1]["content"])
+        self.assertIn("k 次試驗是否全部成功", second_request[-1]["content"])
 
     def test_bad_call_goes_back_to_the_model(self):
         chat = scripted(call("search", {"query": "pass^k"}), answer("I could not find it."))

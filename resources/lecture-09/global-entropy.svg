@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="468" viewBox="0 0 640 468" role="img" aria-labelledby="title description">
-  <title id="title">Global entropy of a prompt ordering</title>
-  <desc id="description">From Lu et al., Fantastically Ordered Prompts and Where to Find Them, as discussed in the lecture. Four probe inputs: the ending is universally panned; features multiple endings; quite hard to sit through; nice movie. With one ordering of the prompt examples, the model predicts labels 0, 1, 0, 1: mixed predictions, high global entropy. With another ordering it predicts 0 for every input: low global entropy. Global entropy for ordering m is the sum over labels v of minus p log p, where p is the share of probe inputs predicted as label v.</desc>
+  <title id="title">提示詞範例順序的全域熵</title>
+  <desc id="description">出自 Lu et al., Fantastically Ordered Prompts and Where to Find Them，依課堂討論整理。四個探測輸入：the ending is universally panned、features multiple endings、quite hard to sit through、nice movie。採用某一種提示詞範例順序時，模型預測的標籤是 0、1、0、1：預測有變化，全域熵高。採用另一種順序時，對每個輸入都預測 0：全域熵低。順序 m 的全域熵，是對所有標籤 v 加總負 p log p，其中 p 是探測輸入被預測為標籤 v 的占比。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,9 +61,9 @@
   </style>
 
   <rect class="background" width="640" height="468" rx="8"/>
-  <text class="heading" x="24" y="46">Global entropy of a prompt ordering</text>
-  <text class="sub muted" x="24" y="80">Across the probe inputs, how varied are the labels?</text>
-  <text class="bodyb c-teal" x="24" y="126">High global entropy</text>
+  <text class="heading" x="24" y="46">提示詞範例順序的全域熵</text>
+  <text class="sub muted" x="24" y="80">在各個探測輸入上，標籤的變化有多大？</text>
+  <text class="bodyb c-teal" x="24" y="126">全域熵高</text>
   <rect class="f-neutral" x="24" y="142" width="256" height="40" rx="8"/>
   <text class="small" x="36" y="167.6">the ending is universally panned</text>
   <path class="connector" d="M282 162 L296 162"/>
@@ -84,7 +84,7 @@
   <path class="connector" d="M282 312 L296 312"/>
   <path class="connector" d="M287.0 317.5 L296 312 L287.0 306.5"/>
   <text class="bodyb" x="308" y="318" text-anchor="middle">1</text>
-  <text class="bodyb c-pink" x="324" y="126">Low global entropy</text>
+  <text class="bodyb c-pink" x="324" y="126">全域熵低</text>
   <rect class="f-neutral" x="324" y="142" width="256" height="40" rx="8"/>
   <text class="small" x="336" y="167.6">the ending is universally panned</text>
   <path class="connector" d="M582 162 L596 162"/>
@@ -107,6 +107,6 @@
   <text class="bodyb" x="608" y="318" text-anchor="middle">0</text>
   <text class="label" x="24" y="380" xml:space="preserve"><tspan dy="0">GlobalE</tspan><tspan dy="6" style="font-size: 13px">m</tspan><tspan dy="-6"> = Σ</tspan><tspan dy="6" style="font-size: 13px">v∈V</tspan><tspan dy="-6"> −p</tspan><tspan dy="-8" style="font-size: 13px">v</tspan><tspan dy="14" style="font-size: 13px">m</tspan><tspan dy="-6"> log p</tspan><tspan dy="-8" style="font-size: 13px">v</tspan><tspan dy="14" style="font-size: 13px">m</tspan></text>
   <text class="small muted" x="24" y="418">p</text>
-  <text class="small muted" x="36" y="418">is the share of probe inputs that ordering m labels v.</text>
-  <text class="small muted" x="24" y="444">Labels 0 and 1 are sentiment classes.</text>
+  <text class="small muted" x="36" y="418">是順序 m 把探測輸入標為標籤 v 的占比。</text>
+  <text class="small muted" x="24" y="444">標籤 0 和 1 是情感類別。</text>
 </svg>

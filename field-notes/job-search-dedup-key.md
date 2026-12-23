@@ -1,128 +1,128 @@
-# What should an agent's memory match on? A job-search agent silently dropped new postings by matching titles
+# 代理人的記憶該比對什麼？一個求職代理人因為比對職稱，默默丟掉了新職缺
 
-**Contributor:** [@kogby](https://github.com/kogby)
+**貢獻者：** [@kogby](https://github.com/kogby)
 
-**Source type:** Personal experience; experiment or comparison (a replay of past deduplication decisions, and a recomputation of a week of gate verdicts, both on my own data).
+**來源類型：** 個人經驗；實驗或比較（重播過去的去重決策，並重新計算一週的關卡判定，兩者都使用我自己的資料）。
 
-**Evidence basis:** My own job-search agent between 2026-10-18 and 2026-11-08: a scheduled agent that collects postings, plus a local console that I maintain with Claude Code. The evidence is the system's design changelog, merge records, and run reports; a replay of 14 past blocked rows under the old and new rules; and a recomputation of the gate's verdicts for the 13 scheduled runs after the change. Claude Code ran the analysis, the replay, and the recomputation at my request; I reviewed the results. Job records, company names, application history, and the scheduler prompt are private, so readers cannot verify the counts below.
+**證據依據：** 我自己的求職代理人，期間為 2026-10-18 到 2026-11-08：一個收集職缺的排程代理人，加上我用 Claude Code 維護的本機主控台。證據包括系統的設計變更紀錄、合併紀錄與執行報告；用新舊規則重播過去 14 列遭阻擋的資料；以及重新計算改動後 13 次排程執行的關卡判定。分析、重播與重新計算由 Claude Code 依我的要求執行，結果由我審閱。職缺紀錄、公司名稱、應徵歷史與排程代理人的提示詞都未公開，所以讀者無法驗證以下數字。
 
-**Course connections:** [Lecture 7: Mem0's update phase](../lectures/07-agent-memory-architectures.md#mem0-extract-candidates-then-resolve-updates); [Lecture 7: Diagnose where a memory failure occurred](../lectures/07-agent-memory-architectures.md#practical-extension-diagnose-where-a-memory-failure-occurred); [Memory updates and forgetting](../concepts/memory-updates-and-forgetting.md); [Durable execution and retries](../concepts/durable-execution-and-retries.md); [Workflows versus agents](../concepts/workflows-vs-agents.md); [Lecture 8: Communication and coordination](../lectures/08-multi-agent-systems.md#communication-exchanges-information-coordination-manages-dependencies); [Shared state and task ownership](../concepts/shared-state-and-task-ownership.md)
+**課程連結：** [第 7 講：Mem0 的更新階段](../lectures/07-agent-memory-architectures.md#mem0-extract-candidates-then-resolve-updates)；[第 7 講：診斷記憶失敗發生在哪裡](../lectures/07-agent-memory-architectures.md#practical-extension-diagnose-where-a-memory-failure-occurred)；[記憶更新與遺忘](../concepts/memory-updates-and-forgetting.md)；[持久化執行與重試](../concepts/durable-execution-and-retries.md)；[工作流程與代理人](../concepts/workflows-vs-agents.md)；[第 8 講：溝通與協調](../lectures/08-multi-agent-systems.md#communication-exchanges-information-coordination-manages-dependencies)；[共用狀態與任務歸屬](../concepts/shared-state-and-task-ownership.md)
 
-## Case and context
+## 案例與背景
 
-### The system
+### 系統
 
-To search for jobs more efficiently, without checking dozens of career sites by hand, I built a pipeline in two parts:
+為了更有效率地找工作，不必親自查看幾十個徵才網站，我建立了一條分成兩部分的管線：
 
 ```text
-Scheduled agent (twice a day)
-  collect postings from company career sites and aggregator lists
-  → dedup layer 1: a script compares candidates with the "seen" memory
-  → screen: the model reads each job description and rates fit
-  → write listed roles to a local inbox; append every decision to the seen memory
+排程代理人（每天兩次）
+  從公司徵才網站與彙整網站的清單收集職缺
+  → 去重第 1 層：腳本把候選與「seen」記憶比對
+  → 篩選：模型閱讀每份職務說明，評定適合程度
+  → 把列出的職位寫進本機收件匣；每項決策都附加到 seen 記憶
 
-Local console (when I open it)
-  → dedup layer 2: merge the inbox into my job list
-  → I review and apply
+本機主控台（我打開時）
+  → 去重第 2 層：把收件匣合併進我的職缺清單
+  → 由我審閱並應徵
 ```
 
-The seen memory is an append-only log with one line per decision: company, title, link, posting ID, status, and date. It keeps the agent from showing me a posting twice and keeps roles I rejected from coming back.
+Seen 記憶是一份只能附加的日誌，每項決策一行：公司、職稱、連結、職缺 ID、狀態與日期。它讓代理人不會把同一個職缺給我看兩次，也讓我拒絕過的職位不會再出現。
 
-### Why deduplication is a memory question
+### 為什麼去重是記憶問題
 
-Each seen line is written so that a later lookup can ask whether a new candidate has already been handled. The answer depends on what the line stored and on the rule that decides "same."
+每一行 seen 紀錄，都是為了讓之後的查找能問：這個新候選是否已經處理過。答案取決於那一行儲存了什麼，以及用什麼規則判定「相同」。
 
-A posting ID from the company's applicant tracking system (ATS), or the exact posting link, identifies one posting. Company plus title does not, because large companies often post several requisitions with the same title for different teams. An illustration with simplified fields and placeholder values:
+公司應徵者追蹤系統（ATS）的職缺 ID，或確切的職缺連結，可以識別一個職缺。公司加職稱則不行，因為大公司常為不同團隊開出好幾個職稱相同的職缺。以下用簡化欄位與示意值說明：
 
-| | Company | Title | Link | Posting ID |
+| | 公司 | 職稱 | 連結 | 職缺 ID |
 | --- | --- | --- | --- | --- |
-| Old seen line, written from an aggregator | A | Software Engineer | aggregator page | none |
-| New candidate a week later | A | Software Engineer | company careers page | R-1002 |
+| 舊的 seen 紀錄，取自彙整網站 | A | Software Engineer | 彙整網站頁面 | 無 |
+| 一週後的新候選 | A | Software Engineer | 公司徵才頁面 | R-1002 |
 
-Nothing in the old line can show whether it was R-1002 or another requisition, so the only possible match is by company and title.
+舊紀錄中沒有任何資訊能顯示它是 R-1002，還是另一個職缺，所以唯一可行的比對方式就是公司加職稱。
 
-So what should a deduplication memory store and match on, which of its rules can be left to the model, and how can you notice a wrong "already seen" decision when it raises no error?
+那麼，去重記憶應該儲存什麼、比對什麼？哪些規則可以交給模型？如果錯誤的「已看過」決策不會拋出任何錯誤，你要怎麼發現？
 
-## Approach and evidence
+## 做法與證據
 
-### How the problem surfaced
+### 問題如何浮現
 
-I did not find this through a missing job. On 2026-11-01, while drawing an architecture diagram, I asked why the second deduplication layer ran after the model had already screened the postings. I asked Claude Code, which maintains the console, to explain. Its first answer was wrong in two ways: it said the second layer caught duplicates the first had missed, and that the scheduler read the console's records. The second claim matched what the console's own documentation still said, but the scheduler had stopped reading those records on 2026-10-22. Claude Code corrected both claims after replaying the console's merge records against the data.
+我不是因為少了某個職缺才發現的。2026-11-01，我在畫架構圖時問，為什麼第二層去重是在模型篩選職缺之後才執行。我請負責維護主控台的 Claude Code 解釋。它的第一個答案有兩處錯誤：它說第二層會抓到第一層漏掉的重複項目，又說排程代理人會讀取主控台的紀錄。第二點與主控台自己的文件當時的說法一致，但排程代理人在 2026-10-22 就已停止讀取那些紀錄。Claude Code 拿主控台的合併紀錄對照資料重播之後，才更正了這兩項說法。
 
-### Two layers that disagreed about "same"
+### 對「相同」看法不一的兩層
 
-The first layer treated two different posting IDs as two postings, even with the same title, and fell back to company and title only when an ID was missing. The second layer, which ran after the screen, treated any row with the same company and title as a duplicate. It blocked exactly the cases the first layer had let through on purpose. A blocked row was recorded in a field that the next merge overwrote, so nothing kept a list of what had been dropped.
+第一層把兩個不同的職缺 ID 當成兩個職缺，即使職稱相同也一樣；只有缺少 ID 時，才退回比對公司與職稱。第二層在篩選之後執行，把公司與職稱相同的列都視為重複。它擋下的，正好就是第一層刻意放行的情況。遭阻擋的列會記在某個欄位中，但下一次合併就會覆寫，所以沒有任何地方留下被丟掉的清單。
 
-By 2026-11-02 the second layer had blocked 14 rows. By posting ID, 5 were duplicates and 9 were different requisitions. Four of the nine were roles the scheduler had marked "apply now." They appeared only in a run report, never in my job list, and the seen memory had already recorded them as handled, so they would not come back. These labels come from comparing posting IDs; I did not read every job description, although three of the nine, at one company, were for three different teams.
+到 2026-11-02 為止，第二層擋下了 14 列。依職缺 ID 判斷，5 列是重複，9 列是不同的職缺。這九列中有四列，是排程代理人標為「立即應徵」的職位。它們只出現在一份執行報告裡，從未進入我的職缺清單，而 seen 記憶已把它們記為處理過，所以不會再出現。這些標籤來自職缺 ID 的比較；我沒有讀過每一份職務說明，不過其中三列屬於同一家公司的三個不同團隊。
 
-Lines without a link caused the same kind of block in the first layer. The scheduler had also written application emails into the seen memory. An email names a company and a title but not a posting, so each email line blocked every new posting with that title at that company for up to 180 days. Lines copied from aggregator pages had the same weakness.
+沒有連結的紀錄，在第一層也造成同樣的阻擋。排程代理人還曾把應徵相關的電子郵件寫進 seen 記憶。郵件會提到公司與職稱，但不會指明是哪個職缺，所以每一行郵件紀錄，都會擋住該公司該職稱的所有新職缺，最長達 180 天。從彙整頁面複製來的紀錄也有同樣的弱點。
 
-### Why the two layers disagreed
+### 為什麼兩層看法不一
 
-Two different agents maintained the two layers. The scheduler agent, which runs with its own prompt, maintained the gate script; Claude Code sessions maintained the console and its merge. At first both layers matched on company and title. On 2026-10-22 the scheduler agent rewrote its memory to compare posting IDs first and stopped reading the console's records. That change was recorded only on the scheduler's side. The merge kept its old rule, the console's documentation kept describing the old scheduler, and Claude Code's first explanation followed that documentation.
+兩層由兩個不同的代理人維護。排程代理人有自己的提示詞，負責維護關卡腳本；Claude Code 的各個工作階段則維護主控台與其合併。一開始，兩層都比對公司與職稱。2026-10-22，排程代理人改寫了自己的記憶，優先比較職缺 ID，並停止讀取主控台的紀錄。這項改動只記錄在排程代理人那一側。合併仍沿用舊規則，主控台的文件仍描述舊的排程代理人，而 Claude Code 的第一個解釋就是依循那份文件。
 
-Part of the fix was a shared record in the console's repository: a copy of the scheduler's prompt, a changelog that names which agent made each change, and a rule in the console's agent instructions to read both before answering questions about the scheduler. Claude Code cannot edit the scheduler's prompt, so a prompt change it needs goes into the changelog as a pending item, and I pass it to the scheduler agent. Nothing checks that the copy still matches the live prompt.
+修正的一部分，是在主控台的 repo 中建立一份共享紀錄：排程代理人提示詞的副本、寫明每項改動由哪個代理人所做的變更紀錄，以及主控台代理人指示中的一條規則，要求回答排程代理人的問題前先讀這兩者。Claude Code 無法編輯排程代理人的提示詞，所以它需要的提示詞改動會以待處理項目記進變更紀錄，再由我轉給排程代理人。沒有任何機制檢查這份副本是否仍與實際使用的提示詞相符。
 
-### The change: rules in code and rules in the prompt
+### 改動：程式碼中的規則與提示詞中的規則
 
-On 2026-11-02 I moved all deduplication before the screen and split the rules in two.
+2026-11-02，我把所有去重都移到篩選之前，並把規則分成兩邊。
 
-The gate script enforces the identity rules: the same posting ID or link means a duplicate, two different IDs mean two postings, and company plus title is used only when an ID is missing. It reads both the seen memory and the console's records, and the model sees only the gate's result for each candidate.
+關卡腳本強制執行身分規則：職缺 ID 或連結相同就是重複，兩個不同的 ID 就是兩個職缺，只有缺少 ID 時才使用公司加職稱。它會讀取 seen 記憶與主控台的紀錄，模型則只看到關卡對每個候選的結果。
 
-The other rules live in the scheduler's prompt, and the model applies them. When the gate reports a title-only match for a candidate that has its own ID or link, the model should treat it as new and mark its title "possibly seen" so I can judge. It should write a link on every seen line and stop writing emails into the seen memory. Nothing in code checks these rules.
+其他規則寫在排程代理人的提示詞中，由模型套用。如果關卡回報某個候選只有職稱相符，但該候選有自己的 ID 或連結，模型應把它當成新的，並在標題標上「possibly seen」，由我判斷。它應在每行 seen 紀錄中寫入連結，並停止把郵件寫進 seen 記憶。沒有任何程式碼檢查這些規則。
 
-The console's merge now only catches records that appear after the gate has run.
+主控台的合併，現在只負責抓出在關卡執行之後才出現的紀錄。
 
-### Checking the change
+### 檢查改動
 
-Replaying the 14 blocked rows under the new rules blocked the 5 duplicates and passed the 9 different postings. Because the labels come from posting IDs, the replay checks the rules against that criterion; nobody confirmed each label independently. In the first run after the change, two postings at one company with the same title but different IDs both passed, where the old rules would have blocked both.
+用新規則重播那 14 列遭阻擋的資料，擋下了 5 列重複，放行了 9 個不同的職缺。因為標籤來自職缺 ID，這次重播是依該標準檢查規則；沒有人獨立確認過每個標籤。改動後的第一次執行中，同一家公司有兩個職稱相同但 ID 不同的職缺，兩者都通過；依舊規則，兩者都會被擋下。
 
-To see whether the model followed the prompt rules, I recomputed the gate's verdict for every decision in the 13 scheduled runs from 2026-11-02 to 2026-11-08. For each run, I rebuilt the memory as it stood before the run and used the gate's own lookup code.
+為了檢視模型是否遵循提示詞規則，我為 2026-11-02 到 2026-11-08 的 13 次排程執行，重新計算關卡對每項決策的判定。對每次執行，我都重建該次執行前的記憶狀態，並使用關卡自己的查找程式碼。
 
-| Prompt rule | What the model did in 13 runs |
+| 提示詞規則 | 模型在 13 次執行中的做法 |
 | --- | --- |
-| Write a link on every seen line | 631 of 631 lines had one |
-| Keep emails out of the seen memory | No email lines |
-| Treat a title-only match as new when the candidate has its own ID or link | Screened all 24 such matches it recorded |
-| Mark the ones it lists as "possibly seen" | Marked all 3 it listed |
+| 每行 seen 紀錄都寫入連結 | 631 行中有 631 行寫了 |
+| 不把郵件寫進 seen 記憶 | 沒有郵件紀錄 |
+| 候選有自己的 ID 或連結時，把只有職稱相符的情況當成新的 | 它所記錄的 24 個這類相符項目，全都做了篩選 |
+| 把列出的這類項目標為「possibly seen」 | 列出的 3 個全都標了 |
 
-Three postings were decided twice in consecutive runs, with the same outcome both times. Twenty of the 631 lines had only an aggregator link, so later runs can still match them only by company and title.
+有三個職缺在連續的執行中決策了兩次，兩次結果相同。631 行中有 20 行只有彙整網站連結，所以之後的執行仍只能用公司與職稱比對它們。
 
-The check has a blind spot: the gate's output for each candidate is not saved, so a candidate the model dropped after a title-only match, without writing a line, would not appear in these counts.
+這項檢查有一個盲點：關卡對每個候選的輸出並未儲存。因此，如果模型在只有職稱相符之後丟掉候選，又沒有寫下紀錄，就不會出現在這些計數中。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-Company plus title describes a posting but does not identify it, so matching on it blocks every posting with the same description. The [ambiguous dispatch timeout note](ambiguous-agent-dispatch-timeout.md#lessons-and-trade-offs) makes a similar point from the other direction: deduplicating by prompt text alone would block an intentional re-run.
+公司加職稱描述了一個職缺，但不能識別它，所以用它來比對，會擋下所有描述相同的職缺。[含糊的派工逾時筆記](ambiguous-agent-dispatch-timeout.md#lessons-and-trade-offs)從另一個方向提出類似觀點：只依提示詞文字去重，會擋下刻意的重跑。
 
-What a memory stores at write time limits what any later lookup can tell apart. No matching rule can recover a link that was never written, so the fix had to happen at write time. Records of a different kind, such as emails, need their own store or their own rule.
+記憶在寫入時儲存了什麼，限制了之後任何查找能區分什麼。從未寫入的連結，沒有任何比對規則能找回來，所以修正必須發生在寫入時。郵件這類不同性質的紀錄，需要自己的儲存區或自己的規則。
 
-The later, looser layer silently overrode a decision the earlier layer had made on purpose, because the two agents that maintained them had no shared definition of "same" and nothing carried one agent's change to the other. When two components both decide identity, one of them should own the rule, and a change to it has to reach the other side. A shared record does that only while it is kept current.
+後面那個較寬鬆的層，默默推翻了前一層刻意作出的決策，因為維護它們的兩個代理人對「相同」沒有共同定義，也沒有任何機制把其中一方的改動傳給另一方。兩個元件都在判定身分時，應由其中一個擁有規則，而規則的改動必須傳達到另一方。共享紀錄只有在保持更新時，才能做到這一點。
 
-A wrong "already seen" decision raises no error and leaves nothing to look at, while a wrong "new" decision shows up as a duplicate in my list. So I chose to err toward duplicates: for me, seeing a posting twice costs less than missing one.
+錯誤的「已看過」決策不會拋出錯誤，也不留下可供檢視的東西；錯誤的「新職缺」決策，則會在我的清單中顯示為重複。所以我選擇寧可重複：對我來說，同一個職缺看到兩次，代價低於漏掉一個。
 
-A rule kept in the prompt can be checked only where following it leaves a record. The write rules leave lines I can count, and the model followed them in all 631. A candidate dropped after a title-only match leaves nothing, which is the same kind of silent drop this note started with.
+留在提示詞裡的規則，只有遵循時會留下紀錄的地方才能檢查。寫入規則會留下我能計數的紀錄行，模型在全部 631 行都遵循了。在只有職稱相符後丟掉的候選則什麼都不留下，這正是本筆記一開始談的那種無聲遺失。
 
-The first explanation of my own pipeline sounded consistent and was wrong, because it followed documentation that had gone stale. Only the replay on real data showed what the second layer was doing.
+對我自己管線的第一個解釋，聽起來前後一致，卻是錯的，因為它依循的文件已經過時。只有在真實資料上重播，才顯示出第二層實際在做什麼。
 
-## Course connections
+## 課程連結
 
-[Lecture 7's Mem0 section](../lectures/07-agent-memory-architectures.md#mem0-extract-candidates-then-resolve-updates) separates extracting a candidate memory from deciding, against similar stored memories, whether to ADD, UPDATE, DELETE, or do nothing (NOOP). My gate makes a narrower version of that decision for each posting: new (ADD) or already handled (NOOP). The Lecture 7 note adds, as a practical extension, that the update step depends on correct retrieval and does not guarantee that every conflict is found. My failure went the other way: the match was too loose, so new postings became NOOPs. Mem0 decides with embedding similarity and an LLM, while my gate uses a script and posting IDs. This comparison is my interpretation; the lecture does not make it.
+[第 7 講的 Mem0 一節](../lectures/07-agent-memory-architectures.md#mem0-extract-candidates-then-resolve-updates)把兩件事分開：先萃取候選記憶，再對照相似的已儲存記憶，決定要 ADD、UPDATE、DELETE，還是什麼都不做（NOOP）。我的關卡對每個職缺作的是範圍更窄的決策：新的（ADD）或已處理（NOOP）。第 7 講的筆記以實務延伸補充，更新步驟依賴正確的檢索，並不保證找出每個衝突。我的失敗則是反方向：比對過於寬鬆，使新職缺變成 NOOP。Mem0 以嵌入相似度與 LLM 作決定，我的關卡則使用腳本與職缺 ID。這項比較是我的解讀，課堂沒有這樣說。
 
-The Lecture 7 note's [diagnostic stages](../lectures/07-agent-memory-architectures.md#practical-extension-diagnose-where-a-memory-failure-occurred), a practical extension built on the slides' distinction between retrieving evidence and using it, separate retention, retrieval, interpretation, and task outcome. My failure was in retention and matching: lines were written without the field that identifies a posting, and the rule matched on a field that does not. The lookup itself worked. [Memory updates and forgetting](../concepts/memory-updates-and-forgetting.md#retention-is-a-tradeoff) frames retention as a choice about how much to keep; here the problem was which fields each record kept.
+第 7 講筆記的[診斷階段](../lectures/07-agent-memory-architectures.md#practical-extension-diagnose-where-a-memory-failure-occurred)是實務延伸，建立在投影片對「檢索證據」與「使用證據」的區分上，把保留、檢索、解讀與任務結果分開。我的失敗在於保留與比對：寫入的紀錄缺少能識別職缺的欄位，而規則又拿一個無法識別職缺的欄位來比對。查找本身運作正常。[記憶更新與遺忘](../concepts/memory-updates-and-forgetting.md#retention-is-a-tradeoff)把保留描述為要留下多少的選擇；這裡的問題則是每筆紀錄留下了哪些欄位。
 
-[Durable execution and retries](../concepts/durable-execution-and-retries.md#activities-history-and-replay) describes a stable deduplication key that lets a service recognize a repeated request; the concept page draws this from a workflow engine's documentation, not from the slides. A posting ID plays that role here. Company plus title is not stable in that sense.
+[持久化執行與重試](../concepts/durable-execution-and-retries.md#activities-history-and-replay)描述了一種穩定的去重鍵，讓服務能認出重複的請求；該概念頁的這部分取自某個工作流程引擎的文件，不是投影片。在這裡，職缺 ID 扮演的就是這個角色。依這個意義來看，公司加職稱並不穩定。
 
-In [workflows versus agents](../concepts/workflows-vs-agents.md) terms, the identity rules are now a fixed step done by a script, and judging fit is left to the model. I put the identity rules in code because they have to be applied the same way every time. The rules about title-only matches and about what to write are still prompt instructions, so the model decides whether to follow them on each run. In the first week it followed every one I could check, but one week of small counts does not show that it will keep doing so.
+以[工作流程與代理人](../concepts/workflows-vs-agents.md)的說法，身分規則現在是由腳本執行的固定步驟，判斷適合程度則留給模型。我把身分規則寫進程式碼，因為它們每次都必須以相同方式套用。關於只有職稱相符，以及該寫入什麼的規則，仍是提示詞指示，所以每次執行都由模型決定是否遵循。第一週裡，凡是我能檢查的規則它都遵循了，但一週的小量計數，並不能證明它會一直如此。
 
-Lecture 8's examples are agents working on one task at the same time; mine maintained different parts of one system across sessions, so the next comparison is my own analogy. [Lecture 8](../lectures/08-multi-agent-systems.md#communication-exchanges-information-coordination-manages-dependencies) separates communication, which decides who receives which information, from coordination, which decides who owns a task and how conflicts are resolved. Before the change my two agents had neither for this rule: no channel carried the scheduler's change to the console, and nobody owned the definition of "same." [Shared state and task ownership](../concepts/shared-state-and-task-ownership.md#ownership-needs-a-lifecycle) notes that two workers can act on different versions of the plan, and that writing a Markdown file does not by itself make updates visible. My changelog is that kind of file.
+第 8 講的例子，是同時處理一項任務的代理人；我的代理人則是在不同工作階段中，維護同一系統的不同部分，所以接下來的比較是我自己的類比。[第 8 講](../lectures/08-multi-agent-systems.md#communication-exchanges-information-coordination-manages-dependencies)區分溝通與協調：前者決定誰收到什麼資訊，後者決定誰負責任務，以及如何解決衝突。改動之前，我的兩個代理人在這條規則上兩者皆無：沒有管道把排程代理人的改動傳給主控台，也沒有人負責「相同」的定義。[共享狀態與任務歸屬](../concepts/shared-state-and-task-ownership.md#ownership-needs-a-lifecycle)指出，兩個工作者可能依據不同版本的計畫行動，而光是寫一個 Markdown 檔，並不會讓更新自動可見。我的變更紀錄就是這種檔案。
 
-Two other field notes describe memory that was stored but did not reach the model: [a personal agent OS's memory](personal-agent-os-memory.md) and [the nearer store wins](nearer-store-wins.md). Here the records were read and matched too broadly. [Silent failures in a bug-fixing pipeline](silent-failures-in-a-bug-fixing-pipeline.md) describes an empty lookup result that looked like normal operation, which is close to how a wrong "already seen" decision looked here.
+另外兩篇實務筆記描述了已經儲存、卻沒有到達模型的記憶：[個人代理人作業系統的記憶](personal-agent-os-memory.md)與[較近的儲存區勝出](nearer-store-wins.md)。這裡的紀錄則是讀到了，但比對範圍太寬。[修 bug 管線中的無聲失敗](silent-failures-in-a-bug-fixing-pipeline.md)描述了一個看似正常運作的空查找結果，這與錯誤的「已看過」決策在這裡呈現的樣子很接近。
 
-## Limits and open questions
+## 限制與未解問題
 
-- These are my records from one personal pipeline over about three weeks. Stability still needs observation.
-- The replay covers only the 14 rows that the second layer blocked. Postings the first layer dropped earlier are not in it, and I have no complete list of postings, so I cannot measure how many the system missed.
-- The first-week check covers 13 runs with small counts. It approximates the console's past records from its current file and cannot see candidates dropped without a written line.
-- The shared record between the two agents is synced by hand, so the copy of the scheduler's prompt can go stale again. Having the scheduler read its instructions from that same file, so that only one copy exists, is an option I have not tried.
-- Extracting the ID can itself go wrong. For one posting, the aggregator's link and the company's link parse to two different IDs, so the gate would show it twice.
-- What counts as the same job? A job re-posted under a new requisition ID is the same job to me but a new posting to the key. I have not evaluated how the scheduler handles reposts.
+- 這些是我從一條個人管線取得的紀錄，期間約三週。穩定性仍需觀察。
+- 重播只涵蓋第二層擋下的 14 列。更早由第一層丟掉的職缺不在其中，而我也沒有完整的職缺清單，所以無法量測系統漏掉了多少。
+- 第一週的檢查涵蓋 13 次執行，計數很小。它用主控台目前的檔案近似過去的紀錄，也看不到沒有留下紀錄就丟掉的候選。
+- 兩個代理人之間的共享紀錄靠人工同步，所以排程代理人提示詞的副本可能再次過時。讓排程代理人從同一個檔案讀取指示，就只會有一份副本；我還沒有試過這個選項。
+- 萃取 ID 本身也可能出錯。有一個職缺，彙整網站的連結與公司的連結會解析出兩個不同的 ID，所以關卡會讓它出現兩次。
+- 什麼算是同一份工作？以新職缺 ID 重新刊登的工作，對我來說是同一份，但對這個鍵來說是新的職缺。我還沒有評估排程代理人如何處理重新刊登。

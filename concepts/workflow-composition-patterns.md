@@ -1,33 +1,33 @@
-# Composing workflow patterns
+# 組合工作流程模式
 
-**Course source:** [Lecture 6: Workflow design patterns](../lectures/06-agent-design-patterns-and-scaffolds.md#part-2-workflow-design-patterns-pdf-pages-13-30) | [PDF pages 14-30](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=14)
+**課程來源：** [第 6 講：工作流程設計模式](../lectures/06-agent-design-patterns-and-scaffolds.md#part-2-workflow-design-patterns-pdf-pages-13-30) | [PDF 第 14-30 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=14)
 
-## The question
+## 核心問題
 
-How should we combine model calls when the overall task has a known structure?
+如果整體任務的結構已知，應該如何組合模型呼叫？
 
-## Choose a pattern for each boundary
+## 為每道邊界選擇模式
 
-The lecture presents five ways to organize work ([PDF pages 16-20](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=16)):
+課堂介紹五種組織工作的方式（[PDF 第 16-20 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=16)）：
 
-| Pattern | Decision it helps express | Cost or condition to check |
+| 模式 | 有助於表達什麼決策 | 要檢查的成本或條件 |
 | --- | --- | --- |
-| **Prompt chaining** | One result becomes the next step's input. | Each step adds latency; check that the split improves the outcome. |
-| **Routing** | A classifier sends a request to one of several defined paths. | The categories and fallback path need to cover real inputs. |
-| **Parallelization** | Independent subtasks run together, or several attempts are combined. | A dependent step must wait; voting on the same task differs from dividing distinct work. |
-| **Orchestrator-workers** | An orchestrator defines subtasks for this request and dispatches workers. | The subtasks vary by input, so the builder must check their scope and outputs. |
-| **Evaluator-optimizer** | Feedback on an output drives another attempt. | The evaluator needs a useful criterion and the loop needs a stopping rule. |
+| **提示詞串接（prompt chaining）** | 一個結果成為下一步的輸入。 | 每一步都會增加延遲；請檢查拆分是否改善了結果。 |
+| **路由（routing）** | 分類器把請求送往幾條已定義路徑中的一條。 | 類別與備援路徑必須涵蓋真實的輸入。 |
+| **平行化（parallelization）** | 獨立的子任務一起執行，或把多次嘗試結合起來。 | 有相依性的步驟必須等待；對同一任務投票，與分割不同的工作是兩回事。 |
+| **編排者－工作者（orchestrator-workers）** | 編排者為這次請求定義子任務，並分派給工作者。 | 子任務會隨輸入而變，所以建置者必須檢查其範圍與輸出。 |
+| **評估者－最佳化者（evaluator-optimizer）** | 對輸出的回饋推動下一次嘗試。 | 評估者需要有用的準則，迴圈則需要停止規則。 |
 
-These patterns describe *parts* of a system, not mutually exclusive system types. A request might be routed to a specialist, run two independent checks in parallel, then chain their results into a draft. The route and join are code-defined even if a model classifies the request or writes the draft. See [workflows versus agents](workflows-vs-agents.md) for who controls the next step.
+這些模式描述的是系統的*組成部分*，不是互斥的系統類型。一項請求可以先路由到專門處理者，平行執行兩項獨立檢查，再把結果串接成草稿。即使由模型為請求分類或撰寫草稿，路由與匯合仍由程式碼定義。由誰控制下一步，請見[工作流程與代理人](workflows-vs-agents.md)。
 
-The lecture's STORM example composes several patterns inside an article-writing pipeline ([PDF pages 22-24](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=22)). Archon goes one level higher: it searches over candidate compositions under a model-call budget and evaluates them on target tasks ([PDF pages 26-29](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=26)). The reusable lesson is to measure the *whole* workflow's quality, cost, and latency; a promising individual step does not guarantee a better result.
+課堂的 STORM 範例，在文章撰寫管線中組合了多種模式（[PDF 第 22-24 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=22)）。Archon 則再高一層：它在模型呼叫預算內搜尋候選組合，並在目標任務上評估（[PDF 第 26-29 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=26)）。可以沿用的啟示是：要測量*整個*工作流程的品質、成本與延遲；個別步驟看起來有希望，並不保證結果會更好。
 
-## Connection to practice
+## 與實務的連結
 
-The [alert-investigation field note](../field-notes/alert-investigation.md) uses known alert-to-skill routing and a fixed sequence of checks before a model interprets the evidence. Its human approval pause is an additional execution boundary, not one of the five composition patterns. This is a practical connection, not a course example.
+[警報調查實務筆記](../field-notes/alert-investigation.md)在由模型解讀證據之前，先使用已知的「警報到 skill」路由，以及一連串固定的檢查。它暫停等待人工核准，是額外的執行邊界，不是五種組合模式之一。這是與實務的連結，不是課程範例。
 
-The [fail-closed memory critic field note](../field-notes/fail-closed-memory-critic.md#what-i-ran-into) describes an evaluator-optimizer loop whose wrapper returned a passing score whenever the critic raised an exception or returned output that could not be parsed. A code comment said this avoided an infinite loop, and the author reads the default as "a stopping rule disguised as a verdict: it ended the loop by approving." In the author's view, avoiding an infinite loop "is better served by a retry limit that ends in rejection or escalation."
+[失效關閉的記憶批評者實務筆記](../field-notes/fail-closed-memory-critic.md#what-i-ran-into)描述一個評估者－最佳化者迴圈：每當批評者拋出例外，或回傳無法解析的輸出，外層包裝程式就會回傳通過分數。程式碼註解說這是為了避免無限迴圈，作者則把這個預設值解讀為「偽裝成判定的停止規則：它以核准來結束迴圈」。在作者看來，要避免無限迴圈，「更好的做法是設定重試上限，最後以拒絕或升級處理作結」。
 
-## Check your understanding
+## 檢查你的理解
 
-A request enters one of three known paths, then two independent checks run before a final answer is written. Which patterns are present? If the second check depends on the first result, what changes?
+一項請求進入三條已知路徑中的一條，接著執行兩項獨立檢查，最後才撰寫最終答案。這裡出現了哪些模式？如果第二項檢查取決於第一項的結果，會有什麼改變？

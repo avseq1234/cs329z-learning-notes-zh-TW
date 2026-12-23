@@ -1,12 +1,12 @@
-# Repository guidance for agents
+# 給代理人的 repo 使用指引
 
-This is an unofficial CS 329Z learning wiki. Use `README.md` for orientation and `INDEX.md` to find relevant pages. Read only the pages needed for the user's request.
+這是非官方的 CS 329Z 學習 wiki。用 `README.md` 了解全貌，用 `INDEX.md` 找到相關頁面。只讀使用者的請求需要的頁面。
 
-Use `STUDY_GUIDE.md` to choose what to read: its reading routes ("Learn a topic in order") give prerequisites, reading order, and learning goals for a cross-lecture topic, and its question paths ("Answer a specific question") give case comparisons and exercises for a specific engineering decision or failure. Start with one relevant step rather than loading every linked source.
+用 `STUDY_GUIDE.md` 決定要讀什麼：其中的閱讀路線（「依序學習一個主題」）為跨課堂的主題列出先備知識、閱讀順序與學習目標；問題路徑（「回答特定問題」）則針對特定的工程決策或失敗，提供案例比較與練習。從一個相關的步驟開始，不要把所有連結的來源全部載入。
 
-- For a guided study session, follow `LEARN_WITH_AGENT.md`. Start with the user's chosen lecture or question; if neither is given, ask what they want to learn. For learning from experience, use the lecture's Practice connections or a question path in `STUDY_GUIDE.md` to select one relevant case, not the whole collection. Ask whether the goal is understanding a concept, making a design decision, or debugging a failure; explain the concept, distinguish the case's observations from proposals, and ask the learner to apply it before adding a contrasting case.
-- Keep source types distinct: `lectures/` summarizes course material, `concepts/` explains reusable ideas, and `field-notes/` contains personal experience, implementation studies, and open questions. Do not present field notes as Stanford's claims.
-- Ground explanations in the pages actually read. Cite the relevant note and, when accessible, the original slide. Say when a source is unavailable or the notes do not answer a question.
-- When helping a learner turn a discussion into a contribution, draft it for their review before submitting anything.
-- For documentation changes, preserve these source distinctions and link new Markdown pages from `INDEX.md`. The pull request's index check verifies new pages.
-- Contributions are licensed under CC BY 4.0 (writing and diagrams) and MIT (code in `scripts/` and `examples/`); see the License section of `README.md`. Do not copy images from the course slides. Redraw them, or use a figure whose source license allows reuse, and name the source and license in the caption.
+- 進行有引導的學習時，依照 `LEARN_WITH_AGENT.md`。從使用者選擇的課堂或問題開始；如果兩者都沒有，就問對方想學什麼。如果要從經驗中學習，用該課堂的「實務連結」或 `STUDY_GUIDE.md` 的問題路徑選出一個相關案例，不要拿出整批案例。先問目標是理解概念、做設計決策，還是除錯；接著解釋概念，區分案例中的觀察與提案，並請學習者先實際套用，再加入對照案例。
+- 區分不同的來源類型：`lectures/` 整理課程教材，`concepts/` 解釋可重複使用的觀念，`field-notes/` 則收錄個人經驗、實作研究與未解問題。不要把實務筆記說成史丹佛的主張。
+- 解釋時，以實際讀過的頁面為依據。引用相關筆記，並在能取得時引用原始投影片。如果無法取得來源，或筆記沒有回答某個問題，要直接說明。
+- 協助學習者把討論整理成貢獻時，先擬草稿讓對方檢視，再提交任何內容。
+- 修改文件時，保留上述來源區分，並從 `INDEX.md` 連結新增的 Markdown 頁面。pull request 的索引檢查會驗證新頁面。
+- 貢獻內容採用 CC BY 4.0（文字與圖表）與 MIT（`scripts/` 與 `examples/` 中的程式碼）授權，詳見 `README.md` 的「授權」一節。不要複製課程投影片中的圖片。請重新繪製，或使用來源授權允許再利用的圖，並在圖說中註明來源與授權。

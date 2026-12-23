@@ -1,30 +1,30 @@
-# Code of conduct
+# 行為準則
 
-This wiki is a place to learn from each other, including from mistakes and failed attempts. Treat everyone the way you would want to be treated when sharing something unfinished.
+這份 wiki 是互相學習的地方，也包括從錯誤和失敗的嘗試中學習。想想你分享尚未完成的東西時，希望別人怎麼對待你，就用同樣的方式對待每個人。
 
-## Expected
+## 我們期待的行為
 
-- Be respectful and assume good intent. Many contributors are students or are writing in a second language.
-- Critique the work, not the person. When you point out a problem, say why and, if you can, how to fix it.
-- Credit other people's work and ideas.
-- Respect privacy. Don't share anyone's personal information, or details about their employer or clients, without permission.
+- 尊重他人，並先假設對方出於善意。許多貢獻者是學生，或正在用第二語言寫作。
+- 評論作品，不針對個人。指出問題時請說明原因，可以的話也說明如何修正。
+- 為他人的成果與想法註明出處。
+- 尊重隱私。未經同意，不要分享任何人的個人資訊，也不要透露其雇主或客戶的細節。
 
-## Not acceptable
+## 不可接受的行為
 
-- Harassment, insults, or personal attacks, in any form.
-- Discriminatory language or jokes about anyone's identity or background.
-- Sexual language or imagery.
-- Publishing someone's private information.
-- Repeatedly pushing a point after being asked to stop.
+- 任何形式的騷擾、侮辱或人身攻擊。
+- 針對他人身分或背景的歧視言論或玩笑。
+- 帶有性意味的言語或圖像。
+- 公開他人的私人資訊。
+- 被要求停止後，仍反覆糾纏同一件事。
 
-## Scope
+## 適用範圍
 
-This applies to issues, pull requests, discussions, reviews, and the content of the wiki itself.
+本準則適用於 issue、pull request、討論、審查，以及 wiki 本身的內容。
 
-## Reporting
+## 回報
 
-If someone's behavior makes you uncomfortable, contact the maintainer, [@bohr109](https://github.com/bohr109), privately. You can also comment on the issue or pull request where it happened if you feel safe doing so. Reports are kept confidential.
+如果有人的行為讓你感到不舒服，請私下聯絡維護者 [@avseq1234](https://github.com/avseq1234)。如果你覺得安全，也可以在事發的 issue 或 pull request 中留言。回報內容會保密。
 
-## Enforcement
+## 執行
 
-The maintainer may edit or remove comments and contributions that break this code, give a warning, or block someone from the repository, depending on how serious the behavior is and whether it is repeated.
+維護者可能會依行為的嚴重程度與是否重複發生，編輯或移除違反本準則的留言與貢獻、提出警告，或封鎖當事人使用這個 repo。

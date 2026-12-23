@@ -1,25 +1,27 @@
-# Agentic retrieval and stopping
+# 代理人式檢索與停止
 
-**Course source:** [Lecture 3: Agentic RAG](../lectures/03-rag-and-agents.md#part-4-agentic-rag---retrieval-inside-the-loop-pdf-pages-56-61) | [PDF pages 56-61](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=56)
+**課程來源：** [第 3 講：代理人式 RAG](../lectures/03-rag-and-agents.md#part-4-agentic-rag---retrieval-inside-the-loop-pdf-pages-56-61) | [PDF 第 56-61 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=56)
 
-## The question
+## 核心問題
 
-Who decides whether to retrieve, what to search for, and when there is enough evidence to stop?
+由誰決定是否檢索、搜尋什麼，以及何時有足夠證據可以停止？
 
-## Retrieval as a decision
+## 把檢索當成一項決策
 
-A basic RAG pipeline retrieves before answering. In agentic RAG, retrieval can also be an action taken during the loop. The lecture highlights three choices: **retrieve or answer directly**, **formulate the next query**, and **judge whether the result is sufficient**. Self-RAG trains a model to retrieve and critique its evidence and output; CRAG adds a critic of retrieval quality; Search-R1 trains a multi-turn search policy. They are different approaches to controlling retrieval, not a requirement to use learned search in every system.
+基本的 RAG 管線會先檢索再回答。在代理人式 RAG（agentic RAG）中，檢索也可以是迴圈中採取的一個動作。課堂強調三項選擇：**檢索或直接回答**、**擬定下一個查詢**，以及**判斷結果是否充足**。Self-RAG 訓練模型去檢索，並批評自己的證據與輸出；CRAG 加入檢索品質的批評者；Search-R1 訓練多回合搜尋策略。它們是控制檢索的不同做法，並不要求每個系統都使用學習式搜尋。
 
-A usable stopping rule answers both sides of the decision: when the evidence supports an answer, and when the system should state uncertainty or hand off. Additional searches can add latency and misleading context, while stopping too early can hide missing evidence. A practical design should specify allowed sources, a search or time budget, an evidence-sufficiency check, and the fallback when the budget is exhausted. Trace each query, returned evidence, and decision to continue or stop so a failure can be located.
+可用的停止規則要回答決策的兩面：證據何時足以支持答案，以及系統何時該說明不確定性或交接。增加搜尋可能帶來延遲與誤導的上下文，太早停止則可能掩蓋缺少的證據。實用的設計應指明允許的來源、搜尋或時間預算、證據是否充足的檢查，以及預算用盡時的備援做法。記錄每個查詢、傳回的證據，以及繼續或停止的決策，才能找出失敗的位置。
 
-## Connection to practice
+<a id="connection-to-practice"></a>
 
-The [alert-investigation system](../field-notes/alert-investigation.md) uses code to select one skill. That skill fixes all queries and checks; there has been no need for the model to choose additional ones based on earlier results. The model interprets the collected evidence, and a programmatic verifier plus human approval stand between a proposed action and a system change. This is a bounded hybrid workflow, not an example of learned retrieval over skills. See [Workflows versus agents](workflows-vs-agents.md) for the broader question of where decisions should live.
+## 與實務的連結
 
-The [verification-gates field note](../field-notes/agent-pipeline-verification-gates.md#layer-2-meaning--is-the-conclusion-grounded-and-was-the-verification-actually-run) treats a coding pipeline's question rounds as retrieval and stopping "applied to asking people rather than searching". An agent may ask a question only after checking the codebase, the project profile, prior decision records, and, when a read-only connection is provided, the real database. A clarification skill has a budget of "at most three questions per round and five per session," and if five questions do not converge, "it reports the remaining risk instead of continuing."
+[警示調查系統](../field-notes/alert-investigation.md)用程式碼選出一項技能。該技能固定了所有查詢與檢查；目前還沒有需要由模型根據先前結果選擇額外的查詢。模型負責解讀收集到的證據，而在提議的動作與系統變更之間，還有程式化的驗證器與人工核准。這是範圍受限的混合工作流程，不是對技能做學習式檢索的例子。關於決策該放在哪裡的更廣問題，請見[工作流程與代理人](workflows-vs-agents.md)。
 
-The [Gemini LangGraph quickstart study](../field-notes/gemini-langgraph-research-agent.md#worked-example-an-unanswered-comparison) reads the pinned source of an open-source research graph without running it: a model writes the search queries and judges whether the evidence is sufficient, and code routes to the final answer step once the model says it is or a loop cap is reached. In the note's illustrative trace, the cap is reached with the evidence still insufficient, and the author observes: "A sound final answer would preserve that uncertainty; the route alone does not enforce it." In this page's terms, an exhausted budget leads to the same step as sufficient evidence, and the note proposes testing whether the answer then acknowledges the missing evidence.
+[驗證關卡的實務筆記](../field-notes/agent-pipeline-verification-gates.md#layer-2-meaning--is-the-conclusion-grounded-and-was-the-verification-actually-run)把程式開發管線中的提問輪次，視為檢索與停止「應用在問人，而不是搜尋」。代理人必須先查過程式碼庫、專案檔案、先前的決策紀錄，以及在有唯讀連線時查過真正的資料庫，才可以提問。釐清技能的預算是「每輪最多三個問題，每個工作階段最多五個」；如果五個問題仍無法收斂，「它會回報剩餘的風險，而不是繼續問下去」。
 
-## Check your understanding
+[Gemini LangGraph 快速入門研究](../field-notes/gemini-langgraph-research-agent.md#worked-example-an-unanswered-comparison)閱讀某個開源研究圖的固定版本原始碼，沒有實際執行：模型撰寫搜尋查詢，並判斷證據是否充足；一旦模型認為充足，或達到迴圈上限，程式碼就轉到最終答案步驟。在該筆記的說明用追蹤中，達到上限時證據仍不充足，作者指出：「可靠的最終答案應該保留這項不確定性，但光靠路徑並不會強制做到。」用本頁的說法，預算用盡與證據充足都會走到同一個步驟，因此該筆記提議測試，此時答案是否承認缺少證據。
 
-The first search returns a document about the right service but from last quarter. What evidence would justify another search, an answer, or an escalation? Which of those choices could your application make deterministically?
+## 檢查你的理解
+
+第一次搜尋傳回的文件談的是正確的服務，但屬於上一季。什麼證據會支持再搜尋一次、直接回答，或往上呈報？你的應用程式能以確定性的方式作出其中哪些選擇？

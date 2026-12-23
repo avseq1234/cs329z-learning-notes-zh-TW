@@ -1,53 +1,57 @@
-# Where did the reference answer come from?
+# 參考答案從哪裡來？
 
-**Contributor:** [@ericweichun](https://github.com/ericweichun)
+**貢獻者：** [@ericweichun](https://github.com/ericweichun)
 
-**Source type:** Personal experience reviewing document extraction and clarifying business rules.
+**來源類型：** 審查文件擷取並釐清商業規則的個人經驗。
 
-**Evidence basis:** My participation in sample and score review, private meeting records, and later corrections. A colleague performed the batch reconciliation. Cases are anonymized accounts across discussions, not published samples or a controlled experiment. AI-assisted drafting.
+**證據依據：** 我參與樣本與分數審查的經驗、未公開的會議紀錄，以及後來的更正。批次核對由一位同事執行。案例是綜合多次討論的匿名敘述，不是公開樣本，也不是受控實驗。以 AI 協助草擬。
 
-**Course connections:** [Lecture 12: Data selection and quality](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/lectures/12-data-selection-and-quality.md); [Lecture 13: Evaluation fundamentals and benchmark design](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/lectures/13-evaluation-fundamentals-and-benchmark-design.md).
+**課程連結：** [第 12 講：資料選擇與品質](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/lectures/12-data-selection-and-quality.md)；[第 13 講：評估基礎與基準測試設計](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/lectures/13-evaluation-fundamentals-and-benchmark-design.md)。
 
-## Case and context
+## 案例與背景
 
-I helped review a document-extraction project's results against a customer-supplied reference table. We wanted to reuse those answers when evaluating later model changes. During review, we found values copied from documents, values supplied by business conventions, and information held in the customer's back-office system.
+我協助審查一個文件擷取專案，把結果與客戶提供的參考表比對。我們希望在評估後續的模型改動時，能重複使用這些答案。審查期間，我們發現其中有些值是從文件複製而來，有些由商業慣例補上，還有些資訊則存放在客戶的後台系統中。
 
-I reviewed selected samples and results, prepared the report, and took disputed rules back for clarification. A colleague handled the detailed batch reconciliation.
+我審查選定的樣本與結果、準備報告，並把有爭議的規則帶回去釐清。詳細的批次核對則由一位同事負責。
 
-## Approach and evidence
+## 做法與證據
 
-Some discrepancies were missing labels. A colleague checked the original documents and added dates that the reference table had omitted.
+有些差異是缺少標籤。一位同事檢查原始文件，補上了參考表漏掉的日期。
 
-An end-date disagreement needed a different decision. The source document did not explicitly give an end date, but its reference answer contained one. A colleague provisionally treated the field as missing and asked for clarification. In a later business discussion, we established that this document type used the document's print date when the end date was absent.
+有一項關於結束日期的分歧，需要不同的決定。來源文件沒有明確寫出結束日期，參考答案卻有。一位同事暫時把該欄位視為缺漏，並請求釐清。在後來的業務討論中，我們確認這類文件在沒有結束日期時，會使用文件的列印日期。
 
-The meeting records also describe institutional addresses present in back-office records but absent from the corresponding documents. That raised a question about the input available for evaluation: should the extractor read the document alone, or use information from elsewhere?
+會議紀錄還提到，有些機構地址出現在後台紀錄中，對應的文件裡卻沒有。這引出了評估時可以使用哪些輸入的問題：擷取器應該只讀文件，還是可以使用其他地方的資訊？
 
-These are separate observations condensed from several discussions. The records do not establish a single sample's complete history through every revision.
+這些是從多次討論濃縮而成的個別觀察。紀錄無法還原任何單一樣本在每次修訂中的完整歷史。
 
-I asked for settled answers to be written back into the reusable table. A colleague explained that some disputed changes still lacked customer confirmation. We had discussed answers, but the next review still encountered unresolved versions of them. Acceptance of the overall report had not settled each disputed label.
+我要求把已定案的答案寫回可重複使用的表格。一位同事說明，有些有爭議的改動仍缺少客戶確認。答案雖然討論過了，下一次審查時仍會碰到尚未解決的版本。整體報告獲得接受，並不代表每個有爭議的標籤都已定案。
 
-## Lessons and trade-offs
+<a id="lessons-and-trade-offs"></a>
 
-The source of the expected value changed what needed fixing:
+## 經驗與取捨
 
-| Discrepancy found in review | Decision needed |
+預期值的來源不同，需要修正的東西也不同：
+
+| 審查中發現的差異 | 需要做的決定 |
 | --- | --- |
-| A date was visible in the document but missing from the reference | Correct the label against the original document |
-| The document lacked an end date, while the business process supplied one | Specify whether the task includes that filling rule, and which document types it covers |
-| An address existed in back-office records but was absent from the document | Specify which sources the system may use and whether it can access them |
+| 日期在文件中看得到，參考表卻沒有 | 依原始文件更正標籤 |
+| 文件沒有結束日期，但由商業流程補上 | 指明任務是否包含這條填補規則，以及它涵蓋哪些文件類型 |
+| 地址存在於後台紀錄，卻不在文件中 | 指明系統可以使用哪些來源，以及能否存取它們 |
 
-For a task limited to reading the document, an absent end date can legitimately remain missing. If the task includes an agreed filling rule, the expected result changes. Scoring either task requires that distinction to be settled first.
+如果任務只限於讀取文件，缺少的結束日期理所當然可以維持缺漏。如果任務包含雙方同意的填補規則，預期結果就會改變。無論要為哪一種任務評分，都必須先釐清這項區別。
 
-For future reviews, I would record the evidence or business rule beside each disputed value, along with its confirmation status. An unresolved interpretation would stay visible in that record. This is a proposed review format; the project records do not show a completed, jointly confirmed golden set.
+在未來的審查中，我會在每個有爭議的值旁邊，記錄證據或商業規則及其確認狀態。尚未解決的解讀會清楚地留在紀錄中。這是提議的審查格式；專案紀錄並未顯示已有一份完成且經雙方共同確認的標準答案集（golden set）。
 
-## Course connections
+<a id="course-connections"></a>
 
-[Lecture 12's SWE-bench Verified example](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/lectures/12-data-selection-and-quality.md#swe-bench-verified-can-a-correct-solution-fail-an-unfair-test) describes a test requiring exact message wording decided in a PR discussion the agent did not receive. It examines whether visible instructions and acceptance criteria describe the same task. Our date disagreement raises that question for extraction and business defaults.
+## 課程連結
 
-[Lecture 13](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/lectures/13-evaluation-fundamentals-and-benchmark-design.md#task-formulation-request-environment-and-verification) separates the requested deliverable, available environment, and verification rule. In this case, those choices determine whether a value should be read, derived, or obtained from another source. This is my application of the course notes to the review.
+[第 12 講的 SWE-bench Verified 例子](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/lectures/12-data-selection-and-quality.md#swe-bench-verified-can-a-correct-solution-fail-an-unfair-test)描述一項測試，它要求的訊息措辭必須完全一致，但那是在代理人沒有收到的 PR 討論中決定的。該例子檢視的是，可見的指示與驗收標準描述的是否為同一項任務。我們的日期分歧，則在擷取與商業預設值上提出了同樣的問題。
 
-## Limits and open questions
+[第 13 講](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/lectures/13-evaluation-fundamentals-and-benchmark-design.md#task-formulation-request-environment-and-verification)把要求的交付成果、可用環境與驗證規則分開。在這個案例中，這些選擇決定了某個值應該直接讀取、推導，還是從其他來源取得。這是我把課程筆記應用到審查上的做法。
 
-The underlying records are private. I do not have the complete historical prompts and tool inputs needed to establish which rules or external information each model run received. Nor do I have a comparison that rescores all saved outputs under one adjudicated reference version.
+## 限制與未解問題
 
-The unresolved work is to identify which decisions reached the shared answer table and which still need confirmation. Until then, the records cannot support a claim that correcting the references improved the model.
+背後的紀錄沒有公開。我沒有完整的歷史提示詞與工具輸入，無法確認每次模型執行收到了哪些規則或外部資訊。我也沒有把所有儲存的輸出，依同一份經裁定的參考版本重新評分的比較。
+
+尚待完成的工作，是找出哪些決定已進入共用答案表、哪些仍需要確認。在那之前，這些紀錄無法支持「更正參考答案改善了模型」的主張。

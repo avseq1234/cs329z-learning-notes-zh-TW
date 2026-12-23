@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="700" viewBox="0 0 640 700" role="img" aria-labelledby="title description">
-  <title id="title">Mem0: extract, then update</title>
-  <desc id="description">Mem0's two phases, from Chhikara et al. Extraction: an LLM reads the conversation summary, the last m messages, and the new message pair, and proposes new candidate memories. A summary generator keeps the summary up to date from the database. Update: for each candidate, the top s similar memories are fetched from the database. An LLM tool call compares them and chooses one operation: ADD, UPDATE, DELETE, or NOOP. The result is written to the database.</desc>
+  <title id="title">Mem0：先擷取，再更新</title>
+  <desc id="description">Mem0 的兩個階段，出自 Chhikara et al.。擷取：LLM 讀取對話摘要、最近 m 則訊息和新的訊息對，提出新的候選記憶。摘要產生器根據資料庫，讓摘要保持最新。更新：對每個候選，從資料庫取出最相似的前 s 則記憶。LLM 工具呼叫比較它們，選擇一種操作：ADD、UPDATE、DELETE 或 NOOP。結果寫入資料庫。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,39 +61,39 @@
   </style>
 
   <rect class="background" width="640" height="700" rx="8"/>
-  <text class="heading" x="24" y="46">Mem0: extract, then update</text>
-  <text class="sub muted" x="24" y="80">Propose candidates first, then decide what changes.</text>
-  <text class="label c-blue" x="24" y="128">Extraction: what might be worth remembering?</text>
+  <text class="heading" x="24" y="46">Mem0：先擷取，再更新</text>
+  <text class="sub muted" x="24" y="80">先提出候選，再決定要改什麼。</text>
+  <text class="label c-blue" x="24" y="128">擷取：什麼可能值得記住？</text>
   <rect class="f-neutral" x="24" y="146" width="236" height="168" rx="8"/>
-  <text class="tag muted" x="40" y="172">LLM INPUT</text>
+  <text class="tag muted" x="40" y="172">LLM 輸入</text>
   <rect class="f-blue" x="40" y="186" width="204" height="32" rx="8"/>
-  <text class="small" x="142" y="207.6" text-anchor="middle">Conversation summary</text>
+  <text class="small" x="142" y="207.6" text-anchor="middle">對話摘要</text>
   <rect class="f-blue" x="40" y="226" width="204" height="32" rx="8"/>
-  <text class="small" x="142" y="247.6" text-anchor="middle">Last m messages</text>
+  <text class="small" x="142" y="247.6" text-anchor="middle">最近 m 則訊息</text>
   <rect class="f-neutral" x="40" y="266" width="204" height="32" rx="8"/>
-  <text class="small" x="142" y="287.6" text-anchor="middle">New message pair</text>
+  <text class="small" x="142" y="287.6" text-anchor="middle">新的訊息對</text>
   <rect class="f-blue" x="300" y="198" width="112" height="64" rx="8"/>
   <text class="bodyb" x="356" y="236.3" text-anchor="middle">LLM</text>
   <path class="connector" d="M262 230 L298 230"/>
   <path class="connector" d="M289.0 235.5 L298 230 L289.0 224.5"/>
   <rect class="f-amber" x="452" y="190" width="164" height="80" rx="8"/>
-  <text class="bodyb" x="534" y="214.2" text-anchor="middle">Candidate</text>
-  <text class="bodyb" x="534" y="237.6" text-anchor="middle">memories</text>
-  <text class="small muted" x="534" y="259" text-anchor="middle">not yet stored</text>
+  <text class="bodyb" x="534" y="214.2" text-anchor="middle">候選</text>
+  <text class="bodyb" x="534" y="237.6" text-anchor="middle">記憶</text>
+  <text class="small muted" x="534" y="259" text-anchor="middle">尚未儲存</text>
   <path class="connector" d="M414 230 L450 230"/>
   <path class="connector" d="M441.0 235.5 L450 230 L441.0 224.5"/>
-  <text class="small muted" x="534" y="296" text-anchor="middle">each one goes to</text>
-  <text class="small muted" x="534" y="316" text-anchor="middle">the update phase</text>
+  <text class="small muted" x="534" y="296" text-anchor="middle">每個候選都送到</text>
+  <text class="small muted" x="534" y="316" text-anchor="middle">更新階段</text>
   <path class="rule" d="M24 346 L616 346"/>
-  <text class="label c-blue" x="24" y="388">Update: what should change in the store?</text>
+  <text class="label c-blue" x="24" y="388">更新：儲存內容該怎麼改？</text>
   <rect class="f-amber" x="24" y="420" width="150" height="48" rx="8"/>
-  <text class="small" x="99" y="449.6" text-anchor="middle">Candidate memory</text>
+  <text class="small" x="99" y="449.6" text-anchor="middle">候選記憶</text>
   <rect class="f-neutral" x="24" y="486" width="150" height="48" rx="8"/>
-  <text class="small" x="99" y="505.2" text-anchor="middle">Top s similar</text>
-  <text class="small" x="99" y="526" text-anchor="middle">memories</text>
+  <text class="small" x="99" y="505.2" text-anchor="middle">前 s 則</text>
+  <text class="small" x="99" y="526" text-anchor="middle">相似記憶</text>
   <rect class="f-blue" x="204" y="440" width="110" height="64" rx="8"/>
   <text class="bodyb" x="259" y="467.9" text-anchor="middle">LLM</text>
-  <text class="small muted" x="259" y="489.3" text-anchor="middle">tool call</text>
+  <text class="small muted" x="259" y="489.3" text-anchor="middle">工具呼叫</text>
   <path class="connector" d="M176 444 L190 444 L190 472 L202 472"/>
   <path class="connector" d="M193.0 477.5 L202 472 L193.0 466.5"/>
   <path class="connector" d="M176 510 L190 510 L190 472"/>
@@ -117,15 +117,15 @@
   <text class="tag" x="398" y="553.6" text-anchor="middle">NOOP</text>
   <path class="connector" d="M316 472 L330 472 L330 548 L344 548"/>
   <path class="connector" d="M335.0 553.5 L344 548 L335.0 542.5"/>
-  <text class="small muted" x="462" y="554">no change</text>
+  <text class="small muted" x="462" y="554">不變</text>
   <path class="f-teal" d="M496 430 A60 10 0 0 1 616 430 L616 510 A60 10 0 0 1 496 510 Z"/>
   <path class="f-teal" style="fill: none" d="M496 430 A60 10 0 0 0 616 430"/>
-  <text class="bodyb" x="556" y="470.9" text-anchor="middle">Database</text>
-  <text class="small muted" x="556" y="492.3" text-anchor="middle">memories</text>
+  <text class="bodyb" x="556" y="470.9" text-anchor="middle">資料庫</text>
+  <text class="small muted" x="556" y="492.3" text-anchor="middle">記憶</text>
   <path class="connector dashed" d="M556 522 L556 600 L99 600 L99 536"/>
   <path class="connector" d="M104.5 545.0 L99 536 L93.5 545.0"/>
   <rect class="background" x="228.2" y="589" width="203.6" height="22" rx="4"/>
-  <text class="small muted" x="330" y="605.6" text-anchor="middle">fetch similar memories</text>
-  <text class="small muted" x="24" y="652">A summary generator keeps the conversation summary up to date</text>
-  <text class="small muted" x="24" y="674">from the database.</text>
+  <text class="small muted" x="330" y="605.6" text-anchor="middle">取出相似記憶</text>
+  <text class="small muted" x="24" y="652">摘要產生器根據資料庫的內容，</text>
+  <text class="small muted" x="24" y="674">讓對話摘要保持最新。</text>
 </svg>

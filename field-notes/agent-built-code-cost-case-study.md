@@ -1,249 +1,249 @@
-# What does agent-built code cost? A personal case study of a multi-agent harness
+# 代理人寫出來的程式碼要花多少錢？一個多代理人 harness 的個人案例研究
 
-**Contributor:** [@samantha-yu-chen](https://github.com/samantha-yu-chen)
+**貢獻者：** [@samantha-yu-chen](https://github.com/samantha-yu-chen)
 
-**Source type:** Personal experiment with measurements, not an official case study. Building software during one quarter of 2026 with a custom multi-agent workflow that runs as a Claude Code plugin. The views and figures are my own and do not represent any employer, client, or organization. The numbers describe that workflow, in the versions it went through during that quarter. They are not the cost of Claude Code used by itself, and not a figure for agent coding in general.
+**來源類型：** 附有測量數據的個人實驗，不是官方案例研究。內容是在 2026 年的某一季，以自訂的多代理人工作流程開發軟體；該流程以 Claude Code 外掛的形式執行。觀點和數字都屬於我個人，不代表任何雇主、客戶或組織。這些數字描述的是那個工作流程，以及它在那一季經歷的各個版本。它們不是單獨使用 Claude Code 的成本，也不是代理人寫程式的一般數字。
 
-**Evidence basis:** Cost tables that my workflow writes into each pull request description, computed from the agents' own transcripts. I counted the tables at the end of that quarter with a small script: 453 merged changes across five private repositories, 383 with a cost table, 340 with a total my script could read, 332 analyzed after removing eight tables that held a whole session's running total. Dollar figures are estimates from the workflow's meter, using the rates it applied. The note reports a separate correction for one miscopied rate. The transcripts and repositories are private. The workflow itself is described only as far as needed to read the numbers.
+**證據依據：** 我的工作流程會在每個 pull request 描述中寫入成本表，數字由代理人自己的對話紀錄計算而來。我在那一季結束時用一支小腳本統計這些表格：五個私有 repo 共有 453 項已合併的變更，其中 383 項有成本表，340 項的總額能由我的腳本讀出；移除八張記錄整個工作階段累計總額的表格後，分析了 332 項。金額是工作流程的計量器依它套用的費率所做的估計。有一項費率抄錯了，本筆記另外說明更正結果。對話紀錄和 repo 都是私有的。工作流程本身只描述到足以解讀數字的程度。
 
-**Course connections:** [Lecture 8: What the team costs](../lectures/08-multi-agent-systems.md#what-the-team-costs) and [compare task fit and cost](../lectures/08-multi-agent-systems.md#compare-task-fit-and-cost-not-just-agent-count); [Lecture 13: A reporting checklist](../lectures/13-evaluation-fundamentals-and-benchmark-design.md#a-reporting-checklist); [Lecture 5: What telemetry shows](../lectures/05-frameworks-and-orchestration.md#what-telemetry-shows); [Evaluation uncertainty and cost](../concepts/evaluation-uncertainty-and-cost.md#treat-resources-as-part-of-the-result); [Prefill, decode, and the KV cache](../concepts/prefill-decode-and-kv-cache.md#why-it-matters-for-agents); [Multi-agent orchestration](../concepts/multi-agent-orchestration.md).
+**課程連結：** [第 8 講：組成團隊的代價](../lectures/08-multi-agent-systems.md#what-the-team-costs)與[比較任務適合度與成本](../lectures/08-multi-agent-systems.md#compare-task-fit-and-cost-not-just-agent-count)；[第 13 講：回報檢查清單](../lectures/13-evaluation-fundamentals-and-benchmark-design.md#a-reporting-checklist)；[第 5 講：遙測能看到什麼](../lectures/05-frameworks-and-orchestration.md#what-telemetry-shows)；[評估的不確定性與成本](../concepts/evaluation-uncertainty-and-cost.md#treat-resources-as-part-of-the-result)；[Prefill、decode 與 KV cache](../concepts/prefill-decode-and-kv-cache.md#why-it-matters-for-agents)；[多代理人編排](../concepts/multi-agent-orchestration.md)。
 
-## Case and context
+## 案例與背景
 
-### What this note is
+### 這篇筆記是什麼
 
-A small case study of one question: when a multi-agent system runs as a Claude Code plugin, what does one code change cost, and where does the money go?
+這是一項小型案例研究，只問一個問題：多代理人系統以 Claude Code 外掛的形式執行時，一項程式碼變更要花多少錢？錢又花到哪裡去了？
 
-It is a personal experiment, not an official or enterprise case study, and the views are my own. The workflow is in progress and there is plenty to improve.
+這是個人實驗，不是官方或企業的案例研究，觀點也屬於我個人。這個工作流程還在發展中，有很多可以改進的地方。
 
-I share it because the figures are real. Anyone deciding whether to use AI agents for a piece of work has to weigh three things together: what the agents cost, how complex the work is, and how much a person stays in the loop. This note gives the first, sorted by the second. It does not measure the third.
+我分享出來，是因為這些數字是真的。任何人要決定是否把某項工作交給 AI 代理人，都得同時權衡三件事：代理人花多少錢、工作有多複雜，以及人要參與多少。這篇筆記提供第一項，並依第二項分類。它沒有測量第三項。
 
-### The workflow, briefly
+### 工作流程簡介
 
-I build with a small team of agents, not one. The shape matters for reading the costs, so here it is without the internals:
+我用一個小型的代理人團隊來開發，而不是單一代理人。要解讀成本，就得知道它的結構，所以在此列出，但不談內部細節：
 
 ```text
-person's request
+人的請求
       |
-supervising session   (prepares the task, starts the others, reviews, opens the pull request)
+監督工作階段   （準備任務、啟動其他代理人、審查、開 pull request）
       |
-      +--> builder                  (writes the code and tests)
-      +--> code quality checkers    (independent reads of the finished change)
-      +--> supporting agents        (preparation and evidence around the build)
+      +--> 建置者            （撰寫程式碼和測試）
+      +--> 程式碼品質檢查者  （各自獨立閱讀完成的變更）
+      +--> 支援代理人        （建置前後的準備工作與證據）
 ```
 
-The checkers exist for code quality and for scale: the same checks run on every change without a person reading every line. The supervising session and the builder run on a larger model. Most checkers run on a smaller one. The exact models and prices are listed under "Reference values" below.
+設置檢查者，是為了程式碼品質，也為了能擴大規模：每項變更都經過同樣的檢查，不需要有人逐行閱讀。監督工作階段和建置者使用較大的模型。大多數檢查者使用較小的模型。確切的模型和價格列在下方的「參考值」。
 
-Every cost below is a consequence of this design. A workflow with a different supervisor, fewer or more checks, or other models would produce different numbers for the same tasks. This is also one stage of a workflow that is still changing, not its final form.
+以下每項成本都是這個設計的結果。工作流程若換了監督者、增減檢查，或改用其他模型，同樣的任務會得出不同的數字。這也只是一個持續改變中的工作流程的某個階段，不是最終形式。
 
-### The question
+### 核心問題
 
-Lecture 8 says to add agents for a specific purpose and "measure whether their contribution outweighs coordination costs." I could not do that without a number for one unit of output. So every pull request in this workflow carries a cost table, and this note asks what those tables say and what they leave out.
+第 8 講說，加入代理人要有明確的目的，並且要「測量它們的貢獻是否大於協調成本」。如果沒有單位產出的數字，我就做不到這一點。所以這個工作流程中的每個 pull request 都附有成本表，而這篇筆記要問的是：這些表說了什麼，又漏掉什麼。
 
-### What "cost" means here
+### 「成本」在這裡指什麼
 
-A reader new to this needs four definitions before any number makes sense.
+剛接觸這個主題的讀者，需要先知道四項定義，才能看懂數字。
 
-| Term | Meaning in this note |
+| 術語 | 在本筆記中的意義 |
 | --- | --- |
-| **Dispatch** | One agent started for one job. One row of a cost table. |
-| **Change** | One merged pull request. The unit I report. |
-| **Session** | One conversation with the supervising agent. It can carry one change or many. |
-| **Cost** | For each dispatch, the tokens in its transcript (fresh input, cached input that is read again, cache writes, output) multiplied by the rate the meter applied for each kind, then summed over the change's dispatches. |
+| **派工（dispatch）** | 為一項工作啟動一個代理人。成本表中的一列。 |
+| **變更（change）** | 一個已合併的 pull request。我回報的單位。 |
+| **工作階段（session）** | 與監督代理人的一次對話。可以處理一項變更，也可以處理許多項。 |
+| **成本（cost）** | 針對每次派工，把對話紀錄中的 token（新輸入、再次讀取的快取輸入、快取寫入、輸出）乘上計量器對各類 token 套用的費率，再把該變更的所有派工加總。 |
 
-The cost includes rework and repeated checker runs for that change. It excludes my own time, automated test runs on the build server, hosting, and any work thrown away before a pull request existed.
+成本包含該變更的重做，以及檢查者的重複執行。它不包含我自己的時間、建置伺服器上的自動化測試執行、託管，以及在 pull request 出現之前就丟棄的工作。
 
-### Reference values behind the numbers
+### 數字背後的參考值
 
-Without these, the dollar figures cannot be compared with anyone else's. Every agent ran through Claude Code.
+沒有這些資訊，金額就無法和別人的比較。每個代理人都透過 Claude Code 執行。
 
-| Role | Model, as listed in the cost tables | Reasoning effort |
+| 角色 | 成本表中列出的模型 | 推理強度 |
 | --- | --- | --- |
-| Supervising session | Claude Opus 5.5 in about 60% of rows, Claude Fable 5.2 in most of the rest | The session's own setting; not recorded in the tables |
-| Builder | Claude Opus 5.5 (99% of rows) | High |
-| Code quality checkers | Claude Sonnet 5.5 (about 80% of rows), Claude Opus 5.5 for the rest | High |
-| Supporting agents | Mixed: Opus 5.5, Haiku 4.5, Sonnet 5.5, Fable 5.2 | High where the workflow sets it |
+| 監督工作階段 | 約 60% 的列為 Claude Opus 5.5，其餘大多為 Claude Fable 5.2 | 工作階段自身的設定；表中沒有記錄 |
+| 建置者 | Claude Opus 5.5（99% 的列） | 高 |
+| 程式碼品質檢查者 | Claude Sonnet 5.5（約 80% 的列），其餘為 Claude Opus 5.5 | 高 |
+| 支援代理人 | 混合使用：Opus 5.5、Haiku 4.5、Sonnet 5.5、Fable 5.2 | 工作流程有設定的地方為高 |
 
-The effort column is what the workflow's agent definitions said when I checked at the end of the quarter. I did not confirm it held for the whole period.
+推理強度那一欄，是我在季末檢查時工作流程的代理人定義所寫的內容。我沒有確認整段期間是否都是如此。
 
-The tables price tokens with these rates, in US dollars per million tokens. They are the rates the workflow's meter applied, copied from the provider's public price page during the same period. One was copied wrong, as explained under the table.
+表格以下列費率為 token 計價，單位是每百萬 token 的美元。這是工作流程的計量器所套用的費率，抄自供應商同一時期的公開價格頁面。其中一項抄錯了，說明見表格下方。
 
-| Model | Fresh input | Cached input, read again | Output |
+| 模型 | 新輸入 | 再次讀取的快取輸入 | 輸出 |
 | --- | --- | --- | --- |
 | Claude Fable 5.2 | $8 | $0.20 | $40 |
 | Claude Opus 5.5 | $4 | $0.20 | $20 |
-| Claude Sonnet 5.5 | $2 | $0.20 applied (public price: $0.10) | $10 |
+| Claude Sonnet 5.5 | $2 | 套用 $0.20（公開價格：$0.10） | $10 |
 | Claude Haiku 4.5 | $1 | $0.10 | $5 |
 
-Writing to the cache is charged at 1.25 times the fresh-input rate for a five-minute cache and 2 times for a one-hour cache.
+寫入快取的收費，五分鐘快取是新輸入費率的 1.25 倍，一小時快取是 2 倍。
 
-**One applied rate was wrong.** The public price for reading cached input on Sonnet 5.5 is $0.10 per million tokens, not $0.20. A reviewer caught this. The other three rates in the table match the public page. Sonnet 5.5 ran mostly in the code quality checkers, so the effect is small. Repricing those rows lowers the total for the 332 changes from about $13,311 to about $13,267 (0.3%), and no single change moves by more than $3.66. The median stays $22.43, the mean moves from $40.09 to $39.96, the changes at $100 or more go from 36 to 35, and the checkers' median per change goes from $2.47 to $2.27. The figures in the rest of this note are as the meter wrote them, not repriced.
+**有一項套用的費率是錯的。** Sonnet 5.5 讀取快取輸入的公開價格是每百萬 token $0.10，不是 $0.20。這是一位審查者發現的。表中另外三項費率與公開頁面相符。Sonnet 5.5 主要用於程式碼品質檢查者，所以影響很小。重新計價這些列之後，332 項變更的總額從約 $13,311 降到約 $13,267（0.3%），沒有任何一項變更的變動超過 $3.66。中位數維持 $22.43，平均數從 $40.09 變為 $39.96，$100 以上的變更從 36 項變為 35 項，檢查者每項變更的中位數從 $2.47 變為 $2.27。本筆記其餘的數字都照計量器寫下的原樣，沒有重新計價。
 
-As a separate check, I repriced 566 dispatch rows from the raw usage records still on my machine, at public prices. They came to 0.6% less than the tables, and every row that differed by more than 1% was a Sonnet 5.5 row.
+另外，我還做了一項獨立檢查：用仍留在我機器上的原始用量紀錄，以公開價格重新計價 566 列派工。結果比表格少 0.6%，而且差異超過 1% 的每一列都是 Sonnet 5.5。
 
-One checker dispatch, worked through on Sonnet 5.5 at the applied rates:
+以下以 Sonnet 5.5 的一次檢查者派工為例，用套用的費率逐步計算：
 
 ```text
-cached input read    849,370 tokens x $0.20 per million  = $0.17
-cache write (5 min)   91,605 tokens x $2.50 per million  = $0.23
-output                11,381 tokens x $10 per million    = $0.11
-fresh input               26 tokens                      = $0.00
-                                                  total  = $0.51
+讀取快取輸入          849,370 tokens x 每百萬 $0.20  = $0.17
+寫入快取（5 分鐘）     91,605 tokens x 每百萬 $2.50  = $0.23
+輸出                   11,381 tokens x 每百萬 $10    = $0.11
+新輸入                     26 tokens                 = $0.00
+                                               總計  = $0.51
 ```
 
-At the public cached-read price of $0.10, the first line is $0.08 and the total is $0.43.
+如果採用 $0.10 的公開快取讀取價格，第一行是 $0.08，總計為 $0.43。
 
-A change's cost is the sum of such rows.
+一項變更的成本就是這些列的總和。
 
-## Approach and evidence
+## 做法與證據
 
-### What I counted
+### 我統計了什麼
 
-| Step | Changes |
+| 步驟 | 變更數 |
 | --- | --- |
-| Merged changes in five repositories, within one quarter | 453 |
-| With a cost table in the description | 383 |
-| With a total my script could read | 340 |
-| Removed: tables holding a whole session's running total (see below) | 8 |
-| **Analyzed** | **332** |
+| 一季內，五個 repo 中已合併的變更 | 453 |
+| 描述中附有成本表 | 383 |
+| 總額能由我的腳本讀出 | 340 |
+| 移除：記錄整個工作階段累計總額的表格（見下文） | 8 |
+| **納入分析** | **332** |
 
-### The typical change
+### 典型的變更
 
-Before counting, my working estimate was about $20 for a small, well-defined task. The median came out at $22.43.
+統計之前，我的估計是：一項定義清楚的小任務大約 $20。結果中位數是 $22.43。
 
-| Measure | Cost per change |
+| 指標 | 每項變更的成本 |
 | --- | --- |
-| 25th percentile | $10.04 |
-| **Median** | **$22.43** |
-| Mean | $40.09 |
-| 75th percentile | $44.51 |
-| 90th percentile | $102.89 |
-| Largest | $327.74 |
+| 第 25 百分位數 | $10.04 |
+| **中位數** | **$22.43** |
+| 平均數 | $40.09 |
+| 第 75 百分位數 | $44.51 |
+| 第 90 百分位數 | $102.89 |
+| 最高 | $327.74 |
 
-| Cost band | Changes | Share |
+| 成本區間 | 變更數 | 占比 |
 | --- | --- | --- |
-| Under $5 | 32 | 10% |
-| $5 to $10 | 51 | 15% |
-| $10 to $20 | 73 | 22% |
-| $20 to $40 | 78 | 23% |
-| $40 to $80 | 48 | 14% |
-| $80 to $200 | 47 | 14% |
-| Over $200 | 3 | 1% |
+| 低於 $5 | 32 | 10% |
+| $5 到 $10 | 51 | 15% |
+| $10 到 $20 | 73 | 22% |
+| $20 到 $40 | 78 | 23% |
+| $40 到 $80 | 48 | 14% |
+| $80 到 $200 | 47 | 14% |
+| 超過 $200 | 3 | 1% |
 
-The mean is almost twice the median. The most expensive tenth of the changes holds 40% of the total spend. "Average cost" therefore depends on which average: the median describes a normal change, and the mean describes the bill.
+平均數幾乎是中位數的兩倍。最貴的十分之一變更占了總花費的 40%。所以「平均成本」是多少，要看用的是哪種平均：中位數描述一項正常的變更，平均數描述的則是帳單。
 
-### Where the money goes
+### 錢花到哪裡去了
 
-In the 319 tables whose rows add up to the stated total (within 5%):
+在各列加總與所列總額相符（誤差 5% 以內）的 319 張表中：
 
-| Role | Share of spend |
+| 角色 | 花費占比 |
 | --- | --- |
-| Supervising session | 53% |
-| Builder | 33% |
-| Supporting agents | 10% |
-| Code quality checkers | 4% |
+| 監督工作階段 | 53% |
+| 建置者 | 33% |
+| 支援代理人 | 10% |
+| 程式碼品質檢查者 | 4% |
 
-Some supervising rows say they include part of a session shared with another change. In the 193 tables without such wording, the supervising session is still the largest share: 46%, against 39% for the builder, 11% for supporting agents, and under 5% for the checkers.
+有些監督列註明包含與另一項變更共用的部分工作階段。在沒有這類註記的 193 張表中，監督工作階段仍占最大比例：46%，相較之下建置者為 39%，支援代理人為 11%，檢查者低於 5%。
 
-Two observations follow.
+由此可得兩項觀察。
 
-- **The supervising session was the largest line.** The agent that writes no product code cost more than the builder. This is a share by role. The session's spend covers preparing the task, reviewing results, and opening the pull request as well as coordinating the other agents. The "coordination overhead" Lecture 8 lists is one contributor to it, and these tables cannot separate it from the rest.
-- **Checking was the cheap part.** 106 tables list checker dispatches. In those, the checkers together cost a median of $2.47, about 9% of the change. I had assumed independent review would be the expensive addition. In this data it was not.
+- **監督工作階段是最大的一筆。** 不寫任何產品程式碼的代理人，花得比建置者還多。這是依角色計算的占比。監督工作階段的花費除了協調其他代理人，也包括準備任務、審查結果和開 pull request。第 8 講列出的「協調負擔」是其中一項成因，而這些表格無法把它和其他部分分開。
+- **檢查是便宜的部分。** 有 106 張表列出檢查者派工。在這些表中，所有檢查者合計的中位數是 $2.47，約占該變更的 9%。我原本以為獨立審查會是昂貴的附加項目。在這份資料中並不是。
 
-Across the dispatch rows that list token counts, the agents read 28.5 billion cached input tokens and wrote 126 million output tokens, about 226 to 1. That is a ratio of token counts, not of dollars, because cached input is priced far below output. In dollars, for the 2,121 rows where the model is known, reading cached input was about 45% of the spend, writing to the cache about 34%, and output about 21%. Reading history again was the largest single part, but not most of the spend.
+在列出 token 數的派工列中，代理人共讀取了 285 億個快取輸入 token，寫出 1.26 億個輸出 token，比例約為 226 比 1。這是 token 數的比例，不是金額的比例，因為快取輸入的價格遠低於輸出。以金額計算，在已知模型的 2,121 列中，讀取快取輸入約占花費的 45%，寫入快取約占 34%，輸出約占 21%。重新讀取歷史是最大的單一部分，但沒有占到花費的大半。
 
-### Cost by how complex the work was
+### 依工作複雜度看成本
 
-I did not label complexity when the work was done, so I use two things every change records: how much it touched, and whether any agent had to be resumed or sent back for a second pass.
+我做這些工作時沒有標記複雜度，所以用每項變更都有記錄的兩件事來代替：更動的範圍有多大，以及是否有任何代理人必須恢復執行或退回重做第二次。
 
-| Band | Changes | Middle half of costs | Median |
+| 分組 | 變更數 | 中間一半的成本 | 中位數 |
 | --- | --- | --- | --- |
-| Small, done in one pass (under 1,500 lines changed) | 144 | $6 to $17 | $9.99 |
-| Small, needed a second pass | 97 | $17 to $50 | $30.50 |
-| Large (1,500 lines or more) | 91 | $30 to $100 | $45.18 |
+| 小型，一次完成（更動少於 1,500 行） | 144 | $6 到 $17 | $9.99 |
+| 小型，需要第二次處理 | 97 | $17 到 $50 | $30.50 |
+| 大型（1,500 行以上） | 91 | $30 到 $100 | $45.18 |
 
-A small, well-defined task that went through once cost about $10. The $22 overall median is a mix of that and the work that came back. The second-pass groups are not matched with the one-pass groups: vaguer tasks are more likely to need rework, so the gap is an association, not the price of rework alone.
+一項定義清楚、一次就完成的小任務，成本約為 $10。整體中位數 $22，是這類工作和退回重做的工作混合的結果。需要第二次處理的組別，並未與一次完成的組別做配對：敘述較模糊的任務比較可能需要重做，所以兩者的差距是一種關聯，不能單獨當成重做的代價。
 
-Lines changed is a weak signal by itself. Below 1,500 lines the median barely moved with size ($10 to $17 across four size bands), and the 31 smallest changes (under 50 lines) had a higher mean, $43.91, than any other band below 1,500.
+更動行數本身是很弱的訊號。在 1,500 行以下，中位數幾乎不隨大小變化（四個大小區間為 $10 到 $17），而最小的 31 項變更（少於 50 行）平均數為 $43.91，高於 1,500 行以下的其他任何區間。
 
-### What the changes over $100 had in common
+### 超過 $100 的變更有什麼共通點
 
-36 changes (11%) cost $100 or more. Together they hold 42% of the spend.
+有 36 項變更（11%）的成本達到 $100 以上，合計占花費的 42%。
 
-| | $100 or more (36) | Under $100 (296) |
+| | $100 以上（36） | 低於 $100（296） |
 | --- | --- | --- |
-| Median lines changed | 3,434 | 674 |
-| Median files changed | 76 | 13 |
-| Median agents dispatched | 20 | 2 |
-| Had a second pass | 72% | 42% |
+| 更動行數中位數 | 3,434 | 674 |
+| 更動檔案數中位數 | 76 | 13 |
+| 派工代理人數中位數 | 20 | 2 |
+| 有第二次處理 | 72% | 42% |
 
-The clearest signal was how many agents the change needed, not how many lines it produced:
+最清楚的訊號是變更需要多少個代理人，而不是產生了多少行程式碼：
 
-| Agents dispatched for the change | Changes | Median cost | Costing $100 or more |
+| 為該變更派工的代理人數 | 變更數 | 成本中位數 | 成本達 $100 以上 |
 | --- | --- | --- | --- |
-| 1 to 2 | 150 | $12.50 | 1 |
-| 3 to 5 | 62 | $16.30 | 4 |
-| 6 to 10 | 45 | $36.36 | 3 |
-| 11 to 20 | 31 | $81.28 | 9 |
-| 21 or more | 32 | $106.13 | 17 |
+| 1 到 2 | 150 | $12.50 | 1 |
+| 3 到 5 | 62 | $16.30 | 4 |
+| 6 到 10 | 45 | $36.36 | 3 |
+| 11 到 20 | 31 | $81.28 | 9 |
+| 21 以上 | 32 | $106.13 | 17 |
 
-Twelve tables had no rows my script could count and are missing from this table. Six of the changes over $100 touched fewer than 100 lines; each used 23 to 29 agents. A tiny diff can be expensive when the workflow around it is long. The count of agents is known only afterwards, so this explains a cost better than it predicts one.
+有十二張表沒有任何我的腳本能計算的列，因此不在這張表中。超過 $100 的變更中，有六項更動不到 100 行；每項都用了 23 到 29 個代理人。如果外圍的工作流程很長，再小的 diff 也可能很貴。代理人的數量要到事後才知道，所以它比較適合用來解釋成本，而不是預測成本。
 
-### Three ways the number was wrong
+### 這個數字出錯的三種方式
 
-**The meter did not see every agent.** On one change the measuring script reported $41.13. It read the transcripts of agents the supervising session started directly, and skipped agents started through a second mechanism. Pricing those by hand gave $179.75. The first figure missed 77% of the cost, and nothing about it looked wrong.
+**計量器沒有看到每個代理人。** 有一項變更，測量腳本回報 $41.13。它讀取了監督工作階段直接啟動的代理人的對話紀錄，卻略過經由第二種機制啟動的代理人。以人工為那些代理人計價後，金額是 $179.75。第一個數字漏掉了 77% 的成本，而且表面上看不出任何異狀。
 
-**A long session cannot be divided between its changes.** For part of the quarter one supervising session carried many changes. Eight pull requests in that period carry a table of 115 to 217 dispatches with totals from $1,610 to $2,709. The dispatch counts grow from one table to the next, and the three I opened begin with identical rows. I read them as one session's running total printed eight times. Adding them would count the same spend repeatedly, and none of them is the cost of its own change. I removed all eight. After this I moved to one fresh session per task, partly so that each table measures one change.
+**長工作階段無法拆分給其中的各項變更。** 那一季有段時間，一個監督工作階段處理了許多變更。該期間有八個 pull request 附的表格列有 115 到 217 次派工，總額從 $1,610 到 $2,709。派工次數一張比一張多，而我打開的三張，開頭的列都相同。我的解讀是，這是同一個工作階段的累計總額印了八次。把它們相加會重複計算同一筆花費，而且沒有一張是其自身變更的成本。我把八張全部移除。此後我改為每項任務使用一個全新的工作階段，部分原因就是要讓每張表只測量一項變更。
 
-**Small rules changed individual totals.** A model missing from the rates file was priced by hand at an older model's rates. A dispatch that failed before doing any work made the script refuse to produce a table until it was left out. A table measured before the final edits stops early, and one measured after the merge counts later turns. Each of these is written under the table it affects. None is corrected in my totals.
+**小規則改變了個別總額。** 有個模型不在費率檔案中，便以人工按較舊模型的費率計價。有一次派工在做任何工作之前就失敗，導致腳本拒絕產生表格，直到把它排除為止。在最後編輯之前測量的表格會提早停止計算，合併之後測量的則會計入後來的回合。每種情況都寫在受影響的表格下方。我的總額沒有針對任何一項做修正。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-- **Pick the unit before quoting a cost.** Per dispatch, per change, per session, and per user journey give different numbers for the same work. The per-change figure is the only one I can defend, because one pull request has one table.
-- **Report the median and the tail together.** $22.43 is honest for a normal change and misleading for a budget. About a tenth of the changes cost $100 or more and hold 42% of the spend.
-- **Quote a cost with its band.** "About $10 for a small task that goes through once, about $30 if it comes back, about $45 for a large one" is more useful to a new reader than one average.
-- **A cost per change is a property of the workflow, not of the task.** The same task under another team's agents would cost something else. What may carry over is the method: one table per change, a stated unit, and a check on the meter.
-- **A cost meter is a measuring instrument and needs its own check.** The 77% miss was found by a person noticing that a large job looked cheap. I now compare the number of rows in a table with the number of agents that ran.
-- **What I would improve first.** The supervising session costs more than the builder, a second pass roughly triples a small change, and the meter still needs a person to notice when it is wrong. Those are the three weak points of this workflow today.
-- **The supervisor is the first place to look for savings, not the checkers.** The checkers' direct share was about 4%. That is not what removing them would save: without checks the workflow itself would change, and I did not measure that. Keeping supervising sessions short addresses the largest line.
-- **Fresh session per task trades context for attribution and price.** A new session must be briefed again and can lose a decision made earlier. In exchange, its history is short and its cost belongs to one change.
-- **Cost says nothing about whether the change was right.** These tables record what was spent on changes that merged. They do not record whether a cheaper route would have produced the same result, or whether an expensive change was worth it.
+- **引用成本之前，先選定單位。** 同樣的工作，以每次派工、每項變更、每個工作階段或每段使用者旅程計算，會得到不同的數字。我只能替「每項變更」的數字辯護，因為一個 pull request 對應一張表。
+- **中位數和尾端要一起回報。** $22.43 對一項正常的變更來說很誠實，拿來編預算卻會誤導。大約十分之一的變更成本達到 $100 以上，占了花費的 42%。
+- **引用成本時附上分組。** 「一次完成的小任務約 $10，退回重做約 $30，大型任務約 $45」，對新讀者來說比單一平均數更有用。
+- **每項變更的成本是工作流程的特性，不是任務的特性。** 同樣的任務交給另一個團隊的代理人，成本會不同。可能可以沿用的是方法：每項變更一張表、寫明單位，並檢查計量器。
+- **成本計量器是測量儀器，本身也需要檢查。** 那次漏掉 77%，是因為有人注意到一項大工作看起來很便宜才發現的。我現在會比對表格的列數和實際執行的代理人數。
+- **我會先改進什麼。** 監督工作階段比建置者還貴、第二次處理讓小型變更的成本大約變成三倍，而計量器出錯時仍需要人來發現。這是這個工作流程目前的三個弱點。
+- **想省錢，先看監督者，不是檢查者。** 檢查者的直接占比約為 4%。這不等於移除它們能省下的金額：沒有檢查，工作流程本身就會改變，而我沒有測量這一點。縮短監督工作階段，才是針對最大的一筆花費。
+- **每項任務使用全新的工作階段，是用上下文換取成本歸屬和價格。** 新的工作階段必須重新說明背景，也可能遺失先前做過的決定。換來的是歷史較短，而且成本只屬於一項變更。
+- **成本完全沒有說明變更是否正確。** 這些表記錄的是已合併變更花了多少錢。它們沒有記錄較便宜的路線是否能產生相同結果，也沒有記錄昂貴的變更是否值得。
 
-## Course connections
+## 課程連結
 
-### Coordination overhead, in dollars
+### 以金額表示的協調負擔
 
-[Lecture 8 (PDF page 12)](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=12) lists coordination overhead first among the drawbacks of adding agents, and [PDF page 14](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=14) recommends measuring whether added agents outweigh it. In my tables the supervising session took 46% to 53% of spend. That is the role's whole share. It includes coordination and also the session's own work, so it is an upper bound on the overhead, not a measure of it. It does not complete the lecture's comparison, because I have no single-agent baseline on the same tasks. Calling the checkers "worth it" at a direct share of about 4% is my judgment, not a measured result.
+[第 8 講（PDF 第 12 頁）](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=12)在增加代理人的缺點中，把協調負擔列在第一位；[PDF 第 14 頁](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=14)則建議測量增加代理人的效益是否大於這項負擔。在我的表格中，監督工作階段占花費的 46% 到 53%。這是該角色的全部占比，除了協調，也包含該工作階段自己的工作，所以它是負擔的上限，而不是負擔的測量值。它沒有完成課堂所說的比較，因為我沒有同樣任務的單一代理人基準線。檢查者的直接占比約為 4%，我說它們「值得」，這是我的判斷，不是測量結果。
 
-### Calls are not dollars
+### 呼叫次數不等於金額
 
-The lecture note on [task fit and cost](../lectures/08-multi-agent-systems.md#compare-task-fit-and-cost-not-just-agent-count) points out that call counts alone do not establish dollar cost. The same holds here in another form. Across changes, more agents did go with a higher bill. Inside one change, a count treats every agent as equal, and they were far from equal: all the checkers on a change together cost a fraction of its supervising session, because cost followed how much history each agent carried.
+課堂筆記談到[任務適合度與成本](../lectures/08-multi-agent-systems.md#compare-task-fit-and-cost-not-just-agent-count)時指出，單看呼叫次數並不能確定金額。這裡也是如此，只是形式不同。跨變更來看，代理人越多，帳單確實越高。但在同一項變更之內，計數把每個代理人都視為相等，實際上卻相差很遠：一項變更的所有檢查者加起來，成本只有其監督工作階段的一小部分，因為成本取決於每個代理人帶著多少歷史。
 
-### Growing history and repeated reading
+### 不斷增長的歷史與重複讀取
 
-The [prefill and KV cache concept](../concepts/prefill-decode-and-kv-cache.md#why-it-matters-for-agents) describes an agent that "may repeatedly send a growing history and receive many short responses." The 226 to 1 ratio of cached input to output tokens is that pattern at the scale of 332 changes. Cached reads are priced far below fresh input. Among the 2,121 dispatch rows with a known model, they were the largest single part of estimated spend, about 45%. The concept page is about inference phases and latency; applying it to a dollar total is my extension.
+[Prefill 與 KV cache 概念頁](../concepts/prefill-decode-and-kv-cache.md#why-it-matters-for-agents)描述的代理人「可能反覆送出不斷增長的歷史，並收到許多簡短的回應」。快取輸入與輸出 token 的 226 比 1，就是這種模式在 332 項變更規模下的樣子。快取讀取的價格遠低於新輸入。在已知模型的 2,121 列派工中，它是估計花費中最大的單一部分，約占 45%。該概念頁談的是推論階段和延遲；把它應用到總金額，是我的延伸。
 
-### Costs belong in the report
+### 成本應該寫進報告
 
-[Lecture 13's reporting checklist (PDF page 69)](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=69) asks a transparent report to state what costs were observed and which tasks were excluded. The lecture is about benchmark reports. I apply the same standard to an engineering record: this note states the 121 changes left out and why, because a cost figure without its exclusions has the same weakness as a score without them. [Evaluation uncertainty and cost](../concepts/evaluation-uncertainty-and-cost.md#treat-resources-as-part-of-the-result) adds that lower cost alone does not establish better performance, which is the limit of everything above.
+[第 13 講的報告檢查清單（PDF 第 69 頁）](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=69)要求透明的報告說明觀察到哪些成本，以及排除了哪些任務。那堂課談的是基準測試報告。我把同樣的標準用在工程紀錄上：本筆記說明了遺漏的 121 項變更及其原因，因為成本數字若沒有交代排除項目，就和分數沒有交代排除項目有同樣的弱點。[評估的不確定性與成本](../concepts/evaluation-uncertainty-and-cost.md#treat-resources-as-part-of-the-result)補充，光是成本較低並不能證明表現更好，這也是以上所有內容的限制。
 
-### Telemetry is not evaluation
+### 遙測不等於評估
 
-[Lecture 5](../lectures/05-frameworks-and-orchestration.md#what-telemetry-shows) shows usage and cost views as telemetry and separates them from deciding whether a result was good. The under-counted change is a small case of the same split one level down: the telemetry itself was incomplete, and only a comparison against what actually ran exposed it.
+[第 5 講](../lectures/05-frameworks-and-orchestration.md#what-telemetry-shows)把用量和成本檢視歸為遙測，並與判斷結果好壞區分開來。那項少算成本的變更，是同樣的區分在更下一層的小例子：遙測本身就不完整，只有和實際執行的內容比對，才會暴露出來。
 
-## Limits and open questions
+## 限制與未解問題
 
-### Evidence boundary
+### 證據範圍
 
-- **These are the costs of one workflow, not a general figure.** The workflow is a custom multi-agent system running as a Claude Code plugin. Another team's design, or Claude Code used without such a system, would give different numbers, and I have not measured either.
-- **It is a snapshot of a workflow in progress.** The roles, checks, and models changed during the quarter and will change again. There is plenty to improve.
-- **It is a personal experiment.** One person's records over one quarter. It is not an official or enterprise case study, and nobody else has checked the figures.
-- **The dollars are computed, not billed.** They are meter estimates for merged work, using the applied rates unless a repriced figure is explicitly labeled. Abandoned attempts cost money and appear nowhere.
+- **這些是一個工作流程的成本，不是一般性的數字。** 這個工作流程是以 Claude Code 外掛形式執行的自訂多代理人系統。另一個團隊的設計，或不搭配這類系統的 Claude Code，會得出不同的數字，而兩者我都沒有測量。
+- **這是一個發展中工作流程的快照。** 角色、檢查和模型在那一季都有改變，之後也會再變。還有很多可以改進的地方。
+- **這是個人實驗。** 它是一個人在一季之內的紀錄。這不是官方或企業的案例研究，也沒有其他人核對過這些數字。
+- **金額是計算出來的，不是帳單。** 它們是計量器對已合併工作的估計，除非明確標示為重新計價的數字，否則都使用當時套用的費率。放棄的嘗試也花了錢，卻沒有出現在任何地方。
 
-### Open questions
+### 未解問題
 
-- **How does the agent cost compare with the person in the loop?** The tables leave out human time. Two changes that each cost $22 are different decisions if one needs ten minutes of review and the other two hours. Weighing agent cost against the complexity of the work and the amount of human attention is the comparison that matters for adopting agents, and this note has only part of it.
-- **What is the cost of a user journey?** A journey here took several changes plus work that belongs to none of them, such as specification and planning. Summing the changes is easy. Deciding where the shared work goes, and where one journey ends, is a choice, and I have not found a definition that a new reviewer would reach unprompted.
-- **What would a fair single-agent baseline look like** for work that is specified, built, and checked in separate steps?
-- **How should rework be priced?** Separating "the task was unclear" from "the builder made a mistake" needs labels I do not record.
-- **Should a cost table fail a change?** Today it is a record. A budget per change would turn it into a gate, with the risk that agents optimize the number instead of the work.
+- **代理人的成本和參與其中的人相比如何？** 表格沒有計入人的時間。兩項各花 $22 的變更，如果一項需要十分鐘審查，另一項需要兩小時，就是不同的決定。要決定是否採用代理人，重要的是拿代理人成本，與工作的複雜度和人需要投入的注意力做權衡，而本筆記只涵蓋了其中一部分。
+- **一段使用者旅程的成本是多少？** 這裡的一段旅程需要數項變更，外加不屬於其中任何一項的工作，例如規格和規劃。把變更相加很容易。但共用的工作要算在哪裡、一段旅程在哪裡結束，都是選擇，而我還沒找到一個新審查者不經提示也會得出的定義。
+- 工作若分成規格、建置和檢查等不同步驟，**公平的單一代理人基準線該是什麼樣子？**
+- **重做該如何計價？** 要區分「任務不清楚」和「建置者犯了錯」，需要我沒有記錄的標籤。
+- **成本表應該有權擋下變更嗎？** 目前它只是紀錄。如果為每項變更設定預算，它就會變成關卡，風險是代理人會去最佳化數字，而不是工作本身。

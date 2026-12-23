@@ -1,36 +1,38 @@
-# Agent threat modeling
+# 代理人威脅建模
 
-**Course source:** [Lecture 17: Why agents change the risk picture](../lectures/17-safety-and-risks.md#part-1-why-agents-change-the-risk-picture-pdf-pages-3-14) | [PDF pages 10-14](https://web.stanford.edu/class/cs329z/slides/lecture17.pdf#page=10)
+**課程來源：** [第 17 講：代理人為什麼改變了風險樣貌](../lectures/17-safety-and-risks.md#part-1-why-agents-change-the-risk-picture-pdf-pages-3-14) | [PDF 第 10-14 頁](https://web.stanford.edu/class/cs329z/slides/lecture17.pdf#page=10)
 
-## The question
+## 核心問題
 
-Who can influence an agent, through which channels, and what harm can its access enable?
+誰能影響代理人？透過哪些管道？它的存取權限可能造成什麼危害？
 
-## Describe the system before choosing a defense
+## 選擇防禦之前，先描述系統
 
-A **threat model** makes the system, possible failures, and proposed controls explicit. Lecture 17 applies four questions: what are we building, what can go wrong, what will we do about it, and did we analyze it adequately?
+**威脅模型**（threat model）把系統、可能的失敗與建議的控制措施明確寫出來。第 17 講採用四個問題：我們在打造什麼？可能出什麼問題？我們要怎麼處理？我們的分析是否充分？
 
-For an agent, describe the tools, credentials, external inputs, memory, execution environment, and intended task. A model's final answer is only one outcome; earlier calls may have disclosed data or changed state.
+對代理人來說，要描述工具、憑證、外部輸入、記憶、執行環境與預期任務。模型的最終答案只是其中一項結果；先前的呼叫可能已經洩露資料或改變狀態。
 
-| Dimension | What to specify |
+| 面向 | 要說明什麼 |
 | --- | --- |
-| **Actor** | A malicious user, third-party content author, compromised component, or the agent pursuing an unwanted route. |
-| **Channel** | Direct requests, retrieved passages, tool results, interface observations, memory, or training data. |
-| **Outcome** | Disclosure, unauthorized action, corrupted evidence, harmful output, or exhausted resources. |
-| **Boundary** | Where input becomes an instruction, a proposed call becomes execution, or information leaves its permitted context. |
+| **行為者** | 惡意使用者、第三方內容作者、遭入侵的元件，或採取不當途徑的代理人。 |
+| **管道** | 直接請求、檢索到的段落、工具結果、介面觀察、記憶或訓練資料。 |
+| **結果** | 資訊洩露、未經授權的動作、遭破壞的證據、有害輸出，或資源耗盡。 |
+| **邊界** | 輸入在哪裡變成指示、提議的呼叫在哪裡變成執行，或資訊在哪裡離開允許的情境。 |
 
-These dimensions describe different mechanisms. An accident needs no external attacker; misuse can originate in the user's request; [prompt injection](prompt-injection-and-trust-boundaries.md) exploits content encountered during an otherwise legitimate task.
+這些面向描述的是不同的機制。意外不需要外部攻擊者；濫用可以源自使用者的請求；[提示詞注入](prompt-injection-and-trust-boundaries.md)則利用在其他方面正當的任務中遇到的內容。
 
-## Use STRIDE as a checklist
+<a id="use-stride-as-a-checklist"></a>
 
-The lecture adapts **STRIDE** to agents: spoofing authority, tampering with data, repudiation through missing accountability, information disclosure, denial of service, and elevation of privilege. One incident may fit several categories. The checklist helps enumerate risks; it does not assign a risk score or establish completeness.
+## 把 STRIDE 當成檢查清單
 
-## Match controls and evidence to the threat
+課堂把 **STRIDE** 套用到代理人：偽冒權限、竄改資料、因缺少可究責性而否認、資訊洩露、阻斷服務，以及權限提升。一起事件可能符合好幾類。這份清單有助於列舉風險，但不會給出風險分數，也不能確立分析已經完整。
 
-**Practical extension:** For a query-running agent, compare a general SQL interface with a fixed parameterized-query tool. The latter restricts query choices, but both still need checks on resource scope, credentials, and where results may be sent. Record which component enforces each restriction and how a test would demonstrate it.
+## 讓控制措施與證據對應威脅
 
-An injection test cannot establish safety against every misuse or accidental failure. State attacker access, available budgets, and checked outcomes when reporting results; see [adaptive attacks and safety evaluation](adaptive-attacks-and-safety-evaluation.md).
+**實務延伸：** 以執行查詢的代理人為例，比較通用的 SQL 介面與固定的參數化查詢工具。後者限制了可選的查詢，但兩者都仍需要檢查資源範圍、憑證，以及結果可以送往何處。記錄每項限制由哪個元件強制執行，以及什麼測試能證明這一點。
 
-## Check your understanding
+注入測試無法確立系統能安全應付所有濫用或意外失敗。回報結果時，要說明攻擊者的存取能力、可用預算與檢查了哪些結果；請見[自適應攻擊與安全評估](adaptive-attacks-and-safety-evaluation.md)。
 
-An issue asks an agent to copy private repository details into a public README. Who controls the input, which credentials enable the harm, and where should permission to publish be checked?
+## 檢查你的理解
+
+某個 issue 要求代理人把私有 repo 的細節複製到公開的 README。誰控制了輸入？哪些憑證使危害成為可能？發布的權限應該在哪裡檢查？

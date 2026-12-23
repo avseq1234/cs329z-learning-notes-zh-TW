@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="684" viewBox="0 0 640 684" role="img" aria-labelledby="title description">
-  <title id="title">A preference that changes over time</title>
-  <desc id="description">Three sessions with the same user, from an example by Jiang et al. (2025). Session 2, 21 February 2020: the user says they are a big fan of Italian food, especially pizza. This is the initial preference. Session 12, 17 April 2023: the user says they recently found out they are allergic to gluten, so they have started exploring Mediterranean cuisine, specifically grilled seafood. This updates the preference. Session 20, 13 November 2024: the user asks for a recipe they could cook tonight. A good reply uses the update: since you're allergic to gluten, would you prefer some Mediterranean seafood, or other gluten-free options? A poor reply uses the stale preference: I remember you prefer Italian food; would you like some pasta recipes?</desc>
+  <title id="title">隨時間改變的偏好</title>
+  <desc id="description">同一位使用者的三個工作階段，出自 Jiang et al. (2025) 的範例。工作階段 2，2020 年 2 月 21 日：使用者說自己非常喜歡義大利菜，尤其是披薩。這是最初的偏好。工作階段 12，2023 年 4 月 17 日：使用者說最近發現自己對麩質過敏，所以開始嘗試地中海料理，特別是烤海鮮。這更新了偏好。工作階段 20，2024 年 11 月 13 日：使用者請對方推薦今晚可以做的食譜。好的回覆會採用更新後的資訊：既然你對麩質過敏，想不想試試地中海海鮮，或其他無麩質選擇？不好的回覆則採用過時的偏好：我記得你喜歡義大利菜；要不要一些義大利麵食譜？</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,33 +61,33 @@
   </style>
 
   <rect class="background" width="640" height="684" rx="8"/>
-  <text class="heading" x="24" y="46">A preference that changes over time</text>
-  <text class="sub muted" x="24" y="80">Three sessions with the same user, years apart.</text>
-  <text class="tag muted" x="24" y="128">SESSION 2 · 21 FEB 2020</text>
-  <text class="tag c-pink" x="616" y="128" text-anchor="end">Initial preference</text>
+  <text class="heading" x="24" y="46">隨時間改變的偏好</text>
+  <text class="sub muted" x="24" y="80">同一位使用者的三個工作階段，相隔數年。</text>
+  <text class="tag muted" x="24" y="128">工作階段 2 · 2020/2/21</text>
+  <text class="tag c-pink" x="616" y="128" text-anchor="end">最初的偏好</text>
   <rect class="f-neutral" x="24" y="140" width="592" height="46" rx="8"/>
-  <text class="body" x="40" y="176" xml:space="preserve">User: I am a big fan of <tspan class="bodyb c-pink">Italian food</tspan>, especially pizza.</text>
-  <text class="tag muted" x="24" y="226">SESSION 12 · 17 APR 2023</text>
-  <text class="tag c-teal" x="616" y="226" text-anchor="end">Preference update</text>
+  <text class="body" x="40" y="176" xml:space="preserve">使用者：我非常喜歡 <tspan class="bodyb c-pink">義大利菜</tspan>，尤其是披薩。</text>
+  <text class="tag muted" x="24" y="226">工作階段 12 · 2023/4/17</text>
+  <text class="tag c-teal" x="616" y="226" text-anchor="end">偏好更新</text>
   <rect class="f-neutral" x="24" y="238" width="592" height="98" rx="8"/>
-  <text class="body" x="40" y="274" xml:space="preserve">User: I recently found out I'm <tspan class="bodyb c-teal">allergic to gluten</tspan>,</text>
-  <text class="body" x="40" y="300" xml:space="preserve">so I've started exploring <tspan class="bodyb c-teal">Mediterranean cuisine</tspan>,</text>
-  <text class="body" x="40" y="326" xml:space="preserve">specifically grilled seafood.</text>
-  <text class="tag muted" x="24" y="376">SESSION 20 · 13 NOV 2024</text>
-  <text class="tag c-blue" x="616" y="376" text-anchor="end">A request that needs the update</text>
+  <text class="body" x="40" y="274" xml:space="preserve">使用者：我最近發現自己 <tspan class="bodyb c-teal">對麩質過敏</tspan>，</text>
+  <text class="body" x="40" y="300" xml:space="preserve">所以開始嘗試 <tspan class="bodyb c-teal">地中海料理</tspan>，</text>
+  <text class="body" x="40" y="326" xml:space="preserve">特別是烤海鮮。</text>
+  <text class="tag muted" x="24" y="376">工作階段 20 · 2024/11/13</text>
+  <text class="tag c-blue" x="616" y="376" text-anchor="end">需要用到更新資訊的請求</text>
   <rect class="f-neutral" x="24" y="388" width="592" height="72" rx="8"/>
-  <text class="body" x="40" y="424" xml:space="preserve">User: Can you recommend a recipe that I could</text>
-  <text class="body" x="40" y="450" xml:space="preserve">cook tonight?</text>
+  <text class="body" x="40" y="424" xml:space="preserve">使用者：可以推薦一道我今晚</text>
+  <text class="body" x="40" y="450" xml:space="preserve">能做的菜嗎？</text>
   <rect class="f-teal" x="24" y="484" width="288" height="176" rx="8"/>
-  <text class="label c-teal" x="40" y="516">✓ Uses the update</text>
-  <text class="body" x="40" y="550" xml:space="preserve">Chatbot: Since you're allergic</text>
-  <text class="body" x="40" y="576" xml:space="preserve">to gluten, would you prefer</text>
-  <text class="body" x="40" y="602" xml:space="preserve">some <tspan class="bodyb c-teal">Mediterranean</tspan> seafood,</text>
-  <text class="body" x="40" y="628" xml:space="preserve">or other <tspan class="bodyb c-teal">gluten-free</tspan> options?</text>
+  <text class="label c-teal" x="40" y="516">✓ 採用更新</text>
+  <text class="body" x="40" y="550" xml:space="preserve">聊天機器人：既然你對</text>
+  <text class="body" x="40" y="576" xml:space="preserve">麩質過敏，想不想試試</text>
+  <text class="body" x="40" y="602" xml:space="preserve">一些 <tspan class="bodyb c-teal">地中海</tspan> 海鮮，</text>
+  <text class="body" x="40" y="628" xml:space="preserve">或其他 <tspan class="bodyb c-teal">無麩質</tspan> 選擇？</text>
   <rect class="f-pink" x="328" y="484" width="288" height="176" rx="8"/>
-  <text class="label c-pink" x="344" y="516">✗ Uses a stale memory</text>
-  <text class="body" x="344" y="550" xml:space="preserve">Chatbot: I remember you</text>
-  <text class="body" x="344" y="576" xml:space="preserve">prefer <tspan class="bodyb c-pink">Italian food</tspan>.</text>
-  <text class="body" x="344" y="602" xml:space="preserve">Would you like some pasta</text>
-  <text class="body" x="344" y="628" xml:space="preserve">recipes?</text>
+  <text class="label c-pink" x="344" y="516">✗ 採用過時記憶</text>
+  <text class="body" x="344" y="550" xml:space="preserve">聊天機器人：我記得</text>
+  <text class="body" x="344" y="576" xml:space="preserve">你喜歡 <tspan class="bodyb c-pink">義大利菜</tspan>。</text>
+  <text class="body" x="344" y="602" xml:space="preserve">要不要來點義大利麵</text>
+  <text class="body" x="344" y="628" xml:space="preserve">食譜？</text>
 </svg>

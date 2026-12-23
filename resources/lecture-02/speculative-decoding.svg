@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="452" viewBox="0 0 640 452" role="img" aria-labelledby="title description">
-  <title id="title">Speculative decoding</title>
-  <desc id="description">Redrawn from Lecture 2, PDF page 136. Starting from Once, a small draft model proposes four tokens one after another: upon, a, time, there. The target model then checks all four in a single pass. It accepts upon, a, and time and rejects there, so the output advances three positions with one target-model call.</desc>
+  <title id="title">推測解碼</title>
+  <desc id="description">依第 2 講 PDF 第 136 頁重繪。從 Once 開始，小型草稿模型逐一提出四個 token：upon、a、time、there。目標模型接著一次檢查全部四個，接受 upon、a 與 time，拒絕 there，因此只用一次目標模型呼叫，輸出就推進了三個位置。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,9 +61,9 @@
   </style>
 
   <rect class="background" width="640" height="452" rx="8"/>
-  <text class="heading" x="24" y="46">Speculative decoding</text>
-  <text class="sub muted" x="24" y="80">A fast draft proposes; the target model checks in one pass</text>
-  <text class="bodyb" x="24" y="120">1. Draft model, one token at a time</text>
+  <text class="heading" x="24" y="46">推測解碼</text>
+  <text class="sub muted" x="24" y="80">快速的草稿模型提案；目標模型一次檢查完畢</text>
+  <text class="bodyb" x="24" y="120">1. 草稿模型，一次一個 token</text>
   <rect class="f-neutral" x="24" y="136" width="64" height="34" rx="8"/>
   <text class="small" x="56" y="158.6" text-anchor="middle">Once</text>
   <path class="connector" d="M90 153 L102 153"/>
@@ -94,21 +94,21 @@
   <path class="connector" d="M549.0 158.5 L558 153 L549.0 147.5"/>
   <rect class="f-amber" x="560" y="136" width="60" height="34" rx="8"/>
   <text class="small" x="590" y="158.6" text-anchor="middle">there</text>
-  <text class="small muted" x="24" y="220">draft guesses feed the next draft step</text>
-  <text class="bodyb" x="24" y="262">2. Target model, all four checked together</text>
+  <text class="small muted" x="24" y="220">草稿的猜測會送入下一個草擬步驟</text>
+  <text class="bodyb" x="24" y="262">2. 目標模型，四個一起檢查</text>
   <rect class="f-blue" x="24" y="278" width="592" height="46" rx="8"/>
-  <text class="bodyb" x="320" y="307" text-anchor="middle">Target model: one pass over Once upon a time there</text>
+  <text class="bodyb" x="320" y="307" text-anchor="middle">目標模型：一次處理 Once upon a time there</text>
   <rect class="f-teal" x="60" y="344" width="80" height="36" rx="8"/>
   <text class="bodyb" x="100" y="368.3" text-anchor="middle">upon</text>
-  <text class="small c-teal" x="100" y="400" text-anchor="middle">accept</text>
+  <text class="small c-teal" x="100" y="400" text-anchor="middle">接受</text>
   <rect class="f-teal" x="212" y="344" width="80" height="36" rx="8"/>
   <text class="bodyb" x="252" y="368.3" text-anchor="middle">a</text>
-  <text class="small c-teal" x="252" y="400" text-anchor="middle">accept</text>
+  <text class="small c-teal" x="252" y="400" text-anchor="middle">接受</text>
   <rect class="f-teal" x="364" y="344" width="80" height="36" rx="8"/>
   <text class="bodyb" x="404" y="368.3" text-anchor="middle">time</text>
-  <text class="small c-teal" x="404" y="400" text-anchor="middle">accept</text>
+  <text class="small c-teal" x="404" y="400" text-anchor="middle">接受</text>
   <rect class="f-pink" x="516" y="344" width="80" height="36" rx="8"/>
   <text class="bodyb" x="556" y="368.3" text-anchor="middle">there</text>
-  <text class="small c-pink" x="556" y="400" text-anchor="middle">reject</text>
-  <text class="small muted" x="24" y="436">Three positions in one target call. Frequent rejections can erase the speedup.</text>
+  <text class="small c-pink" x="556" y="400" text-anchor="middle">拒絕</text>
+  <text class="small muted" x="24" y="436">一次目標模型呼叫推進三個位置。經常被拒絕會抵銷加速效果。</text>
 </svg>

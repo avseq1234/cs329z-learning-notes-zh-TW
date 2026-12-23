@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="856" viewBox="0 0 640 856" role="img" aria-labelledby="title description">
-  <title id="title">How CooperBench tests cooperation</title>
-  <desc id="description">CooperBench's setup, from Khatua et al. 1: two compatible feature requests are chosen from a pool of expert-written features. Agent 1's goal: ensure images are mutable after saving to the disk. Agent 2's goal: auto backup when overwriting existing files. 2: each agent works in its own virtual machine, searching, reading, chatting, running, and editing code on its own timeline. 3: the agents chat. Agent 1: I will make the Image.save function call _ensure_mutable. Agent 2: thanks, I'll anchor mine around the fp path handling block, we won't conflict. Agent 2: update, I have finished my tasks. Agent 1: wait, I now need your help to make sure to not return until the end of the function. Agent 2: got it, I have updated my patch. 4: the two patches are merged, and both agents' unit tests run on the merged code.</desc>
+  <title id="title">CooperBench 如何測試合作</title>
+  <desc id="description">CooperBench 的設定，出自 Khatua et al.。1：從專家撰寫的功能庫中，選出兩個相容的功能請求。代理人 1 的目標：確保圖片存到磁碟後仍可修改。代理人 2 的目標：覆寫現有檔案時自動備份。2：每個代理人在自己的虛擬機器中工作，依自己的時間軸搜尋、閱讀、聊天、執行和編輯程式碼。3：代理人互相聊天。代理人 1：我會讓 Image.save 函式呼叫 _ensure_mutable。代理人 2：謝謝，我的修改會以處理 fp 路徑的區塊為定位點，我們不會衝突。代理人 2：更新一下，我的任務完成了。代理人 1：等等，我現在需要你幫忙確保在函式結束前不要 return。代理人 2：收到，我已更新我的 patch。4：合併兩份 patch，並在合併後的程式碼上執行兩個代理人的單元測試。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,70 +61,70 @@
   </style>
 
   <rect class="background" width="640" height="856" rx="8"/>
-  <text class="heading" x="24" y="46">How CooperBench tests cooperation</text>
-  <text class="sub muted" x="24" y="80">Two agents, two features, one merged result.</text>
+  <text class="heading" x="24" y="46">CooperBench 如何測試合作</text>
+  <text class="sub muted" x="24" y="80">兩個代理人，兩項功能，一份合併結果。</text>
   <circle class="c-blue" cx="36" cy="122" r="12"/>
   <text class="tag on-accent" x="36" y="127.5" text-anchor="middle">1</text>
-  <text class="label" x="56" y="128">Two compatible features</text>
+  <text class="label" x="56" y="128">兩項相容的功能</text>
   <rect class="f-blue" x="24" y="146" width="288" height="84" rx="8"/>
-  <text class="tag muted" x="40" y="172">Agent 1's goal</text>
-  <text class="small" x="40" y="196">Ensure images are mutable after</text>
-  <text class="small" x="40" y="218">saving to the disk.</text>
+  <text class="tag muted" x="40" y="172">代理人 1 的目標</text>
+  <text class="small" x="40" y="196">確保圖片存到磁碟之後</text>
+  <text class="small" x="40" y="218">仍可修改。</text>
   <rect class="f-amber" x="328" y="146" width="288" height="84" rx="8"/>
-  <text class="tag muted" x="344" y="172">Agent 2's goal</text>
-  <text class="small" x="344" y="196">Auto backup when overwriting</text>
-  <text class="small" x="344" y="218">existing files.</text>
+  <text class="tag muted" x="344" y="172">代理人 2 的目標</text>
+  <text class="small" x="344" y="196">覆寫現有檔案時</text>
+  <text class="small" x="344" y="218">自動備份。</text>
   <circle class="c-blue" cx="36" cy="270" r="12"/>
   <text class="tag on-accent" x="36" y="275.5" text-anchor="middle">2</text>
-  <text class="label" x="56" y="276">Separate virtual machines</text>
+  <text class="label" x="56" y="276">各自獨立的虛擬機器</text>
   <rect class="f-blue" x="24" y="294" width="288" height="76" rx="8"/>
   <text class="tag muted" x="40" y="318">VM 1</text>
   <rect class="f-neutral" x="40" y="330" width="58" height="28" rx="8"/>
-  <text class="small" x="69" y="349.6" text-anchor="middle">search</text>
+  <text class="small" x="69" y="349.6" text-anchor="middle">搜尋</text>
   <rect class="f-neutral" x="106" y="330" width="58" height="28" rx="8"/>
-  <text class="small" x="135" y="349.6" text-anchor="middle">chat</text>
+  <text class="small" x="135" y="349.6" text-anchor="middle">聊天</text>
   <rect class="f-neutral" x="172" y="330" width="58" height="28" rx="8"/>
-  <text class="small" x="201" y="349.6" text-anchor="middle">edit</text>
+  <text class="small" x="201" y="349.6" text-anchor="middle">編輯</text>
   <rect class="f-neutral" x="238" y="330" width="58" height="28" rx="8"/>
-  <text class="small" x="267" y="349.6" text-anchor="middle">run</text>
-  <text class="small muted" x="296" y="318" text-anchor="end">time →</text>
+  <text class="small" x="267" y="349.6" text-anchor="middle">執行</text>
+  <text class="small muted" x="296" y="318" text-anchor="end">時間 →</text>
   <rect class="f-amber" x="328" y="294" width="288" height="76" rx="8"/>
   <text class="tag muted" x="344" y="318">VM 2</text>
   <rect class="f-neutral" x="344" y="330" width="58" height="28" rx="8"/>
-  <text class="small" x="373" y="349.6" text-anchor="middle">search</text>
+  <text class="small" x="373" y="349.6" text-anchor="middle">搜尋</text>
   <rect class="f-neutral" x="410" y="330" width="58" height="28" rx="8"/>
-  <text class="small" x="439" y="349.6" text-anchor="middle">edit</text>
+  <text class="small" x="439" y="349.6" text-anchor="middle">編輯</text>
   <rect class="f-neutral" x="476" y="330" width="58" height="28" rx="8"/>
-  <text class="small" x="505" y="349.6" text-anchor="middle">chat</text>
+  <text class="small" x="505" y="349.6" text-anchor="middle">聊天</text>
   <rect class="f-neutral" x="542" y="330" width="58" height="28" rx="8"/>
-  <text class="small" x="571" y="349.6" text-anchor="middle">run</text>
-  <text class="small muted" x="600" y="318" text-anchor="end">time →</text>
+  <text class="small" x="571" y="349.6" text-anchor="middle">執行</text>
+  <text class="small muted" x="600" y="318" text-anchor="end">時間 →</text>
   <circle class="c-blue" cx="36" cy="410" r="12"/>
   <text class="tag on-accent" x="36" y="415.5" text-anchor="middle">3</text>
-  <text class="label" x="56" y="416">Chat between agents</text>
+  <text class="label" x="56" y="416">代理人之間的聊天</text>
   <rect class="f-blue" x="24" y="432" width="440" height="62" rx="10"/>
-  <text class="small" x="40" y="458">I will make the Image.save function call</text>
-  <text class="small" x="40" y="480">_ensure_mutable.</text>
+  <text class="small" x="40" y="458">我會讓 Image.save 函式呼叫</text>
+  <text class="small" x="40" y="480">_ensure_mutable。</text>
   <rect class="f-amber" x="176" y="502" width="440" height="62" rx="10"/>
-  <text class="small" x="192" y="528">Thanks! I'll anchor mine around the fp path</text>
-  <text class="small" x="192" y="550">handling block. We won't conflict.</text>
+  <text class="small" x="192" y="528">謝謝！我的修改會以處理 fp 路徑的</text>
+  <text class="small" x="192" y="550">區塊為定位點。我們不會衝突。</text>
   <rect class="f-amber" x="176" y="572" width="440" height="40" rx="10"/>
-  <text class="small" x="192" y="598">Update: I have finished my tasks.</text>
+  <text class="small" x="192" y="598">更新一下：我的任務完成了。</text>
   <rect class="f-blue" x="24" y="620" width="440" height="62" rx="10"/>
-  <text class="small" x="40" y="646">Wait, I now need your help to make sure to not</text>
-  <text class="small" x="40" y="668">return until the end of the function.</text>
+  <text class="small" x="40" y="646">等等，我現在需要你幫忙，確保在</text>
+  <text class="small" x="40" y="668">函式結束之前不要 return。</text>
   <rect class="f-amber" x="176" y="690" width="440" height="40" rx="10"/>
-  <text class="small" x="192" y="716">Got it. I have updated my patch.</text>
+  <text class="small" x="192" y="716">收到。我已更新我的 patch。</text>
   <circle class="c-blue" cx="36" cy="756" r="12"/>
   <text class="tag on-accent" x="36" y="761.5" text-anchor="middle">4</text>
-  <text class="label" x="56" y="762">Evaluation</text>
+  <text class="label" x="56" y="762">評估</text>
   <rect class="f-neutral" x="24" y="780" width="180" height="52" rx="8"/>
-  <text class="bodyb" x="114" y="812.3" text-anchor="middle">Merge patches</text>
+  <text class="bodyb" x="114" y="812.3" text-anchor="middle">合併 patch</text>
   <path class="connector" d="M206 806 L240 806"/>
   <path class="connector" d="M231.0 811.5 L240 806 L231.0 800.5"/>
   <rect class="f-blue" x="242" y="780" width="180" height="52" rx="8"/>
-  <text class="bodyb" x="332" y="812.3" text-anchor="middle">Agent 1's tests</text>
+  <text class="bodyb" x="332" y="812.3" text-anchor="middle">代理人 1 的測試</text>
   <text class="label" x="438" y="812" text-anchor="middle">+</text>
   <rect class="f-amber" x="454" y="780" width="162" height="52" rx="8"/>
-  <text class="bodyb" x="535" y="812.3" text-anchor="middle">Agent 2's tests</text>
+  <text class="bodyb" x="535" y="812.3" text-anchor="middle">代理人 2 的測試</text>
 </svg>

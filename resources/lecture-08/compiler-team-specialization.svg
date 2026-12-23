@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="452" viewBox="0 0 640 452" role="img" aria-labelledby="title description">
-  <title id="title">Specialists in the compiler team</title>
-  <desc id="description">From the lecture's diagram inspired by Carlini's report on building a C compiler with a team of agents. Six specialists contribute to one shared compiler codebase: implementation and debugging (fix distinct compiler failures), deduplication (consolidate repeated code), documentation (maintain project documentation), compiler performance (make compilation faster), generated-code efficiency (make compiled programs faster), and Rust design and code quality (review and refactor structure).</desc>
+  <title id="title">編譯器團隊中的專家</title>
+  <desc id="description">依課堂的圖繪製，靈感來自 Carlini 關於用代理人團隊打造 C 編譯器的報告。六位專家共同為一個共享的編譯器程式碼庫貢獻：實作與除錯（修正各種不同的編譯器失敗）、去除重複（整併重複的程式碼）、文件（維護專案文件）、編譯器效能（讓編譯更快）、產生程式碼的效率（讓編譯出的程式更快），以及 Rust 設計與程式碼品質（審查並重構結構）。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,39 +61,39 @@
   </style>
 
   <rect class="background" width="640" height="452" rx="8"/>
-  <text class="heading" x="24" y="46">Specialists in the compiler team</text>
-  <text class="sub muted" x="24" y="80">Each agent has a different objective.</text>
+  <text class="heading" x="24" y="46">編譯器團隊中的專家</text>
+  <text class="sub muted" x="24" y="80">每個代理人的目標各不相同。</text>
   <rect class="f-teal" x="24" y="104" width="192" height="64" rx="8"/>
-  <text class="bodyb" x="120" y="131.9" text-anchor="middle">Implementation</text>
-  <text class="small muted" x="120" y="153.3" text-anchor="middle">fix compiler failures</text>
+  <text class="bodyb" x="120" y="131.9" text-anchor="middle">實作</text>
+  <text class="small muted" x="120" y="153.3" text-anchor="middle">修正編譯器失敗</text>
   <path class="connector" d="M120 170 L240 222"/>
   <path class="connector" d="M229.6 223.5 L240 222 L233.9 213.4"/>
   <rect class="f-teal" x="224" y="104" width="192" height="64" rx="8"/>
-  <text class="bodyb" x="320" y="131.9" text-anchor="middle">Deduplication</text>
-  <text class="small muted" x="320" y="153.3" text-anchor="middle">consolidate code</text>
+  <text class="bodyb" x="320" y="131.9" text-anchor="middle">去除重複</text>
+  <text class="small muted" x="320" y="153.3" text-anchor="middle">整併程式碼</text>
   <path class="connector" d="M320 170 L320 222"/>
   <path class="connector" d="M314.5 213.0 L320 222 L325.5 213.0"/>
   <rect class="f-teal" x="424" y="104" width="192" height="64" rx="8"/>
-  <text class="bodyb" x="520" y="131.9" text-anchor="middle">Documentation</text>
-  <text class="small muted" x="520" y="153.3" text-anchor="middle">maintain docs</text>
+  <text class="bodyb" x="520" y="131.9" text-anchor="middle">文件</text>
+  <text class="small muted" x="520" y="153.3" text-anchor="middle">維護文件</text>
   <path class="connector" d="M520 170 L400 222"/>
   <path class="connector" d="M406.1 213.4 L400 222 L410.4 223.5"/>
   <rect class="f-blue" x="120" y="224" width="400" height="60" rx="8"/>
-  <text class="label" x="320" y="261" text-anchor="middle">Shared compiler codebase</text>
+  <text class="label" x="320" y="261" text-anchor="middle">共享的編譯器程式碼庫</text>
   <rect class="f-teal" x="24" y="340" width="192" height="64" rx="8"/>
-  <text class="bodyb" x="120" y="367.9" text-anchor="middle">Compiler speed</text>
-  <text class="small muted" x="120" y="389.3" text-anchor="middle">faster compiling</text>
+  <text class="bodyb" x="120" y="367.9" text-anchor="middle">編譯速度</text>
+  <text class="small muted" x="120" y="389.3" text-anchor="middle">編譯更快</text>
   <path class="connector" d="M120 338 L240 286"/>
   <path class="connector" d="M233.9 294.6 L240 286 L229.6 284.5"/>
   <rect class="f-teal" x="224" y="340" width="192" height="64" rx="8"/>
-  <text class="bodyb" x="320" y="367.9" text-anchor="middle">Output speed</text>
-  <text class="small muted" x="320" y="389.3" text-anchor="middle">faster programs</text>
+  <text class="bodyb" x="320" y="367.9" text-anchor="middle">輸出速度</text>
+  <text class="small muted" x="320" y="389.3" text-anchor="middle">程式更快</text>
   <path class="connector" d="M320 338 L320 286"/>
   <path class="connector" d="M325.5 295.0 L320 286 L314.5 295.0"/>
   <rect class="f-teal" x="424" y="340" width="192" height="64" rx="8"/>
-  <text class="bodyb" x="520" y="367.9" text-anchor="middle">Rust quality</text>
-  <text class="small muted" x="520" y="389.3" text-anchor="middle">review, refactor</text>
+  <text class="bodyb" x="520" y="367.9" text-anchor="middle">Rust 品質</text>
+  <text class="small muted" x="520" y="389.3" text-anchor="middle">審查、重構</text>
   <path class="connector" d="M520 338 L400 286"/>
   <path class="connector" d="M410.4 284.5 L400 286 L406.1 294.6"/>
-  <text class="small muted" x="320" y="432" text-anchor="middle">Specialization through assigned objectives.</text>
+  <text class="small muted" x="320" y="432" text-anchor="middle">以指派的目標達成專業分工。</text>
 </svg>

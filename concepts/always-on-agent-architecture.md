@@ -1,21 +1,21 @@
-# Always-on agent architecture
+# 持續在線的代理人架構
 
-**Course source:** [Lecture 19: Perceive — the always-on loop](../lectures/19-proactive-agents.md#part-2-perceive---the-always-on-loop-pdf-pages-15-20) | [PDF pages 15–20](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=15) and [pages 46–49](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=46)
+**課程來源：** [第 19 講：感知，持續在線的迴圈](../lectures/19-proactive-agents.md#part-2-perceive---the-always-on-loop-pdf-pages-15-20) | [PDF 第 15–20 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=15)與[第 46–49 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=46)
 
-## The question
+## 核心問題
 
-How can an agent stay available between interactions while using the model in short runs?
+代理人如何在兩次互動之間保持可用，又只在短暫的執行中使用模型？
 
-## Separate the event, the run, and the session
+## 把事件、執行與工作階段分開
 
-An event receiver and scheduler can stay available between model calls. An incoming event or a due timer **triggers** a run. An **observation** supplies evidence for its decision. The same calendar event can do both, while a calendar lookup inside the run supplies evidence on demand. A **session** can span several runs. The run can save progress and finish while waiting for new information or approval. When the reply arrives, it can trigger another run in the same session. [Lecture 19: One brief run in an ongoing cycle](../lectures/19-proactive-agents.md#one-brief-run-in-an-ongoing-cycle)
+事件接收器與排程器可以在模型呼叫之間保持可用。收到的事件或到期的計時器會**觸發**一次執行。**觀察**則為執行中的決策提供證據。同一個行事曆事件可以兩者兼具，而在執行中查詢行事曆，則是隨需提供證據。一個**工作階段**（session）可以橫跨多次執行。執行可以先儲存進度並結束，同時等待新資訊或核准。回覆抵達時，可以在同一個工作階段中觸發另一次執行。[第 19 講：持續循環中的一次短暫執行](../lectures/19-proactive-agents.md#one-brief-run-in-an-ongoing-cycle)
 
-The OpenClaw example separates the gateway that receives messages from the model that runs on demand. Coco separates an ongoing **observer**, which determines whether to offer help, from an **execution agent**, which receives relevant context when work is handed off. These are different places to separate availability, observation, and execution. [Lecture 19: OpenClaw](../lectures/19-proactive-agents.md#openclaw-separates-the-gateway-from-model-execution) · [Lecture 19: Coco](../lectures/19-proactive-agents.md#coco-separates-observation-from-execution)
+OpenClaw 的例子把接收訊息的閘道，與隨需執行的模型分開。Coco 則把持續運作的**觀察者**與**執行代理人**分開：前者判斷要不要提供協助，後者在工作交接時收到相關的上下文。可用性、觀察與執行，可以在這些不同的地方分開。[第 19 講：OpenClaw](../lectures/19-proactive-agents.md#openclaw-separates-the-gateway-from-model-execution) · [第 19 講：Coco](../lectures/19-proactive-agents.md#coco-separates-observation-from-execution)
 
-## Practical extension
+## 實務延伸
 
-For a scheduled calendar check, record which event started the run, what progress needs to survive it, and what a reply must refer to before execution continues. A retried run should check whether a proposed change has already been applied. Scope what the observer captures and what it passes to the execution agent. [Durable execution and retries](durable-execution-and-retries.md) · [Appropriate use of personal memory](appropriate-use-of-personal-memory.md)
+以排程的行事曆檢查為例，請記錄哪個事件啟動了這次執行、哪些進度必須在執行結束後保留下來，以及在繼續執行之前，回覆必須指明對應的是什麼。重試的執行應該檢查提議的變更是否已經套用。限制觀察者擷取的範圍，以及它傳給執行代理人的內容。[持久化執行與重試](durable-execution-and-retries.md) · [個人記憶的適當使用](appropriate-use-of-personal-memory.md)
 
-## Check your understanding
+## 檢查你的理解
 
-A timer wakes the agent, and the user approves its proposed change an hour later. Which event starts each run, and what must the agent recover before acting?
+計時器喚醒了代理人，一小時後使用者核准它提議的變更。每次執行各由哪個事件啟動？代理人在行動之前必須找回什麼？

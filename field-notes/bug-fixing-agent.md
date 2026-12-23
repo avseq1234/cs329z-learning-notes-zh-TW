@@ -1,80 +1,88 @@
-# Bug-fixing agent: verifying each stage against external evidence
+# 修 bug 代理人：以外部證據驗證每個階段
 
-**Contributor:** [@garynlfd](https://github.com/garynlfd)
+**貢獻者：** [@garynlfd](https://github.com/garynlfd)
 
-**Source type:** Personal experience and planned improvements
+**來源類型：** 個人經驗與規劃中的改進
 
-**Evidence basis:** The contributor's internal workflow, reported failure cases, and a three-month observation of 164 eligible bugs. Tier 1 results describe deployment checks, not long-term correctness; additional resource checks are planned.
+**證據依據：** 貢獻者的內部工作流程、回報的失敗案例，以及為期三個月、涵蓋 164 個符合條件 bug 的觀察。第 1 級的結果描述的是部署檢查，不是長期的正確性；額外的資源檢查仍在規劃中。
 
-**Course connections:** [Structured output and validation](../concepts/structured-output-and-validation.md); [Agent harness design](../concepts/agent-harness-design.md); [Workflows versus agents](../concepts/workflows-vs-agents.md); [Evaluating tool use](../concepts/evaluating-tool-use.md); [Lecture 1: The agent loop](../lectures/01-introduction-to-agentic-systems.md#the-agent-loop-and-its-components); [Lecture 5: Best practices](../lectures/05-frameworks-and-orchestration.md#part-6-best-practices-and-challenges-pdf-pages-123-132)
+**課程連結：** [結構化輸出與驗證](../concepts/structured-output-and-validation.md)；[代理人 harness 設計](../concepts/agent-harness-design.md)；[工作流程與代理人](../concepts/workflows-vs-agents.md)；[評估工具使用](../concepts/evaluating-tool-use.md)；[第 1 講：代理人迴圈](../lectures/01-introduction-to-agentic-systems.md#the-agent-loop-and-its-components)；[第 5 講：最佳實務](../lectures/05-frameworks-and-orchestration.md#part-6-best-practices-and-challenges-pdf-pages-123-132)
 
-## Case and context
+## 案例與背景
 
-### The system
+### 系統
 
-I built a bug-fixing agent that runs daily, checks an internal bug system for newly assigned bugs, and attempts to resolve them automatically. It covers four product areas: a backend server (Central), a frontend console (Console), API documentation, and an Android app (Terminal).
+我打造了一個每天執行的修 bug 代理人，它會檢查內部 bug 系統中新指派的 bug，並嘗試自動解決。它涵蓋四個產品領域：後端伺服器（Central）、前端主控台（Console）、API 文件，以及 Android app（Terminal）。
 
-## Approach and evidence
+<a id="approach-and-evidence"></a>
 
-The workflow has these stages:
+## 做法與證據
 
-1. **Classify.** Read the QA report's reproduction steps and bug tags to determine the product area and approach.
-2. **Reproduce.** Follow QA's reproduction steps on a local development machine. For backend bugs, swap the `.war` file and call the corresponding API to check results. For frontend bugs, run `npm run dev` and operate the UI directly. For the Android app, install a new `.apk` on a physical device.
-3. **Fix.** Modify the code within a 30-minute time limit to prevent excessive token consumption.
-4. **Review.** A separate lightweight review agent checks the fix, up to two rounds. An earlier attempt with a thorough code-review skill consumed too much of the 30-minute budget, so I simplified the reviewer.
-5. **Verify.** Back up only the changed files, deploy the fix to the running system, and check whether the bug is resolved. Restore the original files afterward.
-6. **Report.** Fill root cause, solution, and other fields back into the bug system.
+工作流程有以下階段：
 
-### Tiered confidence and handoff
+1. **分類。** 閱讀 QA 報告的重現步驟與 bug 標籤，判斷產品領域與處理方式。
+2. **重現。** 在本機開發電腦上依照 QA 的重現步驟操作。後端 bug：替換 `.war` 檔，並呼叫對應的 API 檢查結果。前端 bug：執行 `npm run dev`，直接操作 UI。Android app：在實體裝置上安裝新的 `.apk`。
+3. **修正。** 在 30 分鐘的時間限制內修改程式碼，避免消耗過多 token。
+4. **審查。** 由另一個輕量的審查代理人檢查修正，最多兩輪。先前曾嘗試使用徹底的程式碼審查 skill，但占用了 30 分鐘預算中太多時間，因此我簡化了審查者。
+5. **驗證。** 只備份有變更的檔案，把修正部署到執行中的系統，檢查 bug 是否解決。之後還原原始檔案。
+6. **回報。** 把根本原因、解決方案與其他欄位填回 bug 系統。
 
-Not every fix can be verified with the same certainty. I use three tiers to decide what happens next:
+<a id="tiered-confidence-and-handoff"></a>
 
-| Tier | Condition | Action |
+### 分級信心與交接
+
+並非每項修正都能以同樣的確定程度驗證。我用三個級別決定接下來怎麼做：
+
+| 級別 | 條件 | 動作 |
 | --- | --- | --- |
-| **Tier 1** | Real-time deployment check passes — the deployed fix eliminates the bug. | Agent fills the bug system automatically. |
-| **Tier 2** | Unit tests that failed before the fix now pass, but no real-time deployment confirmation. | Hand back to a person for review. |
-| **Tier 3** | Neither real-time check nor unit-test evidence; only the code change logic looks reasonable. | Hand back to a person for review. |
+| **第 1 級** | 即時部署檢查通過：部署後的修正消除了 bug。 | 代理人自動填寫 bug 系統。 |
+| **第 2 級** | 修正前失敗的單元測試現在通過，但沒有即時部署的確認。 | 交回給人審查。 |
+| **第 3 級** | 既沒有即時檢查，也沒有單元測試證據；只有程式碼改動的邏輯看起來合理。 | 交回給人審查。 |
 
-Only Tier 1 results are submitted without human involvement. This is a practical application of the authority check in [Structured output and validation](../concepts/structured-output-and-validation.md): even when the fix looks correct (shape and meaning), the strength of evidence determines whether the agent may act autonomously or must defer to a person.
+只有第 1 級的結果會在沒有人參與的情況下提交。這是[結構化輸出與驗證](../concepts/structured-output-and-validation.md)中權限檢查的實際應用：即使修正看起來正確（形式與意義），代理人可以自主行動還是必須交由人決定，仍取決於證據的強度。
 
-### Skill files as bounded instructions
+<a id="skill-files-as-bounded-instructions"></a>
 
-The agent uses Markdown skill files that prescribe specific procedures — for example, setting up a camera, creating a database user, or provisioning accounts with different roles. The agent selects a skill when the bug's reproduction steps mention a prerequisite (e.g., "create a viewer-only account" triggers the account-creation skill).
+### 以 skill 檔案提供有界的指示
 
-Design principles:
+代理人使用 Markdown skill 檔案，其中規定了具體的程序，例如設定攝影機、建立資料庫使用者，或開立不同角色的帳號。當 bug 的重現步驟提到某項先決條件時，代理人就會選擇對應的 skill（例如「建立一個僅能檢視的帳號」會觸發建立帳號的 skill）。
 
-- **The description line determines when the skill is triggered.** The agent matches skills by description, so it must state the triggering context, not just what the skill does.
-- **Idempotent first step.** Every skill first checks whether the needed resource already exists. This prevents the agent from creating duplicates on repeated runs.
-- **Retention over cleanup.** Resources created during reproduction are kept for the next run to reuse. A naming convention (e.g., `bugfix_<purpose>`) makes them identifiable for manual review, but nothing deletes them automatically.
+設計原則：
 
-All three conventions above are instructions the model reads and follows — none are enforced by harness code. The model may deviate. A planned improvement is a read-only post-run check: the harness queries resource lists before and after the run and flags unexpected duplicates, catching cases where the model ignored the idempotency instruction.
+- **描述行決定 skill 何時觸發。** 代理人依描述來比對 skill，因此描述必須說明觸發的情境，而不只是 skill 做什麼。
+- **第一步要冪等。** 每個 skill 都先檢查所需資源是否已經存在，避免代理人在重複執行時建立重複的資源。
+- **保留優先於清理。** 重現期間建立的資源會保留給下一次執行重複使用。命名慣例（例如 `bugfix_<purpose>`）讓人在人工檢視時可以辨識它們，但不會自動刪除。
 
-This connects to [Workflows versus agents](../concepts/workflows-vs-agents.md): repeatable procedures are prescribed in skill files, while the agent interprets the QA report and proposes a code fix. The skill text guides the model but does not control execution the way a coded workflow would.
+上述三項慣例都是模型讀取並遵循的指示，沒有任何一項由 harness 程式碼強制執行。模型可能會偏離。規劃中的一項改進是唯讀的執行後檢查：harness 在執行前後查詢資源清單，標記非預期的重複，藉此抓到模型忽略冪等指示的情況。
 
-## Lessons and trade-offs
+這與[工作流程與代理人](../concepts/workflows-vs-agents.md)有關：可重複的程序規定在 skill 檔案裡，代理人則負責解讀 QA 報告並提出程式碼修正。Skill 的文字引導模型，但不像程式碼寫成的工作流程那樣控制執行。
 
-### What I learned
+## 經驗與取捨
 
-Each failure below was caught by an external check, not by improving the prompt.
+<a id="what-i-learned"></a>
 
-**Misclassification.** The agent classified a bug as a backend issue and ran the backend verification procedure. The deployment check failed — the bug persisted. A person investigated and found the root cause was in the frontend. The agent's classification and its choice of verification method had agreed with each other but were both wrong. Harness fix: after the agent produces a fix, inspect the file diff to route verification to the matching product area (frontend changes trigger frontend checks, not backend checks). The diff does not independently prove which component is faulty — it is a consistency check that prevents the agent from verifying with the wrong procedure. The deployment check remains the outcome-level gate. This is a meaning-level failure in the [structured-output-and-validation](../concepts/structured-output-and-validation.md) framing — the agent's output had the right shape but pointed at the wrong component.
+### 我學到什麼
 
-**False negative on reproduction.** The agent reported it could not reproduce the bug, claiming the environment was unsuitable, when the environment was actually normal. Harness fix: require the agent to provide evidence for its reproduction judgment (logs, API responses) so the harness or a person can verify the claim.
+以下每項失敗都是由外部檢查抓到的，不是靠改進提示詞。
 
-**Overconfident completion.** The agent reported the fix was complete, but real-time deployment showed the bug still appeared. Harness fix: deploy and test externally — the Tier 1/2/3 system described above.
+**分類錯誤。** 代理人把某個 bug 歸類為後端問題，並執行後端驗證程序。部署檢查失敗，bug 仍然存在。有人調查後發現根本原因在前端。代理人的分類與它選擇的驗證方法彼此一致，卻兩者都錯。Harness 修正：代理人產生修正後，檢視檔案 diff，把驗證導向相符的產品領域（前端變更觸發前端檢查，而不是後端檢查）。Diff 本身並不能獨立證明是哪個元件有問題；它是一致性檢查，用來避免代理人以錯誤的程序驗證。部署檢查仍是結果層級的關卡。以[結構化輸出與驗證](../concepts/structured-output-and-validation.md)的框架來看，這是意義層級的失敗：代理人的輸出形式正確，卻指向錯誤的元件。
 
-The common lesson: when the agent's judgment disagrees with external evidence, trust the external evidence. File-diff checks correspond to trace-level evaluation and deployment checks correspond to outcome-level evaluation in [Evaluating tool use](../concepts/evaluating-tool-use.md). Both catch failures that a final-answer-only check would miss.
+**重現時的偽陰性。** 代理人回報無法重現 bug，宣稱環境不適合，但環境其實正常。Harness 修正：要求代理人為其重現判斷提供證據（日誌、API 回應），讓 harness 或人能驗證這項主張。
 
-## Course connections
+**對完成過度自信。** 代理人回報修正已完成，但即時部署顯示 bug 仍然出現。Harness 修正：在外部部署並測試，也就是上述的第 1／2／3 級系統。
 
-The failures above connect [trace and outcome evaluation](../concepts/evaluating-tool-use.md) to external verification. The tiered handoff applies [structured output and validation](../concepts/structured-output-and-validation.md) to execution authority, while [harness design](../concepts/agent-harness-design.md) determines the time limit, review rounds, and verification procedure.
+共通的教訓是：代理人的判斷與外部證據不一致時，相信外部證據。在[評估工具使用](../concepts/evaluating-tool-use.md)中，檔案 diff 檢查對應執行紀錄層級的評估，部署檢查對應結果層級的評估。兩者都能抓到只檢查最終答案會漏掉的失敗。
 
-## Limits and open questions
+## 課程連結
 
-### Current limits
+上述失敗把[執行紀錄與結果評估](../concepts/evaluating-tool-use.md)和外部驗證連結起來。分級交接把[結構化輸出與驗證](../concepts/structured-output-and-validation.md)應用到執行權限上，而 [harness 設計](../concepts/agent-harness-design.md)則決定時間限制、審查輪數與驗證程序。
 
-The agent currently handles bugs on the main development branch. Performance bugs, long-running tests, and benchmark-related issues are excluded. Over a three-month observation window the agent attempted 164 eligible bugs; 131 (roughly 80%) passed the Tier 1 deployment check — meaning the deployed fix eliminated the reported symptom in a real-time test. This does not measure long-term correctness or regression risk beyond that check. For customized builds or older release branches, a person must select the correct branch manually.
+## 限制與未解問題
 
-### Open question
+### 目前的限制
 
-When the agent misjudges a reproduction attempt as failed, requiring it to provide evidence helps a person verify. Beyond requiring evidence, how could a harness automatically assess whether a reproduction result is trustworthy? What types of bugs are hardest to promote to Tier 1 — is it because the system lacks the ability to run real-time checks for those cases, or because the nature of the bug makes automated verification unreliable? The review agent was simplified to save time; how would you determine whether this tradeoff is worthwhile?
+代理人目前處理主要開發分支上的 bug。效能 bug、長時間執行的測試，以及與基準測試有關的問題都排除在外。在三個月的觀察期內，代理人嘗試了 164 個符合條件的 bug，其中 131 個（約 80%）通過第 1 級部署檢查，也就是部署後的修正在即時測試中消除了回報的症狀。這並未衡量長期正確性，也未衡量該檢查以外的回歸風險。對於客製化版本或較舊的發行分支，必須由人手動選擇正確的分支。
+
+### 未解問題
+
+代理人把重現嘗試誤判為失敗時，要求它提供證據有助於人來驗證。除了要求證據之外，harness 如何自動評估重現結果是否可信？哪些類型的 bug 最難提升到第 1 級？是因為系統沒有能力對這些案例執行即時檢查，還是因為 bug 的性質讓自動化驗證不可靠？為了節省時間，我簡化了審查代理人；你會如何判斷這項取捨是否值得？

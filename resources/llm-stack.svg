@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="678" viewBox="0 0 640 678" role="img" aria-labelledby="title description">
-  <title id="title">The LLM stack</title>
-  <desc id="description">Three layers, top to bottom. LLM applications: agents, chatbots, and RAG; CS 329Z focuses on agents. LLM adaptation: finetuning, distillation, in-context learning, LoRA, and learning from feedback (RLHF, DPO). LLM engineering: tokenizer, architectures, pretraining, post-training, RL, scaling laws, GPU kernels, and distributed compute. Each layer builds on the one below it.</desc>
+  <title id="title">LLM 技術堆疊</title>
+  <desc id="description">由上到下共三層。LLM 應用：代理人、聊天機器人和 RAG；CS 329Z 聚焦於代理人。LLM 調適：微調、蒸餾、上下文內學習、LoRA，以及從回饋中學習（RLHF、DPO）。LLM 工程：分詞器、架構、預訓練、後訓練、強化學習、規模法則、GPU 核心程式和分散式運算。每一層都建立在下一層之上。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -58,47 +58,47 @@
   </style>
 
   <rect class="background" width="640" height="678" rx="8"/>
-  <text class="heading" x="24" y="46">The LLM stack</text>
-  <text class="sub muted" x="24" y="80">Each layer builds on the one below it.</text>
+  <text class="heading" x="24" y="46">LLM 技術堆疊</text>
+  <text class="sub muted" x="24" y="80">每一層都建立在下一層之上。</text>
   <rect class="f-neutral" x="24" y="112" width="592" height="108" rx="8"/>
-  <text class="label c-blue" x="48" y="148">LLM applications</text>
+  <text class="label c-blue" x="48" y="148">LLM 應用</text>
   <rect class="f-blue" x="48" y="166" width="86.4" height="36" rx="18"/>
-  <text class="bodyb" x="91.2" y="190" text-anchor="middle">Agents</text>
+  <text class="bodyb" x="91.2" y="190" text-anchor="middle">代理人</text>
   <rect class="f-blue" x="144.4" y="166" width="105.2" height="36" rx="18"/>
-  <text class="body" x="197" y="190" text-anchor="middle">Chatbots</text>
+  <text class="body" x="197" y="190" text-anchor="middle">聊天機器人</text>
   <rect class="f-blue" x="259.6" y="166" width="58.2" height="36" rx="18"/>
   <text class="body" x="288.7" y="190" text-anchor="middle">RAG</text>
-  <text class="small muted" x="335.8" y="190">← this course focuses on agents</text>
+  <text class="small muted" x="335.8" y="190">← 本課程聚焦於代理人</text>
   <rect class="f-neutral" x="24" y="260" width="592" height="154" rx="8"/>
-  <text class="label c-teal" x="48" y="296">LLM adaptation</text>
+  <text class="label c-teal" x="48" y="296">LLM 調適</text>
   <rect class="f-teal" x="48" y="314" width="124" height="36" rx="18"/>
-  <text class="body" x="110" y="338" text-anchor="middle">Finetuning</text>
+  <text class="body" x="110" y="338" text-anchor="middle">微調</text>
   <rect class="f-teal" x="182" y="314" width="142.8" height="36" rx="18"/>
-  <text class="body" x="253.4" y="338" text-anchor="middle">Distillation</text>
+  <text class="body" x="253.4" y="338" text-anchor="middle">蒸餾</text>
   <rect class="f-teal" x="334.8" y="314" width="208.6" height="36" rx="18"/>
-  <text class="body" x="439.1" y="338" text-anchor="middle">In-context learning</text>
+  <text class="body" x="439.1" y="338" text-anchor="middle">上下文內學習</text>
   <rect class="f-teal" x="48" y="360" width="67.6" height="36" rx="18"/>
   <text class="body" x="81.8" y="384" text-anchor="middle">LoRA</text>
   <rect class="f-teal" x="125.6" y="360" width="349.6" height="36" rx="18"/>
-  <text class="body" x="300.4" y="384" text-anchor="middle">Learning from feedback (RLHF, DPO)</text>
+  <text class="body" x="300.4" y="384" text-anchor="middle">從回饋中學習（RLHF、DPO）</text>
   <rect class="f-neutral" x="24" y="454" width="592" height="200" rx="8"/>
-  <text class="label c-pink" x="48" y="490">LLM engineering</text>
+  <text class="label c-pink" x="48" y="490">LLM 工程</text>
   <rect class="f-pink" x="48" y="508" width="114.6" height="36" rx="18"/>
-  <text class="body" x="105.3" y="532" text-anchor="middle">Tokenizer</text>
+  <text class="body" x="105.3" y="532" text-anchor="middle">分詞器</text>
   <rect class="f-pink" x="172.6" y="508" width="152.2" height="36" rx="18"/>
-  <text class="body" x="248.7" y="532" text-anchor="middle">Architectures</text>
+  <text class="body" x="248.7" y="532" text-anchor="middle">架構</text>
   <rect class="f-pink" x="334.8" y="508" width="133.4" height="36" rx="18"/>
-  <text class="body" x="401.5" y="532" text-anchor="middle">Pretraining</text>
+  <text class="body" x="401.5" y="532" text-anchor="middle">預訓練</text>
   <rect class="f-pink" x="48" y="554" width="152.2" height="36" rx="18"/>
-  <text class="body" x="124.1" y="578" text-anchor="middle">Post-training</text>
+  <text class="body" x="124.1" y="578" text-anchor="middle">後訓練</text>
   <rect class="f-pink" x="210.2" y="554" width="48.8" height="36" rx="18"/>
   <text class="body" x="234.6" y="578" text-anchor="middle">RL</text>
   <rect class="f-pink" x="269" y="554" width="142.8" height="36" rx="18"/>
-  <text class="body" x="340.4" y="578" text-anchor="middle">Scaling laws</text>
+  <text class="body" x="340.4" y="578" text-anchor="middle">規模法則</text>
   <rect class="f-pink" x="421.8" y="554" width="133.4" height="36" rx="18"/>
-  <text class="body" x="488.5" y="578" text-anchor="middle">GPU kernels</text>
+  <text class="body" x="488.5" y="578" text-anchor="middle">GPU 核心</text>
   <rect class="f-pink" x="48" y="600" width="208.6" height="36" rx="18"/>
-  <text class="body" x="152.3" y="624" text-anchor="middle">Distributed compute</text>
+  <text class="body" x="152.3" y="624" text-anchor="middle">分散式運算</text>
   <path class="connector" d="M320 256 L320 224"/>
   <path class="connector" d="M325.5 233.0 L320 224 L314.5 233.0"/>
   <path class="connector" d="M320 450 L320 418"/>

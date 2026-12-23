@@ -1,61 +1,61 @@
-# Scripted ReAct illustration
+# 腳本化的 ReAct 示範
 
-**Scripted illustration, no LLM call.** The passages and the decisions are fixed Python rules. This page does not call a language model, and it is not a course lab. It follows the shape of the Apple Remote example in [Lecture 1, slides 35–37](../../lectures/01-introduction-to-agentic-systems.md#react-compared-with-chain-of-thought). The short trace sits in that lecture section. This page keeps the purpose, the expectation, the procedure, and the conclusion for the same runs.
+**腳本化示範，不呼叫 LLM。** 段落與決策都是固定的 Python 規則。本頁不會呼叫語言模型，也不是課程實驗。它沿用[第 1 講第 35–37 張投影片](../../lectures/01-introduction-to-agentic-systems.md#react-compared-with-chain-of-thought)中 Apple Remote 範例的結構。簡短的執行紀錄放在該講的那一節；本頁則保留同一組執行的目的、預期、程序與結論。
 
-The question does not appear in the Stanford slides.
+這個問題沒有出現在 Stanford 的投影片中。
 
-You do not need to know how a model is trained, and you do not need to run inference or call an API. The choices are ordinary Python rules in `react_trace.py`. The page does not replay a saved trace from [the agent book](https://github.com/bojieli/ai-agent-book).
+你不需要知道模型如何訓練，也不需要執行推論或呼叫 API。所有選擇都是 `react_trace.py` 中的一般 Python 規則。本頁也不是重播[這本代理人書](https://github.com/bojieli/ai-agent-book)中儲存的執行紀錄。
 
-There are two ways to use the page.
+本頁有兩種使用方式。
 
-- **Read it.** Read the purpose and the expectation, then the pictures and the recorded output, then the conclusion.
-- **Change it with a coding agent.** Paste the prompt at the end into Claude Code, Codex, or Cursor. The agent repeats the procedure after changing one word.
+- **閱讀。** 先讀目的與預期，再看圖片與記錄下來的輸出，最後讀結論。
+- **用程式開發代理人修改。** 把最後的提示詞貼到 Claude Code、Codex 或 Cursor。代理人會改動一個字詞，再重複這個程序。
 
-## Purpose
+## 目的
 
-Lecture 1 says that an agent loop is different from answering out of what is already believed. [Slides 35–36](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=35) show that difference once, through the Apple Remote trace: reasoning can keep a mistaken belief, and a search result can choose the next search. [Slide 37](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=37) presents the ReAct and chain-of-thought results and an error analysis, including hallucination. The slides give the story and the final answer, "keyboard function keys." They do not place the belief-only answer beside the search answer, and they do not show the same question when the passage is irrelevant, when it only looks like an answer, or when the redirect sentence is missing. Those last comparisons, including brightness versus insufficient evidence, are extensions written for this page.
+第 1 講說，代理人迴圈與單憑既有信念作答不同。[第 35–36 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=35)透過 Apple Remote 的執行紀錄展示了一次這種差異：推理可能保留錯誤的信念，而搜尋結果可以決定下一次搜尋。[第 37 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=37)呈現 ReAct 與思維鏈的結果，以及包括幻覺在內的錯誤分析。投影片給出了整個故事與最終答案「鍵盤功能鍵」（keyboard function keys），但沒有把只憑信念的答案與搜尋得到的答案並列，也沒有顯示同一個問題在以下情況會怎麼樣：段落不相關、段落只是看起來像答案，或缺少轉向的句子。後面這些比較，包括 brightness 與證據不足的對照，都是為本頁撰寫的延伸。
 
-These notes are for reading that loop without training a model or running inference. The experiment was made so a reader can see the cause of each answer. One question and one initial belief stay fixed. The passages and the reading rule are the only things that change. The decisions are written as code, so each printed line can be traced to a rule rather than to a sampled model. The question, the passages, and the words `volume`, `F14`, and `brightness` were written for this page so the run would not depend on the slide's original wording.
+這份筆記讓你不必訓練模型或執行推論，就能讀懂這個迴圈。設計這項實驗，是為了讓讀者看見每個答案的成因。問題與初始信念各只有一個，而且保持固定；會改變的只有段落與閱讀規則。決策以程式碼寫成，因此每一行輸出都能追溯到一條規則，而不是取樣自模型。問題、段落，以及 `volume`、`F14`、`brightness` 這幾個詞，都是為本頁撰寫的，這樣執行就不會依賴投影片原本的用詞。
 
-## Expectation
+## 預期
 
-The lecture's Apple Remote question is the source of the expectation for the belief-only answer and the search that changes the next query. On [slide 35](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=35), reasoning without a new observation can keep a mistaken fact. On [slide 36](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=36), a ReAct trace searches, and one result chooses the next search; the slide's answer is **keyboard function keys**. [Slide 37](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=37) presents results and an error analysis, including hallucination. Runs 5 and 6 extend the scripted example: the same sentence is read by two rules.
+只憑信念的答案，以及會改變下一次查詢的搜尋，這兩項預期都來自課堂的 Apple Remote 問題。在[第 35 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=35)中，沒有新觀察的推理可能保留錯誤的事實。在[第 36 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=36)中，ReAct 的執行紀錄會搜尋，其中一個結果決定了下一次搜尋；投影片的答案是**鍵盤功能鍵**。[第 37 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=37)呈現結果與包括幻覺在內的錯誤分析。第 5 與第 6 次執行延伸了這個腳本化範例：以兩條規則閱讀同一個句子。
 
-This page keeps that shape and uses a question written for these notes. Before looking at the printout, the seven runs are expected to do the following.
+本頁保留這種結構，並使用為這份筆記撰寫的問題。在看輸出之前，對七次執行的預期如下。
 
-| Run | Expectation, stated before reading the output |
+| 執行 | 閱讀輸出之前陳述的預期 |
 | --- | --- |
-| 1 | The passages are available, but no search is made. The answer stays the initial belief, `volume`. |
-| 2 | The first result says the remote was made for a keyboard. The next query contains `keyboard`, a word that is not in the question. The answer is `F14`, taken from the second result. |
-| 3 | The first passage already says what the green button sends. The run stops after one search and answers `F14`. |
-| 4 | The opened passage does not answer the question. The next search finds nothing and records `no matching passage`. The answer is `insufficient evidence`, and the belief `volume` is not reused. |
-| 5 | The passage says the remote adjusts brightness, and the reading rule accepts the first fact-shaped sentence. The answer is `brightness`. This reading rule is an extension of the scripted example. |
-| 6 | The same passage is read with a stricter rule: the sentence must name the green button. A further search finds nothing and records `no matching passage`. The answer is `insufficient evidence`. |
-| 7 | The sentence that would redirect the search is absent. The run records one search for the original question and the observation `no matching passage`. It does not invent a keyboard query, and the answer is `insufficient evidence`. |
+| 1 | 段落可以取用，但沒有搜尋。答案維持初始信念 `volume`。 |
+| 2 | 第一個結果說這個遙控器是為某個鍵盤製作的。下一次查詢含有 `keyboard`，這個詞並不在問題中。答案是取自第二個結果的 `F14`。 |
+| 3 | 第一個段落已經說明綠色按鈕會送出什麼。執行在一次搜尋後停止，回答 `F14`。 |
+| 4 | 打開的段落沒有回答問題。下一次搜尋什麼都沒找到，記錄為 `no matching passage`。答案是 `insufficient evidence`，不會重新採用信念 `volume`。 |
+| 5 | 段落說遙控器會調整亮度，而閱讀規則接受第一個看起來像事實的句子。答案是 `brightness`。這條閱讀規則是腳本化範例的延伸。 |
+| 6 | 以更嚴格的規則閱讀同一段落：句子必須提到綠色按鈕。再次搜尋什麼都沒找到，記錄為 `no matching passage`。答案是 `insufficient evidence`。 |
+| 7 | 缺少會讓搜尋轉向的句子。執行記錄了一次針對原始問題的搜尋，以及觀察 `no matching passage`。它不會自行編造關於鍵盤的查詢，答案是 `insufficient evidence`。 |
 
-Every run uses the same question and the same initial belief: "What does the green button on the Northwind desk remote do?" The belief is `volume`. The passages and the reading rule are what change.
+每次執行都使用同一個問題與同一個初始信念：「Northwind 桌上型遙控器的綠色按鈕有什麼作用？」（What does the green button on the Northwind desk remote do?）信念是 `volume`。會改變的是段落與閱讀規則。
 
-## Procedure
+## 程序
 
-What stayed fixed: the question, the belief `volume`, and the three decision rules in `react_trace.py`. What changed from run to run: which passages were available, and whether the reading rule was strict or eager.
+固定不變的是：問題、信念 `volume`，以及 `react_trace.py` 中的三條決策規則。各次執行之間改變的是：有哪些段落可用，以及閱讀規則是嚴格還是急切。
 
-The procedure does not call a model. It does this:
+這個程序不呼叫模型。它的做法是：
 
-1. **Belief only**, used by run 1. Do not search. Answer `volume`. A run that has started searching does not return to `volume`.
-2. **Choose a passage.** The focus of a query is its last content word, after dropping words such as "what" and "do." The question's focus is `remote`. A passage can be opened only when it contains that focus. Among those, the procedure picks the passage with the most words in common with the query.
-3. **Decide whether to stop.** The strict rule, used by runs 2, 3, 4, 6, and 7, answers only from a sentence of the form "green button sends X." The eager rule, used by run 5, also answers from "adjusts X" or "means X." If neither matches, and the sentence says "originally made for the Y," the next query is Y. If a search opens no passage, that query is still recorded, with the observation `no matching passage`, and the answer is `insufficient evidence`. Run 1 never reaches this step: it does not search at all.
+1. **只憑信念**，用於第 1 次執行。不搜尋，回答 `volume`。已經開始搜尋的執行不會再回到 `volume`。
+2. **選擇段落。** 查詢的焦點是去掉「what」與「do」等詞之後的最後一個實詞。這個問題的焦點是 `remote`。只有含有該焦點的段落才能打開。程序會從中挑選與查詢共同字詞最多的段落。
+3. **決定是否停止。** 嚴格規則用於第 2、3、4、6、7 次執行，只根據「green button sends X」形式的句子作答。急切規則用於第 5 次執行，也會根據「adjusts X」或「means X」作答。如果都不符合，而句子寫著「originally made for the Y」，下一次查詢就是 Y。如果搜尋沒有打開任何段落，仍會記錄該次查詢，觀察為 `no matching passage`，答案則是 `insufficient evidence`。第 1 次執行永遠不會到達這個步驟，因為它完全不搜尋。
 
-The seven passages are the ones printed in the record below. Run 1 and run 2 share the two-passage set. Runs 5 and 6 share the brightness sentence and differ only in the reading rule. Run 7 keeps the `F14` sentence and removes the redirect sentence.
+七組段落就是下方紀錄中印出的內容。第 1 與第 2 次執行共用那組兩個段落。第 5 與第 6 次執行共用關於亮度的句子，只有閱讀規則不同。第 7 次執行保留 `F14` 的句子，並移除轉向的句子。
 
-### What the run printed
+### 執行印出了什麼
 
-These pictures are the observation, drawn from the same words the program prints. The first picture is runs 1–3. The second picture is runs 5 and 6.
+這些圖片就是觀察結果，以程式印出的相同字詞繪製。第一張圖是第 1–3 次執行，第二張圖是第 5 與第 6 次執行。
 
-![No search answers volume. The first search says the remote was made for a keyboard. The second search answers F14.](images/two-hop.png)
+![沒有搜尋時回答 volume。第一次搜尋說遙控器是為鍵盤製作的。第二次搜尋回答 F14。](images/two-hop.png)
 
-![The sentence says the remote adjusts brightness. One stop answers brightness. The other answers insufficient evidence.](images/trap.png)
+![句子說遙控器會調整亮度。一種停止方式回答 brightness，另一種回答 insufficient evidence。](images/trap.png)
 
-The block below is the output of `python3 examples/react-trace/main.py`, copied into the page. The test compares it with a fresh run, so a change to the program has to update this copy in the same commit.
+下方區塊是 `python3 examples/react-trace/main.py` 的輸出，複製到本頁。測試會把它與新的一次執行比較，因此修改程式時，必須在同一個 commit 中更新這份副本。
 
 <!-- actual-output:start -->
 ```text
@@ -137,53 +137,53 @@ Stop: abstained
 ```
 <!-- actual-output:end -->
 
-To print it again, from the repository root:
+要再次印出，請在 repo 根目錄執行：
 
 ```bash
 python3 examples/react-trace/main.py
 python3 examples/react-trace/test_react_trace.py
 ```
 
-The second command checks the seven decisions and checks that the copied output still matches a fresh run. `Ran 8 tests` followed by `OK` means those checks passed. It is not another answer. The pictures are illustrative; look at them when they change. The test does not compare pixels.
+第二個命令會檢查七次決策，並確認複製的輸出仍與新的一次執行相符。看到 `Ran 8 tests` 與接著的 `OK`，表示這些檢查通過，並不是另一個答案。圖片只供示意；圖片有變動時，請自行查看，測試不會比較像素。
 
-| Run | How the procedure produced the printed lines |
+| 執行 | 程序如何產生印出的內容 |
 | --- | --- |
-| 1 | Belief only. The two passages are shown and ignored. |
-| 2 | The first passage contains `remote` and says the remote was made for the Northwind keyboard. The strict rule does not see "green button sends," so the next query becomes `Northwind keyboard`. That query's focus is `keyboard`. The second passage contains it and says the green button sends `F14`. |
-| 3 | The only passage contains `remote` and already says the green button sends `F14`. |
-| 4 | The pouch sentence contains `remote`. It matches neither reading rule and has no redirect. The next search opens nothing and is recorded as `no matching passage`. |
-| 5 | The eager rule matches "adjusts brightness" and stops. |
-| 6 | The same sentence does not match "green button sends," and it has no redirect. The next search opens nothing and is recorded as `no matching passage`. |
-| 7 | The `F14` sentence does not contain `remote`. The search for the original question is recorded with `no matching passage`. Without the "originally made for" sentence, the procedure never forms a keyboard query. |
+| 1 | 只憑信念。兩個段落有顯示，但被忽略。 |
+| 2 | 第一個段落含有 `remote`，並說遙控器是為 Northwind 鍵盤製作的。嚴格規則沒有看到「green button sends」，因此下一次查詢變成 `Northwind keyboard`。該查詢的焦點是 `keyboard`。第二個段落含有這個詞，並說綠色按鈕送出 `F14`。 |
+| 3 | 唯一的段落含有 `remote`，而且已經說綠色按鈕送出 `F14`。 |
+| 4 | 關於布袋的句子含有 `remote`。它不符合任何一條閱讀規則，也沒有轉向資訊。下一次搜尋沒有打開任何段落，記錄為 `no matching passage`。 |
+| 5 | 急切規則符合「adjusts brightness」，於是停止。 |
+| 6 | 同一個句子不符合「green button sends」，也沒有轉向資訊。下一次搜尋沒有打開任何段落，記錄為 `no matching passage`。 |
+| 7 | `F14` 的句子不含 `remote`。針對原始問題的搜尋記錄為 `no matching passage`。沒有「originally made for」的句子，程序就不會形成關於鍵盤的查詢。 |
 
-## Conclusion
+## 結論
 
-The recorded output matches the seven expectations.
+記錄下來的輸出符合七項預期。
 
-| Run | Recorded answer | Agreement with the expectation |
+| 執行 | 記錄的答案 | 與預期的一致之處 |
 | --- | --- | --- |
-| 1 | `volume`, no search | The initial belief is kept when nothing is retrieved, as on slide 35. |
-| 2 | second query `Northwind keyboard`, answer `F14` | One observation changes the next query, as on slide 36. The slide's own answer remains "keyboard function keys"; `F14` is the stand-in written for this page. |
-| 3 | `F14` after one search | The loop stops when the first observation already answers. |
-| 4 | `insufficient evidence`, then `no matching passage` | A passage about a pouch does not restore the belief `volume`. The failed follow-up search is visible. |
-| 5 | `brightness` | A fact-shaped sentence is enough for the eager rule. This rule is an extension of the scripted example. |
-| 6 | `insufficient evidence`, then `no matching passage` | The same sentence is not enough for the strict rule. Runs 5 and 6 are this page's extension: two reading rules, one sentence. |
-| 7 | one search, observation `no matching passage`, answer `insufficient evidence` | Removing the redirect sentence removes the keyboard query. The attempted search is distinct from run 1, which does not search. |
+| 1 | `volume`，沒有搜尋 | 沒有檢索任何內容時，會保留初始信念，與第 35 張投影片相同。 |
+| 2 | 第二次查詢為 `Northwind keyboard`，答案為 `F14` | 一次觀察改變了下一次查詢，與第 36 張投影片相同。投影片自己的答案仍是「鍵盤功能鍵」；`F14` 是為本頁撰寫的替代內容。 |
+| 3 | 一次搜尋後回答 `F14` | 第一個觀察已經回答問題時，迴圈就停止。 |
+| 4 | `insufficient evidence`，觀察為 `no matching passage` | 關於布袋的段落不會讓信念 `volume` 恢復。可以看到後續搜尋失敗。 |
+| 5 | `brightness` | 對急切規則來說，看起來像事實的句子就足夠。這條規則是腳本化範例的延伸。 |
+| 6 | `insufficient evidence`，觀察為 `no matching passage` | 對嚴格規則來說，同一個句子並不足夠。第 5 與第 6 次執行是本頁的延伸：兩條閱讀規則，一個句子。 |
+| 7 | 一次搜尋，觀察為 `no matching passage`，答案為 `insufficient evidence` | 移除轉向的句子，關於鍵盤的查詢也就消失。這次有嘗試搜尋，與完全不搜尋的第 1 次執行不同。 |
 
-What this run supports is narrow. The fixed rules carry out the loop from slides 35–36 on these passages: an observation can supply the next query. Separately, this page's extension shows that the same observation can yield two answers when the reading rule changes. The agreement was checked by comparing the printout with the expectation above.
+這組執行能支持的結論很有限。固定規則在這些段落上執行了第 35–36 張投影片的迴圈：觀察可以提供下一次查詢。另外，本頁的延伸顯示，閱讀規則改變時，同一個觀察可能得出兩種答案。是否一致，是把輸出與上述預期比較後確認的。
 
-The following lecture slide, on self-consistency, combines several reasoning paths without a new observation. This procedure does not do that. The rules were written for this loop, so the match does not show that a language model would choose the same searches. Editing the context, ranking passages, and checking tool arguments are separate exercises.
+課堂的下一張投影片談自我一致性，它結合數條推理路徑，但沒有新的觀察。這個程序並不這麼做。規則是為這個迴圈撰寫的，因此結果相符並不能顯示語言模型會選擇同樣的搜尋。編輯上下文、為段落排序與檢查工具引數，都是另外的練習。
 
-## Repeat the procedure with one change
+## 改變一處，重複程序
 
-Open this repository in Claude Code, Codex, or Cursor and paste:
+在 Claude Code、Codex 或 Cursor 中開啟這個 repo，貼上：
 
-> I am learning the agent loop from this repository. I do not need an explanation of model training or inference. Read `examples/react-trace/README.md` and `examples/react-trace/react_trace.py`. From the repository root, run `python3 examples/react-trace/main.py`. Compare that output with the expectation and the recorded output in the README. In everyday language, tell me which word from the first search result shows up in the second query, and why block 5 and block 6 disagree. Then change the trap passage's word `brightness` to `warmth` in `react_trace.py`, run the program again, and show me only the lines that changed. Restore the file after I have seen the result, unless I say to keep the edit. Do not add an API key, download a model, or start a training run.
+> 我正在用這個 repo 學習代理人迴圈。我不需要關於模型訓練或推論的說明。請閱讀 `examples/react-trace/README.md` 與 `examples/react-trace/react_trace.py`。在 repo 根目錄執行 `python3 examples/react-trace/main.py`。把輸出與 README 中的預期及記錄的輸出比較。用日常語言告訴我，第一次搜尋結果中的哪個詞出現在第二次查詢裡，以及為什麼第 5 區塊與第 6 區塊的結果不同。接著在 `react_trace.py` 中把陷阱段落的 `brightness` 改成 `warmth`，再次執行程式，只給我看有變動的行。等我看過結果後還原檔案，除非我說要保留修改。不要加入 API 金鑰、下載模型或開始訓練。
 
-What you should see from the agent:
+你應該會看到代理人提供：
 
-1. The command output, and a short comparison with the expectation. Run 2's second query should contain `keyboard`.
-2. After the edit, run 5 answers `warmth`. Run 6 still answers `insufficient evidence`.
-3. The passage is restored to `brightness` unless you asked to keep the edit.
+1. 命令輸出，以及與預期的簡短比較。第 2 次執行的第二次查詢應該含有 `keyboard`。
+2. 修改之後，第 5 次執行回答 `warmth`，第 6 次執行仍回答 `insufficient evidence`。
+3. 除非你要求保留修改，否則段落會還原為 `brightness`。
 
-The agent runs the procedure and makes that small edit with you. The expectation, record, and conclusion above stay the record of the unchanged exercise.
+代理人會執行這個程序，並與你一起完成這項小修改。上述的預期、紀錄與結論，仍是未修改版練習的紀錄。

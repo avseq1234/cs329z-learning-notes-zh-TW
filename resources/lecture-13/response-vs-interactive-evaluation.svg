@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="630" viewBox="0 0 1000 630" role="img" aria-labelledby="title desc">
-  <title id="title">Response evaluation and interactive agent evaluation</title>
-  <desc id="desc">A response evaluation grades the returned answer. An interactive evaluation runs an agent in an environment and checks its deliverable or final state, with trajectory checks where relevant.</desc>
+  <title id="title">回應評估與互動式代理人評估</title>
+  <desc id="desc">回應評估為回傳的答案評分。互動式評估則讓代理人在環境中執行，再檢查它的交付物或最終狀態，並視需要檢查軌跡。</desc>
   <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#52606d"/></marker></defs>
   <rect width="1000" height="630" fill="white"/>
   <g font-family="Arial, Helvetica, sans-serif" letter-spacing="0" fill="#17212b">
-    <text x="36" y="44" font-size="26" font-weight="700">What evidence is being graded?</text>
-    <text x="36" y="79" font-size="17" fill="#52606d">Two evaluation scopes; the task determines the appropriate evidence.</text>
-    <text x="42" y="127" font-size="21" font-weight="700">Returned response</text>
-    <text x="478" y="127" font-size="21" font-weight="700">Interactive attempt</text>
+    <text x="36" y="44" font-size="26" font-weight="700">評分依據的是什麼證據？</text>
+    <text x="36" y="79" font-size="17" fill="#52606d">兩種評估範圍；哪些證據合適，由任務決定。</text>
+    <text x="42" y="127" font-size="21" font-weight="700">回傳的回應</text>
+    <text x="478" y="127" font-size="21" font-weight="700">互動式嘗試</text>
     <g fill="none" stroke="#52606d" stroke-width="2" marker-end="url(#arrow)">
       <path d="M 221 207 V 238"/><path d="M 221 306 V 337"/><path d="M 221 405 V 436"/>
       <path d="M 700 207 V 238"/><path d="M 650 306 V 341"/><path d="M 756 341 V 307"/>
@@ -25,15 +25,15 @@
       <rect x="478" y="547" width="444" height="57" rx="6" fill="#e9f6ee" stroke="#388357"/>
     </g>
     <g text-anchor="middle" font-size="19">
-      <text x="221" y="183">Prompt</text><text x="221" y="279">Language model</text><text x="221" y="378">Response</text>
-      <text x="221" y="467">Grade the response</text><text x="221" y="492" font-size="16">Reference answer or response judge</text>
-      <text x="700" y="183">Task and expected deliverable</text>
-      <text x="700" y="266">Agent</text><text x="700" y="291" font-size="16">Model + scaffold, tools, and memory</text>
-      <text x="700" y="370">Environment</text><text x="700" y="396" font-size="16">Actions and observations, over many turns</text>
-      <text x="700" y="486">Deliverable / final state + trajectory</text>
-      <text x="700" y="582">Verify the task outcome</text>
+      <text x="221" y="183">提示詞</text><text x="221" y="279">語言模型</text><text x="221" y="378">回應</text>
+      <text x="221" y="467">為回應評分</text><text x="221" y="492" font-size="16">參考答案或回應評審</text>
+      <text x="700" y="183">任務與預期交付物</text>
+      <text x="700" y="266">代理人</text><text x="700" y="291" font-size="16">模型 + 鷹架、工具與記憶</text>
+      <text x="700" y="370">環境</text><text x="700" y="396" font-size="16">跨越多個回合的動作與觀察</text>
+      <text x="700" y="486">交付物／最終狀態 + 軌跡</text>
+      <text x="700" y="582">驗證任務結果</text>
     </g>
-    <text x="42" y="559" font-size="16" fill="#52606d">Example: answer a factual question.</text>
-    <text x="42" y="586" font-size="16" fill="#52606d">A final message alone cannot prove a state change.</text>
+    <text x="42" y="559" font-size="16" fill="#52606d">例子：回答事實問題。</text>
+    <text x="42" y="586" font-size="16" fill="#52606d">單憑最終訊息，無法證明狀態已改變。</text>
   </g>
 </svg>

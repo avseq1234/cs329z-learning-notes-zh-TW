@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="596" viewBox="0 0 640 596" role="img" aria-labelledby="title description">
-  <title id="title">Retrieve, then read</title>
-  <desc id="description">The basic RAG pipeline. Stage 1: a retriever takes the question and searches the document collection, returning relevant passages. Stage 2: a reader or generator, often a language model, uses the question and those passages to produce an answer grounded in the passages.</desc>
+  <title id="title">先檢索，再閱讀</title>
+  <desc id="description">基本 RAG 管線。第 1 階段：檢索器接收問題並搜尋文件集，回傳相關段落。第 2 階段：閱讀器或生成器（通常是語言模型）利用問題和這些段落，產生以段落為依據的答案。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -58,30 +58,30 @@
   </style>
 
   <rect class="background" width="640" height="596" rx="8"/>
-  <text class="heading" x="24" y="46">Retrieve, then read</text>
-  <text class="sub muted" x="24" y="80">The basic RAG pipeline has two stages.</text>
+  <text class="heading" x="24" y="46">先檢索，再閱讀</text>
+  <text class="sub muted" x="24" y="80">基本 RAG 管線有兩個階段。</text>
   <rect class="f-neutral" x="260" y="116" width="356" height="56" rx="8"/>
-  <text class="label" x="438" y="151" text-anchor="middle">Document collection</text>
+  <text class="label" x="438" y="151" text-anchor="middle">文件集</text>
   <rect class="f-teal" x="260" y="204" width="356" height="70" rx="8"/>
-  <text class="label" x="438" y="234.3" text-anchor="middle">Retriever</text>
-  <text class="body muted" x="438" y="258.3" text-anchor="middle">Stage 1: finds likely passages</text>
+  <text class="label" x="438" y="234.3" text-anchor="middle">檢索器</text>
+  <text class="body muted" x="438" y="258.3" text-anchor="middle">第 1 階段：找出可能的段落</text>
   <path class="connector" d="M438 174 L438 202"/>
   <path class="connector" d="M432.5 193.0 L438 202 L443.5 193.0"/>
   <rect class="f-neutral" x="260" y="306" width="356" height="56" rx="8"/>
-  <text class="label" x="438" y="341" text-anchor="middle">Relevant passages</text>
+  <text class="label" x="438" y="341" text-anchor="middle">相關段落</text>
   <path class="connector" d="M438 276 L438 304"/>
   <path class="connector" d="M432.5 295.0 L438 304 L443.5 295.0"/>
   <rect class="f-blue" x="260" y="394" width="356" height="70" rx="8"/>
-  <text class="label" x="438" y="424.3" text-anchor="middle">Reader / generator</text>
-  <text class="body muted" x="438" y="448.3" text-anchor="middle">Stage 2: often a language model</text>
+  <text class="label" x="438" y="424.3" text-anchor="middle">閱讀器／生成器</text>
+  <text class="body muted" x="438" y="448.3" text-anchor="middle">第 2 階段：通常是語言模型</text>
   <path class="connector" d="M438 364 L438 392"/>
   <path class="connector" d="M432.5 383.0 L438 392 L443.5 383.0"/>
   <rect class="f-neutral" x="260" y="496" width="356" height="56" rx="8"/>
-  <text class="label" x="438" y="531" text-anchor="middle">Answer grounded in the passages</text>
+  <text class="label" x="438" y="531" text-anchor="middle">以段落為依據的答案</text>
   <path class="connector" d="M438 466 L438 494"/>
   <path class="connector" d="M432.5 485.0 L438 494 L443.5 485.0"/>
   <rect class="f-neutral" x="24" y="116" width="196" height="56" rx="8"/>
-  <text class="label" x="122" y="151" text-anchor="middle">Question</text>
+  <text class="label" x="122" y="151" text-anchor="middle">問題</text>
   <path class="connector" d="M122 172 L122 239 L258 239"/>
   <path class="connector" d="M249.0 244.5 L258 239 L249.0 233.5"/>
   <path class="connector" d="M122 239 L122 429 L258 429"/>

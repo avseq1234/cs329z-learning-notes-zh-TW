@@ -1,62 +1,62 @@
-# Lecture 2 companion: From input tokens to the next token
+# 第 2 講延伸閱讀：從輸入 token 到下一個 token
 
-**Practical extension.** The sentence comes from Lecture 2. The token embeddings, position vectors, and projection rules are made up for this hand calculation. All resulting scores and probabilities belong to this toy model. We trace one attention head and its residual step in one block. [Sentence, PDF p. 8](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=8) · [Transformer blocks, PDF pp. 50–60](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=50)
+**實務延伸。** 句子取自第 2 講。Token 嵌入、位置向量與投影規則都是為這次手算而編造的。所有得出的分數與機率都屬於這個玩具模型。我們在一個區塊中，追蹤一個注意力頭與它的殘差步驟。[句子，PDF 第 8 頁](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=8) · [Transformer 區塊，PDF 第 50–60 頁](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=50)
 
-**Reading time:** about 5 minutes.
+**閱讀時間：** 約 5 分鐘。
 
-## 1. Start with a sentence from the lecture
+## 1. 從課堂的一個句子開始
 
-Take **“The class was about agents.”** and give the model **`The class was about`**. Treat each word and the period as one token.
+取 **「The class was about agents.」** 這個句子，給模型 **`The class was about`**。把每個單字與句點都當作一個 token。
 
-## 2. Add token and position vectors
+## 2. 把 token 向量與位置向量相加
 
-Add the token embedding and position vector element by element to get the input row. [Lecture 2, PDF pp. 28–31](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=28) · [Original Transformer paper, §3.5](https://papers.nips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf#page=5)
+把 token 嵌入與位置向量逐元素相加，得到輸入列。[第 2 講，PDF 第 28–31 頁](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=28) · [Transformer 原始論文，§3.5](https://papers.nips.cc/paper_files/paper/2017/file/3f5ee243547dee91fbd053c1c4a845aa-Paper.pdf#page=5)
 
-| Position and token | Token embedding | Position vector | Sum |
+| 位置與 token | Token 嵌入 | 位置向量 | 總和 |
 | --- | ---: | ---: | ---: |
 | 1 · `The` | `[0, 1]` | `[0, 0]` | `[0, 1]` |
 | 2 · `class` | `[1, 0]` | `[1, 0]` | `[2, 0]` |
 | 3 · `was` | `[-1, 1]` | `[1, 1]` | `[0, 2]` |
 | 4 · `about` | `[1, -1]` | `[0, 2]` | `[1, 1]` |
 
-## 3. Use Q, K, and V to read the prefix
+## 3. 用 Q、K、V 讀取前綴
 
-In this example, Q is the second coordinate, K is the first, and V is the whole row. The last token, `about`, has **Q = 1** and can read all four positions. Multiply its Q by each K and apply softmax to the scores. The dot-product scale is `sqrt(1) = 1` here. [Lecture 2, PDF pp. 33–40](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=33)
+在這個範例中，Q 是第二個座標，K 是第一個座標，V 是整列。最後一個 token `about` 的 **Q = 1**，可以讀取全部四個位置。把它的 Q 乘上每個 K，再對分數套用 softmax。這裡的點積縮放因子是 `sqrt(1) = 1`。[第 2 講，PDF 第 33–40 頁](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=33)
 
-| Position `about` can read | K | Score (`Q × K`) | Weight | V |
+| `about` 可以讀取的位置 | K | 分數（`Q × K`） | 權重 | V |
 | --- | ---: | ---: | ---: | ---: |
 | `The` | 0 | 0 | 8.26% | `[0, 1]` |
 | `class` | 2 | 2 | 61.03% | `[2, 0]` |
 | `was` | 0 | 0 | 8.26% | `[0, 2]` |
 | `about` | 1 | 1 | 22.45% | `[1, 1]` |
 
-Multiply each V by its weight and add the results:
+把每個 V 乘上它的權重，再把結果相加：
 
 ```text
 0.0826 × [0, 1] + 0.6103 × [2, 0] + 0.0826 × [0, 2] + 0.2245 × [1, 1]
 ≈ [1.445, 0.472]
 ```
 
-Add this to the original `about` row, `[1, 1]`, to get **`[2.445, 1.472]`**. This addition is the residual step.
+再加上原本的 `about` 列 `[1, 1]`，得到 **`[2.445, 1.472]`**。這次相加就是殘差步驟。
 
-## 4. Predict the next token
+## 4. 預測下一個 token
 
-In the output layer, use the first number as the logit for `agents`, the second for `.`, and 0 for each of the other four tokens. Apply softmax at temperature 1.
+在輸出層，以第一個數字作為 `agents` 的 logit，第二個數字作為 `.` 的 logit，其他四個 token 各為 0。以溫度 1 套用 softmax。
 
-| Vocabulary candidate | Logit | Next-token probability |
+| 詞彙表候選 | Logit | 下一個 token 的機率 |
 | --- | ---: | ---: |
 | `agents` | 2.445 | 58.0% |
 | `.` | 1.472 | 21.9% |
-| `The`, `class`, `was`, `about` | 0 each | 5.0% each |
+| `The`、`class`、`was`、`about` | 各為 0 | 各 5.0% |
 
-Greedy decoding chooses **`agents`**. The first softmax distributed weight over **visible positions**. This second one distributes probability over **vocabulary candidates**. [Lecture 2, PDF pp. 18–22](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=18) · [Lecture 2, PDF pp. 50–60](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=50)
+貪婪解碼選擇 **`agents`**。第一次 softmax 把權重分配到**可見的位置**，這第二次則把機率分配到**詞彙表候選**。[第 2 講，PDF 第 18–22 頁](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=18) · [第 2 講，PDF 第 50–60 頁](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=50)
 
-## 5. Reuse the cached keys and values
+## 5. 重複使用快取的鍵與值
 
-**Prefill** saves the prompt's four pairs of K and V. Once `agents` is chosen, its embedding `[-1, 2]` and position vector `[1, 2]` sum to `[0, 4]`. This new row gives **Q = 4**, K = 0, and V = `[0, 4]`.
+**Prefill** 會保存提示詞的四組 K 與 V。選出 `agents` 之後，它的嵌入 `[-1, 2]` 與位置向量 `[1, 2]` 相加得到 `[0, 4]`。這個新的一列得出 **Q = 4**、K = 0、V = `[0, 4]`。
 
-`agents` scores `4 × 2 = 8` against the same cached K for `class`. Use the four cached pairs and the new pair to compute attention, then store the new pair for the next step. Repeating step 4 gives logits of about **4.020 for `.`** and **1.980 for `agents`**, so greedy decoding chooses the period.
+`agents` 對 `class` 使用同一個快取的 K，得到分數 `4 × 2 = 8`。用四組快取的鍵值與新的一組計算注意力，再把新的一組存起來供下一步使用。重複第 4 步，得到的 logit 約為 **`.` 的 4.020** 與 **`agents` 的 1.980**，因此貪婪解碼選擇句點。
 
-**Why can the first token take longer?** All four uncached prompt tokens go through the model before `agents` can be chosen. Building the KV cache is part of that pass, along with attention and the rest of each block. [Prefill and decode, PDF p. 123](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=123) · [KV cache and latency, PDF pp. 133–135](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=133) · [Prefill, decode, and the KV cache](../concepts/prefill-decode-and-kv-cache.md)
+**為什麼第一個 token 可能比較久？** 在選出 `agents` 之前，四個未快取的提示詞 token 全都要通過模型。建立 KV cache 是這一輪計算的一部分，此外還有注意力與每個區塊的其餘運算。[Prefill 與 decode，PDF 第 123 頁](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=123) · [KV cache 與延遲，PDF 第 133–135 頁](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=133) · [Prefill、decode 與 KV cache](../concepts/prefill-decode-and-kv-cache.md)
 
-**Check your understanding.** When you append `agents`, whose Q is used to predict the period? Which K and V can be read from the cache?
+**檢查你的理解。** 附加 `agents` 之後，要預測句點時用的是誰的 Q？哪些 K 與 V 可以從快取讀取？

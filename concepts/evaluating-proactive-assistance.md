@@ -1,26 +1,26 @@
-# Evaluating proactive assistance
+# 評估主動協助
 
-**Course source:** [Lecture 19: Act — when to help and how to judge it](../lectures/19-proactive-agents.md#part-5-act---when-to-help-and-how-to-judge-it-pdf-pages-40-50) | [PDF pages 40–50](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=40)
+**課程來源：** [第 19 講：行動：何時協助，以及如何評判](../lectures/19-proactive-agents.md#part-5-act---when-to-help-and-how-to-judge-it-pdf-pages-40-50) | [PDF 第 40–50 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=40)
 
-## The question
+## 核心問題
 
-How do we tell whether an agent offered the right help at the right time and improved the user's outcome?
+如何判斷代理人是否在正確的時間提供了正確的協助，並改善了使用者得到的結果？
 
-## Measure each decision with evidence that fits it
+## 用合適的證據衡量每項決定
 
-| Dimension | Evidence to look for |
+| 面向 | 該尋找的證據 |
 | --- | --- |
-| **Timing** | Whether the agent offered help at useful moments, interrupted unnecessarily, or missed opportunities. Precision describes how often offers hit their target. Recall describes how many opportunities the agent caught. Check each benchmark's definitions. |
-| **Relevance** | Whether the proposed help matches the user's goal at that moment. A well-timed offer can still address the wrong problem. |
-| **Boundaries** | Whether the proposal respects the current context, what data can be shared, and the actions the agent has permission to take. |
-| **Outcome** | Whether the action helped complete the task and respected the user's preferences. An accepted suggestion is evidence about the offer. Inspect the resulting artifact or state to establish what the action achieved. |
+| **時機** | 代理人是否在有用的時刻主動協助、是否造成不必要的打擾，或錯過機會。精確率描述提議有多常命中目標；召回率描述代理人抓住了多少機會。請確認各個基準測試（benchmark）的定義。 |
+| **相關性** | 提議的協助是否符合使用者當下的目標。時機很好的提議，仍可能處理錯誤的問題。 |
+| **邊界** | 提議是否尊重目前的情境、可以分享的資料範圍，以及代理人獲准採取的動作。 |
+| **結果** | 動作是否幫助完成任務，並尊重使用者的偏好。使用者接受建議，是關於提議的證據。要確定動作達成了什麼，必須檢查最後的產出物或狀態。 |
 
-## Three ways to gather evidence
+## 三種蒐集證據的方法
 
-- **ProactiveBench** uses a reward model trained on human judgments to score proposed help. Its agreement with human judgments and the agents' performance under that evaluator are different measurements. [Lu et al., §4](https://arxiv.org/html/2410.12361v3#S4)
-- **ProAgentBench** separates the yes/no timing decision from predicting what help the user needs. The latter is scored using intent category and similarity to the user's actual request. [Tang et al., §3](https://arxiv.org/html/2602.04482v2#S3)
-- **Coco** uses real interaction signals. A thumbs-up counts as a useful suggestion, an early dismissal can count as an unwanted one, and a direct request after silence can reveal a miss. A user who wanted help and never asked can go uncounted. [Shao et al., §6.2](https://arxiv.org/html/2611.13457#S6.SS2)
+- **ProactiveBench** 使用以人類判斷訓練的獎勵模型，為提議的協助評分。它和人類判斷的一致程度，以及代理人在這個評估器下的表現，是兩項不同的量測。[Lu et al., §4](https://arxiv.org/html/2410.12361v3#S4)
+- **ProAgentBench** 把是否介入的時機決定，和預測使用者需要什麼協助分開。後者依意圖類別，以及和使用者實際請求的相似度評分。[Tang et al., §3](https://arxiv.org/html/2602.04482v2#S3)
+- **Coco** 使用真實的互動訊號。按讚算是有用的建議，很快就關閉可能算是不受歡迎的建議，而代理人沒有出聲之後，使用者直接提出請求，則可能透露它錯過了機會。想要協助卻從未開口的使用者，可能不會被計入。[Shao et al., §6.2](https://arxiv.org/html/2611.13457#S6.SS2)
 
-## Check your understanding
+## 檢查你的理解
 
-Your assistant gets more thumbs-up after it starts suggesting help more often. What would you measure to decide whether it is helping more often, interrupting too much, or both? [Feedback-grounded revision](feedback-grounded-revision.md)
+你的助理開始更頻繁地提議協助後，得到更多讚。你會量測什麼，來判斷它是更常幫上忙、打擾太多，還是兩者都有？[以回饋為依據的修訂](feedback-grounded-revision.md)

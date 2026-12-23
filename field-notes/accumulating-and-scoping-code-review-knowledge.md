@@ -1,57 +1,57 @@
-# Accumulating and scoping code review knowledge across repositories
+# 跨 repo 累積程式碼審查知識，並界定適用範圍
 
-**Contributor:** [@gotraveltoworld](https://github.com/gotraveltoworld)
+**貢獻者：** [@gotraveltoworld](https://github.com/gotraveltoworld)
 
-**Source type:** Personal experience
+**來源類型：** 個人經驗
 
-**Evidence basis:** Direct observation since July 2026 operating an always-on PR review bot with thread-triggered rule capture and a local path-scoped code review skill across multiple repositories.
+**證據依據：** 自 2026 年 7 月起，在多個 repo 運作一個持續啟用的 PR 審查機器人（由討論串觸發規則擷取），以及一個依路徑界定範圍的本機程式碼審查 skill，由此得到的直接觀察。
 
-**Course connections:** [Lecture 15: Biases and validating judgment](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#part-4-biases-and-validating-judgment-pdf-pages-69-82); [Judge biases and validation](../concepts/judge-biases-and-validation.md); [Model-based judging](../concepts/model-based-judging.md); [Context engineering for agents](../concepts/context-engineering.md#the-idea); [Prompt injection and trust boundaries](../concepts/prompt-injection-and-trust-boundaries.md#track-authority-not-just-suspicious-wording)
+**課程連結：** [第 15 講：偏誤與判斷的驗證](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#part-4-biases-and-validating-judgment-pdf-pages-69-82)；[評審偏誤與驗證](../concepts/judge-biases-and-validation.md)；[以模型為評審](../concepts/model-based-judging.md)；[代理人的上下文工程](../concepts/context-engineering.md#the-idea)；[提示詞注入與信任邊界](../concepts/prompt-injection-and-trust-boundaries.md#track-authority-not-just-suspicious-wording)
 
-## Case and context
+## 案例與背景
 
-Running LLM code review across multiple frontend and backend repositories exposes a gap between generic coding priors and what a specific codebase actually requires. A model judge reading only a diff often flags valid local idioms as defects while treating subtle local invariants as minor style notes.
+在多個前端與後端 repo 執行 LLM 程式碼審查，會暴露出模型的通用程式撰寫先驗，與特定程式碼庫實際需求之間的落差。只讀差異的模型評審，常把專案裡有效的慣用寫法標為缺陷，卻把專案特有的細微不變條件當成次要的風格建議。
 
-We operate two complementary review workflows across repositories. An always-on PR review bot posts findings on incoming pull requests, and an on-demand local review skill runs against branches before or during review.
+我們在多個 repo 中運作兩套互補的審查工作流程。持續啟用的 PR 審查機器人，會在收到的 pull request 上張貼發現；按需執行的本機審查 skill，則在審查前或審查期間檢查分支。
 
-Both workflows ran into the same two problems. First, team rules discovered during live reviews disappeared unless someone manually edited a prompt file later. Second, a single shared review prompt did not transfer cleanly across repositories with different stacks, error-handling contracts, and style tolerances.
+兩套流程都遇到同樣的兩個問題。第一，在實際審查中發現的團隊規則，如果之後沒有人手動編輯提示詞檔案，就會消失。第二，同一份共用審查提示詞，很難直接套用到技術堆疊、錯誤處理契約與風格容忍度都不同的 repo。
 
-## Approach and evidence
+## 做法與證據
 
-### Capturing rules during live reviews with explicit intent
+### 在實際審查中，以明確意圖擷取規則
 
-Rather than letting an agent scrape all review threads automatically, we require an explicit human trigger in the PR discussion. When a reviewer catches a recurring pattern or a bot mistake, they reply in that thread with a single-line command (`learn: <rule>`).
+我們不讓代理人自動蒐集所有審查討論串，而是要求人在 PR 討論中明確觸發。審查者發現反覆出現的模式，或機器人的錯誤時，就在該討論串中以一行指令回覆（`learn: <rule>`）。
 
-An automated rolling PR then writes the rule into a versioned per-repository learnings file on the protected branch, and subsequent reviews inject that file into the review prompt. Requiring an explicit command keeps noisy discussion out of the rule file, though we observed that ingestion syntax is fragile. Typing a close variant such as `learning:` instead of `learn:` caused the rule to be silently ignored until someone checked the target file on the protected branch.
+接著，一個自動更新的滾動式 PR 會把規則寫入受保護分支上、每個 repo 各自版本化的經驗檔；後續審查會把該檔案注入審查提示詞。要求明確指令，可以避免雜亂的討論進入規則檔，但我們也觀察到擷取語法很脆弱。如果把 `learn:` 打成 `learning:` 這類相近寫法，規則就會悄悄遭到忽略，直到有人檢查受保護分支上的目標檔案才發現。
 
-Reading the learnings file from the protected branch rather than the reviewed PR's worktree also keeps the learnings file itself unchanged by the PR under review. That narrows tampering through diff edits to that file, though the full trust boundary still depends on who can post `learn:` commands, how rolling PRs are approved, and whether the bot reads other files from the worktree.
+從受保護分支而不是受審 PR 的 worktree 讀取經驗檔，也能確保受審 PR 不會改動經驗檔本身。這縮小了藉由編輯差異來竄改該檔案的空間，但完整的信任邊界，仍取決於誰能張貼 `learn:` 指令、滾動式 PR 如何核准，以及機器人是否會從 worktree 讀取其他檔案。
 
-### Distilling and scoping context for cross-project accuracy
+### 提煉並界定上下文範圍，提高跨專案準確度
 
-To align reviews with each repository's conventions, we distilled past human reviewer comments from each stack into modular guideline files. Instead of loading every rule on every diff, the local review runner inspects which directories changed and loads only the core standards plus the matching stack modules.
+為了讓審查符合每個 repo 的慣例，我們把各技術堆疊過去的人工審查留言，提煉成模組化的指引檔案。本機審查執行器不會對每份差異都載入所有規則，而是檢查哪些目錄改變，只載入核心標準與相符的技術堆疊模組。
 
-Each module includes both what to flag and why it matters in that codebase, alongside a dedicated common false-positives list. Examples from our repositories show why context explanations matter as much as the rule itself.
+每個模組都說明該標記什麼，以及在該程式碼庫中為什麼重要，另外還有專門列出常見偽陽性的清單。以下取自我們 repo 的例子，說明為什麼背景解釋與規則本身同樣重要。
 
-- **Context outside the diff.** The review model flagged route path casing on an authentication middleware as an access-control bug because the diff did not show that the downstream permission helper normalizes casing. After we documented that behavior in the rule list, we did not see that false positive recur in later spot-checked runs.
-- **Generic priors overriding local conventions.** Generic priors flagged a team-standard translation helper alias, missing secondary locale files in a single-locale product, and a valid chained query syntax that happened to be rare in neighboring files.
-- **Severity miscalibration.** The review model downgraded raw HTTP status responses in backend handlers to a minor suggestion, even though bypassing the project's explicit error classes prevents the global handler from separating client errors from internal 500 failures. Documenting that downstream consequence gave the reviewer and model explicit grounds to treat it as a required fix.
+- **差異以外的上下文。** 審查模型把身分驗證中介軟體上路由路徑的大小寫，標為存取控制漏洞，因為差異沒有顯示下游的權限輔助函式會統一大小寫。我們把這個行為寫進規則清單後，在後來抽查的執行中，沒有再看到同樣的偽陽性。
+- **通用先驗蓋過專案慣例。** 通用先驗標記了團隊標準的翻譯輔助函式別名、單一語系產品中缺少的次要語系檔案，以及一種有效、只是在鄰近檔案中恰好少見的鏈式查詢語法。
+- **嚴重程度校準錯誤。** 審查模型把後端處理函式直接回傳原始 HTTP 狀態降為輕微建議，但繞過專案明確定義的錯誤類別，會使全域處理函式無法區分用戶端錯誤與內部 500 失敗。寫明這項下游後果後，審查者與模型就有明確依據，把它當成必須修正的問題。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-- **Require explicit human intent for live rule capture, but verify ingestion.** Thread-level commands keep capture friction low at review time without polluting the knowledge base with unvetted chat. Because a silent prefix typo drops the rule completely, reviewers still need a quick way to confirm the rule landed in the protected-branch file.
-- **Explain the mechanism and its exceptions alongside the rule.** Telling a review judge what not to flag works better when the context also states the downstream invariant, the intended severity, and whether a rule applies only to lines touched in the current diff.
-- **Scope guidelines by repository and changed path.** Loading stack-specific rules only when matching directories change keeps prompt size bounded rather than injecting every stack's rules into every review. The trade-off is maintenance overhead, because rules captured in the PR bot's per-repo learnings file and rules curated in local skill guidelines can drift apart when maintained separately.
+- **實際審查時的規則擷取，要有明確的人類意圖，但也要驗證是否成功匯入。** 討論串指令讓審查當下的擷取很省事，又不會讓未經審核的聊天內容汙染知識庫。由於前綴打錯時，規則會在沒有提示的情況下完全遺失，審查者仍需要快速確認規則是否寫入受保護分支的檔案。
+- **說明規則時，也要說明機制與例外。** 如果上下文同時說明下游不變條件、預期嚴重程度，以及規則是否只適用於目前差異觸及的行，再告訴審查評審哪些不要標記，效果會更好。
+- **依 repo 與改動路徑界定指引範圍。** 只有相符目錄改變時才載入特定技術堆疊的規則，可以限制提示詞大小，而不必在每次審查都注入所有堆疊的規則。代價是維護負擔，因為 PR 機器人在每個 repo 經驗檔中擷取的規則，與本機 skill 指引中整理的規則如果分開維護，可能逐漸不一致。
 
-## Course connections
+## 課程連結
 
-[Lecture 15](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#autometrics-learn-an-evaluator-from-a-small-human-labeled-set) and [Judge biases and validation](../concepts/judge-biases-and-validation.md#learn-criteria-and-weights-from-human-feedback) examine how evaluators learn criteria from human feedback rather than relying on one generic rubric. Our `learn:` loop and distilled false-positive lists apply that idea incrementally in daily practice, while leaving the [validation gap](../concepts/judge-biases-and-validation.md#practical-extension-reserve-evidence-for-validation) open. Adding a rule targets the observed case, without a held-out benchmark to verify generalization or check whether new rules suppress true positives.
+[第 15 講](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#autometrics-learn-an-evaluator-from-a-small-human-labeled-set)與[評審偏誤與驗證](../concepts/judge-biases-and-validation.md#learn-criteria-and-weights-from-human-feedback)探討評估者如何從人類回饋學習標準，而不是依賴一份通用評分標準。我們的 `learn:` 迴圈與提煉出的偽陽性清單，在日常工作中逐步應用這個概念，但[驗證缺口](../concepts/judge-biases-and-validation.md#practical-extension-reserve-evidence-for-validation)仍然存在。新增規則針對的是觀察到的案例，沒有保留的基準測試可以驗證是否能推廣，或檢查新規則是否壓掉真陽性。
 
-[Model-based judging](../concepts/model-based-judging.md#specify-the-judgment-before-choosing-a-model) notes that fluent rationales do not establish verdict correctness when a judge lacks the right rubric or state evidence. Supplying per-project downstream explanations turns vague priors into checkable project-specific criteria. Path-conditional loading in the local runner also mirrors the `Select` practice in [Context engineering for agents](../concepts/context-engineering.md#the-idea), though we have not run a controlled comparison against loading every rule at once.
+[以模型評審](../concepts/model-based-judging.md#specify-the-judgment-before-choosing-a-model)指出，如果評審缺少正確的評分標準或狀態證據，流暢的理由並不能證明判定正確。提供每個專案的下游解釋，可以把模糊的先驗轉成可檢查的專案專屬標準。本機執行器依路徑載入的做法，也呼應了[代理人的上下文工程](../concepts/context-engineering.md#the-idea)中的 `Select` 做法，不過我們沒有與一次載入所有規則的方式做受控比較。
 
-Reading the learnings file only from the protected branch rather than the PR worktree aligns with [Prompt injection and trust boundaries](../concepts/prompt-injection-and-trust-boundaries.md#track-authority-not-just-suspicious-wording), keeping that rule file out of reach of edits in the diff under review. In contrast to [testing review rules with planted defects](code-review-rules-planted-defects.md), our workflow calibrates rules from live PRs rather than seeded bugs, and it shares the missing retirement step noted in [observation-to-rule promotion](observation-to-rule-promotion.md). These connections are my reading of how the course concepts apply to code review, not claims made by the lectures.
+只從受保護分支而非 PR worktree 讀取經驗檔，符合[提示詞注入與信任邊界](../concepts/prompt-injection-and-trust-boundaries.md#track-authority-not-just-suspicious-wording)的原則，讓受審差異中的編輯無法觸及該規則檔。與[用刻意植入的缺陷測試審查規則](code-review-rules-planted-defects.md)不同，我們的工作流程以真實 PR 校準規則，而不是植入的錯誤；它也和[從觀察升級為規則](observation-to-rule-promotion.md)一樣，缺少淘汰規則的步驟。以上連結是我對課程概念如何應用於程式碼審查的解讀，不是課堂的主張。
 
-## Limits and open questions
+## 限制與未解問題
 
-- **No held-out validation.** Rules added from live reviews are checked by human spot-checks on later PRs rather than against a frozen labeled evaluation set. We do not have quantitative precision or recall measurements before and after adding rules.
-- **Rule drift and bloat.** Over time, an append-only learnings file can accumulate stale or overlapping rules. How to periodically prune, merge, or retire rules without losing hard-won false-positive exceptions remains open.
-- **Sync across review surfaces.** Keeping rules learned in the PR review bot aligned with the local on-demand review skill currently relies on manual backfill.
+- **沒有保留驗證資料。** 從實際審查加入的規則，是由人在後續 PR 上抽查，而不是以固定的標註評估集檢查。我們沒有加入規則前後的精確率或召回率量測。
+- **規則偏移與膨脹。** 隨著時間，只能附加的經驗檔可能累積過時或重疊的規則。如何定期清理、合併或淘汰規則，又不失去好不容易累積的偽陽性例外，仍是未解問題。
+- **不同審查介面之間的同步。** 目前要靠人工補寫，才能讓 PR 審查機器人學到的規則與本機按需審查 skill 保持一致。

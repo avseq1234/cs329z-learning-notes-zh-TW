@@ -1,125 +1,125 @@
-# Each layer signs only as itself: deciding who owns which approval in a hierarchy of agent sessions
+# 每一層只以自己的身分簽署：在代理人工作階段的階層中，決定哪項核准歸誰所有
 
-**Contributor:** [@samantha-yu-chen](https://github.com/samantha-yu-chen)
+**貢獻者：** [@samantha-yu-chen](https://github.com/samantha-yu-chen)
 
-**Source type:** Personal experience. Building a product with a hierarchy of coding-agent sessions (one supervising session above several build sessions) in 2026.
+**來源類型：** 個人經驗。2026 年用一個程式開發代理人工作階段的階層打造產品（一個監督工作階段，底下有數個建置工作階段）。
 
-**Evidence basis:** My own account of an approval rule I set in one project and the behavior that led to it. The coding-agent host's built-in safety check refused a relayed approval three times; each time, the same command was allowed once I gave the approval myself in the build session. Approvals recorded under the supervising session's own role were allowed for three tickets. The note describes the check's decisions, not its internal rule. The ownership rule is my project's own; the host does not verify it. Transcripts are not published and the system is anonymized.
+**證據依據：** 我對自己在一個專案中訂下的核准規則，以及促成它的行為所做的記述。程式開發代理人宿主的內建安全檢查，三次拒絕了轉達而來的核准；每一次，只要我親自在建置工作階段中核准，同一個命令就獲准執行。以監督工作階段自身角色記錄的核准，在三張工單上都獲准。本筆記描述的是該檢查的決定，不是它的內部規則。歸屬規則是我專案自訂的，宿主並不驗證。對話紀錄沒有公開，系統也已匿名。
 
-**Course connections:** [Agent communication and delegation](../concepts/agent-communication-and-delegation.md#communication-does-not-settle-ownership-or-authority); [Lecture 8: Centralized orchestration](../lectures/08-multi-agent-systems.md#centralized-delegate-through-an-orchestrator) (PDF page 19); [Structured output and validation](../concepts/structured-output-and-validation.md#three-distinct-checks).
+**課程連結：** [代理人溝通與委派](../concepts/agent-communication-and-delegation.md#communication-does-not-settle-ownership-or-authority)；[第 8 講：集中式編排](../lectures/08-multi-agent-systems.md#centralized-delegate-through-an-orchestrator)（PDF 第 19 頁）；[結構化輸出與驗證](../concepts/structured-output-and-validation.md#three-distinct-checks)。
 
-## Case and context
+## 案例與背景
 
-### The design question
+### 設計問題
 
-When one person works through layers of agents, tasks travel down the layers easily. Approvals do not. The person approves something at the top; several layers below, an agent has to act on it. Who is allowed to record that approval, and in whose name?
+一個人透過多層代理人工作時，任務很容易逐層往下傳，核准則不然。人在最上層核准了某件事，好幾層之下的代理人必須據此行動。誰有權記錄這項核准？又該以誰的名義？
 
-### The setup
+### 設定
 
-I am the requester. I talk mostly to a supervising session, which plans the work and starts one build session per ticket. The supervising session runs on a stronger model than the build sessions. The point of the hierarchy is to let the agents run for as long as possible without me supervising them. The supervising session keeps the build sessions moving, including while I am asleep or in a meeting, so my attention goes to the decisions that need me rather than to watching each ticket.
+我是請求者，主要與一個監督工作階段對話；它負責規劃工作，並為每張工單啟動一個建置工作階段。監督工作階段使用的模型，比建置工作階段的更強。採用階層的目的，是讓代理人在沒有我監督的情況下，盡可能長時間執行。監督工作階段讓建置工作階段持續推進，包括我睡覺或開會的時候，這樣我的注意力就能放在需要我的決策上，而不是盯著每張工單。
 
-The sessions run inside a coding-agent tool, which I call the host. The host has a built-in safety check that reviews commands before they run; the check is part of the tool, not something I wrote.
+這些工作階段在一個程式開發代理人工具中執行，我稱它為宿主。宿主內建一項安全檢查，會在命令執行前審查；這項檢查是工具的一部分，不是我寫的。
 
-Some things are protected. A build session cannot quietly change a test in the spec I approved. Changing one requires a command that records **who approved the change** and **why**. The record has roughly this shape (an illustration, not the actual command):
+有些東西受到保護。建置工作階段不能悄悄更改我核准過的規格中的測試。要改動，就需要執行一個命令，記錄**誰核准了這項改動**以及**原因**。紀錄的形式大致如下（僅為示意，不是實際命令）：
 
 ```text
-change:   a test in the approved spec
+change:   已核准規格中的一項測試
 approver: requester
-reason:   "<why the change is approved>"
+reason:   "<核准這項改動的原因>"
 ```
 
-My own tooling only requires that the approver and the reason are filled in. It does not check that the named approver really approved.
+我自己的工具只要求填寫核准者與原因，並不檢查具名的核准者是否真的核准過。
 
-### Two obvious answers, and why neither worked
+### 兩個顯而易見的答案，以及為什麼都行不通
 
-**Pass the approval down.** The supervising session tells the build session "the requester approved this," and the build session records the change with my role as the approver. The host's safety check refused this, on the grounds that it undermined oversight. It refused three times. Each time, the same command went through once I gave the approval myself in that build session.
+**把核准往下傳。** 監督工作階段告訴建置工作階段「請求者已核准」，建置工作階段再以我的角色作為核准者記錄這項改動。宿主的安全檢查拒絕了，理由是這會削弱監督。它拒絕了三次。每一次，只要我親自在那個建置工作階段中核准，同一個命令就通過了。
 
-**Always ask the requester.** This is safe, but it pulls me into every build session for every change, and every change waits until I am back. That removes the reason for having a supervising session.
+**一律詢問請求者。** 這很安全，但每項改動都會把我拉進每個建置工作階段，而且每項改動都要等我回來。這樣一來，就失去了設置監督工作階段的理由。
 
-## Approach and evidence
+## 做法與證據
 
-### The rule: decide in advance which approvals each layer owns
+### 規則：事先決定每一層擁有哪些核准
 
-What worked was neither of the two. It is a short table, agreed before the work starts:
+最後行得通的不是這兩者，而是一張在工作開始前就約定好的簡短表格：
 
-| What is being changed | Who owns the approval | How it is recorded |
+| 要改動什麼 | 核准歸誰所有 | 如何記錄 |
 | --- | --- | --- |
-| Something the requester approved (here, a test in the approved spec) | The requester, in their own words, in the session that records it | Approver: the requester. Reason: the requester's quoted words. |
-| Something the supervising session approved (here, a test a ticket wrote for itself, accepted at the tests-ready checkpoint) | The supervising session | Approver: the supervising session, named as itself. Reason: the matching row in the build plan. |
+| 請求者核准過的東西（這裡是已核准規格中的測試） | 請求者，用自己的話，在負責記錄的那個工作階段中核准 | 核准者：請求者。原因：引用請求者的原話。 |
+| 監督工作階段核准過的東西（這裡是工單為自己寫的測試，在測試就緒檢查點獲得接受） | 監督工作階段 | 核准者：監督工作階段，以自己的名義。原因：建置計畫中對應的那一列。 |
 
 ```text
-requester ---------------- supervising session ---------------- build session
-owns: the approved spec    owns: each ticket's own tests
-signs as "the requester"   signs as "the supervising session"
-(own words, in the         (never as the requester)
- recording session)
+請求者 ------------------- 監督工作階段 ------------------- 建置工作階段
+擁有：已核准的規格          擁有：每張工單自己的測試
+以「請求者」簽署            以「監督工作階段」簽署
+（用自己的話，在負責        （絕不以請求者的名義）
+  記錄的工作階段中）
 ```
 
-In practice:
+實際運作方式：
 
-- For the first row, the build session asks me one short question in that session, quotes my answer as the reason, then runs the command.
-- For the second row, it does not stop for me at all.
-- A refusal is a stop. The session does not look for another route.
+- 對第一列，建置工作階段在該工作階段中問我一個簡短的問題，引用我的回答作為原因，再執行命令。
+- 對第二列，它完全不必停下來等我。
+- 遭到拒絕就停止。工作階段不會另尋途徑。
 
-### Where the supervising session's authority comes from
+### 監督工作階段的權限從哪裡來
 
-I grant it. The table is one case of a risk-based rule I set as the requester:
+由我授予。這張表是我以請求者身分訂下的風險分級規則中的一種情況：
 
-- **High risk always comes to me.** That means security, personal data, money, data loss, or a change to the meaning of something I approved. The first row of the table is in this group.
-- **Everything else is decided by the supervising session**, when it agrees with the build session's recommendation. If the two disagree, or the supervising session judges that a person should look, it comes to me.
-- **Each decision the supervising session takes is listed in the pull request**, so I can read it afterwards.
+- **高風險一律交給我。** 也就是安全、個人資料、金錢、資料遺失，或改變我核准過的東西的意義。表格的第一列屬於這一類。
+- **其他一切由監督工作階段決定**，前提是它同意建置工作階段的建議。如果兩者意見不同，或監督工作階段判斷應該由人看過，就交給我。
+- **監督工作階段作出的每項決定都列在 pull request 中**，讓我事後可以閱讀。
 
-The final approval sits with the supervising session because it runs on the stronger model. The purpose is speed: an error is checked and approved quickly, and I accept fixing something later over making each change perfect before it moves.
+最終核准權放在監督工作階段，是因為它使用較強的模型。目的是速度：錯誤能快速檢查並核准，而我接受之後再修正某些東西，不要求每項改動在推進之前就完美。
 
-The risk category is decided first. Two models agreeing is a condition for the supervising session to approve; it is not evidence that the change is low risk.
+風險類別要先決定。兩個模型意見一致，是監督工作階段得以核准的條件，並不是該改動屬於低風險的證據。
 
-A build session knows which row applies from the standing instructions every session reads, and from where the test lives: in the spec I approved, or in the build plan as the ticket's own test.
+建置工作階段知道適用哪一列，依據的是每個工作階段都會讀的常設指示，以及測試所在的位置：在我核准的規格中，或作為工單自己的測試寫在建置計畫中。
 
-### What I observed
+### 我觀察到什麼
 
-The ownership rule above is my project's. The host knows nothing about the table, so its decisions say nothing about whether the rule was followed.
+上述歸屬規則是我專案自訂的。宿主對這張表一無所知，所以它的決定，不能說明規則是否得到遵循。
 
-- The refused commands were well formed and named a real approver role. The observed difference between a refusal and an allowed run was the provenance of the approval: a message from another session, or my own words in the session running the command.
-- The check allowed second-row approvals, recorded under the supervising session's own role, for three tickets. That shows what the host allowed in those cases. It does not show that the host checked the supervising session's authority, and the approver label alone does not establish that anyone did.
-- I have no evidence that the host separately judged whether the proposed test change was appropriate.
-- Inside the build session, a relayed approval arrives as text from another session. The build session has nothing to check it against, so an accurate relay and an invented one look the same to it. This point is an inference from the setup.
+- 遭拒的命令格式正確，指定的也是真實的核准者角色。拒絕與放行之間，觀察到的差異是核准的來源：來自另一個工作階段的訊息，或我在執行該命令的工作階段中親口說的話。
+- 檢查在三張工單上，放行了以監督工作階段自身角色記錄的第二列核准。這說明宿主在那些情況下允許了什麼，並未說明宿主檢查了監督工作階段的權限；光憑核准者標籤，也不能證明有任何一方檢查過。
+- 我沒有證據顯示，宿主另外判斷了所提議的測試改動是否適當。
+- 在建置工作階段內，轉達而來的核准，是來自另一個工作階段的文字。建置工作階段沒有任何東西可以查核，所以對它來說，正確的轉達與捏造的轉達看起來一樣。這一點是根據設定所做的推論。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-- **In this project, the fix for relayed approvals was ownership, not escalation.** Sending every approval back to me would have been safe and would have stopped the work whenever I was away. Deciding in advance which layer owns which approval kept my sign-off for what was mine and let the rest keep running without me.
-- **An agent can approve, in its own name, when the person has granted that.** The supervising session's authority comes from my rule, not from the host allowing the command. The problem was never that an agent approved something. It was writing a person's name on a decision that person did not make in that place. A relayed "the requester approved this" is a report about an approval; it can be accurate and still not be the approval.
-- **Trade-off: speed for the low-risk part, one interruption for the rest.** Anything in the first row still waits for me, overnight included. The table does not remove that cost. It limits it to what I own, so everything else keeps running, and it also stops the opposite mistake, where a session halts for me on a change that was never mine to approve. In return I accept that the supervising session may approve something I would have changed, and that I find it in the pull request afterwards.
+- **在這個專案中，解決轉達核准的方法是釐清歸屬，不是往上呈報。** 每項核准都送回給我雖然安全，但只要我不在，工作就會停下來。事先決定哪一層擁有哪些核准，讓我的簽署只用在屬於我的事情上，其他工作則不必等我就能繼續。
+- **只要人授予了權限，代理人就可以用自己的名義核准。** 監督工作階段的權限來自我的規則，而不是因為宿主允許了命令。問題從來不是代理人核准了某件事，而是把某個人的名字，寫在他沒有在那個地方作出的決定上。轉達的「請求者已核准」是一份關於核准的回報；它可能正確，但仍不是核准本身。
+- **取捨：低風險部分換得速度，其餘部分接受一次打斷。** 第一列中的任何事仍要等我，包括整個夜間。這張表沒有消除這項代價，而是把它限制在屬於我的範圍，讓其他一切繼續執行；它也防止了相反的錯誤，也就是工作階段為了一項根本不必由我核准的改動停下來等我。相對地，我接受監督工作階段可能核准了我原本會改掉的東西，而我是事後才在 pull request 中發現。
 
-## Course connections
+## 課程連結
 
-### Delegation moves work, not authority
+### 委派轉移的是工作，不是權限
 
-[Lecture 8's centralized pattern](../lectures/08-multi-agent-systems.md#centralized-delegate-through-an-orchestrator) has an orchestrator divide the task, assign work, and decide what happens next ([PDF page 19](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=19)). The [agent communication and delegation](../concepts/agent-communication-and-delegation.md#communication-does-not-settle-ownership-or-authority) page states that receiving another agent's instructions does not establish that it has authority to authorize an action. That page says what a message cannot do. This note adds a way to work with it: the person grants each layer its own approvals, and each layer signs as itself. The table and the risk rule are my extension, not the lecture's.
+[第 8 講的集中式模式](../lectures/08-multi-agent-systems.md#centralized-delegate-through-an-orchestrator)由編排者拆分任務、分派工作，並決定接下來發生什麼（[PDF 第 19 頁](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=19)）。[代理人溝通與委派](../concepts/agent-communication-and-delegation.md#communication-does-not-settle-ownership-or-authority)頁面指出，收到另一個代理人的指示，並不代表它有權授權某個動作。那一頁說明了訊息不能做到什麼。本筆記補充了一種因應方式：由人授予每一層自己的核准權，而每一層都以自己的身分簽署。表格與風險規則是我的延伸，不是課堂的內容。
 
-### Approval provenance, read as an authority check
+### 把核准來源解讀為權限檢查
 
-[Structured output and validation](../concepts/structured-output-and-validation.md#three-distinct-checks) separates shape, meaning, and authority. What I observed is narrower than that framework: the commands were well formed, and they ran only when the approval came from me directly. I did not observe a meaning check. Reading the refusals as an authority check that depends on where the approval came from is my interpretation.
+[結構化輸出與驗證](../concepts/structured-output-and-validation.md#three-distinct-checks)區分形狀、意義與權限。我觀察到的範圍比那個框架更窄：命令格式正確，而且只有核准直接來自我時才會執行。我沒有觀察到意義檢查。把這些拒絕解讀為「依核准來源而定的權限檢查」，是我的詮釋。
 
-### How this relates to three nearby field notes
+### 與三篇相近的實務筆記有何關係
 
-- [Approving a memory correction did not verify the claim](inferred-attribution-in-durable-memory.md) is about a person who did approve, where the approval was then read as checking the content. Here the question is earlier: whose approval it is at all.
-- [Hooks as guardrails, skills as advice](hooks-as-guardrails-skills-as-advice.md) is about where a rule should live. In my case the refusal came from the host, not from anything I wrote, so this note is about working with such a check, not building one.
-- [Agree on the problem before the agent builds](first-principles-document-against-drift.md) is about keeping long agent work from drifting away from the problem. This note covers one guard that serves the same goal during unattended runs: the approved spec's tests change only with the requester's own approval. The two work together: one fixes what the work is for, the other stops an unattended session from quietly changing it.
+- [核准記憶更正，不代表已經驗證內容](inferred-attribution-in-durable-memory.md)談的是人確實核准了，但那項核准之後被解讀成內容已經查核。這裡的問題更早一步：這項核准究竟屬於誰。
+- [Hook 是護欄，skill 是建議](hooks-as-guardrails-skills-as-advice.md)談的是規則該放在哪裡。在我的案例中，拒絕來自宿主，不是我寫的任何東西，所以本筆記談的是如何與這種檢查共處，而不是如何建立。
+- [在代理人動手之前，先對問題達成共識](first-principles-document-against-drift.md)談的是如何避免長時間的代理人工作偏離問題。本筆記談的是一道在無人看管期間服務同樣目標的防線：已核准規格中的測試，只有在請求者親自核准時才能更改。兩者相輔相成：一個確立工作的目的，另一個防止無人看管的工作階段悄悄改變它。
 
-## Limits and open questions
+## 限制與未解問題
 
-### Evidence boundary
+### 證據範圍
 
-- The case covers three refusals and three accepted tickets in one project, on one host.
-- The rule is preventive. Every relayed approval in this case was accurate; the risk it guards against is a relay that is not, which the build session cannot tell apart.
-- The check belongs to the host. Its decisions are reported as observed, and its rule may change.
-- Nothing in my setup verifies the ownership rule. The sessions follow it because they are told to, and my tooling records whatever approver it is given.
-- I have not measured how often the supervising session's approvals were ones I would have made. Lecture 8 notes that [more agents may repeat the same mistake](../lectures/08-multi-agent-systems.md#behavioral-problems-more-agents-may-repeat-the-same-mistake); a stronger model agreeing with a weaker one does not rule that out.
+- 這個案例涵蓋一個專案、一個宿主上的三次拒絕與三張獲准的工單。
+- 這條規則是預防性的。本案例中每一項轉達的核准都是正確的；它要防範的風險，是不正確的轉達，而建置工作階段無法分辨兩者。
+- 檢查屬於宿主。這裡如實報告觀察到的決定，它的規則可能會改變。
+- 我的設定中沒有任何東西驗證歸屬規則。工作階段遵循它，是因為指示要求這樣做；我的工具則會記錄收到的任何核准者。
+- 我沒有量測，監督工作階段的核准中，有多少是我也會核准的。第 8 講指出[更多代理人可能重複同樣的錯誤](../lectures/08-multi-agent-systems.md#behavioral-problems-more-agents-may-repeat-the-same-mistake)；較強的模型同意較弱的模型，並不能排除這種情況。
 
-### Open questions
+### 未解問題
 
-- Could an approval be passed down in a form the lower session can verify, such as a pointer to the requester's original message, instead of asking again?
-- Where should the boundary between the two rows sit as the project grows?
-- Who should decide whether a change is high risk: the build session that proposes it, or the supervising session that would otherwise approve it?
-- With more than two layers, does each layer need its own row, and who decides the rows?
-- On a host without such a check, what would stop a build session from recording a relayed approval in a person's name?
+- 能不能用下層工作階段可以驗證的形式往下傳遞核准，例如指向請求者原始訊息的指標，而不必再問一次？
+- 隨著專案成長，兩列之間的界線該畫在哪裡？
+- 一項改動是否屬於高風險，該由誰決定：提出改動的建置工作階段，還是原本會核准它的監督工作階段？
+- 如果超過兩層，每一層都需要自己的一列嗎？這些列又由誰決定？
+- 在沒有這種檢查的宿主上，有什麼能阻止建置工作階段以某個人的名義記錄轉達來的核准？

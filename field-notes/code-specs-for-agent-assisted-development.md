@@ -1,131 +1,133 @@
-# Understanding a fast-growing codebase through specifications with AI assistance
+# 在 AI 協助下，透過規格理解快速成長的程式碼庫
 
-**Contributor:** [Ackerman666](https://github.com/Ackerman666)
+**貢獻者：** [Ackerman666](https://github.com/Ackerman666)
 
-**Source type:** Personal experience
+**來源類型：** 個人經驗
 
-**Evidence basis:** Two reported development experiences. Reusing validation in the module split is observed; the firmware diagram's alternative with specifications is explicitly untested.
+**證據依據：** 兩段據實回報的開發經驗。在模組拆分中重複使用驗證，是觀察到的事實；韌體圖中「有規格」的替代情境，則明確標示為未經測試。
 
-**Course connections:** [Lecture 2: Context engineering](../lectures/02-llms-for-builders.md#context-engineering-choosing-what-the-model-sees); [Lecture 6: Context management patterns](../lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75).
+**課程連結：** [第 2 講：上下文工程](../lectures/02-llms-for-builders.md#context-engineering-choosing-what-the-model-sees)；[第 6 講：上下文管理模式](../lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75)。
 
-## Case and context
+## 案例與背景
 
-### The situation
+### 處境
 
-I used to write and debug code myself. I knew the project architecture and module details.
+以前我自己寫程式、自己除錯，清楚專案的架構與模組細節。
 
-Now agents produce code quickly. I cannot read all of it, so I understand less of the system. This causes four problems:
+現在代理人產出程式碼的速度很快，我不可能全部讀完，所以對系統的理解變少了。這造成四個問題：
 
-1. **Poor decisions.** When a new requirement arrives, I cannot follow the system flow well enough to choose a suitable change. Without clear direction, the agent can over-design the solution.
-2. **Difficult test design.** I do not fully understand how the system works, so I cannot design suitable test scenarios.
-3. **Refactoring without a clear basis.** To improve performance or support growth, I need a deep understanding of the system and verified tests in place. Without a blueprint, I cannot give the agent clear direction, and vague requirements only leave too much room for guesswork. Asking informed questions helps the agent narrow it down quickly.
-4. **Lost decision context.** The codebase records the results of business logic and design decisions. The reasons behind those decisions can be critical. Specifications can record these reasons for others to read.
+1. **決策品質差。** 新需求來的時候，我對系統流程掌握不夠，無法選出合適的改法。沒有明確的方向，代理人可能會過度設計解法。
+2. **測試難以設計。** 我沒有完全了解系統如何運作，所以設計不出合適的測試情境。
+3. **重構沒有清楚的依據。** 要改善效能或支援成長，我需要對系統有深入的理解，也要有已經驗證過的測試。沒有藍圖，我就無法給代理人明確的方向，而模糊的需求只會留下太多猜測的空間。提出有根據的問題，能幫助代理人快速縮小範圍。
+4. **遺失決策背景。** 程式碼庫記錄的是業務邏輯與設計決策的結果，但決策背後的理由可能非常關鍵。規格可以把這些理由記下來，供其他人閱讀。
 
-Good specifications serve two purposes. They help developers understand the details. They also give agents the reasons behind the architecture when they explore the codebase.
+好的規格有兩個用途：幫助開發者理解細節，也讓代理人在探索程式碼庫時，知道架構背後的理由。
 
-## Approach and evidence
+## 做法與證據
 
-### How I set this up
+### 我如何建立這套做法
 
-In the past, specifications depended on team habits and engineers writing them. Now I ask agents to inspect the codebase and produce specifications. I use this process:
+過去，規格取決於團隊習慣與工程師願不願意寫。現在我請代理人檢視程式碼庫並產出規格。流程如下：
 
-1. Manage specifications with openspec.
-2. Write specifications for each subsystem or module.
-3. Ask agents to scan the codebase and update the specifications at regular intervals. Use the codebase as the basis for the description. Several lower-tier models explore the code and discuss their findings. A higher-tier model summarizes and files the results.
-4. Use Mermaid or ASCII diagrams to show architecture, process flow, and module interactions. This makes the specifications easier to read.
-5. Use pseudocode to show module logic and reduce reading effort.
-6. If the AI-written text sounds too artificial, rewrite it in an ASD-STE100 style to make it easier for people to read.
+1. 用 openspec 管理規格。
+2. 為每個子系統或模組撰寫規格。
+3. 請代理人定期掃描程式碼庫並更新規格，描述以程式碼庫為準。由幾個較低階的模型探索程式碼並討論發現，再由較高階的模型彙整並歸檔結果。
+4. 用 Mermaid 或 ASCII 圖呈現架構、流程與模組互動，讓規格更容易閱讀。
+5. 用虛擬碼呈現模組邏輯，減少閱讀負擔。
+6. 如果 AI 寫的文字聽起來太不自然，就以 ASD-STE100 的風格改寫，讓人更容易閱讀。
 
-#### Specification update process
+#### 規格更新流程
 
 ```mermaid
 sequenceDiagram
-    participant C as Codebase (implementation facts)
-    participant L as Lower-tier models (several)
-    participant H as Higher-tier model
-    participant S as openspec specifications
+    participant C as 程式碼庫（實作事實）
+    participant L as 較低階模型（數個）
+    participant H as 較高階模型
+    participant S as openspec 規格
 
-    Note over C,S: Run at regular intervals
-    L->>C: 1. Explore the codebase
-    C-->>L: Return code
-    Note over L: 2. Discuss findings and reach conclusions
-    L->>H: 3. Submit each model's conclusions
-    H->>H: 4. Summarize
-    H->>S: 5. Write and file specifications
+    Note over C,S: 定期執行
+    L->>C: 1. 探索程式碼庫
+    C-->>L: 回傳程式碼
+    Note over L: 2. 討論發現並得出結論
+    L->>H: 3. 提交每個模型的結論
+    H->>H: 4. 彙整
+    H->>S: 5. 撰寫並歸檔規格
 ```
 
-### Real cases
+### 真實案例
 
-#### Case 1: Separate the decision module
+#### 案例 1：把決策模組分離出來
 
-When I took over a colleague's project, Module A handled both decisions and control. A new business requirement called for a separate decision module, Module B, and a new API between them.
+我接手同事的專案時，模組 A 同時負責決策與控制。一項新的業務需求要求拆出獨立的決策模組，也就是模組 B，並在兩者之間建立新的 API。
 
-I first discussed the change with the agent, and it warned me that many validation programs needed changes. Without an understanding of the architecture, I would have naturally assumed, "The code changed, so the tests must change."
+我先和代理人討論這項變更，它提醒我有許多驗證程式需要修改。如果不了解架構，我自然會認為：「程式碼改了，所以測試也必須改。」
 
-But I had already asked the agent to document each module's interactions, and I used those specifications to understand the flow. Looking closely, I could confirm that the existing validation was actually checking Module B's decision outputs—meaning the decision logic itself didn't actually change. Because of that, I just reused the existing validation for the split.
+但我先前已經請代理人記錄每個模組的互動，於是我用這些規格來理解流程。仔細看過之後，我確認既有的驗證其實檢查的是模組 B 的決策輸出，也就是說，決策邏輯本身並沒有改變。因此，拆分時我直接沿用了既有的驗證。
 
-This saved work. It also prevented the agent from creating several sets of validation criteria that I could not assess.
+這省下了工夫，也避免代理人建立好幾套我無法評估的驗證標準。
 
-**Interactions before and after the split**
+**拆分前後的互動**
 
 ```mermaid
 flowchart LR
-    subgraph Before["Before the split"]
-        A1["Module A: decisions + control"]
+    subgraph Before["拆分前"]
+        A1["模組 A：決策 + 控制"]
     end
 
-    subgraph After["After the split"]
+    subgraph After["拆分後"]
         direction LR
-        A2["Module A: control"]
-        B2["Module B: decisions"]
-        ENV["Environment"]
+        A2["模組 A：控制"]
+        B2["模組 B：決策"]
+        ENV["環境"]
 
-        A2 ==>|1. Send data| B2
-        B2 ==>|2. Return decisions| A2
-        A2 ==>|3. Execute control| ENV
+        A2 ==>|1. 傳送資料| B2
+        B2 ==>|2. 回傳決策| A2
+        A2 ==>|3. 執行控制| ENV
     end
 
     Before --> After
 
-    V["Existing validation"] -.-> B2
+    V["既有驗證"] -.-> B2
 ```
-#### Case 2: Add firmware locks without specifications
+<a id="case-2-add-firmware-locks-without-specifications"></a>
 
-At the time, I did not yet update specifications at regular intervals. I needed locks to protect some firmware resources. The code already had a HAL interface that wrapped a mutex service.
+#### 案例 2：在沒有規格的情況下加入韌體鎖
 
-I discussed the lock scope with the agent. The discussion appeared sound. But during code review, I found that the agent had created another HAL interface and used a semaphore to build another lock service. It had duplicated existing functionality.
+當時我還沒有定期更新規格。我需要用鎖來保護一些韌體資源，而程式碼中已經有一個包裝 mutex 服務的 HAL 介面。
 
-Looking back, I think specifications could have prevented this problem. The agent could have read about the existing mutex interface first.
+我和代理人討論了鎖的範圍，討論看起來沒有問題。但在程式碼審查時，我發現代理人建立了另一個 HAL 介面，並用 semaphore 做出另一套鎖服務，重複了既有的功能。
 
-**Observed incident and proposed alternative**
+回頭看，我認為規格本來可以避免這個問題，因為代理人可以先讀到既有的 mutex 介面。
+
+**觀察到的事件與提出的替代情境**
 
 ```mermaid
 flowchart TD
-    S["Requirement: lock resources"] --> Q{"Specifications available?"}
-    Q -->|"No (observed incident)"| N1["Agent saw only part of the code"]
-    N1 --> N2["Agent added a HAL interface using a semaphore"]
-    N2 --> N3["Duplicate functionality found during review"]
-    Q -.->|"Yes (proposed alternative, not tested)"| Y1["Agent could read about the existing mutex interface"]
-    Y1 -.-> Y2["Agent could reuse the existing interface"]
-    Y2 -.-> Y3["Change might be smaller and more consistent"]
+    S["需求：為資源加鎖"] --> Q{"有規格可用嗎？"}
+    Q -->|"沒有（觀察到的事件）"| N1["代理人只看到部分程式碼"]
+    N1 --> N2["代理人用 semaphore 新增 HAL 介面"]
+    N2 --> N3["審查時發現功能重複"]
+    Q -.->|"有（提出的替代情境，未測試）"| Y1["代理人可以讀到既有的 mutex 介面"]
+    Y1 -.-> Y2["代理人可以重複使用既有介面"]
+    Y2 -.-> Y3["變更可能更小、更一致"]
 ```
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-### What I learned
+### 我學到什麼
 
-Specifications give me a map to read first. This gives me enough understanding to discuss requirements, tests, and refactoring with the agent.
+規格給了我一張可以先讀的地圖，讓我有足夠的理解，能與代理人討論需求、測試與重構。
 
-Specifications also narrow the agent's search space. In the module split, they helped me confirm that the existing validation still applied. In the firmware case, the agent missed an existing interface and duplicated it. These cases suggest that specifications can put architecture constraints and existing capabilities into the agent's context early. They also support handovers between people.
+規格也縮小了代理人的搜尋空間。在模組拆分中，規格幫助我確認既有的驗證仍然適用。在韌體案例中，代理人漏看了既有介面，又重做了一份。這些案例顯示，規格或許能及早把架構限制與既有能力放進代理人的上下文，也有助於人與人之間的交接。
 
-## Course connections
+## 課程連結
 
-### Connection to Lecture
+### 與課堂的連結
 
-[Lecture 2: Context engineering](../lectures/02-llms-for-builders.md#context-engineering-choosing-what-the-model-sees) explains that information can fit in the context window but still be difficult to use. It covers selecting relevant files and preserving needed facts and constraints when reducing history ([slides 163-171](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=163)). My module specifications provide an organized starting context: architecture, responsibilities, and decision reasons. People and agents then inspect relevant code as needed.
+[第 2 講：上下文工程](../lectures/02-llms-for-builders.md#context-engineering-choosing-what-the-model-sees)說明，資訊即使放得進上下文視窗，仍可能難以使用。它談到如何選擇相關檔案，以及在縮減歷史時保留必要的事實與限制（[第 163-171 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=163)）。我的模組規格提供了有組織的起始上下文：架構、職責與決策理由。之後，人與代理人再依需要檢視相關的程式碼。
 
-[Lecture 6: Context management patterns](../lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75) connects focused context with continuity across tasks ([PDF page 59](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=59)). My process applies memory offloading by keeping reusable architecture knowledge in files. Reading specifications first and code details later is an application of progressive disclosure ([PDF pages 64 and 70](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=64)). The separate exploration contexts and summarized reports also match context isolation ([PDF page 69](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=69)).
+[第 6 講：上下文管理模式](../lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75)把聚焦的上下文與跨任務的連續性連在一起（[PDF 第 59 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=59)）。我的流程把可重複使用的架構知識存在檔案中，應用了記憶卸載。先讀規格、再看程式碼細節，則是漸進式揭露的應用（[PDF 第 64 與 70 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=64)）。各自獨立的探索上下文與彙整後的報告，也符合上下文隔離（[PDF 第 69 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=69)）。
 
-## Limits and open questions
+## 限制與未解問題
 
-But agent-generated specifications are not automatically facts. The codebase remains the main source for implementation behavior. Specifications can omit conditions, misread design intent, or become outdated. This method therefore needs regular updates, human checks, code review, and tests of the decisions made with the specifications. Outdated or unchecked specifications can give people and agents more false confidence than no specifications at all.
+不過，代理人產生的規格不會自動成為事實。實作行為仍以程式碼庫為主要依據。規格可能漏掉條件、誤解設計意圖，或變得過時。因此，這種方法需要定期更新、人工檢查、程式碼審查，並測試依規格做出的決策。過時或未經檢查的規格，可能比完全沒有規格，帶給人與代理人更多虛假的信心。

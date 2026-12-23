@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="468" viewBox="0 0 640 468" role="img" aria-labelledby="title description">
-  <title id="title">pass@2 versus pass^2 for one task</title>
-  <desc id="description">Drawn for this guide from the guide's example. One task ran four times: runs 1, 2 and 3 passed and run 4 failed. There are six ways to choose two runs. In three pairs, runs 1 and 2, 1 and 3, and 2 and 3, both passed. In the other three, each including run 4, one passed. pass^2 counts pairs where all passed: 3 of 6, or 0.5. pass@2 counts pairs where at least one passed: 6 of 6, or 1.</desc>
+  <title id="title">單一任務的 pass@2 與 pass^2</title>
+  <desc id="description">依本指南的例子繪製。一項任務執行四次：第 1、2、3 次通過，第 4 次失敗。選出兩次執行有六種方式。其中三組（1 與 2、1 與 3、2 與 3）兩次都通過。另外三組都包含第 4 次，各有一次通過。pass^2 計算全部通過的組數：6 組中有 3 組，即 0.5。pass@2 計算至少一次通過的組數：6 組中有 6 組，即 1。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,66 +61,66 @@
   </style>
 
   <rect class="background" width="640" height="468" rx="8"/>
-  <text class="heading" x="24" y="46">pass@2 vs. pass^2</text>
-  <text class="sub muted" x="24" y="80">One task, four recorded runs</text>
+  <text class="heading" x="24" y="46">pass@2 與 pass^2</text>
+  <text class="sub muted" x="24" y="80">一項任務，四次執行紀錄</text>
   <rect class="f-teal" x="24" y="100" width="68" height="44" rx="8"/>
-  <text class="bodyb" x="58" y="128.3" text-anchor="middle">Run 1</text>
+  <text class="bodyb" x="58" y="128.3" text-anchor="middle">執行 1</text>
   <rect class="f-teal" x="104" y="100" width="68" height="44" rx="8"/>
-  <text class="bodyb" x="138" y="128.3" text-anchor="middle">Run 2</text>
+  <text class="bodyb" x="138" y="128.3" text-anchor="middle">執行 2</text>
   <rect class="f-teal" x="184" y="100" width="68" height="44" rx="8"/>
-  <text class="bodyb" x="218" y="128.3" text-anchor="middle">Run 3</text>
+  <text class="bodyb" x="218" y="128.3" text-anchor="middle">執行 3</text>
   <rect class="f-pink" x="264" y="100" width="68" height="44" rx="8"/>
-  <text class="bodyb" x="298" y="128.3" text-anchor="middle">Run 4</text>
-  <text class="body muted" x="352" y="128">3 passed, 1 failed</text>
-  <text class="bodyb" x="24" y="182">Every way to pick two runs:</text>
+  <text class="bodyb" x="298" y="128.3" text-anchor="middle">執行 4</text>
+  <text class="body muted" x="352" y="128">3 次通過，1 次失敗</text>
+  <text class="bodyb" x="24" y="182">選出兩次執行的所有方式：</text>
   <rect class="f-neutral" x="24" y="198" width="188" height="92" rx="8"/>
   <rect class="f-teal" x="36" y="210" width="44" height="30" rx="8"/>
   <text class="bodyb" x="58" y="231.3" text-anchor="middle">1</text>
   <rect class="f-teal" x="88" y="210" width="44" height="30" rx="8"/>
   <text class="bodyb" x="110" y="231.3" text-anchor="middle">2</text>
-  <text class="small muted" x="148" y="231">runs</text>
-  <text class="small" x="36" y="264" xml:space="preserve"><tspan class="small muted">all passed: </tspan><tspan class="bodyb c-teal">yes</tspan></text>
-  <text class="small" x="36" y="282" xml:space="preserve"><tspan class="small muted">at least one: </tspan><tspan class="bodyb c-teal">yes</tspan></text>
+  <text class="small muted" x="148" y="231">執行</text>
+  <text class="small" x="36" y="264" xml:space="preserve"><tspan class="small muted">全部通過： </tspan><tspan class="bodyb c-teal">是</tspan></text>
+  <text class="small" x="36" y="282" xml:space="preserve"><tspan class="small muted">至少一次： </tspan><tspan class="bodyb c-teal">是</tspan></text>
   <rect class="f-neutral" x="226" y="198" width="188" height="92" rx="8"/>
   <rect class="f-teal" x="238" y="210" width="44" height="30" rx="8"/>
   <text class="bodyb" x="260" y="231.3" text-anchor="middle">1</text>
   <rect class="f-teal" x="290" y="210" width="44" height="30" rx="8"/>
   <text class="bodyb" x="312" y="231.3" text-anchor="middle">3</text>
-  <text class="small muted" x="350" y="231">runs</text>
-  <text class="small" x="238" y="264" xml:space="preserve"><tspan class="small muted">all passed: </tspan><tspan class="bodyb c-teal">yes</tspan></text>
-  <text class="small" x="238" y="282" xml:space="preserve"><tspan class="small muted">at least one: </tspan><tspan class="bodyb c-teal">yes</tspan></text>
+  <text class="small muted" x="350" y="231">執行</text>
+  <text class="small" x="238" y="264" xml:space="preserve"><tspan class="small muted">全部通過： </tspan><tspan class="bodyb c-teal">是</tspan></text>
+  <text class="small" x="238" y="282" xml:space="preserve"><tspan class="small muted">至少一次： </tspan><tspan class="bodyb c-teal">是</tspan></text>
   <rect class="f-neutral" x="428" y="198" width="188" height="92" rx="8"/>
   <rect class="f-teal" x="440" y="210" width="44" height="30" rx="8"/>
   <text class="bodyb" x="462" y="231.3" text-anchor="middle">2</text>
   <rect class="f-teal" x="492" y="210" width="44" height="30" rx="8"/>
   <text class="bodyb" x="514" y="231.3" text-anchor="middle">3</text>
-  <text class="small muted" x="552" y="231">runs</text>
-  <text class="small" x="440" y="264" xml:space="preserve"><tspan class="small muted">all passed: </tspan><tspan class="bodyb c-teal">yes</tspan></text>
-  <text class="small" x="440" y="282" xml:space="preserve"><tspan class="small muted">at least one: </tspan><tspan class="bodyb c-teal">yes</tspan></text>
+  <text class="small muted" x="552" y="231">執行</text>
+  <text class="small" x="440" y="264" xml:space="preserve"><tspan class="small muted">全部通過： </tspan><tspan class="bodyb c-teal">是</tspan></text>
+  <text class="small" x="440" y="282" xml:space="preserve"><tspan class="small muted">至少一次： </tspan><tspan class="bodyb c-teal">是</tspan></text>
   <rect class="f-neutral" x="24" y="302" width="188" height="92" rx="8"/>
   <rect class="f-teal" x="36" y="314" width="44" height="30" rx="8"/>
   <text class="bodyb" x="58" y="335.3" text-anchor="middle">1</text>
   <rect class="f-pink" x="88" y="314" width="44" height="30" rx="8"/>
   <text class="bodyb" x="110" y="335.3" text-anchor="middle">4</text>
-  <text class="small muted" x="148" y="335">runs</text>
-  <text class="small" x="36" y="368" xml:space="preserve"><tspan class="small muted">all passed: </tspan><tspan class="bodyb c-pink">no</tspan></text>
-  <text class="small" x="36" y="386" xml:space="preserve"><tspan class="small muted">at least one: </tspan><tspan class="bodyb c-teal">yes</tspan></text>
+  <text class="small muted" x="148" y="335">執行</text>
+  <text class="small" x="36" y="368" xml:space="preserve"><tspan class="small muted">全部通過： </tspan><tspan class="bodyb c-pink">否</tspan></text>
+  <text class="small" x="36" y="386" xml:space="preserve"><tspan class="small muted">至少一次： </tspan><tspan class="bodyb c-teal">是</tspan></text>
   <rect class="f-neutral" x="226" y="302" width="188" height="92" rx="8"/>
   <rect class="f-teal" x="238" y="314" width="44" height="30" rx="8"/>
   <text class="bodyb" x="260" y="335.3" text-anchor="middle">2</text>
   <rect class="f-pink" x="290" y="314" width="44" height="30" rx="8"/>
   <text class="bodyb" x="312" y="335.3" text-anchor="middle">4</text>
-  <text class="small muted" x="350" y="335">runs</text>
-  <text class="small" x="238" y="368" xml:space="preserve"><tspan class="small muted">all passed: </tspan><tspan class="bodyb c-pink">no</tspan></text>
-  <text class="small" x="238" y="386" xml:space="preserve"><tspan class="small muted">at least one: </tspan><tspan class="bodyb c-teal">yes</tspan></text>
+  <text class="small muted" x="350" y="335">執行</text>
+  <text class="small" x="238" y="368" xml:space="preserve"><tspan class="small muted">全部通過： </tspan><tspan class="bodyb c-pink">否</tspan></text>
+  <text class="small" x="238" y="386" xml:space="preserve"><tspan class="small muted">至少一次： </tspan><tspan class="bodyb c-teal">是</tspan></text>
   <rect class="f-neutral" x="428" y="302" width="188" height="92" rx="8"/>
   <rect class="f-teal" x="440" y="314" width="44" height="30" rx="8"/>
   <text class="bodyb" x="462" y="335.3" text-anchor="middle">3</text>
   <rect class="f-pink" x="492" y="314" width="44" height="30" rx="8"/>
   <text class="bodyb" x="514" y="335.3" text-anchor="middle">4</text>
-  <text class="small muted" x="552" y="335">runs</text>
-  <text class="small" x="440" y="368" xml:space="preserve"><tspan class="small muted">all passed: </tspan><tspan class="bodyb c-pink">no</tspan></text>
-  <text class="small" x="440" y="386" xml:space="preserve"><tspan class="small muted">at least one: </tspan><tspan class="bodyb c-teal">yes</tspan></text>
-  <text class="body" x="24" y="430" xml:space="preserve"><tspan class="monob">pass^2 = 3/6 = 0.5</tspan><tspan class="small muted">   all runs in the pair passed</tspan></text>
-  <text class="body" x="24" y="456" xml:space="preserve"><tspan class="monob">pass@2 = 6/6 = 1</tspan><tspan class="small muted">     at least one run passed</tspan></text>
+  <text class="small muted" x="552" y="335">執行</text>
+  <text class="small" x="440" y="368" xml:space="preserve"><tspan class="small muted">全部通過： </tspan><tspan class="bodyb c-pink">否</tspan></text>
+  <text class="small" x="440" y="386" xml:space="preserve"><tspan class="small muted">至少一次： </tspan><tspan class="bodyb c-teal">是</tspan></text>
+  <text class="body" x="24" y="430" xml:space="preserve"><tspan class="monob">pass^2 = 3/6 = 0.5</tspan><tspan class="small muted">   該組兩次執行都通過</tspan></text>
+  <text class="body" x="24" y="456" xml:space="preserve"><tspan class="monob">pass@2 = 6/6 = 1</tspan><tspan class="small muted">     至少一次執行通過</tspan></text>
 </svg>

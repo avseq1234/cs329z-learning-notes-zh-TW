@@ -1,45 +1,45 @@
-# Benchmark quality and lifecycle
+# 基準測試品質與生命週期
 
-**Course source:** [Lecture 13: What makes a benchmark good?](../lectures/13-evaluation-fundamentals-and-benchmark-design.md#part-4-what-makes-a-benchmark-good-pdf-pages-51-62) | [PDF pages 51-62](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=51)
+**課程來源：** [第 13 講：什麼是好的基準測試？](../lectures/13-evaluation-fundamentals-and-benchmark-design.md#part-4-what-makes-a-benchmark-good-pdf-pages-51-62) | [PDF 第 51-62 頁](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=51)
 
-## The question
+## 核心問題
 
-What makes a benchmark useful, and when does it stop distinguishing the systems we care about?
+什麼樣的基準測試（benchmark）才有用？它又在什麼時候不再能區分我們關心的系統？
 
-## Difficulty is one quality among several
+## 難度只是眾多品質之一
 
-Lecture 13 lists seven qualities, with trade-offs rather than a single universal ranking ([PDF pages 52-53](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=52)):
+第 13 講列出七項品質，它們之間有取捨，並沒有單一的通用排名（[PDF 第 52-53 頁](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=52)）：
 
-| Quality | Review question |
+| 品質 | 審查問題 |
 | --- | --- |
-| **Challenging** | Is there meaningful room for improvement for the systems being tested? |
-| **Natural** | Does the task reflect work people want done? |
-| **Discriminative** | Does it reveal differences between those systems? |
-| **Easy to run** | Can others set up and execute the evaluation practically? |
-| **Easy to verify** | Can the result be graded practically and meaningfully? |
-| **Interpretable** | Can traces and evidence help diagnose successes and failures? |
-| **Durable** | Does the measurement resist contamination and scoring shortcuts over time? |
+| **有挑戰性** | 對受測系統來說，是否有值得進步的空間？ |
+| **自然** | 任務是否反映人們想完成的工作？ |
+| **有鑑別力** | 是否能顯現那些系統之間的差異？ |
+| **容易執行** | 其他人能否在實務上設定並執行這項評估？ |
+| **容易驗證** | 能否以實際可行又有意義的方式為結果評分？ |
+| **可解讀** | 執行紀錄和證據是否有助於診斷成功與失敗？ |
+| **耐久** | 這項測量是否能長期抵抗汙染和評分捷徑？ |
 
-A task can be difficult but contrived. A benchmark where every system scores near zero can expose a shared gap without revealing useful differences between them. One where every system scores near the maximum can have the opposite problem. These judgments depend on the intended systems and use case ([PDF pages 54-56](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=54)).
+任務可能很難，卻不自然。如果每個系統在某個基準測試上的得分都接近零，它可以暴露共同的缺口，卻顯現不出系統之間有用的差異。如果每個系統的得分都接近滿分，則可能有相反的問題。這些判斷取決於預定的系統和使用情境（[PDF 第 54-56 頁](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=54)）。
 
-## Operational convenience does not establish validity
+## 操作方便不代表有效
 
-Easy to run concerns setup and execution, not easy tasks. Easy to verify requires a [useful grading signal](verifiable-tasks-and-environment-synthesis.md#validate-acceptance-criteria-and-execution-controls) as well as practical grading software.
+「容易執行」指的是設定和執行，不是任務簡單。「容易驗證」除了需要實用的評分軟體，也需要[有用的評分訊號](verifiable-tasks-and-environment-synthesis.md#validate-acceptance-criteria-and-execution-controls)。
 
-The lecture's television-script example compares a model judge, live audience measures, and heuristics such as awards or critic scores ([PDF page 58](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=58)). Each has limitations: prompt-sensitive model judgments, marketing effects on viewership, or sparse and subjective awards. Automating a proxy does not establish that it measures the desired quality. See [reward hacking and proxy objectives](reward-hacking-and-proxy-objectives.md).
+課堂的電視劇本例子，比較了模型評審、即時觀眾指標，以及獎項或影評分數等啟發式指標（[PDF 第 58 頁](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=58)）。它們各有限制：模型判斷對提示詞敏感、行銷會影響收視，而獎項稀少又主觀。把代理訊號自動化，並不能確立它測量的就是想要的品質。見[獎勵作弊與代理目標](reward-hacking-and-proxy-objectives.md)。
 
-Interpretability adds another requirement: a failing test gives an outcome, while a trajectory can help locate an earlier mistake or ignored feedback ([PDF page 59](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=59)). See [evaluating tool use](evaluating-tool-use.md).
+可解讀性又加上一項要求：測試失敗給出的是結果，軌跡則有助於找出更早的錯誤或遭到忽略的回饋（[PDF 第 59 頁](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=59)）。見[評估工具使用](evaluating-tool-use.md)。
 
-## Benchmarks have a lifecycle
+## 基準測試有生命週期
 
-The lecture describes proposing, adapting, saturating, and replacing benchmarks ([PDF page 61](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=61)). A saturated benchmark can lose its ability to separate frontier systems while remaining useful for weaker systems or regression checks.
+課堂描述了基準測試的提出、調整、飽和和替換（[PDF 第 61 頁](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=61)）。飽和的基準測試可能失去區分前沿系統的能力，但對較弱的系統或回歸檢查仍然有用。
 
-Successor benchmarks may change the task domain, interface, or scoring question. The lecture's example sequences are not all direct version upgrades. Before treating two scores as evidence of progress, check whether their [tasks and protocols](benchmark-tasks-and-evaluation-protocols.md) still support that comparison.
+後繼的基準測試可能改變任務領域、介面或評分問題。課堂列舉的序列，並不全是直接的版本升級。把兩個分數當成進步的證據之前，先確認它們的[任務與協定](benchmark-tasks-and-evaluation-protocols.md)是否仍支持這樣的比較。
 
-Private test sets, refreshed tasks, and stronger graders address different durability risks ([PDF page 60](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=60)). They do not prove that a benchmark is contamination-free or impossible to game. See [evaluation contamination and awareness](evaluation-contamination-and-awareness.md).
+私有測試集、更新任務和更強的評分器，分別處理不同的耐久性風險（[PDF 第 60 頁](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=60)）。它們並不能證明基準測試沒有汙染，或不可能遭人鑽漏洞。見[評估汙染與評估察覺](evaluation-contamination-and-awareness.md)。
 
-**Practical extension:** Benchmark quality and [training-task difficulty](task-difficulty-and-adaptive-curricula.md) serve different purposes. A curriculum seeks informative learning signals for the current policy; a benchmark seeks useful evidence about the systems being evaluated. An intermediate training success rate is not a universal benchmark-design target.
+**實務延伸：** 基準測試品質和[訓練任務難度](task-difficulty-and-adaptive-curricula.md)的目的不同。課程式學習（curriculum）尋求對目前策略有資訊量的學習訊號；基準測試則尋求關於受評估系統的有用證據。中等的訓練成功率，並不是設計基準測試的通用目標。
 
-## Check your understanding
+## 檢查你的理解
 
-Every system scores 1% on a difficult benchmark of unrealistic puzzles. Which qualities are still unestablished? If a benchmark later saturates for frontier models, why might a team still keep it in a regression suite?
+在一個由不切實際的謎題組成的困難基準測試上，每個系統都只得到 1%。哪些品質仍未確立？如果某個基準測試後來對前沿模型飽和，團隊為什麼仍可能把它留在回歸測試套件中？

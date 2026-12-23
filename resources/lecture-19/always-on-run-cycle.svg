@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="500" viewBox="0 0 640 500" role="img" aria-labelledby="title description">
-  <title id="title">An always-on agent: brief runs in an ongoing cycle</title>
-  <desc id="description">Redrawn from Lecture 19, PDF page 20, which shows a figure from Anthropic's guide to building always-on agents. What starts a run: timers fire later into the event inbox, and the inbox starts or resumes a run in a session. What a run works with: it reads and writes memory, each tool call is checked against permissions, and it can set a follow-up timer. What leaves a run: it sends to the outbox, or says nothing; the outbox reaches the user, and the user's answer comes back to the inbox as an event.</desc>
+  <title id="title">常駐代理人：持續循環中的短暫執行</title>
+  <desc id="description">依第 19 講 PDF 第 20 頁重繪，該頁展示的是 Anthropic 常駐代理人建構指南中的圖。什麼會啟動執行：計時器稍後觸發，把事件送進事件收件匣；收件匣在 session 中啟動或繼續一次執行。執行時會用到什麼：讀寫記憶、每次工具呼叫都對照權限檢查，也可以設定後續計時器。執行會送出什麼：送到寄件匣，或什麼都不說；寄件匣把內容送達使用者，使用者的回答再以事件形式回到收件匣。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,53 +61,53 @@
   </style>
 
   <rect class="background" width="640" height="500" rx="8"/>
-  <text class="heading" x="24" y="46">Always on: brief runs, endless cycle</text>
-  <text class="sub muted" x="24" y="80">Each run is short; the cycle never stops</text>
-  <text class="small muted" x="94" y="124" text-anchor="middle">What starts a run</text>
-  <text class="small muted" x="320" y="124" text-anchor="middle">What a run works with</text>
-  <text class="small muted" x="546" y="124" text-anchor="middle">What leaves a run</text>
+  <text class="heading" x="24" y="46">常駐：短暫執行，無盡循環</text>
+  <text class="sub muted" x="24" y="80">每次執行都很短；循環永不停止</text>
+  <text class="small muted" x="94" y="124" text-anchor="middle">什麼會啟動執行</text>
+  <text class="small muted" x="320" y="124" text-anchor="middle">執行時會用到什麼</text>
+  <text class="small muted" x="546" y="124" text-anchor="middle">執行會送出什麼</text>
   <rect class="f-neutral" x="36" y="146" width="116" height="48" rx="8"/>
-  <text class="bodyb" x="94" y="176.3" text-anchor="middle">Timers</text>
+  <text class="bodyb" x="94" y="176.3" text-anchor="middle">計時器</text>
   <rect class="f-amber" x="36" y="252" width="116" height="52" rx="8"/>
-  <text class="bodyb" x="94" y="284.3" text-anchor="middle">Event inbox</text>
+  <text class="bodyb" x="94" y="284.3" text-anchor="middle">事件收件匣</text>
   <path class="connector" d="M94 196 L94 250"/>
   <path class="connector" d="M88.5 241.0 L94 250 L99.5 241.0"/>
-  <text class="small muted" x="102" y="228">fires later</text>
+  <text class="small muted" x="102" y="228">稍後觸發</text>
   <rect class="f-blue" x="240" y="252" width="146" height="52" rx="8"/>
-  <text class="label" x="313" y="274.6" text-anchor="middle">A run</text>
-  <text class="small muted" x="313" y="296.6" text-anchor="middle">in a session</text>
+  <text class="label" x="313" y="274.6" text-anchor="middle">一次執行</text>
+  <text class="small muted" x="313" y="296.6" text-anchor="middle">在 session 中</text>
   <path class="connector" d="M154 278 L238 278"/>
   <path class="connector" d="M229.0 283.5 L238 278 L229.0 272.5"/>
-  <text class="small muted" x="196" y="252" text-anchor="middle">starts or</text>
-  <text class="small muted" x="196" y="268" text-anchor="middle">resumes</text>
+  <text class="small muted" x="196" y="252" text-anchor="middle">啟動或</text>
+  <text class="small muted" x="196" y="268" text-anchor="middle">繼續</text>
   <path class="connector" d="M313 250 L313 170 L154 170"/>
   <path class="connector" d="M163.0 164.5 L154 170 L163.0 175.5"/>
   <rect class="background" x="175" y="159" width="118" height="22" rx="4"/>
-  <text class="small muted" x="234" y="175.6" text-anchor="middle">sets a follow-up</text>
+  <text class="small muted" x="234" y="175.6" text-anchor="middle">設定後續計時</text>
   <rect class="f-neutral" x="188" y="352" width="124" height="46" rx="8"/>
-  <text class="bodyb" x="250" y="381.3" text-anchor="middle">Memory</text>
+  <text class="bodyb" x="250" y="381.3" text-anchor="middle">記憶</text>
   <rect class="f-neutral" x="328" y="352" width="124" height="46" rx="8"/>
-  <text class="bodyb" x="390" y="381.3" text-anchor="middle">Permissions</text>
+  <text class="bodyb" x="390" y="381.3" text-anchor="middle">權限</text>
   <path class="connector" d="M262 306 L262 350"/>
   <path class="connector" d="M256.5 341.0 L262 350 L267.5 341.0"/>
   <path class="connector" d="M267.5 315.0 L262 306 L256.5 315.0"/>
   <path class="connector" d="M372 306 L372 350"/>
   <path class="connector" d="M366.5 341.0 L372 350 L377.5 341.0"/>
-  <text class="small muted" x="254" y="334" text-anchor="end">read, write</text>
-  <text class="small muted" x="380" y="334">each tool call</text>
+  <text class="small muted" x="254" y="334" text-anchor="end">讀取、寫入</text>
+  <text class="small muted" x="380" y="334">每次工具呼叫</text>
   <rect class="f-teal" x="488" y="252" width="116" height="52" rx="8"/>
-  <text class="bodyb" x="546" y="284.3" text-anchor="middle">Outbox</text>
+  <text class="bodyb" x="546" y="284.3" text-anchor="middle">寄件匣</text>
   <path class="connector" d="M388 278 L486 278"/>
   <path class="connector" d="M477.0 283.5 L486 278 L477.0 272.5"/>
-  <text class="small muted" x="437" y="252" text-anchor="middle">sends, or</text>
-  <text class="small muted" x="437" y="268" text-anchor="middle">says nothing</text>
+  <text class="small muted" x="437" y="252" text-anchor="middle">送出，或</text>
+  <text class="small muted" x="437" y="268" text-anchor="middle">什麼都不說</text>
   <rect class="f-neutral" x="488" y="352" width="116" height="46" rx="8"/>
-  <text class="bodyb" x="546" y="381.3" text-anchor="middle">The user</text>
+  <text class="bodyb" x="546" y="381.3" text-anchor="middle">使用者</text>
   <path class="connector" d="M546 306 L546 350"/>
   <path class="connector" d="M540.5 341.0 L546 350 L551.5 341.0"/>
   <path class="connector" d="M546 400 L546 456 L94 456 L94 306"/>
   <path class="connector" d="M99.5 315.0 L94 306 L88.5 315.0"/>
   <rect class="background" x="235" y="445" width="170" height="22" rx="4"/>
-  <text class="small muted" x="320" y="461.6" text-anchor="middle">the answer, as an event</text>
-  <text class="small muted" x="24" y="490">A run waiting for approval can save its state and end; the reply resumes it.</text>
+  <text class="small muted" x="320" y="461.6" text-anchor="middle">以事件形式回答</text>
+  <text class="small muted" x="24" y="490">等待核准的執行可以儲存狀態後結束；收到回覆再繼續。</text>
 </svg>

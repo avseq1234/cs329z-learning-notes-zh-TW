@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="420" viewBox="0 0 1000 420" role="img" aria-labelledby="title desc">
-  <title id="title">Task formulation and evaluation protocol</title>
-  <desc id="desc">A task specifies the request, starting environment, and verification rule. The agent produces work through interactions. A protocol controls the attempt budgets and settings and defines how results are aggregated.</desc>
+  <title id="title">任務設計與評估協定</title>
+  <desc id="desc">任務指定請求、起始環境和驗證規則。代理人透過互動產出工作成果。協定控制嘗試的預算和設定，並定義結果如何彙總。</desc>
   <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#52606d"/></marker></defs>
   <rect width="1000" height="420" fill="white"/>
   <g font-family="Arial, Helvetica, sans-serif" letter-spacing="0" fill="#17212b">
-    <text x="32" y="43" font-size="26" font-weight="700">Define the task, then define how it is attempted</text>
+    <text x="32" y="43" font-size="26" font-weight="700">先定義任務，再定義如何嘗試</text>
     <g stroke-width="1.5">
       <rect x="32" y="86" width="280" height="182" rx="6" fill="#eaf2fc" stroke="#3174b9"/>
       <rect x="360" y="86" width="280" height="182" rx="6" fill="#fff4dd" stroke="#ac7618"/>
@@ -12,13 +12,13 @@
       <rect x="32" y="310" width="936" height="84" rx="6" fill="#f4f6f8" stroke="#98a6b2"/>
     </g>
     <g fill="none" stroke="#52606d" stroke-width="2" marker-end="url(#arrow)"><path d="M 313 176 H 350"/><path d="M 641 176 H 678"/></g>
-    <g font-size="20" font-weight="700"><text x="52" y="120">Request + starting world</text><text x="380" y="120">Agent attempt</text><text x="708" y="120">Verification rule</text></g>
+    <g font-size="20" font-weight="700"><text x="52" y="120">請求 + 起始狀態</text><text x="380" y="120">代理人的嘗試</text><text x="708" y="120">驗證規則</text></g>
     <g font-size="18">
-      <text x="52" y="158">Goal and expected output</text><text x="52" y="193">Initial files, data, and tools</text><text x="52" y="238" font-size="16" fill="#52606d">What work needs to be done?</text>
-      <text x="380" y="158">Act, observe, and revise</text><text x="380" y="193">Submit work / reach a state</text><text x="380" y="238" font-size="16" fill="#52606d">What did the system actually do?</text>
-      <text x="708" y="158">Tests, rubric, or comparison</text><text x="708" y="193">Score the submitted result</text><text x="708" y="238" font-size="16" fill="#52606d">What counts as success?</text>
-      <text x="52" y="343" font-weight="700">Evaluation protocol</text>
-      <text x="52" y="375">Attempts and stop limits</text><text x="365" y="375">Model, harness, and access</text><text x="700" y="375">Aggregation and reporting</text>
+      <text x="52" y="158">目標與預期輸出</text><text x="52" y="193">初始檔案、資料與工具</text><text x="52" y="238" font-size="16" fill="#52606d">需要完成什麼工作？</text>
+      <text x="380" y="158">採取動作、觀察、修正</text><text x="380" y="193">提交成果／達到某個狀態</text><text x="380" y="238" font-size="16" fill="#52606d">系統實際上做了什麼？</text>
+      <text x="708" y="158">測試、評分標準或比較</text><text x="708" y="193">為提交的結果評分</text><text x="708" y="238" font-size="16" fill="#52606d">怎樣才算成功？</text>
+      <text x="52" y="343" font-weight="700">評估協定</text>
+      <text x="52" y="375">嘗試次數與停止上限</text><text x="365" y="375">模型、harness 與存取權</text><text x="700" y="375">彙總與報告</text>
     </g>
   </g>
 </svg>

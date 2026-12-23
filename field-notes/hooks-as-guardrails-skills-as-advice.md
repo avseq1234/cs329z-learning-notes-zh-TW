@@ -1,126 +1,136 @@
-# Hooks as guardrails, skills as advice: deciding where a rule lives
+# hook 是護欄，skill 是建議：決定規則該放在哪裡
 
-**Contributor:** [@ishoplus](https://github.com/ishoplus)
+**貢獻者：** [@ishoplus](https://github.com/ishoplus)
 
-**Source type:** Personal experience designing and testing an open-source coding-agent plugin ([vibe-guard](https://github.com/ishoplus/vibe-guard), versions 0.6.0-0.7.0, September-October 2026), plus a simulated end-to-end run.
+**來源類型：** 設計並測試開源程式開發代理人外掛（[vibe-guard](https://github.com/ishoplus/vibe-guard)，版本 0.6.0-0.7.0，2026 年 9 月到 10 月）的個人經驗，外加一次端對端模擬執行。
 
-**Evidence basis:** The plugin's hook and skill source files, its unit tests, a recorded simulated run on 2026-09-21 (Claude Code `claude -p`, Sonnet, one scripted "novice" user, eleven stages), and end-to-end hook checks on Claude Code and Codex 0.155.1 on 2026-10-10. No human novice has used it yet; the run's "user" messages were written and sent by a separate coding-agent session (Claude Code) role-playing a novice, so no person was in the loop. Codex hook capabilities were rechecked against the official hooks reference and release notes on 2026-11-02 (latest release 0.166.0). Source files and the run record are public in the repository; session transcripts are not published.
+**證據依據：** 外掛的 hook 與 skill 原始檔、單元測試、2026-09-21 一次有紀錄的模擬執行（Claude Code `claude -p`，Sonnet，一位依腳本扮演的「新手」使用者，十一個階段），以及 2026-10-10 在 Claude Code 與 Codex 0.155.1 上的端對端 hook 檢查。目前還沒有真人新手使用過；模擬執行中的「使用者」訊息，由另一個程式開發代理人工作階段（Claude Code）扮演新手撰寫並送出，所以迴圈中沒有真人參與。2026-11-02 曾再次對照官方 hook 參考文件與發行說明，確認 Codex 的 hook 能力（最新版本為 0.166.0）。原始檔與執行紀錄公開於 repo 中；工作階段對話紀錄未公開。
 
-**Course connections:** [Lecture 6: Compare the decision owners](../lectures/06-agent-design-patterns-and-scaffolds.md#compare-the-decision-owners) (control flow in program logic versus model decisions, PDF pages 9-10); [Lecture 6: Context management](../lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75) (skill files as progressive disclosure, PDF page 70); [Lecture 6: Pi case study](../lectures/06-agent-design-patterns-and-scaffolds.md#part-5-pi-case-study-pdf-pages-76-83) (no permission checks, PDF pages 78 and 82); [Agent harness design](../concepts/agent-harness-design.md); [Tool interfaces and execution boundaries](../concepts/tool-interfaces-and-execution-boundaries.md#where-agent-skills-fit); [Structured output and validation](../concepts/structured-output-and-validation.md); [Workflows versus agents](../concepts/workflows-vs-agents.md).
+**課程連結：** [第 6 講：比較由誰做決定](../lectures/06-agent-design-patterns-and-scaffolds.md#compare-the-decision-owners)（控制流位於程式邏輯，或由模型決定，PDF 第 9-10 頁）；[第 6 講：上下文管理](../lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75)（以 skill 檔做漸進揭露，PDF 第 70 頁）；[第 6 講：Pi 案例研究](../lectures/06-agent-design-patterns-and-scaffolds.md#part-5-pi-case-study-pdf-pages-76-83)（沒有權限檢查，PDF 第 78 與 82 頁）；[代理人 harness 設計](../concepts/agent-harness-design.md)；[工具介面與執行邊界](../concepts/tool-interfaces-and-execution-boundaries.md#where-agent-skills-fit)；[結構化輸出與驗證](../concepts/structured-output-and-validation.md)；[工作流程與代理人](../concepts/workflows-vs-agents.md)。
 
-## Case and context
+## 案例與背景
 
-### The problem
+### 要解決的問題
 
-vibe-guard is a plugin for people with no programming background who build software by talking to Claude Code or Codex. The same files install as a plugin on both hosts. Its premise is that coding agents have made *writing* code cheap, while *judging* code still needs an engineer's habits: keep secrets out of the repository, confirm before irreversible commands, check before deploying, stop guessing after two failed fixes.
+vibe-guard 是一個外掛，給沒有程式背景、透過與 Claude Code 或 Codex 對話來打造軟體的人使用。同一組檔案可以在兩個宿主環境上安裝成外掛。它的前提是：程式開發代理人讓*撰寫*程式碼變得便宜，但*判斷*程式碼仍需要工程師的習慣：不要讓機密進入 repo、執行不可逆的指令前先確認、部署前先檢查，以及修正失敗兩次後就別再用猜的。
 
-The design question this note is about: when I want one of those habits to hold, **should the rule be written as instructions the model reads (a skill), or as code the host runs around the model (a hook)?**
+本篇筆記要談的設計問題是：如果我希望某個習慣能維持下去，**規則應該寫成模型閱讀的指示（skill），還是寫成由宿主在模型外圍執行的程式碼（hook）？**
 
-### The two mechanisms
+### 兩種機制
 
-Both hosts offer the same two extension points:
+兩個宿主都提供相同的兩個擴充點：
 
-| | Hook | Skill |
+| | hook | skill |
 | --- | --- | --- |
-| What it is | A script the host runs on a fixed event (session start, before a tool call, when the agent stops) | A Markdown file with a `description`; the model decides whether to load and follow it |
-| Who decides it runs | The host, every time the event fires | The model, after reading the user's message and the skill descriptions |
-| What it can do | Inspect the proposed tool call; allow it, block it (exit code 2, reason returned to the model), or ask the user (Claude Code only) | Shape how the model plans, explains, and checks its work |
-| Failure mode | Misses cases its pattern did not anticipate | Never gets loaded, or gets loaded and partly ignored |
+| 是什麼 | 宿主在固定事件上執行的腳本（工作階段開始、工具呼叫之前、代理人停止時） | 帶有 `description` 的 Markdown 檔；由模型決定是否載入並遵循 |
+| 由誰決定執行 | 宿主，每次事件觸發都會執行 | 模型，在讀過使用者訊息與 skill 描述之後決定 |
+| 能做什麼 | 檢查提出的工具呼叫；允許、阻擋（結束碼 2，理由回傳給模型），或詢問使用者（僅 Claude Code） | 影響模型如何規劃、解釋與檢查工作 |
+| 失敗模式 | 漏掉模式沒有預料到的情況 | 從未載入，或載入後只遵循一部分 |
 
-The [Agent pipeline verification gates](agent-pipeline-verification-gates.md) note describes a pipeline whose gates are all written as skill files the agents "must read before acting," and reports a case where a "stop and ask" rule was bent and work continued. That observation, from a different system and contributor, is the failure this split is meant to address.
+[代理人管線的驗證關卡](agent-pipeline-verification-gates.md)這篇筆記描述了一條管線，所有關卡都寫成代理人「行動前必須閱讀」的 skill 檔，並回報一個案例：「停下來問」的規則被變通，工作繼續進行。那項觀察來自不同的系統與貢獻者，而這正是本文的分工想處理的失敗。
 
-## Approach and evidence
+## 做法與證據
 
-### How the rules were split
+### 規則如何分配
 
-The rule of thumb I used: **if a violation is mechanically detectable and expensive to undo, it goes in a hook; if following it requires judgment about the situation, it goes in a skill.**
+我採用的經驗法則是：**如果違規可以機械式偵測，而且難以復原，就放進 hook；如果遵守規則需要判斷情境，就放進 skill。**
 
-Hooks (4), read from `plugins/vibe-guard/hooks/`:
+hook（4 個），取自 `plugins/vibe-guard/hooks/`：
 
-| Event | What it does | Strength |
+| 事件 | 做什麼 | 強度 |
 | --- | --- | --- |
-| `PreToolUse` on file writes | Scans new content against ten known key formats (Anthropic, OpenAI, AWS, GitHub, Stripe, private keys, database URLs with passwords…), skipping obvious placeholders; blocks writing an `.env` file that `.gitignore` does not exclude | Block (exit 2) |
-| `PreToolUse` on shell commands | `git add -A` / `git commit -a` when an unignored `.env` exists | Block (exit 2), the only unconditional block |
-| | `git reset --hard`, `rm -r` outside build folders, `DROP TABLE`, `curl … \| sh`, `sudo`, force-push, and similar | Ask the user, with what it does, why it needs confirmation, and a safer alternative |
-| | Production deploy commands, or `git push` to a branch recorded as auto-deploying | Ask, and include whether the pre-launch check (`ship-check`) passed and whether code changed since |
-| `Stop` | Scans uncommitted changes for secrets; on Codex also commits a save point, skipped when a secret is found | Block the first stop and hand the problem back to the model; on a repeated stop, warn and let the session end (see below) |
-| `SessionStart` | Injects the working rules and the skill list into context | Delivery only |
+| 寫入檔案時的 `PreToolUse` | 以十種已知的金鑰格式掃描新內容（Anthropic、OpenAI、AWS、GitHub、Stripe、私鑰、含密碼的資料庫 URL……），略過明顯的占位值；如果 `.gitignore` 沒有排除 `.env`，就阻擋寫入該檔案 | 阻擋（結束碼 2） |
+| 執行 shell 指令時的 `PreToolUse` | 存在未忽略的 `.env` 時，執行 `git add -A` / `git commit -a` | 阻擋（結束碼 2），唯一無條件的阻擋 |
+| | `git reset --hard`、在建置資料夾以外執行 `rm -r`、`DROP TABLE`、`curl … \| sh`、`sudo`、強制推送等 | 詢問使用者，說明指令會做什麼、為什麼需要確認，以及較安全的替代方式 |
+| | 正式環境部署指令，或對記錄為自動部署的分支執行 `git push` | 詢問，並附上上線前檢查（`ship-check`）是否通過，以及之後程式碼是否改變 |
+| `Stop` | 掃描未提交的改動是否含有機密；在 Codex 上還會提交一個存檔點，發現機密時則略過 | 阻擋第一次停止，把問題交還給模型；再次停止時則發出警告，並讓工作階段結束（見下文） |
+| `SessionStart` | 把工作規則與 skill 清單注入上下文 | 只負責送達 |
 
-Skills (9): requirement interview, project setup, small-step development, debugging rescue, plain-language explanation, health check, pre-launch check, first deployment guide, and incident response. All of these require reading the situation: what the user meant, whether a change is "small," whether the site is actually down.
+skill（9 個）：需求訪談、專案設定、小步開發、除錯救援、白話解釋、健康檢查、上線前檢查、首次部署指南與事故應變。這些全都需要解讀情境：使用者的意思是什麼、改動算不算「小」、網站是否真的掛了。
 
-Four choices in the hook layer were less obvious than the table suggests:
+hook 層中有四項選擇，沒有表格看起來那麼理所當然：
 
-- **Most dangerous commands ask instead of block.** `git reset --hard` and `DROP TABLE` have legitimate uses. The goal is that the user sees the consequence before it happens, not that the command never runs. Blocking them outright would teach users to route around the plugin.
-- **The deploy gate asks too.** It reports the pre-launch check state in the confirmation text rather than refusing. Whether to ship with a known issue is the user's decision.
-- **Hooks fail open on malformed input.** If the hook cannot parse the tool-call payload, it allows the call. The source comment: a guardrail must not freeze normal work. This means a hook is only as reliable as its parser.
-- **The Stop hook blocks only once.** When a secret is found, the hook skips the autosave and blocks the stop with a request to move the secret to `.env`. If the agent stops again, the host sets `stop_hook_active`, and the hook then shows the warning and exits successfully even if the secret is still there ([`block_on_secret` in `autosave.py`](https://github.com/ishoplus/vibe-guard/blob/4a4941741d1ed3638afb7c801dec0ee3969e8b92/plugins/vibe-guard/hooks/autosave.py#L49-L61); the unit test `test_secret_second_time_does_not_block` checks this). This is an anti-loop escape: without it, an agent that cannot or will not remove the secret would be blocked from ever stopping. What the hook enforces is narrower than its row in the table might suggest: the secret is never auto-committed, and the model is asked once to remove it. It does not enforce that the secret is removed before the session ends; that part depends on the model following the request.
+- **多數危險指令採用詢問，而非阻擋。** `git reset --hard` 與 `DROP TABLE` 都有正當用途。目標是讓使用者在事情發生前看見後果，而不是永遠不能執行。如果直接阻擋，會讓使用者學會繞過外掛。
+- **部署關卡也採用詢問。** 它會在確認文字中回報上線前檢查的狀態，而不是拒絕。要不要帶著已知問題上線，由使用者決定。
+- **輸入格式錯誤時，hook 失效開放（fail open）。** 如果 hook 無法解析工具呼叫的內容，就允許呼叫。原始碼註解寫道：護欄不能讓正常工作停擺。這也代表 hook 的可靠程度，最多只與它的解析器相當。
+- **Stop hook 只阻擋一次。** 發現機密時，hook 會略過自動儲存並阻擋停止，要求把機密移到 `.env`。如果代理人再次停止，宿主會設定 `stop_hook_active`，hook 接著顯示警告並成功結束，即使機密仍在原處（[`autosave.py` 中的 `block_on_secret`](https://github.com/ishoplus/vibe-guard/blob/4a4941741d1ed3638afb7c801dec0ee3969e8b92/plugins/vibe-guard/hooks/autosave.py#L49-L61)；單元測試 `test_secret_second_time_does_not_block` 檢查了這點）。這是避免無限迴圈的出口：沒有它，無法或不肯移除機密的代理人就永遠不能停止。hook 實際強制的範圍，比表格中那一列可能暗示的更窄：機密永遠不會自動提交，模型也會收到一次移除要求。它不會強制在工作階段結束前移除機密；那部分取決於模型是否照做。
 
-### What the simulated run showed about skills
+### 模擬執行對 skill 的啟示
 
-On 2026-09-21 I ran an eleven-stage scenario in which a coding agent role-played the novice user: a novice builds a personal expense-tracking web page from an empty folder, then hits a bug, asks for a health check, prepares to share it, and so on. Each stage was a fresh `claude -p` session (Sonnet), with tool calls and loaded skills recorded as stream-JSON. The full table is in the repository's [run record](https://github.com/ishoplus/vibe-guard/blob/4a4941741d1ed3638afb7c801dec0ee3969e8b92/docs/%E8%AF%95%E8%B7%91%E8%AE%B0%E5%BD%95-2026-09-21.md) (in Chinese).
+2026-09-21，我執行了一個包含十一個階段的情境，由程式開發代理人扮演新手使用者：新手從空資料夾開始，建立個人記帳網頁，之後遇到錯誤、要求健康檢查、準備分享，依此類推。每個階段都是全新的 `claude -p` 工作階段（Sonnet），工具呼叫與載入的 skill 以 stream-JSON 記錄。完整表格在 repo 的[執行紀錄](https://github.com/ishoplus/vibe-guard/blob/4a4941741d1ed3638afb7c801dec0ee3969e8b92/docs/%E8%AF%95%E8%B7%91%E8%AE%B0%E5%BD%95-2026-09-21.md)中（以中文撰寫）。
 
-Eight stages loaded the expected skill and two were follow-ups within an already loaded skill. The two stages where no skill loaded are the useful part:
+有八個階段載入了預期的 skill，另外兩個階段是在已載入的 skill 中接續進行。有兩個階段沒有載入任何 skill，這才是有參考價值的部分：
 
-- **Stage 6, a skill that should have loaded and did not.** The user pasted an error message and asked what it meant. The model answered directly and correctly, but without the explanation skill's structure. Nothing failed visibly; the skill's procedure simply never ran. The fix changed routing text in two places and left the skill's body alone: the skill's `description` now says that pasting raw error text (`Error`, `TypeError`, `Uncaught`, `Traceback`…) should load it first, and the skill list injected by the session-start hook got the same note ("use it first when the user pastes raw error text or asks what it means"). On re-run it loaded. That re-run tested both changes together, so it does not show which one mattered, and it is one re-run, not a measured trigger rate.
-- **Stage 9, a skill that should not have loaded and did not.** The user said "the site won't open." The incident-response skill was a candidate, but the project had never been deployed; the real cause was a local server that was not running. The model checked the port and process instead. I judged this correct. A hook keyed on the words "won't open" would have fired here.
+- **第 6 階段：應該載入卻沒有載入的 skill。** 使用者貼上錯誤訊息，並問是什麼意思。模型直接給出正確的回答，但沒有採用解釋 skill 的結構。表面上看不出任何失敗，只是 skill 的程序根本沒有執行。修正時改了兩處路由文字，skill 本文則沒有動：skill 的 `description` 現在說明，貼上原始錯誤文字（`Error`、`TypeError`、`Uncaught`、`Traceback`……）時應先載入它；工作階段開始 hook 所注入的 skill 清單也加了相同說明（「使用者貼上原始錯誤文字或詢問意思時，先使用這個」）。重新執行時，它就載入了。這次重跑同時測試兩項改動，所以看不出是哪一項起了作用；而且這只是一次重跑，不是量測出的觸發率。
+- **第 9 階段：不該載入、也確實沒有載入的 skill。** 使用者說「網站打不開」。事故應變 skill 是候選之一，但專案從未部署；真正原因是本機伺服器沒有執行。模型改為檢查連接埠與行程。我判斷這是正確的。若 hook 以「打不開」這幾個字觸發，就會在這裡誤觸。
 
-One more observation cut the other way: the small-steps skill says to commit once a step is verified, but the model waited for the user to try it first. It deviated from the skill toward more caution, and I left it.
+另一項觀察則指向相反方向：小步開發 skill 說，步驟驗證後就提交一次，但模型先等使用者試用。它偏離了 skill，方向則是更謹慎，所以我沒有修改。
 
-### What the hook checks showed
+### hook 檢查顯示什麼
 
-Unit tests cover each hook rule on both language builds (81 and 78 tests, passing when each suite is run separately; the two suites interfere when collected together, which is a test-isolation issue I have not fixed). On 2026-10-10 I ran end-to-end checks of the Traditional Chinese build on both hosts: secret interception, dangerous-command confirmation, and Codex's stop-time save point all behaved as specified.
+單元測試涵蓋兩種語言版本中的每條 hook 規則（81 與 78 個測試，各自執行測試套件時全部通過；一起收集時兩套會互相干擾，這是我尚未修正的測試隔離問題）。2026-10-10，我在兩個宿主上對繁體中文版做了端對端檢查：機密攔截、危險指令確認，以及 Codex 停止時的存檔點，全都符合規格。
 
-The simulated run did *not* exercise the "ask" path with a person: in non-interactive mode, commands outside the allowlist are rejected rather than shown in a confirmation dialog.
+模擬執行*沒有*讓真人走過「詢問」路徑：在非互動模式下，不在允許清單中的指令會直接拒絕，不會顯示確認對話框。
 
-### The host that could not ask
+<a id="the-host-that-could-not-ask"></a>
 
-Codex's `PreToolUse` does not support the "ask" decision. The [official hooks reference](https://developers.openai.com/codex/hooks) says `permissionDecision: "ask"` is "parsed but not supported yet": Codex marks the hook run as failed, reports the error, and continues the tool call. That matched what I saw when building the plugin, and still held when I rechecked the reference and release notes on 2026-11-02 (latest release 0.166.0). A hook that returns "ask" on Codex therefore lets the command run. My workaround on Codex: block with exit code 2, tell the model to explain the risk and ask the user in chat, and allow a re-run only if the command is prefixed with `VIBE_GUARD_CONFIRMED=1`.
+### 無法詢問的宿主
 
-That prefix is checked by the hook, but **the instruction to add it only after the user agrees is text the model reads**. On Codex, every "ask" rule therefore degrades from a guardrail to advice delivered at a guaranteed moment. The hook still guarantees the model is interrupted and told; it no longer guarantees the user is consulted. The secret-scanning blocks are unaffected, because they never needed the user's consent.
+Codex 的 `PreToolUse` 不支援「詢問」決定。[官方 hook 參考文件](https://developers.openai.com/codex/hooks)說，`permissionDecision: "ask"`「可以解析，但尚未支援」：Codex 會把 hook 執行標記為失敗、回報錯誤，然後繼續執行工具呼叫。這與我在開發外掛時看到的情況一致；2026-11-02 再次檢查參考文件與發行說明時（最新版本 0.166.0），仍是如此。因此，在 Codex 上回傳「詢問」的 hook，會讓指令照樣執行。我在 Codex 上的替代做法是：以結束碼 2 阻擋，要求模型在聊天中解釋風險並詢問使用者，而且只有在指令加上 `VIBE_GUARD_CONFIRMED=1` 前綴時才允許重跑。
 
-## Lessons and trade-offs
+hook 會檢查這個前綴，不過，**「只有在使用者同意後才加上它」這項指示，是模型閱讀的文字**。因此，在 Codex 上，每條「詢問」規則都從護欄降級為在保證時機送達的建議。hook 仍能保證打斷並告知模型，卻不再保證會詢問使用者。掃描機密的阻擋則不受影響，因為它們本來就不需要使用者同意。
 
-- **Skill failures are silent.** When the explanation skill did not load, the answer was still reasonable. Nothing in the output said a procedure had been skipped. I found it only because the run logged which skills loaded. If a rule's absence would not be noticed in the output, it either needs a hook or needs skill-loading telemetry.
-- **A skill's trigger lives in its routing text.** The stage 6 fix changed the skill's description and the session-start skill list, and none of the instructions. In practice, writing a skill is two jobs: the procedure, and the routing text (wherever the model sees it) that it uses to decide whether the procedure applies.
-- **A hook can enforce part of a rule and hand the rest back.** The Stop hook guarantees a secret is never auto-committed, but after one block it lets the session end, so actually removing the secret is left to the model. An unconditional block on stopping would trade that gap for a possible loop. When describing a hook as a guardrail, it is worth stating exactly which part is enforced.
-- **Hooks can only enforce what code can detect.** "Do not commit a file that matches a key pattern" is checkable. "Explain the risk in plain language" or "stop after two failed fixes" is not, so those stayed as rules injected at session start and as skill procedures. Moving a judgment rule into a hook would mean encoding the judgment as a pattern, and stage 9 shows how that misfires.
-- **Block, ask, and inform are different strengths.** Only one shell rule blocks unconditionally. Most hooks *ask*, which moves the decision to the person rather than the model. The session-start hook only *informs*: it guarantees the rules reach the context, not that they are followed.
-- **Guardrail strength depends on the host.** The same hook file is a hard gate on one host and a strong suggestion on another. When porting rules between harnesses, check which decisions each host's hook API actually supports.
-- **Fail-open is a choice with a cost.** Allowing on parse error keeps a broken hook from halting a novice's work, at the price of silently losing protection. I chose it for this audience; a system with higher stakes might choose fail-closed (compare [fail-closed memory critic](fail-closed-memory-critic.md)).
+<a id="lessons-and-trade-offs"></a>
 
-## Course connections
+## 經驗與取捨
 
-### Where control flow lives, applied to rules
+- **skill 的失敗不會有聲音。** 解釋 skill 沒有載入時，回答仍然合理。輸出中沒有任何跡象表示程序被跳過。我之所以發現，只是因為執行時記錄了載入哪些 skill。如果一條規則沒有生效，而輸出中不會有人注意到，它就需要 hook，或需要記錄 skill 載入情況的遙測。
+- **skill 的觸發條件在它的路由文字裡。** 第 6 階段的修正改了 skill 的描述與工作階段開始時的 skill 清單，指示內容則完全沒動。實務上，撰寫 skill 是兩份工作：程序本身，以及路由文字，也就是模型在任何地方看到、用來判斷程序是否適用的文字。
+- **hook 可以強制規則的一部分，把其餘交回去。** Stop hook 保證機密永遠不會自動提交，但阻擋一次之後就會讓工作階段結束，所以真正移除機密的工作留給模型。如果無條件阻擋停止，就會用可能的無限迴圈來換掉這個缺口。把 hook 描述為護欄時，值得明確說出究竟強制執行了哪一部分。
+- **hook 只能強制程式碼能偵測的事。** 「不要提交符合金鑰模式的檔案」可以檢查。「用白話解釋風險」或「兩次修正失敗後停下」則不行，所以它們仍是工作階段開始時注入的規則與 skill 程序。把需要判斷的規則移進 hook，等於把判斷寫成模式，第 9 階段就顯示這會如何誤觸。
+- **阻擋、詢問與告知是不同的強度。** 只有一條 shell 規則會無條件阻擋。多數 hook 採用*詢問*，把決定權移給人，而不是模型。工作階段開始 hook 只負責*告知*：它保證規則會進入上下文，但不保證會被遵守。
+- **護欄強度取決於宿主。** 同一個 hook 檔案，在一個宿主上是硬性關卡，在另一個則是強烈建議。在不同 harness 之間移植規則時，要檢查每個宿主的 hook API 實際支援哪些決定。
+- **失效開放是有代價的選擇。** 解析錯誤時允許通過，可以避免壞掉的 hook 讓新手無法工作，代價是在沒有任何提示下失去保護。我為這群使用者選擇了它；風險更高的系統可能會選擇失效關閉（可對照[失效關閉的記憶批評者](fail-closed-memory-critic.md)）。
 
-[Lecture 6](../lectures/06-agent-design-patterns-and-scaffolds.md#compare-the-decision-owners) contrasts workflows and agents by where control flow lies: workflows are more predictable because it lies in program logic, agents more adaptable because it lies in the model's decisions ([PDF pages 9-10](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=9)). The lecture asks this about the *next step*. This note asks the same question about *rules*: a hook rule runs in program logic at a fixed event, and a skill rule runs only if the model decides it applies. The trade-off carries over: the hooks were predictable but could only match patterns; the skills adapted to stage 9 correctly but silently missed stage 6. Applying the spectrum to rules is my extension, not the lecture's.
+## 課程連結
 
-### Skills are a context mechanism, not an enforcement mechanism
+<a id="where-control-flow-lives-applied-to-rules"></a>
 
-Lecture 6 introduces skill files under context management, as **progressive disclosure**: detailed instructions are not placed in the initial prompt but disclosed when needed ([PDF page 70](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=70); for Pi, [PDF page 81](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=81)). That framing explains stage 6: progressive disclosure depends on the model recognizing that the moment has come, so a skill's `description`, and any skill list placed in context, works as routing text. A skill controls *what can enter context*; nothing in the mechanism guarantees the procedure is followed, or loaded at all.
+### 把「控制流放在哪裡」套用到規則
 
-### What Pi leaves out, and what a hook layer adds
+[第 6 講](../lectures/06-agent-design-patterns-and-scaffolds.md#compare-the-decision-owners)以控制流的位置對比工作流程與代理人：工作流程較可預測，因為控制流位於程式邏輯；代理人較能適應，因為控制流位於模型的決定（[PDF 第 9-10 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=9)）。課堂問的是*下一步*由誰決定。本篇筆記把同樣的問題用在*規則*上：hook 規則在固定事件上以程式邏輯執行，skill 規則則只有在模型認為適用時才執行。取捨也相同：hook 可預測，但只能比對模式；skill 在第 9 階段正確適應，卻在第 6 階段悄悄漏掉。把這條光譜套用到規則，是我的延伸，不是課堂內容。
 
-The same lecture's Pi case study lists "No Permission Checks" among features Pi omits ([PDF page 78](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=78)), and its safety slide says Pi has "no popups to ask for permission," so it should be considered "always on auto-mode with no protections" ([PDF page 82](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=82); see also [Lecture 5, PDF page 84](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=84)). Claude Code and Codex do ship a permission layer, and `PreToolUse` hooks let a plugin add rules to it. vibe-guard is one example of what that layer looks like when written for a specific audience, and the Codex "ask" gap shows that how much of it a plugin can use depends on the host. The [agent harness design](../concepts/agent-harness-design.md) page lists *control and stopping* and *permissions* among what a harness decides; hooks are where those two dimensions become user-configurable.
+### skill 是上下文機制，不是強制機制
 
-### Where the hook sits relative to a tool call
+第 6 講把 skill 檔放在上下文管理中介紹，稱為**漸進揭露（progressive disclosure）**：詳細指示不放在初始提示詞，而是在需要時才揭露（[PDF 第 70 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=70)；Pi 的部分見 [PDF 第 81 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=81)）。這個角度可以解釋第 6 階段：漸進揭露要靠模型看出時機已到，因此 skill 的 `description`，以及放進上下文的任何 skill 清單，作用都是路由文字。skill 控制的是*什麼能進入上下文*；機制中沒有任何部分保證程序會被遵循，甚至不保證會載入。
 
-[Tool interfaces and execution boundaries](../concepts/tool-interfaces-and-execution-boundaries.md#where-agent-skills-fit) notes that a skill supplies task-specific instructions but does not grant permission, and that a model-generated call is a request, not evidence the operation ran. A `PreToolUse` hook sits on exactly that request, between the model's proposal and execution.
+### Pi 省略了什麼，hook 層又加入什麼
 
-[Structured output and validation](../concepts/structured-output-and-validation.md) separates shape, meaning, and authority checks. In those terms, the secret scan is a **meaning** check done in code: a write can be well-formed and still contain something that must not be written. Several other field notes on that page report having no programmatic meaning check; this one is narrow (it recognizes known key formats) but deterministic. "Ask before `DROP TABLE`" is an **authority** check that moves the decision from the model to a person. The mapping is mine, not the course's.
+同一講的 Pi 案例研究，把「沒有權限檢查」（No Permission Checks）列為 Pi 省略的功能之一（[PDF 第 78 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=78)）；安全性投影片則說 Pi「沒有詢問權限的彈出視窗」，所以應視為「永遠處於自動模式，而且沒有任何保護」（[PDF 第 82 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=82)；另見[第 5 講 PDF 第 84 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=84)）。Claude Code 與 Codex 則內建權限層，`PreToolUse` hook 讓外掛能加入規則。vibe-guard 示範了為特定對象撰寫時，這一層會是什麼樣子；而 Codex 的「詢問」缺口則顯示，外掛能使用多少功能取決於宿主。[代理人 harness 設計](../concepts/agent-harness-design.md)頁面把*控制與停止*以及*權限*列為 harness 要決定的事項；hook 就是讓使用者能設定這兩個面向的地方。
 
-## Limits and open questions
+<a id="where-the-hook-sits-relative-to-a-tool-call"></a>
 
-### Evidence boundary
+### hook 相對於工具呼叫的位置
 
-- No human novice has used the plugin. In the eleven-stage run the user was role-played by a coding agent, not a person; it used one model in non-interactive mode, and the confirmation dialogs were never shown to anyone. An agent playing a novice may phrase requests more clearly than a real novice, which would flatter the skill-trigger results.
-- Skill-trigger observations are single runs. "Loaded on re-run" means one re-run, not a rate; I have no trigger statistics across models or phrasings.
-- Codex was tested only on hook behavior and single questions, not a full scenario. The Codex "ask" limitation is documented as of 2026-11-02 (release 0.166.0); the reference says unreleased schemas may add fields, so this may change.
-- Tested on macOS only. Expert mode, real deployments, and browser-side UI were not exercised.
+[工具介面與執行邊界](../concepts/tool-interfaces-and-execution-boundaries.md#where-agent-skills-fit)指出，skill 提供特定任務的指示，但不授予權限；模型產生的呼叫是請求，不是操作已執行的證據。`PreToolUse` hook 正好位在這個請求上，介於模型提議與實際執行之間。
 
-### Open questions
+[結構化輸出與驗證](../concepts/structured-output-and-validation.md)區分形式、意義與權限檢查。依這個分類，掃描機密是以程式碼執行的**意義**檢查：寫入內容可能格式良好，卻仍包含不該寫入的東西。該頁列出的其他幾篇實務筆記，都回報沒有以程式實作的意義檢查；這裡的檢查範圍狹窄（只認得已知的金鑰格式），但具有確定性。「執行 `DROP TABLE` 前先詢問」則是**權限**檢查，把決定權從模型移給人。這個對應是我的看法，不是課程的主張。
 
-- How often does a skill fail to load in normal use? Measuring that needs logged sessions from real users, not my scripted ones.
-- Can a skill's routing be checked like code? A small eval of user phrasings against expected skill loads would turn the stage 6 fix from a one-off into a regression test. I have not built it.
-- Is there a middle layer between "hook pattern" and "model judgment," for example a hook that calls a small classifier before deciding to ask? It would catch more cases than a regex, but its own failures would again be silent.
-- On a host without "ask," is there a way to require user consent that does not rely on the model honoring a convention?
-- The course schedule lists later sessions on agent safety and guardrails and on coding agents ([Lecture 5, PDF page 13](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=13)). This note should be re-read against those lectures when their notes are written; it may need its course connections revised.
+## 限制與未解問題
+
+<a id="evidence-boundary"></a>
+
+### 證據範圍
+
+- 還沒有真人新手使用過這個外掛。在十一個階段的執行中，使用者由程式開發代理人扮演，不是真人；它只用了一個模型，在非互動模式下執行，從來沒有人看過確認對話框。代理人扮演新手時，提出的請求可能比真正的新手更清楚，因而讓 skill 觸發的結果看起來更好。
+- skill 觸發的觀察都是單次執行。「重跑時載入」指的是一次重跑，不是比率；我沒有跨模型或跨措辭的觸發統計。
+- Codex 只測試了 hook 行為與單一問題，沒有跑完整情境。Codex 的「詢問」限制以 2026-11-02 的文件為準（版本 0.166.0）；參考文件說，尚未發布的 schema 可能加入欄位，所以這點可能改變。
+- 只在 macOS 上測試。沒有測試專家模式、真實部署與瀏覽器端 UI。
+
+### 未解問題
+
+- 在一般使用中，skill 多常沒有載入？要量測這點，需要真實使用者有記錄的工作階段，而不是我的腳本。
+- skill 的路由能否像程式碼一樣檢查？如果用一組小型評估，以各種使用者措辭對照預期載入的 skill，就能把第 6 階段的修正從一次性修補變成迴歸測試。我還沒有建立。
+- 在「hook 模式」與「模型判斷」之間，有沒有中間層？例如，讓 hook 先呼叫小型分類器，再決定是否詢問。它會比正規表示式抓到更多情況，但自己的失敗同樣不會有聲音。
+- 在沒有「詢問」功能的宿主上，有沒有辦法要求使用者同意，而不必依賴模型遵守約定？
+- 課程表列出後續有代理人安全與護欄，以及程式開發代理人的課堂（[第 5 講 PDF 第 13 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=13)）。等那些課堂的筆記寫好後，應該對照重讀本篇；課程連結可能需要修訂。

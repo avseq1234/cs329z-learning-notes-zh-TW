@@ -1,127 +1,129 @@
-# The agent decides how, the code decides what happens next: a coding agent in a parser-maintenance pipeline
+# 代理人決定怎麼做，程式碼決定接下來發生什麼：解析器維護管線中的程式開發代理人
 
-**Contributor:** [@ronchen0927](https://github.com/ronchen0927)
+**貢獻者：** [@ronchen0927](https://github.com/ronchen0927)
 
-**Source type:** Personal experience as the main author of a production pipeline; an implementation study of its own history
+**來源類型：** 身為一條正式環境管線主要作者的個人經驗；針對其自身歷史的實作研究
 
-**Evidence basis:** The pipeline's code, prompts, workflow files, pull requests, and issue tracker in a private company repository, read between March and December 2026; counts were taken on December 6, 2026. Company, repository, and site names are anonymized, and internal links are omitted, so readers cannot inspect the sources. The reasons why rejected agent pull requests were closed are the contributor's own judgment and were not re-checked one by one. The producer-timing change described below first created producers in CI on November 2 and again on November 13, 2026.
+**證據依據：** 某公司私有 repo 中該管線的程式碼、提示詞、工作流程檔、pull request 與 issue 追蹤紀錄，閱讀時間為 2026 年 3 月到 12 月；各項計數取自 2026 年 12 月 6 日。公司、repo 與網站名稱都已匿名，內部連結也已省略，因此讀者無法檢視來源。代理人 pull request 遭否決而關閉的原因，是貢獻者自己的判斷，沒有逐一重新查核。下文描述的 producer 時機改動，在 2026 年 11 月 2 日首次於 CI 中建立 producer，11 月 13 日又建立了一次。
 
-**Course connections:** [Lecture 6: Workflows versus agents](../lectures/06-agent-design-patterns-and-scaffolds.md#part-1-workflows-versus-agents-pdf-pages-1-12); [Lecture 5: Open-source agent harnesses](../lectures/05-frameworks-and-orchestration.md#part-4-open-source-agent-harnesses-pdf-pages-78-89); [Lecture 5: The harness can change the result](../lectures/05-frameworks-and-orchestration.md#the-harness-can-change-the-result); [Lecture 5: Make failures visible and recoverable](../lectures/05-frameworks-and-orchestration.md#make-failures-visible-and-recoverable); [Lecture 17: Wrong action](../lectures/17-safety-and-risks.md#wrong-action-helpful-intent-can-exceed-appropriate-authority); [Lecture 17: Wrong report](../lectures/17-safety-and-risks.md#wrong-report-completion-claims-need-evidence); [Lecture 1 companion: Workflow and agent examples](../lectures/01c-workflow-and-agent-examples.md); [Workflows versus agents](../concepts/workflows-vs-agents.md); [Agent harness design](../concepts/agent-harness-design.md); [Structured output and validation](../concepts/structured-output-and-validation.md)
+**課程連結：** [第 6 講：工作流程與代理人](../lectures/06-agent-design-patterns-and-scaffolds.md#part-1-workflows-versus-agents-pdf-pages-1-12)；[第 5 講：開源代理人 harness](../lectures/05-frameworks-and-orchestration.md#part-4-open-source-agent-harnesses-pdf-pages-78-89)；[第 5 講：Harness 可能改變結果](../lectures/05-frameworks-and-orchestration.md#the-harness-can-change-the-result)；[第 5 講：讓失敗看得見、也能恢復](../lectures/05-frameworks-and-orchestration.md#make-failures-visible-and-recoverable)；[第 17 講：錯誤的動作](../lectures/17-safety-and-risks.md#wrong-action-helpful-intent-can-exceed-appropriate-authority)；[第 17 講：錯誤的回報](../lectures/17-safety-and-risks.md#wrong-report-completion-claims-need-evidence)；[第 1 講延伸閱讀：工作流程與代理人範例](../lectures/01c-workflow-and-agent-examples.md)；[工作流程與代理人](../concepts/workflows-vs-agents.md)；[代理人 harness 設計](../concepts/agent-harness-design.md)；[結構化輸出與驗證](../concepts/structured-output-and-validation.md)
 
-## Case and context
+## 案例與背景
 
-The company turns articles into short videos. Customers choose news and magazine sites, or sections of them, and a downstream job (a "producer") collects new articles from each site on a schedule and sends them into video generation. For that to work, the system needs each article's clean body text and its images, without the author box, related links, or cookie banner around them. A generic extractor handles some sites, and the system falls back to a generic LLM extractor when a parser fails, but many sites need a small Python parser class of their own: it names the site's listing pages, picks article links, and marks where the article body starts and ends. That steady stream of small, similar coding tasks is what the automation below handles.
+這家公司把文章變成短影片。客戶選擇新聞與雜誌網站，或其中的某些版面，下游工作（稱為「producer」）會依排程從每個網站收集新文章，送進影片產生流程。要做到這件事，系統需要每篇文章乾淨的內文與圖片，不能夾帶周圍的作者欄、相關連結或 cookie 橫幅。有些網站由通用萃取器處理，解析器失敗時系統也會退回通用的 LLM 萃取器，但許多網站仍需要自己的小型 Python 解析器類別：它指明網站的列表頁、挑出文章連結，並標出內文從哪裡開始、在哪裡結束。這種源源不絕、小而相似的程式任務，就是以下自動化要處理的工作。
 
-Parsers come in two kinds, and the difference matters below. An **article parser** reads a site's listing page, follows each article link, and extracts the article's body text and images. It serves the default video format, in which one article becomes one video. An **RSS parser** reads a site's RSS feed and returns each item's title, image, and link, but no body. It is the older kind, and it is still used for **collection videos**, which combine several items into one video and do not need the full text. Since October 2026, new parsers must be article parsers. When a site's best listing is a feed, the article parser uses the feed only as its list of links and still fetches each article page.
+解析器有兩種，下文會用到兩者的差別。**文章解析器**讀取網站的列表頁，逐一打開文章連結，萃取文章的內文與圖片。它供應預設的影片格式，也就是一篇文章做成一支影片。**RSS 解析器**讀取網站的 RSS feed，傳回每個項目的標題、圖片與連結，但沒有內文。這是較舊的一種，現在仍用於**合輯影片**，也就是把多個項目合成一支影片，不需要全文。從 2026 年 10 月起，新的解析器一律必須是文章解析器。如果網站最好的列表來源就是 feed，文章解析器只把 feed 當成連結清單，仍會抓取每個文章頁。
 
-Two kinds of requests create work:
+工作來自兩類請求：
 
-- **New parser.** Account managers, who are not engineers, open an issue with a site URL, the section they want, and sometimes example article URLs or screenshots. By December 6, 2026, there were 90 such requests from 11 accounts.
-- **Fix parser.** A parser stops returning articles because the site changed or started blocking traffic. Of 83 fix issues, 70 were opened by a bot account, mostly through a daily health monitor.
+- **新增解析器。** 客戶經理（不是工程師）開 issue，附上網站網址、想要的版面，有時還有範例文章網址或截圖。到 2026 年 12 月 6 日，共有來自 11 個帳號的 90 件這類請求。
+- **修復解析器。** 網站改版或開始阻擋流量，解析器便不再傳回文章。83 個修復 issue 中，有 70 個由機器人帳號開立，大多透過每日健康監控。
 
-Since March 2026, I built automation around this work: an issue triggers a coding agent, code checks its output, a pull request is opened for review, and later jobs handle release, production checks, producer creation, and monitoring. By December 6 the automation had opened 199 pull requests, of which 162 were merged and 37 closed. Only 8 came after October 31, and all 8 were merged.
+從 2026 年 3 月起，我圍繞這些工作建立了自動化：issue 觸發程式開發代理人，程式碼檢查其輸出，開 pull request 供審查，之後的工作再處理發布、正式環境檢查、建立 producer 與監控。到 12 月 6 日，這套自動化開了 199 個 pull request，其中 162 個合併、37 個關閉。只有 8 個是在 10 月 31 日之後開的，而且 8 個全部合併。
 
-Two layers need separate names. Following [Lecture 5](../lectures/05-frameworks-and-orchestration.md#part-4-open-source-agent-harnesses-pdf-pages-78-89), the **agent harness** is the software that runs the model's tool-use loop, such as Claude Code or Pi. The **surrounding pipeline** is what I built around it: the prompt, skill documents, validation script, workflows, and monitor.
+有兩個層次需要不同的名稱。依照[第 5 講](../lectures/05-frameworks-and-orchestration.md#part-4-open-source-agent-harnesses-pdf-pages-78-89)的說法，**代理人 harness** 是執行模型工具使用迴圈的軟體，例如 Claude Code 或 Pi。**周邊管線**則是我圍繞它建立的東西：提示詞、技能文件、驗證腳本、工作流程與監控。
 
-The part written by a model changed three times:
+由模型撰寫的部分，做法換了三次：
 
-| Period | How the parser was written |
+| 期間 | 解析器如何撰寫 |
 | --- | --- |
-| March to June 2026 | Python fetched the HTML and made four separate model calls: decide the parser type, pick an article URL, generate the parser, and check its selectors. Code decided the order. |
-| June to October 2026 | One headless Claude Code run with read, write, edit, bash, and search tools, but no web-fetch tool. The agent fetched pages, wrote the parser, and ran the parser's own CLI to check its output. The orchestration script shrank from 728 to about 210 lines. |
-| From October 28, 2026 | The same task and prompt, run by the [Pi coding agent](../lectures/06-agent-design-patterns-and-scaffolds.md#part-5-pi-case-study-pdf-pages-76-83) against a non-Anthropic model behind the company's model gateway. The change followed a company rule that services call models through that gateway. |
+| 2026 年 3 月到 6 月 | 由 Python 抓取 HTML，並分四次呼叫模型：決定解析器類型、挑選文章網址、產生解析器，以及檢查其選擇器。順序由程式碼決定。 |
+| 2026 年 6 月到 10 月 | 一次無介面的 Claude Code 執行，提供讀取、寫入、編輯、bash 與搜尋工具，但沒有網頁抓取工具。代理人自己抓頁面、寫解析器，並執行解析器本身的 CLI 檢查輸出。編排腳本從 728 行縮減到約 210 行。 |
+| 2026 年 10 月 28 日起 | 相同的任務與提示詞，改由 [Pi 程式開發代理人](../lectures/06-agent-design-patterns-and-scaffolds.md#part-5-pi-case-study-pdf-pages-76-83)執行，搭配公司模型閘道後方的非 Anthropic 模型。改動原因是公司規定服務必須透過該閘道呼叫模型。 |
 
-The design question this note follows is: **which decisions should the agent make, and which belong to code or to a person?** Over nine months, the agent gained more freedom *inside* the parser-writing step, while decisions *at its edges* moved out of the agent.
+本筆記追問的設計問題是：**哪些決策該由代理人做，哪些屬於程式碼或人？** 九個月下來，代理人在撰寫解析器這個步驟*之內*得到更多自由，而步驟*邊緣*的決策則移出了代理人。
 
-## Approach and evidence
+## 做法與證據
 
-I went through the commits and pull requests that changed the prompt, the orchestration script, the workflows, and the monitor. I kept the changes where a decision moved between the agent, code, and a person, and noted what each change was reacting to.
+我逐一查看改動過提示詞、編排腳本、工作流程與監控的 commit 及 pull request，留下那些讓決策在代理人、程式碼與人之間移動的改動，並記下每次改動是為了因應什麼。
 
-### Who decides each stage
+### 每個階段由誰決定
 
-| Stage | Who decides | How it is enforced |
+| 階段 | 由誰決定 | 如何強制執行 |
 | --- | --- | --- |
-| Accepting the request | Person (account manager) | Issue template and a trigger label |
-| Writing and self-checking the parser | Agent | Prompt, skill documents, a fixed tool list, and a required JSON metadata block at the end of the run |
-| New parser or fix of an existing one | Code | Recomputed from the base branch; the agent's own report is ignored |
-| Whether the file is acceptable | Code | Compile, package import, the class's `name` readable on the class, and a rule against new RSS parsers |
-| Plugin registration and test fixtures | Code | Fixed workflow steps; fixtures are regenerated, and committed ones are restored if none are produced |
-| Merging | Person | Pull request review |
-| Release and production check | Code | Daily release, then a job that checks that the parser is live in production |
-| Creating and enabling the producer | Code creates it; a person enables it | It is created only after the production check passes, and is disabled by default |
-| Opening a fix request | Code | Two weeks of production signals, then checks described below |
+| 接受請求 | 人（客戶經理） | issue 範本與觸發標籤 |
+| 撰寫並自我檢查解析器 | 代理人 | 提示詞、技能文件、固定的工具清單，以及執行結束時必須提供的 JSON 中繼資料區塊 |
+| 新增解析器或修復既有的 | 程式碼 | 依基底分支重新計算，忽略代理人自己的回報 |
+| 檔案是否可接受 | 程式碼 | 編譯、匯入套件、能從類別上讀到 `name`，以及禁止新增 RSS 解析器的規則 |
+| 外掛註冊與測試 fixture | 程式碼 | 固定的工作流程步驟；重新產生 fixture，若沒有產生，則還原已提交的 fixture |
+| 合併 | 人 | pull request 審查 |
+| 發布與正式環境檢查 | 程式碼 | 每日發布，之後由一項工作檢查解析器是否已在正式環境上線 |
+| 建立並啟用 producer | 程式碼建立，人啟用 | 只有在正式環境檢查通過後才建立，預設為停用 |
+| 開立修復請求 | 程式碼 | 兩週的正式環境訊號，再加上下文描述的檢查 |
 
-### Decisions pulled back from the agent
+### 從代理人手中收回的決策
 
-Each of these started as something the agent decided and ended as a rule enforced somewhere else:
+以下每一項一開始都由代理人決定，最後都變成在別處強制執行的規則：
 
-1. **New or fix.** The agent reported whether it had created a new parser, and the pull request title came from that report. The prompt defined "new" by whether the *file* existed, so adding a new parser class to an existing file was labeled a fix. The script now ignores the agent's answer and checks whether the *class* existed on the base branch.
-2. **Static-IP proxy.** For sites that block crawlers, the skill document told the agent to switch on a static-IP proxy. That setting only works after a person asks the site to allowlist the IP, so the agent was making an infrastructure decision it could not complete. It now reports a blocker instead. The opposite problem appeared in November: an agent reported a site as blocked after the normal fetch failed, although fetching through a proxy provider's browser-rendering mode worked. The prompt now tells the agent to try that option before reporting a blocker. Here the step gained an option rather than losing one.
-3. **Parser type.** RSS parsers cannot provide article bodies, so new parsers had to be article parsers. The prompt said so, but the pull request recorded that the prompt alone could not stop the agent from creating an RSS parser. The script now fails the run and opens no pull request.
-4. **Which listing to use.** A parenthetical in a skill document, "or a feed is the best listing source", let the agent replace the "latest news" block the requester asked for with a site-wide feed of unrelated categories. The wording was tightened so the agent may use a feed only when the issue gives one, or when no HTML listing page yields article links. This one is still enforced only by the prompt.
+1. **新增或修復。** 代理人會回報自己是否建立了新解析器，pull request 標題就取自這項回報。提示詞用*檔案*是否存在來定義「新增」，所以在既有檔案中加入新的解析器類別，會被標成修復。腳本現在忽略代理人的答案，改查基底分支上是否已有該*類別*。
+2. **固定 IP 代理伺服器。** 對於阻擋爬蟲的網站，技能文件要代理人開啟固定 IP 代理伺服器。這項設定只有在人請該網站把 IP 列入允許清單後才有效，所以代理人是在做一項自己無法完成的基礎設施決策。現在它改為回報阻礙。11 月則出現相反的問題：一般抓取失敗後，代理人就回報網站阻擋，但其實透過代理服務商的瀏覽器算繪模式就抓得到。提示詞現在要代理人先試那個選項，再回報阻礙。這一次，步驟是多了一個選項，而不是少了一個。
+3. **解析器類型。** RSS 解析器無法提供文章內文，所以新的解析器必須是文章解析器。提示詞有這樣寫，但 pull request 記錄，光靠提示詞無法阻止代理人建立 RSS 解析器。現在腳本會讓這次執行失敗，不開 pull request。
+4. **使用哪個列表。** 技能文件中有一句括號註記：「或 feed 是最好的列表來源」。這讓代理人把請求者要的「最新消息」區塊，換成混雜無關類別的全站 feed。措辭已經收緊：只有 issue 提供 feed，或沒有任何 HTML 列表頁能取得文章連結時，代理人才可以使用 feed。這一項目前仍只靠提示詞約束。
 
-The 37 closed agent pull requests point in the same direction, according to my own reading: in most of them I decided the usual repair pattern was not enough and that a person needed to choose how to fix the site.
+依我自己的判讀，那 37 個關閉的代理人 pull request 也指向同一個方向：其中大多數，我認定平常的修復模式不夠，需要由人選擇如何修復該網站。
 
-### Changing the agent harness and model as an unplanned stress test
+<a id="changing-the-agent-harness-and-model-as-an-unplanned-stress-test"></a>
 
-Moving from Claude Code to Pi with a different model kept the prompt and validation the same. Within three days, four failures showed up, and each was fixed outside the agent:
+### 更換代理人 harness 與模型：一次意外的壓力測試
 
-- **A literal reading of a rule.** The project instructions said every class attribute must have a type annotation. The new model annotated `name`, which the base class declares as a class variable. That turned it into an instance field, and the plugin scan crashed. The rule now follows how the base class declares each attribute, and the validator rejects a parser whose `name` cannot be read from the class.
-- **A step the prompt skipped.** The prompt's validation steps went from "import the class" straight to "run the CLI", but a new parser must first be registered as a plugin. A skill document described that step. The new model followed the prompt and failed; I do not know whether the earlier agent read the skill document or the gap simply never mattered in its runs. The registration commands are now in the prompt.
-- **Lost tool arguments.** Whenever the model issued several tool calls in one turn, every argument arrived as `{}`. Turns with one call worked. The pull request attributed this to how streamed arguments are matched up through the gateway, not to the model, and turned off parallel tool calls in the model configuration. A colleague who maintains the gateway later fixed the problem there; the pipeline still keeps parallel tool calls off.
-- **A missing output check.** A new parser's `ending_criteria` pointed at a class that did not exist on the page. The article body ran into the author box, the footer, and the cookie banner. The prompt had checked that the listing returned links, but not where the body ended. It now asks the agent to open a generated fixture and confirm both the end of the body and that the images belong to the article.
+從 Claude Code 換到 Pi 並改用不同模型時，提示詞與驗證都保持不變。三天內出現四次失敗，每一次都是在代理人之外修好的：
 
-That prompt fix did not hold, and the checks that replaced it came in three steps. On November 3, an agent pull request for a broken listing passed CI with zero new test cases: the workflow had restored the old fixtures, which still passed. The agent had said it could not confirm that test cases were generated, because the registration command's log pushed the parser CLI's output out of the last 50 KB that the tool keeps. Such pull requests are now opened as drafts. On November 11, another agent pull request had fixtures whose body was empty: the agent had put the body's own container in `ending_criteria`, which stops at the first match, and had also edited a shared base class and broken a sibling parser. The same truncation hid the CLI result. The prompt now runs the two commands separately, and a code check runs after fixtures are generated: it flags a fixture whose text is under 50 characters and re-runs the regression tests of every parser in the changed file. A day later, the parser CLI started to fail with a message when the listing returns no links, instead of printing nothing, and the check began to flag new parsers whose articles link to a second page that was never fetched. Unlike the checks above, these warnings do not fail the run: the pull request is opened as a draft with the reasons in its body.
+- **照字面理解規則。** 專案指示寫著每個類別屬性都必須有型別註記。新模型為 `name` 加上註記，但基底類別把它宣告為類別變數。這樣一來它就變成實例欄位，導致外掛掃描當掉。規則現在改為依照基底類別如何宣告各個屬性，驗證器也會拒絕無法從類別上讀到 `name` 的解析器。
+- **提示詞跳過的步驟。** 提示詞的驗證步驟從「匯入類別」直接跳到「執行 CLI」，但新的解析器必須先註冊成外掛。有一份技能文件描述了那個步驟。新模型照提示詞做，結果失敗；我不知道較早的代理人是讀了技能文件，還是這個缺口在它的執行中剛好從未造成影響。註冊命令現在已經寫進提示詞。
+- **工具引數遺失。** 只要模型在同一回合發出多個工具呼叫，每個引數到達時都變成 `{}`。只有一個呼叫的回合則正常。該 pull request 把原因歸於串流引數透過閘道時的配對方式，而不是模型，並在模型設定中關閉平行工具呼叫。後來維護閘道的同事在閘道端修好了問題；管線仍維持關閉平行工具呼叫。
+- **缺少輸出檢查。** 某個新解析器的 `ending_criteria` 指向頁面上不存在的 class。文章內文於是一路延伸到作者欄、頁尾與 cookie 橫幅。提示詞檢查過列表會傳回連結，卻沒有檢查內文在哪裡結束。現在它要求代理人打開一個產生的 fixture，確認內文的結尾，以及圖片確實屬於該文章。
 
-The draft check then raised false alarms. The next three agent pull requests, opened between November 16 and November 30, were all drafts with the same warning: the sibling regression tests had failed with a `TypeError`. The parsers were fine. The agent workflow ran Python 3.11, where testing whether a string is in an enum class raises that error; CI and production run Python 3.13, where the same test returns a boolean. Each draft was marked ready by hand and merged, and on November 30 the test code was changed to behave the same on both versions. No agent pull request has run since, so the fix has not been confirmed on a real run.
+這項提示詞修正沒有守住，取代它的檢查分三步到位。11 月 3 日，一個針對列表損壞的代理人 pull request 在沒有新增任何測試案例的情況下通過 CI：工作流程還原了舊的 fixture，而舊的仍會通過。代理人曾說它無法確認測試案例是否已產生，因為註冊命令的日誌把解析器 CLI 的輸出，擠出了工具保留的最後 50 KB。這類 pull request 現在會以草稿開立。11 月 11 日，另一個代理人 pull request 的 fixture 內文是空的：代理人把內文自己的容器放進 `ending_criteria`，而它會在第一個符合處停止；代理人還改了共用的基底類別，弄壞了一個同類解析器。同樣的截斷掩蓋了 CLI 結果。現在提示詞要求分開執行這兩個命令，並在產生 fixture 後執行一項程式碼檢查：標記文字少於 50 個字元的 fixture，並為改動檔案中的每個解析器重跑回歸測試。一天後，列表沒有傳回連結時，解析器 CLI 開始以失敗訊息結束，而不是什麼都不印；檢查也開始標記文章有第二頁連結、卻從未抓取該頁的新解析器。與上述檢查不同，這些警告不會讓執行失敗：pull request 會以草稿開立，並在內文寫明原因。
 
-The third failure was found only because of another change made the same week. The workflow now saves every agent event stream as a build artifact, with tokens redacted, even when the run fails. Two smaller details of the new agent harness also had to be handled in code: Pi exits with code 0 when the model call fails, so the script checks the final `stopReason`, and token usage has to be summed over every `message_end` event so retried calls are counted. One successful run under the new setup took 18 turns, about 67,000 input tokens, and about 2,200 output tokens.
+草稿檢查接著出現誤報。後續三個代理人 pull request 開立於 11 月 16 日到 11 月 30 日之間，全都是帶有相同警告的草稿：同類解析器的回歸測試因 `TypeError` 失敗。解析器其實沒問題。代理人的工作流程執行 Python 3.11，在這個版本中，測試某個字串是否在 enum 類別裡會拋出那個錯誤；CI 與正式環境執行 Python 3.13，同樣的測試則傳回布林值。每個草稿都由人手動標為可審查後合併，11 月 30 日則把測試程式碼改成在兩個版本上行為一致。此後還沒有執行過代理人 pull request，所以這項修正尚未在真實執行中得到確認。
 
-### After merge: release, producer, and monitor
+第三項失敗能被發現，全靠同一週做的另一項改動。工作流程現在會把每一條代理人事件串流存成建置產物，並遮蔽 token，即使執行失敗也一樣。新的代理人 harness 還有兩個較小的細節必須在程式碼中處理：模型呼叫失敗時，Pi 仍以代碼 0 結束，所以腳本會檢查最後的 `stopReason`；token 用量則必須加總每個 `message_end` 事件，才能把重試的呼叫算進去。在新設定下，一次成功的執行用了 18 個回合、約 67,000 個輸入 token，以及約 2,200 個輸出 token。
 
-The steps after merge followed the same pattern.
+### 合併之後：發布、producer 與監控
 
-**Producer timing.** Producers used to be created when the pull request merged. That was before the daily release that puts the parser in production. If an account manager enabled the producer early, its jobs failed against the production service. In the new version, the producer is created only after the production check confirms the parser is live. A single status field records progress and only moves forward, and each failure either turns the job red or leaves a comment on the issue. Two consequences come with it: producers can arrive up to a day later, and a name collision is treated as an error because producers cannot be looked up by name.
+合併後的步驟也遵循同樣的模式。
 
-**Monitor.** The monitor flags parsers whose production signals look broken for two weeks, then re-runs each one from CI as an active check before filing a fix request. One parser had 140 failures, 140 fallbacks to a generic LLM extractor, and no successes in a week. Even so, the active check passed every day for eight days, because the CI runner's IP was not blocked and production's was. The check had been allowed to overrule a week of production data from an environment that never took production's network path. A parser with no production successes is now reported regardless of the active check. In November the monitor also kept filing fix requests for a parser whose producers had all been disabled: a parser that nobody runs looked like a broken one. It now skips parsers used only by disabled producers, and keeps checking when it cannot read the producers' state.
+**Producer 的時機。** 以前，pull request 一合併就建立 producer。但那是在每日發布把解析器送上正式環境之前。如果客戶經理提早啟用 producer，它的工作就會在正式環境服務上失敗。在新版本中，正式環境檢查確認解析器已上線後，才建立 producer。進度由單一狀態欄位記錄，而且只會往前推進；每次失敗不是讓工作變紅，就是在 issue 留言。這也帶來兩項影響：producer 最多可能晚一天出現；另外，由於無法依名稱查詢 producer，名稱衝突會被當成錯誤。
 
-## Lessons and trade-offs
+**監控。** 監控會標記正式環境訊號連續兩週看似異常的解析器，再從 CI 逐一重跑，作為開立修復請求前的主動檢查。某個解析器在一週內有 140 次失敗、140 次退回通用 LLM 萃取器，而且沒有一次成功。即使如此，主動檢查仍連續八天每天通過，因為 CI 執行器的 IP 沒有被阻擋，正式環境的則有。這項檢查的環境從未走過正式環境的網路路徑，卻被允許推翻一週的正式環境資料。現在，只要解析器在正式環境一次都沒成功，不論主動檢查結果如何都會回報。11 月時，監控還不斷為一個 producer 已全部停用的解析器開立修復請求：沒有人在執行的解析器，看起來就像壞掉的。它現在會跳過只供停用 producer 使用的解析器；如果無法讀取 producer 的狀態，則繼續檢查。
 
-**Autonomy grew inside the step and shrank at its edges.** The agent version does more than the four-call version: it chooses what to fetch, how to probe the site, and when its own output looks right. Meanwhile, the inputs other systems depend on, such as the pull request type, the parser type, infrastructure settings, and when downstream jobs start, moved into code or to a person. The agent owns one step; the pipeline owns the edges.
+## 經驗與取捨
 
-**When a decision is moved, the rule has to move with it.** Changing the prompt was the first fix almost every time. It was not enough when the agent had a plausible reason to do otherwise (the RSS parser) or when a document left room for its own judgment (the parenthetical about feeds). A rule that matters downstream ended up as a code check that fails the run, not as prompt wording.
+**自主性在步驟之內增加，在步驟邊緣縮小。** 代理人版本做的事比四次呼叫的版本多：它選擇要抓什麼、如何探測網站，以及自己的輸出何時看起來正確。同時，其他系統所依賴的輸入，例如 pull request 類型、解析器類型、基礎設施設定，以及下游工作何時啟動，都移到了程式碼或人手中。代理人負責一個步驟，管線負責邊緣。
 
-**Swapping the agent harness and model also tests the surrounding pipeline.** Most of the new failures came from places where the pipeline had relied on something unstated: a step that existed only in a skill document, or an annotation rule that worked only if read sensibly instead of literally. Those dependencies were invisible until the agent changed. Each fix made the requirement explicit in the prompt, validator, or configuration, and that also protects against the next swap.
+**決策移走時，規則也必須跟著移。** 幾乎每次都是先改提示詞。如果代理人有看似合理的理由不照做（RSS 解析器），或文件為它自己的判斷留了空間（關於 feed 的括號註記），改提示詞就不夠。對下游重要的規則，最後都變成會讓執行失敗的程式碼檢查，而不是提示詞中的措辭。
 
-**The executor's own success signal is not success.** The same mistake appeared in four places. The agent's self-reported action type was wrong. The agent harness exited with code 0 on a model failure. The CI-side parser check passed while production failed. Producers existed before the parser was live. In each case the fix was to take the decision from a source closer to the real outcome.
+**更換代理人 harness 與模型，也會測試周邊管線。** 大多數新失敗，都來自管線依賴了某些沒有明說的東西：某個步驟只寫在技能文件裡，或某條註記規則只有在合理解讀、而非照字面解讀時才有效。這些相依關係在代理人更換之前是看不見的。每次修正都把要求明確寫進提示詞、驗證器或設定，也因此能為下一次更換提供保護。
 
-**A check is only as good as the environment it runs in.** Two checks disagreed with production for the same reason. The monitor's active check passed because the CI runner was not blocked, and the output check failed because the agent workflow ran an older Python. One hid a real failure; the other reported one that did not exist. Both ran somewhere other than where the parser runs.
+**執行者自己的成功訊號不等於成功。** 同樣的錯誤出現在四個地方。代理人自行回報的動作類型是錯的。模型失敗時，代理人 harness 仍以代碼 0 結束。CI 端的解析器檢查通過，正式環境卻失敗。解析器還沒上線，producer 就已存在。每一次的修正，都是改從更接近真實結果的來源作決策。
 
-**The same question, answered from the other side.** [Fixed workflow or model decision](fixed-workflow-or-model-decision.md#my-answer) records an agent product that moved steps from code to the model, because what a user means cannot be listed in advance. Here the agent took over one step, and the later moves went the other way, at the edges where other systems use its output. The two cases reach a similar rule from opposite directions: that note finds that a reminder from code does not move a decision, and here a prompt rule did not hold where it mattered downstream. In both, only a check that blocks the action, or a person, took the decision away from the model. Both also changed the model and the harness at once. There, checks sized for one model became the main place where work stopped; here, the pipeline's unstated dependencies surfaced as failures.
+**檢查的好壞，取決於它執行的環境。** 有兩項檢查因同樣的原因與正式環境不一致。監控的主動檢查通過，是因為 CI 執行器沒有被阻擋；輸出檢查失敗，是因為代理人工作流程執行了較舊的 Python。一個掩蓋了真正的失敗，另一個則回報了不存在的失敗。兩者都不是在解析器實際執行的地方執行。
 
-**Costs I accepted.** Every check that fails a run turns a weak parser into no pull request at all, and the requester waits for a person. The later output checks open a draft instead, which keeps the agent's work but relies on a reviewer reading the warning; when the first three warnings were all false alarms, that reliance was the weak point. Producers arrive later. Rules written for one model can be too strict for another. And because the workflow runs only the version on the main branch, several fixes could be confirmed only by merging and running them on a real issue.
+**同一個問題，從另一側回答。** [固定工作流程或模型決策](fixed-workflow-or-model-decision.md#my-answer)記錄了一個代理人產品把步驟從程式碼移給模型，因為使用者的意思無法事先一一列出。在這裡，代理人接手了一個步驟，之後的移動則是反方向，發生在其他系統使用其輸出的邊緣。兩個案例從相反方向得到類似的規則：那篇筆記發現，程式碼給的提醒並不能移走決策；這裡則是提示詞規則在對下游重要的地方沒有守住。在兩個案例中，都只有會阻擋動作的檢查，或是人，才能把決策從模型手中拿走。兩者也都同時更換了模型與 harness。在那篇中，為某個模型量身設定的檢查，成了工作停下來的主要原因；在這裡，則是管線沒有明說的相依關係以失敗的形式浮現。
 
-## Course connections
+**我接受的代價。** 每項會讓執行失敗的檢查，都會把一個不夠好的解析器變成完全沒有 pull request，請求者就得等人處理。後來的輸出檢查改為開草稿，保留了代理人的工作，但有賴審查者閱讀警告；前三次警告全都是誤報，這項依賴就成了弱點。Producer 會較晚出現。為某個模型寫的規則，對另一個模型可能過於嚴格。此外，工作流程只執行主分支上的版本，所以有幾項修正只能先合併，再在真實 issue 上執行，才能確認。
 
-[Lecture 6](../lectures/06-agent-design-patterns-and-scaffolds.md#part-1-workflows-versus-agents-pdf-pages-1-12) asks where control flow lives and places systems on a spectrum from code-orchestrated workflows to agents. This pipeline did not move along that spectrum as a whole. The parser-writing step moved toward the agent end; the stages around it stayed as a code-orchestrated workflow, and some decisions moved further toward code. The [Workflows versus agents](../concepts/workflows-vs-agents.md) page describes the same choice at the level of a whole system; this case suggests making it step by step. That is my reading of my system, not a claim from the lecture.
+## 課程連結
 
-Lecture 5 asks the same question ([where does control flow live?](../lectures/05-frameworks-and-orchestration.md#where-does-control-flow-live)) and returns to it in its advice to [start with the simplest control flow that fits](../lectures/05-frameworks-and-orchestration.md#start-with-the-simplest-control-flow-that-fits): if code already knows the sequence, a workflow may be enough. The edges of this pipeline are that case; the order of review, release, production check, and producer creation never needed a model.
+[第 6 講](../lectures/06-agent-design-patterns-and-scaffolds.md#part-1-workflows-versus-agents-pdf-pages-1-12)問控制流在哪裡，並把系統放在從程式碼編排的工作流程到代理人的光譜上。這條管線並不是整體沿著光譜移動。撰寫解析器的步驟往代理人那一端移動；周圍的階段仍是由程式碼編排的工作流程，有些決策還更往程式碼靠攏。[工作流程與代理人](../concepts/workflows-vs-agents.md)頁面在整個系統的層次上描述相同的選擇；這個案例則建議逐步驟來決定。這是我對自己系統的解讀，不是課堂的主張。
 
-The [Lecture 1 companion on workflow and agent examples](../lectures/01c-workflow-and-agent-examples.md) contrasts Agentless, where code decides the steps, with SWE-agent, where the model does, on a task close to this one: turn an issue into a code change. The first two setups here follow the same split, the four-call version like Agentless and the Claude Code version like SWE-agent. Unlike the papers, I did not run both on the same set of issues, so this note cannot say which one produced better parsers.
+第 5 講問了同樣的問題（[控制流在哪裡？](../lectures/05-frameworks-and-orchestration.md#where-does-control-flow-live)），並在建議[從符合需求的最簡單控制流開始](../lectures/05-frameworks-and-orchestration.md#start-with-the-simplest-control-flow-that-fits)時再次談到：如果程式碼已經知道順序，工作流程可能就夠了。這條管線的邊緣正是這種情況；審查、發布、正式環境檢查與建立 producer 的順序，從來不需要模型。
 
-[Lecture 5's harness comparison](../lectures/05-frameworks-and-orchestration.md#part-4-open-source-agent-harnesses-pdf-pages-78-89) describes Pi as having a small tool set and no built-in permission system, so access control comes from how it is launched. In this pipeline that came from the launch script: a fixed tool list without web fetch and a required metadata block. As far as I can tell, the bash tool still lets the agent fetch pages, so the tool list narrows what the agent can do but does not enforce a network boundary. [Agent harness design](../concepts/agent-harness-design.md) discusses what the harness owns around the model loop. In this case, the decisive parts were in the surrounding pipeline: the checks that run after the loop ends.
+[第 1 講關於工作流程與代理人範例的延伸閱讀](../lectures/01c-workflow-and-agent-examples.md)對照了 Agentless 與 SWE-agent，前者由程式碼決定步驟，後者由模型決定；任務也與這裡相近：把 issue 變成程式碼變更。這裡的前兩種設定也是同樣的劃分，四次呼叫的版本像 Agentless，Claude Code 版本像 SWE-agent。與那些論文不同的是，我沒有在同一組 issue 上執行兩者，所以本筆記無法說明哪一種寫出的解析器比較好。
 
-Lecture 5 also shows that [the harness can change the result](../lectures/05-frameworks-and-orchestration.md#the-harness-can-change-the-result): the same model scores differently on a benchmark inside different harnesses. The swap here changed the harness and the model at once, so it cannot separate their effects. What it did show is a different cost of a swap: the surrounding pipeline had depended on how the earlier setup happened to behave, and those dependencies appeared as failures rather than as a lower score. Its advice to [make failures visible and recoverable](../lectures/05-frameworks-and-orchestration.md#make-failures-visible-and-recoverable) matches the fixes: saving every event stream, checking the final `stopReason` instead of the exit code, and making each producer failure turn the job red or leave a comment.
+[第 5 講的 harness 比較](../lectures/05-frameworks-and-orchestration.md#part-4-open-source-agent-harnesses-pdf-pages-78-89)描述 Pi 的工具組很小，也沒有內建權限系統，所以存取控制來自啟動它的方式。在這條管線中，存取控制來自啟動腳本：一份不含網頁抓取的固定工具清單，以及必須提供的中繼資料區塊。就我所知，bash 工具仍讓代理人可以抓取頁面，所以工具清單縮小了代理人能做的事，但並未強制網路邊界。[代理人 harness 設計](../concepts/agent-harness-design.md)討論 harness 在模型迴圈周圍負責什麼。在這個案例中，關鍵的部分位於周邊管線：迴圈結束後才執行的檢查。
 
-[Structured output and validation](../concepts/structured-output-and-validation.md) separates checking a value's shape, its meaning, and whether the producer has the authority to set it. The metadata block passed shape checks from the beginning. The "new or fix" field failed on meaning, and the static-IP setting failed on authority: the agent could write the setting but could not obtain the allowlist it depended on. Both were fixed by taking the decision away from the agent, not by validating its answer more strictly.
+第 5 講也指出 [Harness 可能改變結果](../lectures/05-frameworks-and-orchestration.md#the-harness-can-change-the-result)：同一個模型放進不同 harness，在基準測試上的分數不同。這裡的更換同時改變了 harness 與模型，所以無法區分兩者的影響。它顯示的是更換的另一種代價：周邊管線依賴了先前設定恰好表現出的行為，而這些相依關係是以失敗浮現，不是以較低的分數呈現。課堂建議[讓失敗看得見、也能恢復](../lectures/05-frameworks-and-orchestration.md#make-failures-visible-and-recoverable)，這與各項修正相符：儲存每條事件串流、檢查最後的 `stopReason` 而不是結束代碼，以及讓每次 producer 失敗不是使工作變紅，就是留下留言。
 
-Lecture 17's accident categories name two of the patterns above. Under [wrong action](../lectures/17-safety-and-risks.md#wrong-action-helpful-intent-can-exceed-appropriate-authority), a command that runs correctly can still exceed the authority the task carries. The static-IP setting is such a case, with one difference: a skill document told the agent to change it, so the fix was to remove that authority from the instructions, not to make the agent read the task more narrowly. Under [wrong report](../lectures/17-safety-and-risks.md#wrong-report-completion-claims-need-evidence), completion claims need evidence. The lecture's examples are agents' own reports; in this pipeline the same rule also applied to the agent harness's exit code and to a CI check, which is my extension, not the lecture's claim.
+[結構化輸出與驗證](../concepts/structured-output-and-validation.md)把三件事分開檢查：值的形狀、它的意義，以及產生者是否有權設定它。中繼資料區塊從一開始就通過形狀檢查。「新增或修復」欄位在意義上失敗，固定 IP 設定則在權限上失敗：代理人可以寫入設定，卻無法取得它所依賴的允許清單。兩者的修正都是把決策從代理人手中拿走，而不是更嚴格地驗證它的答案。
 
-## Limits and open questions
+第 17 講的事故分類點出了上述模式中的兩種。在[錯誤的動作](../lectures/17-safety-and-risks.md#wrong-action-helpful-intent-can-exceed-appropriate-authority)中，正確執行的命令仍可能超出任務所賦予的權限。固定 IP 設定就是這種情況，但有一點不同：是技能文件叫代理人去改它，所以修正方式是從指示中移除那項權限，而不是讓代理人更狹義地解讀任務。在[錯誤的回報](../lectures/17-safety-and-risks.md#wrong-report-completion-claims-need-evidence)中，完成的主張需要證據。課堂的例子是代理人自己的回報；在這條管線中，同樣的規則也適用於代理人 harness 的結束代碼與一項 CI 檢查，這是我的延伸，不是課堂的主張。
 
-- This is one pipeline maintained mostly by one person, read by that person. The repository is private, and readers cannot check the pull requests behind the claims above.
-- The counts are point-in-time totals, not rates. I have not measured how often agent pull requests are merged without edits, under any of the three setups, so this note does not compare their quality.
-- The reasons for closing agent pull requests come from my memory and judgment; I did not reclassify them one by one.
-- The output check's 50-character threshold flags about 2% of existing fixtures, mostly parsers for image or video pages or for collection videos; whether it is the right cut-off has not been measured.
-- The Python version fix for the output check (November 30) had not run on a real agent pull request by December 6.
-- **Open questions:** Is there a way to find hidden dependencies on a particular model's habits before a swap, for example by running the same issues through two harness-and-model pairs and diffing the event streams? Which of the remaining prompt-only rules, such as the listing-section rule, can become a code check without rejecting legitimate parsers?
+## 限制與未解問題
+
+- 這是一條主要由一個人維護的管線，而且由那個人自己解讀。Repo 是私有的，讀者無法查核上述主張背後的 pull request。
+- 各項計數是某個時間點的總數，不是比率。我沒有量測過在三種設定下，代理人 pull request 不經修改就合併的頻率，所以本筆記不比較它們的品質。
+- 關閉代理人 pull request 的原因來自我的記憶與判斷；我沒有逐一重新分類。
+- 輸出檢查的 50 字元門檻，會標記約 2% 的既有 fixture，大多是圖片頁、影片頁或合輯影片用的解析器；這個切點是否適當，還沒有量測。
+- 輸出檢查的 Python 版本修正（11 月 30 日），到 12 月 6 日為止還沒有在真實的代理人 pull request 上執行過。
+- **未解問題：** 有沒有辦法在更換之前，找出對特定模型習慣的隱藏相依，例如用兩組 harness 與模型的組合執行相同的 issue，再比較事件串流的差異？其餘只靠提示詞約束的規則，例如列表版面規則，有哪些可以變成程式碼檢查，而不會拒絕正當的解析器？

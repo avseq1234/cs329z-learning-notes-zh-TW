@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="352" viewBox="0 0 640 352" role="img" aria-labelledby="title description">
-  <title id="title">Centralized</title>
-  <desc id="description">The centralized pattern. The input goes to an orchestrator agent, which assigns work to three worker agents and receives their results, then produces the output. Workers do not talk to each other directly.</desc>
+  <title id="title">集中式</title>
+  <desc id="description">集中式模式。輸入交給編排者代理人，由它把工作分配給三個工作者代理人並接收結果，再產生輸出。工作者之間不直接對話。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,24 +61,24 @@
   </style>
 
   <rect class="background" width="640" height="352" rx="8"/>
-  <text class="heading" x="24" y="46">Centralized</text>
-  <text class="sub muted" x="24" y="80">An orchestrator assigns work and reads every result.</text>
+  <text class="heading" x="24" y="46">集中式</text>
+  <text class="sub muted" x="24" y="80">由編排者分配工作，並讀取每一項結果。</text>
   <rect class="f-neutral" x="24" y="112" width="76" height="52" rx="8"/>
-  <text class="bodyb" x="62" y="144.3" text-anchor="middle">In</text>
+  <text class="bodyb" x="62" y="144.3" text-anchor="middle">輸入</text>
   <rect class="f-blue" x="210" y="112" width="220" height="52" rx="8"/>
-  <text class="bodyb" x="320" y="144.3" text-anchor="middle">Orchestrator</text>
+  <text class="bodyb" x="320" y="144.3" text-anchor="middle">編排者</text>
   <rect class="f-neutral" x="540" y="112" width="76" height="52" rx="8"/>
-  <text class="bodyb" x="578" y="144.3" text-anchor="middle">Out</text>
+  <text class="bodyb" x="578" y="144.3" text-anchor="middle">輸出</text>
   <path class="connector" d="M102 138 L208 138"/>
   <path class="connector" d="M199.0 143.5 L208 138 L199.0 132.5"/>
   <path class="connector" d="M432 138 L538 138"/>
   <path class="connector" d="M529.0 143.5 L538 138 L529.0 132.5"/>
   <rect class="f-neutral" x="40" y="250" width="160" height="52" rx="8"/>
-  <text class="bodyb" x="120" y="282.3" text-anchor="middle">Worker 1</text>
+  <text class="bodyb" x="120" y="282.3" text-anchor="middle">工作者 1</text>
   <rect class="f-neutral" x="240" y="250" width="160" height="52" rx="8"/>
-  <text class="bodyb" x="320" y="282.3" text-anchor="middle">Worker 2</text>
+  <text class="bodyb" x="320" y="282.3" text-anchor="middle">工作者 2</text>
   <rect class="f-neutral" x="440" y="250" width="160" height="52" rx="8"/>
-  <text class="bodyb" x="520" y="282.3" text-anchor="middle">Worker 3</text>
+  <text class="bodyb" x="520" y="282.3" text-anchor="middle">工作者 3</text>
   <path class="connector" d="M240 166 L120 248"/>
   <path class="connector" d="M124.3 238.4 L120 248 L130.5 247.5"/>
   <path class="connector" d="M235.7 175.6 L240 166 L229.5 166.5"/>
@@ -88,5 +88,5 @@
   <path class="connector" d="M400 166 L520 248"/>
   <path class="connector" d="M509.5 247.5 L520 248 L515.7 238.4"/>
   <path class="connector" d="M410.5 166.5 L400 166 L404.3 175.6"/>
-  <text class="small muted" x="320" y="334" text-anchor="middle">Workers report only to the orchestrator.</text>
+  <text class="small muted" x="320" y="334" text-anchor="middle">工作者只向編排者回報。</text>
 </svg>

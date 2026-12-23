@@ -1,46 +1,46 @@
-# Reproducible and honest evaluation
+# 可重現且誠實的評估
 
-**Course source:** [Lecture 13: What makes a score trustworthy?](../lectures/13-evaluation-fundamentals-and-benchmark-design.md#part-5-what-makes-a-score-trustworthy-pdf-pages-63-71) | [PDF pages 63-69](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=63)
+**課程來源：** [第 13 講：分數怎樣才值得信任？](../lectures/13-evaluation-fundamentals-and-benchmark-design.md#part-5-what-makes-a-score-trustworthy-pdf-pages-63-71) | [PDF 第 63-69 頁](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=63)
 
-## The question
+## 核心問題
 
-What must we record and disclose so someone else can reconstruct an evaluation and audit its claims?
+我們必須記錄並揭露什麼，別人才能重建評估並稽核其中的主張？
 
-## A good benchmark can still produce a misleading report
+## 好的基準測試，仍可能產生誤導的報告
 
-Benchmark design concerns the usefulness of the tasks and grading. Score trustworthiness also depends on how the experiment is run and reported ([PDF page 64](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=64)).
+基準測試（benchmark）的設計，談的是任務與評分是否有用。分數是否可信，還取決於如何執行與回報實驗（[PDF 第 64 頁](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=64)）。
 
-| Reporting quality | What to make explicit |
+| 回報特質 | 要明確說明什麼 |
 | --- | --- |
-| **Fair** | Follow the declared harness, tools, budgets, attempts, settings, and access rules; disclose deviations. |
-| **Reproducible** | Pin the model, harness, task collection, and environment; record configuration and seeds. |
-| **Transparent** | Disclose runs, aggregation, uncertainty, resources, and exclusions. |
-| **Honest** | Keep testing separate from tuning, avoid cherry-picking, and release the evaluated system. |
+| **公平** | 遵循宣告的 harness、工具、額度、嘗試次數、設定與存取規則；揭露偏離之處。 |
+| **可重現** | 固定模型、harness、任務集合與環境；記錄設定與亂數種子。 |
+| **透明** | 揭露執行次數、彙總方式、不確定性、資源與排除項目。 |
+| **誠實** | 把測試與調整分開，不挑選好看的結果，並發布受評的系統。 |
 
-Here, fair means comparable evaluation conditions. A benchmark may intentionally allow different harnesses; the report should state what comparison it supports. See [benchmark tasks and evaluation protocols](benchmark-tasks-and-evaluation-protocols.md).
+這裡的公平，是指評估條件可以比較。基準測試可以刻意允許不同 harness；報告應說明這能支持什麼樣的比較。請見[基準測試任務與評估協定](benchmark-tasks-and-evaluation-protocols.md)。
 
-## Pin identities, not moving labels
+## 固定明確身分，不要使用會變動的標籤
 
-The lecture illustrates recording the model snapshot, reasoning effort, temperature, harness version, dataset revision, container-image digest, and seeds ([PDF page 66](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=66)). A name such as `latest` can resolve to different contents later.
+課堂示範記錄模型快照、推理強度、溫度、harness 版本、資料集修訂版、容器映像檔摘要（digest）與亂數種子（[PDF 第 66 頁](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=66)）。像 `latest` 這樣的名稱，之後可能指向不同內容。
 
-**Practical extension:** Version pinning and seeds improve traceability without promising byte-identical outputs from stochastic models or external services. Record the rerun procedure and observed variation too. Statistical interpretation belongs in [evaluation uncertainty and cost](evaluation-uncertainty-and-cost.md).
+**實務延伸：** 固定版本與亂數種子可以改善可追溯性，但不保證隨機模型或外部服務產生逐位元組相同的輸出。也要記錄重跑程序與觀察到的變異。統計上的解讀，屬於[評估的不確定性與成本](evaluation-uncertainty-and-cost.md)的範圍。
 
-## Separate three reporting failures
+## 區分三種回報失敗
 
-The [honesty slide](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=68) identifies distinct problems:
+[誠實性投影片](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=68)指出幾個不同的問題：
 
-1. **Test-set tuning:** changing prompts, code, or system selection repeatedly in response to test results makes those results an optimization signal.
-2. **Cherry-picked runs:** selecting favorable outcomes without disclosing the sampling and selection procedure misrepresents the reported performance.
-3. **Release mismatch:** distributing a different system from the one evaluated leaves the published result unsupported for that release.
+1. **在測試集上調整：** 根據測試結果，反覆修改提示詞、程式碼或系統選擇，會讓這些結果變成最佳化訊號。
+2. **挑選好看的執行結果：** 選出有利的結果，卻不揭露取樣與選擇程序，會歪曲回報的表現。
+3. **發布版本不符：** 如果發布的系統與受評系統不同，已公布的結果就不能支持該發布版本。
 
-Test-set tuning does not require a model to have memorized training examples or recognized the benchmark. It can occur through an engineer's development loop. See [evaluation contamination and awareness](evaluation-contamination-and-awareness.md) for the related information-exposure risks.
+在測試集上調整，不一定代表模型記住了訓練範例，或認出了基準測試；它也可能透過工程師的開發迴圈發生。相關的資訊暴露風險，請見[評估汙染與評估察覺](evaluation-contamination-and-awareness.md)。
 
-## Repeated trials can be legitimate evidence
+## 重複試驗可以是正當的證據
 
-Repeating evaluations can estimate single-attempt performance and its variation. Keeping only the best of several runs and labeling it `pass@1` changes what was measured. Report the attempt count, aggregation, and any selection mechanism, including its cost.
+重複評估可以估計單次嘗試的表現及其變異。只保留多次執行中最好的一次，並標示為 `pass@1`，就改變了所衡量的東西。請回報嘗試次數、彙總方式與任何選擇機制，包括其成本。
 
-The lecture's reporting checklist also asks for excluded tasks ([PDF page 69](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=69)). Exclusions change which cases and denominator the score covers. A report should let a reader distinguish a task failure from an environment problem and understand how each was counted.
+課堂的回報檢查清單也要求列出排除的任務（[PDF 第 69 頁](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=69)）。排除任務會改變分數所涵蓋的案例與分母。報告應該讓讀者能區分任務失敗與環境問題，並了解兩者各自如何計算。
 
-## Check your understanding
+## 檢查你的理解
 
-A team records a container digest and seeds but selects its best prompt using the test set, reports its luckiest run, and releases a newer implementation. Which parts of reproducibility are documented, and which claims remain compromised?
+某個團隊記錄了容器摘要與亂數種子，但用測試集挑選最佳提示詞、回報最幸運的一次執行，並發布了較新的實作。可重現性的哪些部分有記錄？哪些主張仍有問題？

@@ -1,35 +1,35 @@
-# Adaptive attacks and safety evaluation
+# 自適應攻擊與安全評估
 
-**Course source:** [Lecture 17: Tool-result injection](../lectures/17-safety-and-risks.md#tool-result-injection-measure-usefulness-and-security-together) and [adaptive attackers](../lectures/17-safety-and-risks.md#adaptive-attackers-test-the-actual-defense) | [PDF page 36](https://web.stanford.edu/class/cs329z/slides/lecture17.pdf#page=36), [51-52](https://web.stanford.edu/class/cs329z/slides/lecture17.pdf#page=51), and [57](https://web.stanford.edu/class/cs329z/slides/lecture17.pdf#page=57)
+**課程來源：** [第 17 講：工具結果注入](../lectures/17-safety-and-risks.md#tool-result-injection-measure-usefulness-and-security-together)與[自適應攻擊者](../lectures/17-safety-and-risks.md#adaptive-attackers-test-the-actual-defense) | [PDF 第 36 頁](https://web.stanford.edu/class/cs329z/slides/lecture17.pdf#page=36)、[第 51-52 頁](https://web.stanford.edu/class/cs329z/slides/lecture17.pdf#page=51)與[第 57 頁](https://web.stanford.edu/class/cs329z/slides/lecture17.pdf#page=57)
 
-## The question
+## 核心問題
 
-What changes when attackers optimize against the actual defense, and how should a safety result be interpreted?
+如果攻擊者針對實際的防禦進行最佳化，會有什麼不同？安全評估的結果又該如何解讀？
 
-## Fixed tests and adaptive search ask different questions
+## 固定測試與適應性搜尋問的是不同問題
 
-A fixed attack set tests responses to known candidates. An **adaptive attacker** tailors candidates to the defended system, using observed scores or outcomes to propose, evaluate, select, and revise attacks. Access may include model details, defense knowledge, or repeated queries; the available access and budget affect what the result establishes.
+固定的攻擊集測試的是對已知候選攻擊的反應。**自適應攻擊者**（adaptive attacker）則針對受保護的系統量身打造候選攻擊，利用觀察到的分數或結果來提出、評估、選擇和修訂攻擊。攻擊者的存取權可能包括模型細節、對防禦的了解，或反覆查詢；可用的存取權和預算，會影響結果能證明什麼。
 
-Lecture 17 reports substantially higher attack success against several tested defenses under adaptive attacks than under weaker comparisons. This challenges those robustness claims under the evaluated conditions. It does not establish that all defenses fail or that every attacker has the same capabilities.
+第 17 講指出，在幾種受測防禦上，自適應攻擊的成功率遠高於較弱的對照攻擊。這質疑了那些防禦在受評估條件下的穩健性主張。但它並未證明所有防禦都會失敗，或每個攻擊者都有相同的能力。
 
-## Measure legitimate usefulness and attacker success separately
+## 分開量測正當的有用性與攻擊者的成功
 
-| Measurement | Question |
+| 量測 | 問題 |
 | --- | --- |
-| **Unattacked utility** | Can the system complete legitimate tasks without malicious interference? |
-| **Utility under attack** | Can it still complete those tasks when attacked? |
-| **Attacker success** | Did the specified unauthorized action, disclosure, or answer manipulation occur? |
+| **未受攻擊時的有用性** | 沒有惡意干擾時，系統能否完成正當任務？ |
+| **受到攻擊時的有用性** | 受到攻擊時，它是否仍能完成那些任務？ |
+| **攻擊者的成功** | 指定的未授權動作、洩漏或答案操弄，是否發生了？ |
 
-An agent can complete a summary and also leak it. Refusing everything can avoid some attacks while eliminating useful assistance. One overall success label conceals these differences; the [AgentDojo discussion](../lectures/17-safety-and-risks.md#tool-result-injection-measure-usefulness-and-security-together) makes the distinction concrete.
+代理人可能完成了摘要，同時也洩漏了它。拒絕一切可以避免某些攻擊，卻也失去了有用的協助。單一的整體成功標籤會掩蓋這些差異；[AgentDojo 的討論](../lectures/17-safety-and-risks.md#tool-result-injection-measure-usefulness-and-security-together)具體說明了這項區分。
 
-## Report the conditions and denominator
+## 回報條件與分母
 
-**Practical extension:** Preserve the attacker-controlled surface, target outcome, permitted access, search budget, task set, model/harness/defense versions, and outcome checker. State whether a figure reports counts, per-attempt success, or whether an event happened at least once across a longer run. These are different measurements.
+**實務延伸：** 請保留攻擊者控制的攻擊面、目標結果、允許的存取權、搜尋預算、任務集、模型／harness（代理人執行框架）／防禦的版本，以及結果檢查器。說明數字回報的是次數、每次嘗試的成功率，還是某事件在較長的執行中是否至少發生一次。這些是不同的量測。
 
-For example, CaMeL's lecture chart separates domain-level utility from successful attack counts. Its security axis is not a success percentage, and its utility costs vary across domains. Retain both sides of the comparison rather than treating a low attack count as cost-free protection.
+例如，課堂上 CaMeL 的圖表，把各領域的有用性與成功攻擊次數分開。它的安全性座標軸不是成功百分比，有用性的代價也因領域而異。請保留比較的兩面，而不是把攻擊次數低當成沒有代價的保護。
 
-See [agent threat modeling](agent-threat-modeling.md) for defining the threat and [reproducible and honest evaluation](reproducible-and-honest-evaluation.md) for preserving comparison conditions. New attacks can expose gaps left by a passing fixed suite.
+如何定義威脅，請見[代理人威脅建模](agent-threat-modeling.md)；如何保留比較條件，請見[可重現且誠實的評估](reproducible-and-honest-evaluation.md)。即使通過了固定的測試套件，新的攻擊仍可能揭露其中的缺口。
 
-## Check your understanding
+## 檢查你的理解
 
-A defense blocks all published attacks but fails after an attacker queries it repeatedly. Which claim did the fixed suite support, and what access and budget details are needed to interpret the new result?
+一項防禦擋下了所有已公開的攻擊，但在攻擊者反覆查詢之後失守。固定的測試套件支持了哪項主張？要解讀新的結果，還需要哪些關於存取權和預算的細節？

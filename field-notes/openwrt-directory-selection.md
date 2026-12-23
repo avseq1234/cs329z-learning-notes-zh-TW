@@ -1,55 +1,59 @@
-# Choosing which directories a coding assistant reads in an OpenWrt-based SDK
+# 在以 OpenWrt 為基礎的 SDK 中，選擇程式助理要讀哪些目錄
 
-**Contributor:** [@owenlili](https://github.com/owenlili)
+**貢獻者：** [@owenlili](https://github.com/owenlili)
 
-**Source type:** Personal experience
+**來源類型：** 個人經驗
 
-**Evidence basis:** The contributor's Copilot-assisted investigation, device logs, and verification after a fix. Examples use OpenWrt's public layout instead of the vendor SDK; no controlled comparison is reported.
+**證據依據：** 貢獻者在 Copilot 協助下所做的調查、裝置日誌，以及修正後的驗證。範例使用 OpenWrt 的公開目錄結構，而不是供應商的 SDK；沒有回報對照比較。
 
-**Course connections:** [Context engineering for agents](../concepts/context-engineering.md); [Lecture 2: Context engineering](../lectures/02-llms-for-builders.md#context-engineering-choosing-what-the-model-sees)
+**課程連結：** [代理人的上下文工程](../concepts/context-engineering.md)；[第 2 講：上下文工程](../lectures/02-llms-for-builders.md#context-engineering-choosing-what-the-model-sees)
 
-## Case and context
+## 案例與背景
 
-### The practice
+### 做法
 
-I work on firmware built from a vendor SDK based on OpenWrt. To share this publicly, I use OpenWrt's public directory layout for the examples below instead of the vendor's.
+我負責的韌體是用供應商 SDK 建置的，而該 SDK 以 OpenWrt 為基礎。為了能公開分享，以下範例使用 OpenWrt 的公開目錄結構，而不是供應商的結構。
 
-## Approach and evidence
+<a id="approach-and-evidence"></a>
 
-When I use an AI coding assistant (GitHub Copilot) to find the cause of a problem, I prepare context in advance as instruction files that Copilot attaches automatically ([how I set this up](#how-i-set-this-up)):
+## 做法與證據
 
-- **What to read and what to skip.** This practice came from a teammate: write down which directories the assistant should read and which it should skip. As the teammate put it, letting the assistant read every directory takes a long time and uses a lot of tokens. For example, `build_dir` holds files generated during the build, so the assistant should skip it. The directories that hold package Makefiles, and the separate directories that hold the source code, are where it should look.
-- **Summaries of some directories.** I added this part myself. I ran the assistant once beforehand to summarize which features some directories contain, and I keep those summaries with the other instruction files.
+我用 AI 程式助理（GitHub Copilot）找問題原因時，會事先準備好上下文，寫成 Copilot 會自動附上的指示檔案（[我如何設定](#how-i-set-this-up)）：
 
-The two parts keep the assistant's context small in different ways. The list of what to read and what to skip limits which directories it reads, and the summaries give it a short description of some directories instead of their full contents. Because this context is already in place, each investigation needs only one more step: describing the problem and pointing the assistant to a related function or directory.
+- **讀什麼、略過什麼。** 這個做法來自一位隊友：寫下助理應該讀哪些目錄、略過哪些目錄。正如那位隊友所說，讓助理讀遍每個目錄既花時間，又耗費大量 token。例如，`build_dir` 存放建置過程中產生的檔案，所以助理應該略過。存放套件 Makefile 的目錄，以及另外存放原始碼的目錄，才是它該看的地方。
+- **部分目錄的摘要。** 這部分是我自己加的。我事先讓助理執行一次，摘要某些目錄包含哪些功能，並把這些摘要和其他指示檔案放在一起。
 
-### How I set this up
+這兩部分以不同方式讓助理的上下文保持精簡。「讀什麼、略過什麼」的清單限制了它讀取的目錄；摘要則讓它看到某些目錄的簡短描述，而不是完整內容。由於這些上下文已經備妥，每次調查只需要再多一個步驟：描述問題，並指引助理去看相關的函式或目錄。
 
-I use Copilot Chat in VS Code in Agent mode. I described what the instruction files should contain and asked Copilot to generate them, and Copilot attaches them to requests automatically. They come in two kinds, which differ in when they are attached:
+<a id="how-i-set-this-up"></a>
 
-- `.github/copilot-instructions.md` is attached to each Chat request. Mine sets the overall scope: which copy of the SDK to analyze, which build files to read, the analysis priorities, and the reply format.
-- `*.instructions.md` files in `.github/instructions/` are attached when the files Copilot is working on match the `applyTo` glob in their frontmatter. The list of directories to skip, and a file describing the build workflow, use `applyTo: "**"`, so they match any file. Each directory summary uses a glob for its own directory, so it applies only when Copilot works on files there.
+### 我如何設定
 
-For configuration details, see the [VS Code documentation on custom instructions](https://code.visualstudio.com/docs/agent-customization/custom-instructions).
+我在 VS Code 中以 Agent 模式使用 Copilot Chat。我描述指示檔案應包含的內容，請 Copilot 產生，之後 Copilot 就會自動把它們附到請求中。檔案分成兩種，差別在於何時附上：
 
-### One example
+- `.github/copilot-instructions.md` 會附到每個 Chat 請求。我的檔案設定了整體範圍：要分析哪一份 SDK、要讀哪些建置檔案、分析的優先順序，以及回覆格式。
+- `.github/instructions/` 中的 `*.instructions.md` 檔案，會在 Copilot 正在處理的檔案符合其 frontmatter 的 `applyTo` glob 時附上。要略過的目錄清單，以及描述建置流程的檔案，使用 `applyTo: "**"`，所以符合任何檔案。每份目錄摘要則使用針對該目錄的 glob，因此只有在 Copilot 處理那裡的檔案時才適用。
 
-The access point (AP) combines the current boot's log and the previous boot's log into one log and uploads it to a cloud platform. Some entries went missing, but always from the same small group: which ones were missing changed from upload to upload, while all other entries were never affected. That made the cause hard to find, and I didn't know which file was responsible. The instruction files already included a summary of the relevant package directory. I asked the assistant to help me understand how the flow actually works, and it listed the files the flow uses. From those files, I found the one that caused the problem.
+設定細節請見 [VS Code 關於自訂指示的文件](https://code.visualstudio.com/docs/agent-customization/custom-instructions)。
 
-I added log prints to that file, rebuilt, and ran the new build on the device. The prints showed that the current boot's log and the previous boot's log each numbered their entries from 1 instead of sharing one counter. The previous boot's log was added second, so its entries overwrote current-boot entries with the same numbers. The entries in that small group were the ones that usually got IDs 1 and 2. After I changed both logs to share one counter, the previous boot's entries appeared in full after the current boot's, and nothing was overwritten.
+### 一個例子
 
-## Lessons and trade-offs
+存取點（AP）會把這次開機的日誌和前一次開機的日誌合併成一份，上傳到雲端平台。有些項目不見了，但總是出自同一小群：每次上傳缺少的項目不盡相同，其他所有項目則從未受影響。這讓原因很難找，我也不知道是哪個檔案造成的。指示檔案中已經包含相關套件目錄的摘要。我請助理幫我了解這個流程實際上如何運作，它列出了流程使用的檔案。我從這些檔案中，找到造成問題的那一個。
 
-### What I learned
+我在該檔案中加上日誌輸出，重新建置，並在裝置上執行新的版本。輸出顯示，這次開機的日誌和前一次開機的日誌，各自從 1 開始為項目編號，而不是共用一個計數器。前一次開機的日誌是第二個加入的，所以它的項目覆寫了這次開機中編號相同的項目。那一小群項目，就是通常拿到 ID 1 和 2 的項目。我改成讓兩份日誌共用一個計數器之後，前一次開機的項目完整地出現在這次開機的項目之後，沒有任何內容遭到覆寫。
 
-Finding the root cause starts with knowing which file to look in, and the assistant helped me a lot with that step. Using the instruction files I had prepared in advance, it explained the flow and listed the files it uses, narrowing the search from the whole SDK to a few files. I could start debugging right away instead of searching for the right files.
+## 經驗與取捨
 
-## Course connections
+### 我學到什麼
 
-Lecture 2 explains why not to put everything into the context: as inputs grow longer, models have a harder time finding and using the relevant details, which the slides call context rot ([slides 163-164](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=163)). Both parts of my instruction files keep the context small in this sense.
+要找出根本原因，得先知道該看哪個檔案，而助理在這一步幫了我很多。它利用我事先準備的指示檔案，說明了流程並列出使用的檔案，把搜尋範圍從整個 SDK 縮小到幾個檔案。我可以馬上開始除錯，不必花時間找對的檔案。
 
-## Limits and open questions
+## 課程連結
 
-### Open question
+第 2 講說明了為什麼不要把所有東西都放進上下文：輸入越長，模型就越難找到並使用相關的細節，投影片稱之為上下文腐化（context rot）（[第 163-164 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=163)）。我的指示檔案的兩個部分，都是在這個意義上讓上下文保持精簡。
 
-But I currently use one list of what to read and what to skip for every problem. Should the list depend on the kind of problem instead? A directory that is noise for one kind of problem may hold the evidence for another. If so, how should I classify a problem before I know its cause?
+## 限制與未解問題
+
+### 未解問題
+
+不過，我目前對每個問題都使用同一份「讀什麼、略過什麼」的清單。這份清單是否應該依問題類型而定？對某類問題來說是雜訊的目錄，可能藏有另一類問題的證據。如果是這樣，在知道原因之前，我該如何為問題分類？

@@ -1,724 +1,768 @@
-# Lecture 9: Optimization
+# 第 9 講：最佳化
 
-**Course material:** [Lecture 9 slides][lecture-slides] | [Lecture video](https://www.youtube.com/watch?v=e_m99aR7_3Q) | [Course schedule](https://cs329z.stanford.edu/)
+**課程教材：** [第 9 講投影片][lecture-slides] | [課堂影片](https://www.youtube.com/watch?v=e_m99aR7_3Q) | [課程時程](https://cs329z.stanford.edu/)
 
-**Reading time:** about 50 minutes. **Helpful first:** [Lecture 5, Part 2: DSPy](05-frameworks-and-orchestration.md#part-2-dspy---signatures-modules-and-optimizers-pdf-pages-19-51).
+**閱讀時間：** 約 50 分鐘。**建議先讀：** [第 5 講第 2 部分：DSPy](05-frameworks-and-orchestration.md#part-2-dspy---signatures-modules-and-optimizers-pdf-pages-19-51)。
 
-The five parts follow the [lecture agenda on PDF page 6](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=6): conditions for optimization, context optimization, weight optimization, optimization with agents, and choosing a strategy. All five parts are drafted below.
+以下五個部分依照 [PDF 第 6 頁的課程大綱](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=6)安排：最佳化的條件、上下文最佳化、權重最佳化、以代理人進行最佳化，以及如何選擇策略。五個部分的草稿都已收錄在下方。
 
-Related reading: [Lecture 5: Frameworks and Orchestration](05-frameworks-and-orchestration.md); [LM programs and metric-driven optimization](../concepts/lm-programs-and-optimization.md).
+相關閱讀：[第 5 講：框架與編排](05-frameworks-and-orchestration.md)；[LM 程式與指標導向的最佳化](../concepts/lm-programs-and-optimization.md)。
 
-Lecture 9 concept guides: [few-shot demonstrations and bootstrapping](../concepts/few-shot-demonstrations-and-bootstrapping.md); [reflective prompt optimization](../concepts/reflective-prompt-optimization.md); [distillation and on-policy learning](../concepts/distillation-and-on-policy-learning.md); [rewards and relative advantages](../concepts/rewards-and-relative-advantages.md); [agent-driven optimization loops](../concepts/agent-driven-optimization-loops.md); [self-improving systems](../concepts/self-improving-systems.md).
+第 9 講概念指南：[少樣本示範與 bootstrapping](../concepts/few-shot-demonstrations-and-bootstrapping.md)；[反思式提示詞最佳化](../concepts/reflective-prompt-optimization.md)；[蒸餾與 on-policy 學習](../concepts/distillation-and-on-policy-learning.md)；[獎勵與相對優勢](../concepts/rewards-and-relative-advantages.md)；[代理人驅動的最佳化迴圈](../concepts/agent-driven-optimization-loops.md)；[自我改進系統](../concepts/self-improving-systems.md)。
 
 <details>
-<summary>How this page cites sources</summary>
+<summary>本頁如何引用資料來源</summary>
 
-Slide links below use PDF page numbers.
+下方的投影片連結使用 PDF 頁碼。
 
-Spoken explanations and classroom Q&A below are paraphrased from the video's automatic captions, which can contain recognition errors. Timestamp links start near the relevant discussion; follow it from that point for context. Practical extensions remain labeled separately, and the lecturer's opinions are distinguished from reported findings.
+下方的口頭說明與課堂問答，是根據影片的自動字幕改寫，字幕可能有辨識錯誤。時間戳記連結會從相關討論附近開始播放，請從該處往下看以掌握脈絡。實務延伸仍會另外標示，講者的個人意見也會與已報告的研究結果分開。
 
 </details>
 
-## Part 1: Conditions for optimization (PDF pages 3-11)
+## 第 1 部分：最佳化的條件（PDF 第 3-11 頁）
 
-### What does optimization mean here?
+### 這裡的「最佳化」是什麼意思？
 
-The lecture opens with three ways to prompt PaLM 2-L-IT on math problems. The displayed scores differ: 71.8%, 80.2%, and 74.5% ([PDF page 3](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=3)). This illustrates that wording can affect the measured result for a particular setup. It does not establish a universally best phrase for other models or tasks.
+課堂一開始，展示了三種提示 PaLM 2-L-IT 解數學題的方式。投影片上的分數各不相同：71.8%、80.2% 與 74.5%（[PDF 第 3 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=3)）。這說明在特定設定下，措辭可能影響測得的結果；但並不表示有哪一句話對其他模型或任務也都是最好的。
 
-The central idea is to communicate what we want through **data and evaluations**, then improve the system against that objective ([PDF pages 4-5](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=4)). In beginner's terms: collect representative tasks, define how to judge an attempt, change something, and measure whether the change helps.
+核心概念是透過**資料與評估**傳達我們想要什麼，再朝這個目標改進系統（[PDF 第 4-5 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=4)）。用初學者的話來說：收集有代表性的任務、定義如何評判一次嘗試、改動某個東西，然後測量這項改動有沒有幫助。
 
-Optimization in this lecture has a broader scope than training model weights. The later parts examine changes to context and prompts, changes to weights, and agents that run improvement experiments. Part 1 establishes what we need before those methods have a useful target.
+這堂課所說的最佳化，範圍比訓練模型權重更廣。後面幾個部分會探討改動上下文與提示詞、改動權重，以及由代理人執行改進實驗。第 1 部分則先說明，這些方法要有值得追求的目標，我們得先具備哪些條件。
 
-### Three pillars: examples, a system, and a way to judge it
+### 三大支柱：範例、系統，以及評判系統的方法
 
-The [three-pillar diagram on PDF page 8](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=8) revisits the framing from Lecture 5. All three pillars are needed to optimize an AI system:
+[PDF 第 8 頁的三大支柱圖](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=8)重新回到第 5 講的架構。要最佳化 AI 系統，三大支柱缺一不可：
 
-| Pillar | What it supplies | Examples in the slide |
+| 支柱 | 提供什麼 | 投影片中的例子 |
 | --- | --- | --- |
-| **Data** | Tasks, examples, and feedback that express the behavior we care about. | Training data, rollouts, demonstrations, human feedback. |
-| **System or model** | The thing whose behavior we can change and evaluate. | A language model, compound system/workflow, or agentic system. |
-| **Evaluation and metric** | A procedure for judging attempts and measurements for comparing them. | Pass rate, exact match, an LLM judge, cost, latency. |
+| **資料** | 能表達我們在意哪些行為的任務、範例與回饋。 | 訓練資料、rollout、示範、人類回饋。 |
+| **系統或模型** | 行為可以改動、也可以評估的對象。 | 語言模型、複合系統／工作流程，或代理式系統。 |
+| **評估與指標** | 評判各次嘗試的程序，以及用來比較的測量值。 | 通過率、完全相符（exact match）、LLM 評審、成本、延遲。 |
 
-A **rollout** is a run of the model or agent on a task, including its sequence of actions and observations where applicable. A **demonstration** shows an example of the behavior we want. Human feedback can identify a mistake or explain a requirement that an example alone leaves unclear.
+**rollout** 是模型或代理人在某項任務上的一次執行，若有動作與觀察，也包含其完整序列。**示範（demonstration）** 則是把我們想要的行為做一次給模型看。人類回饋可以指出錯誤，也可以說明光靠範例講不清楚的要求。
 
-An evaluation asks whether an attempt meets the requirements; a metric records a result we can compare. For example, a set of task-level pass/fail judgments can produce a pass rate. The choice matters: improving a measured score only establishes improvement on what that evaluation actually checks. The existing [LM-program optimization guide](../concepts/lm-programs-and-optimization.md#optimize-what-the-metric-measures) illustrates this with a metric that ignores an extracted event name.
+評估問的是一次嘗試是否符合要求；指標則記錄可以比較的結果。例如，一組任務層級的通過／不通過判斷，可以算出通過率。選擇什麼評估與指標很重要：測得的分數提高，只能證明在該評估實際檢查的項目上有所改進。現有的 [LM 程式最佳化指南](../concepts/lm-programs-and-optimization.md#optimize-what-the-metric-measures)就用一個忽略擷取活動名稱的指標來說明這點。
 
-### Why optimize if models keep improving?
+### 模型一直在進步，為什麼還要最佳化？
 
-The lecture calls this **last-mile adaptation** ([PDF page 9](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=9)). A generally capable model still needs to work in a particular setting, with that setting's tasks and requirements. Once we know the setting, we can adapt the system to it.
+課堂稱之為**最後一哩的調適（last-mile adaptation）**（[PDF 第 9 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=9)）。一個通用能力很強的模型，仍然得在特定場景中運作，面對該場景的任務與要求。一旦知道場景是什麼，就能讓系統適應它。
 
-This gives optimization a concrete purpose: improve behavior on the tasks the system actually serves. A stronger general model can help, while domain-specific examples and evaluations still communicate requirements that general capability alone does not specify.
+這讓最佳化有了具體目的：改善系統在實際服務的任務上的行為。更強的通用模型會有幫助，但有些要求單靠通用能力並不會明講，仍要靠領域專屬的範例與評估來傳達。
 
-### When is a system ready to optimize?
+### 系統什麼時候適合開始最佳化？
 
-The [conditions on PDF page 10](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=10) identify three situations:
+[PDF 第 10 頁列出的條件](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=10)包含三種情況：
 
-- **Relevant data and evaluations are available.** We have examples and checks suited to the domain we want to improve.
-- **Examples and feedback express difficult requirements.** Some expectations are hard to state completely in a prompt. Evaluated cases can make those expectations more concrete.
-- **Manual tuning has become difficult.** Many interacting components can make it hard to improve the system by adjusting each part by hand.
+- **已有相關的資料與評估。** 我們手上有適合目標領域的範例與檢查。
+- **範例與回饋能表達難以說清楚的要求。** 有些期望很難在提示詞裡完整寫出來，而經過評估的案例可以讓這些期望更具體。
+- **手動調校已經變得困難。** 互動的元件一多，就很難靠人工逐一調整每個部分來改進系統。
 
-For a beginner, the first question is therefore: can we tell whether a candidate change is better on relevant tasks? The later algorithms need this signal to compare alternatives.
+因此對初學者來說，第一個要問的是：我們能不能判斷某項候選改動在相關任務上是否更好？後面的演算法都需要這個訊號，才能比較不同方案。
 
-**Spoken explanation: examples can expose unstated requirements.** Returning to Lecture 5's calendar-email parser, the lecturer notes that a short request to extract dates and times leaves out operational details: the calendar integration needs a parseable date format, and an email may contain multiple events. Examples and evaluations can make these expectations visible to an optimizer even when the initial prompt omits them. The evaluation still has to check the requirements we care about ([lecture video, 7:43](https://youtu.be/e_m99aR7_3Q?t=463)).
+**口頭說明：範例可以揭露沒說出口的要求。** 講者回到第 5 講的行事曆郵件解析器，指出「擷取日期與時間」這樣簡短的要求，漏掉了運作上的細節：行事曆整合需要可解析的日期格式，而且一封郵件可能包含多個活動。即使最初的提示詞沒有提到，範例與評估也能讓最佳化器看見這些期望。不過，評估仍然必須檢查我們在意的要求（[課堂影片，7:43](https://youtu.be/e_m99aR7_3Q?t=463)）。
 
-### What benefits are we looking for?
+<a id="what-benefits-are-we-looking-for"></a>
 
-The [benefits on PDF page 11](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=11) span both quality and operational needs:
+### 我們想得到哪些好處？
 
-| Goal | What an improvement could look like |
+[PDF 第 11 頁列出的好處](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=11)涵蓋品質與營運兩方面的需求：
+
+| 目標 | 改進後可能的樣子 |
 | --- | --- |
-| **Reliability** | Fewer recurring errors and more consistent task performance. |
-| **Domain adaptation** | Better handling of specialized workflows and requirements. |
-| **Cost and latency** | Maintaining quality with a smaller model, shorter prompts, or fewer tool calls. |
-| **Learning from experience** | Turning successful trajectories and failure feedback into lasting improvements. |
-| **Adaptability** | Adjusting as models, tools, and task requirements change. |
+| **可靠性** | 重複出現的錯誤變少，任務表現更穩定。 |
+| **領域適應** | 更能處理專門的工作流程與要求。 |
+| **成本與延遲** | 改用較小的模型、較短的提示詞或較少的工具呼叫，同時維持品質。 |
+| **從經驗中學習** | 把成功的軌跡與失敗的回饋轉化為長久的改進。 |
+| **適應力** | 隨著模型、工具與任務要求的變化而調整。 |
 
-These are possible goals, not outcomes guaranteed by applying an optimizer. The relevant evaluation should establish which goal improved and whether other requirements still hold.
+這些是可能的目標，並不是用了最佳化器就保證會有的成果。應由相關的評估來確認改善了哪個目標，以及其他要求是否仍然成立。
 
 <a id="practical-extension-turning-alert-feedback-into-an-optimization-target"></a>
 
-### Practical extension: turning feedback into an optimization target
+### 實務延伸：把回饋變成最佳化目標
 
-As an illustrative example, suppose an investigator returns valid resource values but recommends a change without enough evidence. The three pillars identify different needs:
+舉個說明用的例子：假設有個調查代理人回傳的資源數值都有效，卻在證據不足的情況下建議變更。三大支柱各自指出不同的需求：
 
-- **Data:** Preserve the request, instruction version, tool results, proposed recommendation, and reviewed feedback.
-- **System:** Identify the prompts, model calls, and programmatic checks that can change.
-- **Evaluation:** Check evidence collection, reasoning, and support for the recommendation separately from parameter validity.
+- **資料：** 保留請求、指令版本、工具結果、提出的建議，以及經過審查的回饋。
+- **系統：** 找出哪些提示詞、模型呼叫與程式化檢查可以改動。
+- **評估：** 把證據收集、推理，以及建議是否有依據，與參數有效性分開檢查。
 
-A parameter-validity metric alone would miss the unsupported recommendation. Making that failure observable clarifies the improvement target without selecting an optimizer or implying model training. This is an evaluation-design example, not a result reported in the slides.
+如果只有參數有效性這個指標，就會漏掉缺乏依據的建議。讓這種失敗可以被觀察到，就能釐清改進目標，而不必先選定最佳化器，也不代表要訓練模型。這是評估設計的例子，並非投影片報告的結果。
 
-**What to carry forward:** Useful optimization starts with representative data, a system we can change, and evaluations that express what improvement means. The next part explores changing prompts and demonstrations without changing model weights.
+**帶著走的重點：** 有用的最佳化，始於有代表性的資料、可以改動的系統，以及能表達「何謂改進」的評估。下一部分會探討在不改變模型權重的情況下，如何改動提示詞與示範。
 
-**Learning check:** An alert investigator always produces valid resource values, but sometimes recommends increasing resources without enough evidence. If its metric checks only parameter validity, what important failure would optimization miss? What would you preserve from a human-reviewed case so a later evaluation can detect it?
+**學習檢核：** 某個警報調查代理人每次都產生有效的資源數值，但有時在證據不足的情況下建議增加資源。如果它的指標只檢查參數有效性，最佳化會漏掉哪個重要的失敗？對於一個經人工審查的案例，你會保留哪些內容，讓之後的評估能夠偵測到這種失敗？
 
-## Part 2: Context optimization (PDF pages 12-69)
+<a id="part-2-context-optimization-pdf-pages-12-69"></a>
 
-### Improve what the model reads, without changing its weights
+## 第 2 部分：上下文最佳化（PDF 第 12-69 頁）
 
-This part explores **few-shot optimization** and **reflective optimization** ([PDF pages 12-13](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=12), [23](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=23)). We can change the instructions, examples, and example order supplied to a model while keeping its weights fixed. The resulting artifact is an improved prompt or configured LM program, rather than a newly trained set of weights.
+### 改進模型讀到的內容，但不改變權重
 
-The distinction is useful when reading the slides: running on a *training set* does not necessarily mean updating model weights. Examples can also be used to search for better prompts. Weight optimization is the subject of Part 3.
+這部分探討**少樣本最佳化**與**反思式最佳化**（[PDF 第 12-13 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=12)、[第 23 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=23)）。我們可以改變提供給模型的指令、範例與範例順序，同時保持權重不變。最後得到的產物是改進後的提示詞或設定好的 LM 程式，而不是一組新訓練出來的權重。
 
-### Few-shot examples: which ones, and in what order?
+讀投影片時，這個區別很有用：在*訓練集*上執行，不一定代表會更新模型權重；這些範例也可以用來搜尋更好的提示詞。權重最佳化是第 3 部分的主題。
 
-**Few-shot prompting** supplies a small number of demonstrations in the context before asking the model to handle another input ([PDF page 14](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=14)). A demonstration can show an input and answer, and sometimes the reasoning leading to that answer.
+<a id="few-shot-examples-which-ones-and-in-what-order"></a>
 
-#### What counts as one shot?
+### 少樣本範例：選哪些？按什麼順序？
 
-One **shot** is one worked example supplied in the prompt. Page 14 illustrates this with translation pairs followed by an unfinished translation for the model to complete. The demonstrations communicate both the task and the expected answer format.
+**少樣本提示（few-shot prompting）** 是在請模型處理另一筆輸入之前，先在上下文中提供少量示範（[PDF 第 14 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=14)）。示範可以呈現輸入與答案，有時也包含得出答案的推理。
 
-**Practical extension: a two-shot classification prompt.** This invented example makes the same structure explicit:
+#### 什麼算一個 shot？
+
+一個 **shot** 就是提示詞中提供的一個完整範例。第 14 頁以翻譯配對來說明：先列出幾組翻譯，再留下一筆未完成的翻譯讓模型接著寫完。這些示範同時傳達了任務內容與預期的答案格式。
+
+**實務延伸：兩個 shot 的分類提示詞。** 以下是自行編寫的例子，把同樣的結構明確寫出來：
 
 ```text
-Classify each message as positive or negative.
+將每則訊息分類為正面或負面。
 
-Message: "Everything worked perfectly."
-Label: positive
+訊息：「一切運作得很完美。」
+標籤：正面
 
-Message: "The application keeps crashing."
-Label: negative
+訊息：「這個應用程式一直當掉。」
+標籤：負面
 
-Message: "Setup was surprisingly easy."
-Label:
+訊息：「設定過程意外地簡單。」
+標籤：
 ```
 
-The first two completed input-answer pairs are the two shots. The last message is the new question, not a third demonstration. The model uses the examples while generating its answer; no weight update occurs. Without demonstrations this would be zero-shot prompting; with one, it would be one-shot prompting.
+前兩組已完成的輸入與答案就是兩個 shot。最後一則訊息是新的問題，不是第三個示範。模型在產生答案時會參考這些範例，過程中沒有更新權重。如果沒有任何示範，就是零樣本（zero-shot）提示；只有一個示範，則是單樣本（one-shot）提示。
 
-#### What is being optimized?
+#### 最佳化的對象是什麼？
 
-We can choose which examples to include, how many, their order, and whether they contain reasoning. These choices change the context supplied to the model. Few-shot optimization evaluates candidate choices rather than assuming that any examples will help equally.
+我們可以選擇要放入哪些範例、放幾個、按什麼順序，以及是否包含推理。這些選擇會改變提供給模型的上下文。少樣本最佳化會評估各種候選選擇，而不是假設任何範例的幫助都一樣大。
 
-The ordering study on [PDF pages 15-18](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=15) isolates one choice: can rearranging the same demonstrations change performance? For example, `A -> B -> C -> D` and `C -> D -> B -> A` contain the same information in a different order. The study examines how predictions vary with that order.
+[PDF 第 15-18 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=15)的順序研究單獨檢視其中一項選擇：把同一批示範重新排列，表現會不會改變？例如，`A -> B -> C -> D` 與 `C -> D -> B -> A` 包含相同的資訊，只是順序不同。這項研究檢視預測如何隨順序而變。
 
-#### What is a probing set, and why use it?
+#### 什麼是探測集？為什麼要用它？
 
-A **probing set** is a collection of inputs used to observe how the model behaves under candidate orderings. In the page 15 diagram, different orders of the labeled demonstrations condition the pretrained language model (PLM), which generates material used to construct the probing set. The entropy-based selection step uses the probe inputs without treating their attached labels as ground-truth answers.
+**探測集（probing set）** 是一組輸入，用來觀察模型在各種候選順序下的行為。在第 15 頁的圖中，有標籤的示範以不同順序作為預訓練語言模型（PLM）的條件，由模型產生用來建構探測集的素材。以熵為基礎的選擇步驟會使用探測輸入，但不會把附帶的標籤當成標準答案。
 
-Think of two separate jobs:
+可以把它想成兩項不同的工作：
 
-1. **Demonstrations go into the prompt** to show the model how to do the task.
-2. **Probe inputs are questions we ask under each candidate ordering** to examine the model's predictions.
+1. **示範放進提示詞**，讓模型看到任務該怎麼做。
+2. **探測輸入是我們在每種候選順序下問的問題**，用來檢視模型的預測。
 
-With reliable labeled evaluation cases, we could compare predictions against their correct answers and calculate accuracy. This study explores prediction-based signals that do not require correct probe answers for the ordering-selection step. That is why the slides introduce entropy instead of simply counting correct predictions.
+如果有可靠的帶標籤評估案例，就能把預測與正確答案比對，算出準確率。這項研究探討的則是以預測為基礎的訊號，在選擇順序的步驟中不需要探測問題的正確答案。這就是投影片引入熵，而不直接計算答對題數的原因。
 
-#### Global versus local entropy, without the formulas
+<a id="global-versus-local-entropy-without-the-formulas"></a>
 
-The slides introduce two forms of **entropy**, a measure of how spread out a distribution is:
+#### 全域熵與局部熵：不用公式的說明
 
-| Signal | What is being measured? | Intuition from the slides |
+投影片介紹了兩種**熵（entropy）**。熵衡量的是分布有多分散：
+
+| 訊號 | 測量的是什麼？ | 投影片傳達的直覺 |
 | --- | --- | --- |
-| **Global entropy** | The distribution of predicted labels across the probe set. | Predicting both sentiment labels gives a more spread-out distribution than assigning every input the same label. |
-| **Local entropy** | The label-probability distribution for each input, averaged over the probe set. | A near-even probability split is more uncertain than concentrating probability on one label. |
+| **全域熵** | 整個探測集上預測標籤的分布。 | 兩種情緒標籤都有預測到，分布會比每筆輸入都給同一個標籤更分散。 |
+| **局部熵** | 每筆輸入的標籤機率分布，再對整個探測集取平均。 | 機率接近均分時，不確定性高於機率集中在單一標籤時。 |
 
-**Global entropy asks: across many inputs, does the model keep choosing the same label?** On [PDF page 16](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=16), `0` and `1` are sentiment labels. One ordering produces both labels across the four probe inputs; another produces only `0`. The mixed predictions have higher global entropy. The all-`0` predictions have lower global entropy. This is about the distribution across the set, not uncertainty about a single sentence.
+**全域熵問的是：面對許多輸入，模型是不是一直選同一個標籤？** 在 [PDF 第 16 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=16)，`0` 與 `1` 是情緒標籤。某種順序在四筆探測輸入上兩種標籤都有出現；另一種順序只產生 `0`。混合的預測全域熵較高，全部是 `0` 的預測全域熵較低。這說的是整個集合上的分布，不是對單一句子的不確定性。
 
-![The lecture contrasts mixed sentiment predictions across four inputs with predicting the same label for every input](../resources/lecture-09/global-entropy.svg)
+![課堂對比兩種情況：四筆輸入的情緒預測有正有負，以及每筆輸入都預測同一個標籤](../resources/lecture-09/global-entropy.svg)
 
-*Redrawn from the illustration on [PDF page 16](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=16), in the discussion of [Lu et al., Fantastically Ordered Prompts and Where to Find Them](https://aclanthology.org/2022.acl-long.556/). The labels illustrate prediction distributions, not verified accuracy.*
+*依 [PDF 第 16 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=16)的插圖重繪，出自該頁對 [Lu et al., Fantastically Ordered Prompts and Where to Find Them](https://aclanthology.org/2022.acl-long.556/) 的討論。圖中標籤說明的是預測分布，不是經過驗證的準確率。*
 
-**Local entropy asks: for one input, how uncertain is the model between labels?** On [PDF page 17](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=17), the two bars represent the relative support for labels `0` and `1`. Similar support means higher uncertainty; strong preference for one label means lower uncertainty. Local entropy averages that quantity over the probe inputs.
+**局部熵問的是：對單一輸入，模型在各標籤之間有多不確定？** 在 [PDF 第 17 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=17)，兩根長條代表模型對標籤 `0` 與 `1` 的相對支持程度。支持程度相近，代表不確定性較高；強烈偏好其中一個標籤，代表不確定性較低。局部熵就是把這個量對所有探測輸入取平均。
 
-![The lecture contrasts similar support for two labels with strong preference for one label and shows local entropy averaged over the probe set](../resources/lecture-09/local-entropy.svg)
+![課堂對比兩種情況：對兩個標籤的支持程度相近，以及強烈偏好其中一個標籤；並呈現局部熵是對探測集取平均](../resources/lecture-09/local-entropy.svg)
 
-*Redrawn from the illustration on [PDF page 17](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=17), discussing [Lu et al.](https://aclanthology.org/2022.acl-long.556/). The labels and equation follow the slide.*
+*依 [PDF 第 17 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=17)的插圖重繪，該頁討論 [Lu et al.](https://aclanthology.org/2022.acl-long.556/)。標籤與方程式依照投影片。*
 
-**Practical extension: made-up probabilities for one message.** For `"The application keeps crashing"`, a prediction of 51% negative and 49% positive has higher local entropy than 98% negative and 2% positive. Those percentages illustrate the concept; they are not measurements from the lecture. A model that predicts 98% positive would also have low entropy, despite choosing the wrong sentiment.
+**實務延伸：為單一訊息虛構的機率。** 對於 `"The application keeps crashing"`（這個應用程式一直當掉），預測為 51% 負面、49% 正面時，局部熵高於 98% 負面、2% 正面。這些百分比只是用來說明概念，不是課堂上的測量值。如果模型預測 98% 正面，熵也會很低，儘管它選錯了情緒。
 
-The distinction is therefore **variety across questions** versus **uncertainty within each question**. A model can be confident on every question while still predicting a varied mix of labels across the set, so high global entropy and low local entropy can coexist.
+因此兩者的區別是：**跨問題的多樣性**，以及**每個問題之內的不確定性**。模型可以對每一題都很有信心，同時在整個集合上預測出多種標籤，所以高全域熵與低局部熵可以並存。
 
-Neither signal is itself an accuracy measurement. Confident predictions can be wrong, and a balanced set of predictions need not match the true labels. These are candidate-selection signals studied in this setting, not universal rules to force balanced or confident predictions for every task.
+這兩種訊號本身都不是準確率的測量。有信心的預測可能是錯的，而一組均衡的預測也未必符合真實標籤。它們是這個研究設定下用來挑選候選順序的訊號，不是要求每項任務都必須做出均衡或有信心預測的通用規則。
 
-#### How do we read the results table?
+#### 結果表該怎麼讀？
 
-The table on [PDF page 18](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=18) compares entropy-based ordering selection with an **oracle ordering**: choosing the ordering with the best measured development-set accuracy. The oracle is a comparison point that has access to labeled performance for selection. It is not a component that can know the best ordering without that information.
+[PDF 第 18 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=18)的表格，把以熵為基礎的順序選擇與**神諭順序（oracle ordering）** 相比較。神諭順序是指選出開發集實測準確率最高的順序。神諭是一個比較基準，在選擇時可以取得有標籤的表現資料；它並不是一個沒有這些資訊也能知道最佳順序的元件。
 
-The result to take away is that prediction-based signals can help select useful orderings in the shown experiments, sometimes approaching the oracle. The table does not establish that entropy always identifies the best prompt order.
+這裡要記住的結果是：在所展示的實驗中，以預測為基礎的訊號有助於選出有用的順序，有時還能接近神諭。這張表並未證明熵總是能找出最佳的提示詞順序。
 
-### Bootstrap reasoning: generate candidate demonstrations, then filter
+<a id="bootstrap-reasoning-generate-candidate-demonstrations-then-filter"></a>
 
-A labeled answer may lack the reasoning needed for a chain-of-thought demonstration ([PDF page 19](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=19)). **Bootstrapping** here means using model-generated attempts to build examples for subsequent improvement.
+### Bootstrap 推理：先產生候選示範，再篩選
 
-This introduces a new question. The ordering slides assumed we already had demonstrations to arrange. Now we ask where worked demonstrations come from when the dataset contains only inputs and final answers. The model can generate candidate explanations, and an evaluation can filter those attempts before they are reused.
+有標籤的答案可能缺少思維鏈（chain-of-thought）示範所需的推理（[PDF 第 19 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=19)）。**bootstrapping（自助產生示範）** 在這裡是指利用模型自己產生的嘗試來建立範例，供後續改進使用。
 
-The STaR diagram on [PDF page 20](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=20) shows a loop: generate reasoning and an answer, keep successful attempts, and fine-tune on the collected examples. For failed attempts, it also shows a rationalization route that supplies the answer as a hint to generate another rationale. STaR therefore includes a weight-training step, even though it is introduced here to explain how useful reasoning traces can be collected.
+這就帶出一個新問題。討論順序的投影片假設我們已經有示範可以排列；現在要問的是，如果資料集只有輸入與最終答案，完整的示範從哪裡來？模型可以產生候選說明，而評估可以在重複使用之前，先篩選這些嘗試。
 
-The DSPy version on [PDF pages 21-22](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=21) uses those traces in context without requiring fine-tuning:
+[PDF 第 20 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=20)的 STaR 圖呈現一個迴圈：產生推理與答案、保留成功的嘗試，再用收集到的範例進行微調。對於失敗的嘗試，圖中也有一條合理化（rationalization）路徑，把答案當作提示提供給模型，讓它產生另一份理由。因此 STaR 包含權重訓練的步驟，雖然它在這裡是用來說明如何收集有用的推理紀錄。
 
-1. Run examples through the LM program to generate reasoning and outputs.
-2. Apply the task metric and keep successful traces; discard failed ones.
-3. Try combinations of the retained demonstrations.
-4. Compare the configured programs on evaluation examples and select a useful combination.
+[PDF 第 21-22 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=21)的 DSPy 版本則是把這些紀錄放進上下文使用，不需要微調：
 
-The slide reports that bootstrapping and searching demonstrations can outperform the displayed alternatives using human reasoning or labels. This is a result for the shown experiments, not a guarantee that generated demonstrations are always better. Also, filtering on a correct final answer does not independently verify every statement in its rationale.
+1. 讓範例通過 LM 程式，產生推理與輸出。
+2. 套用任務指標，保留成功的執行紀錄，捨棄失敗的。
+3. 嘗試把保留下來的示範做不同組合。
+4. 在評估範例上比較各種設定的程式，選出有用的組合。
 
-In plain language, the progression across these slides is: **show examples -> test their ordering -> generate candidate worked examples -> filter attempts -> search useful combinations**. For DSPy's context-only version, what changes is the set of examples in the prompt. For STaR, the retained examples also feed a fine-tuning step.
+投影片報告，bootstrapping 並搜尋示範，表現可以優於圖中使用人類推理或標籤的其他做法。這是所展示實驗的結果，並不保證模型產生的示範總是比較好。此外，以最終答案是否正確來篩選，並不等於獨立驗證了理由中的每一句話。
 
-**Classroom Q&A: what exactly changes between combinations?** The lecturer gives a concrete bootstrap-search example: collect 30 successful demonstrations, set a hyperparameter to include six, randomly select six, and evaluate the resulting program on the development set. Then try another subset of six. The search changes which retained examples go into context; it is not repeatedly training the model's weights ([lecture video, 21:05](https://youtu.be/e_m99aR7_3Q?t=1265)).
+用白話來說，這幾張投影片的推進順序是：**展示範例 -> 測試順序 -> 產生候選的完整範例 -> 篩選嘗試 -> 搜尋有用的組合**。在 DSPy 只動上下文的版本中，改變的是提示詞裡的那組範例。在 STaR 中，保留下來的範例還會送進微調步驟。
 
-### Reflective optimization: use results to propose better instructions
+**課堂問答：不同組合之間到底改了什麼？** 講者舉了一個具體的 bootstrap 搜尋例子：收集 30 個成功的示範，把超參數設為放入六個，隨機選出六個，再用開發集評估得到的程式。接著換另外六個再試。搜尋改變的是哪些保留下來的範例會進入上下文，並不是反覆訓練模型的權重（[課堂影片，21:05](https://youtu.be/e_m99aR7_3Q?t=1265)）。
 
-Few-shot search changes the examples. **Reflective optimization** also uses model-generated suggestions to revise instructions.
+### 反思式最佳化：利用結果提出更好的指令
 
-In OPRO, *Large Language Models as Optimizers*, the proposing model sees earlier instructions and their measured performance, then proposes a new instruction ([PDF pages 24-25](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=24)). The task is run again to score that candidate. This connects back to the opening prompt comparison: a surprising wording is a candidate to test, rather than a universal prompting rule.
+少樣本搜尋改變的是範例。**反思式最佳化**還會利用模型產生的建議來修改指令。
 
-The important separation is between **proposing a change** and **evaluating it**. A plausible explanation for a new prompt does not establish that the prompt improves task performance.
+在 OPRO（*Large Language Models as Optimizers*）中，負責提案的模型會看到先前的指令及其實測表現，然後提出新的指令（[PDF 第 24-25 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=24)）。接著再執行一次任務，為這個候選指令評分。這呼應了開頭的提示詞比較：令人意外的措辭是有待測試的候選，不是通用的提示規則。
 
-**Classroom Q&A: how do we account for nondeterministic evaluations?** Asked about API-based evaluations, the lecturer recommends running multiple trials and accounting for the observed variance. One score is a noisy observation, so an apparent improvement from one run should not automatically be treated as a stable gain. He also distinguishes this general advice from the OPRO experiment's direct access to PaLM 2 ([lecture video, 25:09](https://youtu.be/e_m99aR7_3Q?t=1509)).
+重點在於把**提出改動**與**評估改動**分開。對新提示詞的說明聽起來再合理，也不能證明它真的提升了任務表現。
 
-### MIPROv2: combine instructions with demonstrations
+**課堂問答：評估結果有不確定性時，該怎麼處理？** 被問到以 API 進行的評估時，講者建議執行多次試驗，並把觀察到的變異納入考量。單一分數是帶有雜訊的觀察值，因此不應該把某一次執行看似的進步，直接當成穩定的提升。他也把這項通用建議，與 OPRO 實驗能直接存取 PaLM 2 的情況區分開來（[課堂影片，25:09](https://youtu.be/e_m99aR7_3Q?t=1509)）。
 
-The lecture's extended Iris-classification example follows three stages ([PDF page 26](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=26)). The task takes petal and sepal measurements and predicts a flower species.
+<a id="miprov2-combine-instructions-with-demonstrations"></a>
 
-#### 1. Bootstrap demonstrations
+### MIPROv2：結合指令與示範
 
-Run training examples through the program and retain traces that score well on the metric ([PDF pages 27-34](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=27)). The resulting examples contain measurements, a generated rationale, and an answer. These become candidate few-shot demonstrations.
+課堂上延伸講解的鳶尾花（Iris）分類範例分成三個階段（[PDF 第 26 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=26)）。這項任務以花瓣與花萼的測量值為輸入，預測花的品種。
 
-**What problem does this stage solve?** We may have labeled flower measurements, but no written explanations to use as worked examples. This stage asks the LM program to attempt those tasks, then saves selected attempts as demonstrations. The slides progressively reveal one process; they are not eight different algorithms.
+<a id="1-bootstrap-demonstrations"></a>
 
-| PDF pages                                                                   | What happens                                            | Plain-language explanation                                                                          |
-| --------------------------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| [27-28](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=27) | Introduce the generation stage and the Iris LM program. | We want a collection of worked examples for a program that predicts species from four measurements. |
-| [29-31](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=29) | Introduce training inputs, the metric, and execution.   | Feed a dataset example's measurements into the program, obtain a prediction, and score the attempt. |
-| [32](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=32)    | Discard a low-scoring trace.                            | An attempt that fails the acceptance check does not become a bootstrapped demonstration.            |
-| [33](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=33)    | Keep a high-scoring trace.                              | Save the successful attempt's inputs, generated rationale, and answer for possible reuse.           |
-| [34](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=34)    | Show a retained example.                                | The saved record now looks like a worked solution that can be inserted into a future prompt.        |
+#### 1. 以 bootstrapping 產生示範
 
-The main pieces have different responsibilities:
+讓訓練範例通過程式，保留在指標上得分高的執行紀錄（[PDF 第 27-34 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=27)）。得到的範例包含測量值、模型產生的理由與答案，這些就成為候選的少樣本示範。
 
-- **Training input:** The four measurements for a particular flower. The reference species label can be used by the evaluator; it is not the answer we ask the model to copy as its input.
-- **LM program:** The `classify_iris(...)` function contains a model call. The function-shaped diagram does not mean that a handwritten Python classifier supplies the prediction. The model generates the species answer and, in this walkthrough, a rationale.
-- **Metric:** Judges the generated output. The slides show good and bad scores without specifying the implementation; in the spoken walkthrough, the lecturer identifies the check as exact match on the predicted species ([lecture video, 29:43](https://youtu.be/e_m99aR7_3Q?t=1783)).
-- **Retained trace:** The input together with the model-generated rationale and answer. In this single-call example, a trace can be this short record; it need not be a long tool-use history.
+**這個階段解決什麼問題？** 我們可能有帶標籤的花朵測量資料，卻沒有書面說明可以當作完整範例。這個階段請 LM 程式嘗試這些任務，再把選中的嘗試存成示範。這些投影片是逐步揭示同一個流程，並不是八種不同的演算法。
 
-**Practical extension: follow one attempt.** The following simplified walkthrough uses the measurements and answer displayed on page 34; the checking rule and paraphrased rationale are explanatory illustrations, not an implementation supplied by the slide:
+| PDF 頁碼 | 發生什麼事 | 白話說明 |
+| --- | --- | --- |
+| [27-28](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=27) | 介紹產生階段與鳶尾花 LM 程式。 | 我們想為一個從四項測量值預測品種的程式，收集一批完整範例。 |
+| [29-31](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=29) | 介紹訓練輸入、指標與執行。 | 把資料集範例的測量值送進程式，取得預測，再為這次嘗試評分。 |
+| [32](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=32) | 捨棄低分的執行紀錄。 | 沒通過驗收檢查的嘗試，不會成為 bootstrapping 產生的示範。 |
+| [33](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=33) | 保留高分的執行紀錄。 | 儲存成功嘗試的輸入、產生的理由與答案，供日後可能重複使用。 |
+| [34](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=34) | 展示一個保留下來的範例。 | 存下來的紀錄現在看起來就像一份完整解答，可以插入未來的提示詞。 |
+
+主要的組成各有不同的職責：
+
+- **訓練輸入：** 某一朵花的四項測量值。參考的品種標籤可供評估器使用，並不是放在輸入裡讓模型照抄的答案。
+- **LM 程式：** `classify_iris(...)` 函式裡有一次模型呼叫。圖中畫成函式的樣子，不代表預測是由手寫的 Python 分類器給出。品種答案是模型產生的，在這段示範中理由也是。
+- **指標：** 評判產生的輸出。投影片顯示了好分數與壞分數，但沒有說明實作方式；在口頭講解中，講者指出這項檢查是比對預測品種是否完全相符（[課堂影片，29:43](https://youtu.be/e_m99aR7_3Q?t=1783)）。
+- **保留的執行紀錄：** 輸入，加上模型產生的理由與答案。在這個只有單次呼叫的例子裡，執行紀錄可以就是這麼短的一筆，不必是很長的工具使用歷程。
+
+**實務延伸：追蹤一次嘗試。** 以下的簡化流程使用第 34 頁顯示的測量值與答案；檢查規則與改寫後的理由只是說明用的示意，不是投影片提供的實作：
 
 ```text
-Dataset example
-  Input: petal length 1.4, petal width 0.2,
-         sepal length 4.6, sepal width 3.2
-  Reference label for evaluation: setosa
+資料集範例
+  輸入：花瓣長 1.4、花瓣寬 0.2、
+        花萼長 4.6、花萼寬 3.2
+  評估用的參考標籤：setosa
 
-Run the LM program on the measurements
-  Generated rationale: The small petal measurements suggest setosa.
-  Generated answer: setosa
+對這些測量值執行 LM 程式
+  產生的理由：花瓣測量值偏小，顯示是 setosa。
+  產生的答案：setosa
 
-Illustrative metric
-  Does the generated species match the reference label? Yes.
+示意用的指標
+  產生的品種是否與參考標籤相符？是。
 
-Retain as a candidate demonstration
-  Measurements + generated rationale + generated answer
+保留為候選示範
+  測量值 + 產生的理由 + 產生的答案
 ```
 
-If the generated answer were `virginica`, this illustrative exact-label check would reject the attempt. It would not turn that failed rationale into a successful example simply by replacing the answer with `setosa`. The depicted process filters generated attempts.
+如果產生的答案是 `virginica`，這個示意用的完全相符檢查就會拒絕這次嘗試。它不會只把答案換成 `setosa`，就把失敗的理由變成成功的範例。圖中描繪的流程是在篩選模型產生的嘗試。
 
-Repeating the process across training examples and attempts builds a pool of candidate demonstrations. At a later model call, one of those records can appear as a completed example before a new question. The original reference label helped judge whether to keep the attempt; the retained rationale supplies the worked explanation the original labeled data lacked.
+對多個訓練範例與多次嘗試重複這個流程，就會累積出一批候選示範。之後呼叫模型時，其中一筆紀錄可以作為完整範例，出現在新問題之前。原本的參考標籤協助判斷是否保留這次嘗試；保留下來的理由，則補上了原始標籤資料所缺少的解題說明。
 
-**What has changed at the end of this stage?** We have collected prompt material. The target model's weights have not been updated, and we have not yet decided which demonstrations work best together. Instruction proposal comes next, followed by a search over instruction-and-demonstration combinations. Repeated generation does not guarantee a successful example for every input.
+**這個階段結束時，改變了什麼？** 我們收集到了提示詞素材。目標模型的權重沒有更新，也還沒決定哪些示範搭配起來效果最好。接下來是提出指令，再搜尋指令與示範的組合。即使重複產生，也不保證每筆輸入都能得到成功的範例。
 
-**What does acceptance prove?** Only what the metric checks. If the check evaluates just the species answer, a retained rationale can still contain incorrect claims about flower measurements. Page 34 should be read as an example of the saved record's structure, not as independent verification of every sentence in the explanation.
+**通過驗收能證明什麼？** 只能證明指標檢查的項目。如果檢查只看品種答案，保留下來的理由仍可能對花朵測量值有錯誤的說法。第 34 頁應該當作紀錄結構的範例來看，而不是說明中每一句話都經過獨立驗證。
 
-**Classroom Q&A: were the reasoning traces checked separately?** The lecturer says they did not separately monitor reasoning correctness in this example. He suggests that a reasoning-related judgment could be included in the metric if that behavior matters. Such a judgment would be an additional check to evaluate, not something supplied automatically by selecting traces with correct final labels ([lecture video, 35:52](https://youtu.be/e_m99aR7_3Q?t=2152)).
+**課堂問答：推理紀錄有另外檢查嗎？** 講者說，在這個例子裡他們沒有另外監測推理是否正確。他建議，如果這項行為很重要，可以把與推理相關的判斷納入指標。這種判斷是一項額外的檢查，本身也需要評估；光是挑出最終標籤正確的執行紀錄，並不會自動附帶這項檢查（[課堂影片，35:52](https://youtu.be/e_m99aR7_3Q?t=2152)）。
 
-#### 2. Propose grounded instructions
+#### 2. 提出有依據的指令
 
-**What does grounding mean here?** It means giving the instruction-proposal model relevant context about the actual task so its proposed instructions fit that task ([PDF pages 35-47](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=35)). Instead of asking it to improve an unspecified prompt, we show it what the program does, what the data looks like, and examples of execution. This use of *grounding* is broader than supporting an answer with retrieved citations. It does not guarantee that the proposed instructions are correct or effective; evaluation still has to establish their usefulness.
+**這裡的 grounding（以實際任務為依據）是什麼意思？** 意思是把實際任務的相關背景提供給負責提出指令的模型，讓它提出的指令符合這項任務（[PDF 第 35-47 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=35)）。我們不是要它改進一個沒有說明用途的提示詞，而是讓它看到程式在做什麼、資料長什麼樣子，以及執行的例子。這裡的 *grounding* 用法，比「用檢索到的引文支持答案」更廣。它並不保證提出的指令正確或有效，仍然要靠評估來確認有沒有用。
 
-There are two model roles to keep separate:
+有兩種模型角色要分清楚：
 
-- **Instruction-proposal model:** Receives this grounding and writes candidate instructions.
-- **Task model:** Receives a selected instruction, demonstrations, and a task input, then attempts the task, such as classifying a flower.
+- **指令提案模型：** 接收這些依據，寫出候選指令。
+- **任務模型：** 接收選定的指令、示範與任務輸入，然後嘗試完成任務，例如為花朵分類。
 
-These are different jobs, not necessarily different underlying LLMs. The grounding discussed in this stage is context for the proposal model; it is not automatically all included in the task model's final prompt.
+這是兩項不同的工作，底層不一定是不同的 LLM。這個階段所談的依據，是給提案模型的上下文，並不會自動全部放進任務模型的最終提示詞。
 
-The proposal inputs are:
+提案的輸入如下：
 
-| Source of grounding | What it contributes |
+| 依據來源 | 貢獻 |
 | --- | --- |
-| **Program summary** | What the LM program is meant to accomplish and how it is organized. |
-| **Data summary** | Patterns in the task inputs and labels. |
-| **Successful program traces** | Examples of the program's execution and outputs. |
-| **Prompting tips** | Different directions for generating candidate instructions. |
+| **程式摘要** | LM 程式要完成什麼，以及如何組織。 |
+| **資料摘要** | 任務輸入與標籤中的模式。 |
+| **成功的程式執行紀錄** | 程式執行過程與輸出的例子。 |
+| **提示技巧** | 產生候選指令的不同方向。 |
 
-![Program summary, data summary, successful traces, and prompting tips feed an LLM that proposes instructions](../resources/lecture-09/mipro-grounded-instruction-proposal.svg)
+![程式摘要、資料摘要、成功的執行紀錄與提示技巧一起輸入 LLM，由它提出指令](../resources/lecture-09/mipro-grounded-instruction-proposal.svg)
 
-*Redrawn from the diagram on [PDF page 45](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=45). The MIPROv2 walkthrough is introduced on page 26 with a citation to [Opsahl-Ong et al.](https://aclanthology.org/2024.emnlp-main.525/).*
+*依 [PDF 第 45 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=45)的圖重繪。MIPROv2 的講解從第 26 頁開始，並引用 [Opsahl-Ong et al.](https://aclanthology.org/2024.emnlp-main.525/)。*
 
-For Iris classification, these inputs can produce instructions about using the measurements and explaining the prediction. The slides also show candidates with high-stakes framing. Such wording still has to earn its place through evaluation; the framing itself supplies no evidence of a better classifier.
+以鳶尾花分類為例，這些輸入可以產生關於使用測量值與解釋預測的指令。投影片也展示了一些以「事關重大」的情境來包裝的候選指令。這類措辭仍然必須靠評估證明自己的價值；情境包裝本身並不能證明分類器變好了。
 
-**Spoken clarification: which data informs proposal, and how should we read the tips?** The lecturer specifies that the data summary uses training examples, not development-set examples. He also describes the persona and high-stakes tips as choices made for the original method that may have aged less well than its other components. Treat the extinction scenario as historical candidate-generation material, not a general recommendation to add artificial urgency to prompts ([lecture video, 31:14](https://youtu.be/e_m99aR7_3Q?t=1874); [lecture video, 32:09](https://youtu.be/e_m99aR7_3Q?t=1929)).
+**口頭說明：提案用的是哪些資料？提示技巧又該怎麼看？** 講者明確指出，資料摘要使用的是訓練範例，不是開發集範例。他也說明，角色設定與「事關重大」這類技巧是原始方法當時的選擇，與其他元件相比，可能比較經不起時間考驗。請把滅絕情境視為過去用來產生候選指令的素材，而不是建議大家在提示詞裡加上人為的緊迫感（[課堂影片，31:14](https://youtu.be/e_m99aR7_3Q?t=1874)；[課堂影片，32:09](https://youtu.be/e_m99aR7_3Q?t=1929)）。
 
-#### 3. Search combinations and update the search model
+#### 3. 搜尋組合並更新搜尋模型
 
-**What are the two things being combined?** The diagram on [PDF pages 49-53](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=49) has candidate instructions on one side and candidate demonstration sets on the other:
+**要組合的是哪兩樣東西？** [PDF 第 49-53 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=49)的圖，一邊是候選指令，另一邊是候選示範集：
 
-| Term | What it contains | Where it came from |
+| 名稱 | 包含什麼 | 從哪裡來 |
 | --- | --- | --- |
-| **Instruction** | Directions telling the task model what to do and how to respond. For Iris, this describes predicting the species from petal and sepal measurements, possibly with a request for reasoning. | The instruction-proposal stage on pages 35-47. |
-| **Demonstration set** | A selected collection of completed examples showing the task in practice. In this walkthrough, each example contains measurements, a generated rationale, and an answer. | Candidate demonstrations collected during bootstrapping on pages 27-34. |
+| **指令** | 告訴任務模型要做什麼、如何回應的指示。以鳶尾花為例，內容是從花瓣與花萼的測量值預測品種，也可能要求附上推理。 | 第 35-47 頁的指令提案階段。 |
+| **示範集** | 選出的一組已完成範例，呈現任務實際怎麼做。在這段講解中，每個範例都包含測量值、產生的理由與答案。 | 第 27-34 頁 bootstrapping 期間收集的候選示範。 |
 
-An instruction **describes** the desired behavior; demonstrations **show examples** of it. `Instruction 1` and `Instruction 2` are alternative directions, while `Demo Set 1` and `Demo Set 2` are alternative collections of worked examples. The search selects a combination; it does not put every candidate instruction and every demonstration into one prompt.
+指令**描述**期望的行為；示範則**舉例呈現**這種行為。`Instruction 1` 與 `Instruction 2` 是可以互相替代的指示，`Demo Set 1` 與 `Demo Set 2` 則是可以互相替代的完整範例組。搜尋會選出一種組合，不會把所有候選指令與所有示範塞進同一個提示詞。
 
-**Practical extension: a simplified prompt configuration.** These candidate names, directions, and example identifiers illustrate the slide's structure; they are not measured configurations from the lecture:
+**實務延伸：簡化的提示詞設定。** 以下的候選名稱、指示與範例代號只是用來說明投影片的結構，並不是課堂上實測過的設定：
 
 ```text
-Instruction 1: Predict the species from the four measurements.
-Instruction 2: Explain how the measurements support your species prediction.
+Instruction 1：根據四項測量值預測品種。
+Instruction 2：說明測量值如何支持你的品種預測。
 
-Demo Set 1: Worked examples A and B
-Demo Set 2: Worked examples A and C
+Demo Set 1：完整範例 A 與 B
+Demo Set 2：完整範例 A 與 C
 
-One candidate configuration: Instruction 2 + Demo Set 1
+一種候選設定：Instruction 2 + Demo Set 1
 
-Task model receives:
-  Selected instruction
-  Completed worked example A
-  Completed worked example B
-  New flower measurements to classify
+任務模型收到：
+  選定的指令
+  已完成的範例 A
+  已完成的範例 B
+  待分類的新花朵測量值
 ```
 
-The new flower's expected answer is used for evaluation, not supplied as its completed demonstration. Also, the **demonstration set** and **evaluation minibatch** have different jobs: demonstrations are context the model reads, while the minibatch contains tasks it must attempt so the search can score that configuration. Selecting demonstrations changes what the model sees; selecting a minibatch changes which attempts are measured at that iteration.
+新花朵的預期答案是用來評估的，不會當作已完成的示範提供給模型。另外，**示範集**與**評估小批次（minibatch）** 的工作也不同：示範是模型閱讀的上下文，小批次則是模型必須嘗試的任務，好讓搜尋為該設定評分。選擇示範，會改變模型看到什麼；選擇小批次，會改變該次迭代測量哪些嘗試。
 
-An instruction and a demonstration set may work differently together than separately. MIPROv2 searches combinations using a **Bayesian surrogate model** ([PDF pages 48-63](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=48)). For a beginner, think of the surrogate as a model of which configurations look promising based on the scores observed so far.
+指令與示範集搭配在一起的效果，可能與各自單獨使用時不同。MIPROv2 使用**貝氏代理模型（Bayesian surrogate model）** 來搜尋組合（[PDF 第 48-63 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=48)）。初學者可以把這個代理模型想成：根據目前觀察到的分數，推測哪些設定看起來有希望的模型。
 
-Pages 35-47 describe grounding and instruction proposal; pages 48 onward move into configuration search. The flow is: **grounding -> proposal model writes instructions -> search selects an instruction and demonstrations -> task model runs -> metric scores the result -> search updates its beliefs**. The surrogate model's search beliefs are distinct from the task LLM's weights; updating those beliefs does not fine-tune the task model.
+第 35-47 頁說明依據與指令提案；從第 48 頁開始進入設定搜尋。整個流程是：**提供依據 -> 提案模型撰寫指令 -> 搜尋選出指令與示範 -> 任務模型執行 -> 指標為結果評分 -> 搜尋更新信念**。代理模型的搜尋信念與任務 LLM 的權重是兩回事，更新這些信念並不會微調任務模型。
 
-The slide sequence repeats this loop:
+這一系列投影片重複以下迴圈：
 
-1. Select an instruction and demonstration-set combination based on current search beliefs.
-2. Insert them into the LM program.
-3. Evaluate the program on a minibatch, a smaller group of examples.
-4. Update the search beliefs using the measured result.
-5. Repeat, with periodic full evaluations rather than relying only on minibatch scores.
+1. 依目前的搜尋信念，選出一組指令與示範集。
+2. 把它們插入 LM 程式。
+3. 在小批次（一小組範例）上評估程式。
+4. 用測得的結果更新搜尋信念。
+5. 重複上述步驟，並定期做完整評估，而不是只依賴小批次的分數。
 
-The final example on page 63 contains both the chosen instruction and demonstrations. The parameters being searched here are prompt configurations; they are distinct from the language model's neural-network weights.
+第 63 頁的最終範例同時包含選定的指令與示範。這裡搜尋的參數是提示詞設定，與語言模型的神經網路權重不同。
 
-**Classroom Q&A: does MIPRO return a distribution or one configuration?** The lecturer says the search explores alternatives but ultimately returns one selected instruction-and-demonstration configuration. The search beliefs guide exploration; they are not a requirement to sample a new prompt configuration for every user request. He mentions returning a distribution as a possible idea, not the behavior of the presented method ([lecture video, 37:10](https://youtu.be/e_m99aR7_3Q?t=2230)).
+**課堂問答：MIPRO 回傳的是分布，還是單一設定？** 講者說，搜尋過程會探索各種選項，但最後只回傳一組選定的指令與示範設定。搜尋信念是用來引導探索，並不代表每次使用者請求都要取樣一個新的提示詞設定。他提到回傳分布是一個可能的想法，但不是課堂所介紹方法的行為（[課堂影片，37:10](https://youtu.be/e_m99aR7_3Q?t=2230)）。
 
-![An initial Iris-classification instruction becomes a configured module containing a revised instruction and a worked demonstration](../resources/lecture-09/mipro-optimized-module.svg)
+![最初的鳶尾花分類指令，變成一個設定好的模組，包含修改後的指令與一個完整示範](../resources/lecture-09/mipro-optimized-module.svg)
 
-*Redrawn from the example on [PDF page 63](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=63), in the MIPROv2 walkthrough of [Opsahl-Ong et al.](https://aclanthology.org/2024.emnlp-main.525/). The generated prompt and rationale are quoted as shown, with INSTRUCTION and DEMONSTRATION labels added; their presence is not independent verification of the rationale's factual claims.*
+*依 [PDF 第 63 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=63)的範例重繪，出自 MIPROv2（[Opsahl-Ong et al.](https://aclanthology.org/2024.emnlp-main.525/)）的講解。產生的提示詞與理由照投影片引用，另外加上 INSTRUCTION 與 DEMONSTRATION 標籤；它們出現在圖中，不代表理由裡的事實陳述經過獨立驗證。*
 
-### TextGrad: send textual feedback back through the system
+### TextGrad：把文字回饋沿著系統往回傳
 
-The diagram on [PDF page 64](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=64) shows a system with intermediate outputs and a final evaluation. Feedback about the final result is propagated backward toward the prompts that contributed to it.
+[PDF 第 64 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=64)的圖呈現一個具有中間輸出與最終評估的系統。針對最終結果的回饋會往回傳遞，送到促成該結果的提示詞。
 
-The term **textual gradient** describes feedback written in language: what could change in an output or prompt to improve the result. It is not a numerical derivative computed through every model and tool. An LLM interprets feedback and proposes text revisions. This lets the optimization process address prompts upstream of a final answer, rather than only rewriting that answer.
+**文字梯度（textual gradient）** 這個詞是指用語言寫成的回饋：輸出或提示詞可以怎麼改，結果才會更好。它不是貫穿每個模型與工具計算出來的數值導數，而是由 LLM 解讀回饋並提出文字修改。這讓最佳化流程能處理最終答案上游的提示詞，而不是只改寫答案本身。
 
-### GEPA: evolve candidates using execution feedback
+<a id="gepa-evolve-candidates-using-execution-feedback"></a>
 
-The GEPA diagram on [PDF page 65](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=65) combines a candidate pool, task-level scores, reflection, and candidate evaluation:
+### GEPA：利用執行回饋演化候選方案
 
-- **Reflective mutation:** Run a candidate on sampled tasks, inspect execution feedback, and propose a revised prompt.
-- **System-aware merge:** Combine prompt components from two candidates, using their different improvements across modules.
-- **Evaluation:** Test a new candidate on a minibatch; candidates that improve are evaluated more broadly and added to the pool.
-- **Pareto-based selection:** Keep candidates with complementary task strengths, instead of retaining only one current overall winner.
+[PDF 第 65 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=65)的 GEPA 圖結合了候選池、任務層級的分數、反思與候選評估：
 
-The figure's Pareto pool is built from performance across tasks. Intuitively, a candidate can remain useful when it solves cases that other candidates miss. Here, *Pareto* does not automatically mean a cost-versus-quality trade-off; the displayed selection concerns task-level performance.
+- **反思式變異：** 在抽樣的任務上執行候選方案，檢視執行回饋，再提出修改後的提示詞。
+- **系統感知的合併：** 結合兩個候選方案的提示詞元件，善用它們在不同模組上的各自改進。
+- **評估：** 在小批次上測試新的候選方案；有進步的候選方案會接受更廣泛的評估，並加入候選池。
+- **以 Pareto 為基礎的選擇：** 保留在不同任務上各有所長的候選方案，而不是只留下目前整體最好的一個。
 
-**Spoken explanation: why retain more than one candidate?** In the lecturer's walkthrough, P1 solves task 2, P2 solves tasks 2 and 3, and P3 alone solves task 1. P2 dominates P1 in this example, but P3 remains useful because it covers a task P2 misses. This makes the frontier's purpose concrete: preserve complementary task strengths rather than only a single highest-average candidate ([lecture video, 41:31](https://youtu.be/e_m99aR7_3Q?t=2491)).
+圖中的 Pareto 池是依各任務的表現建立的。直覺上，只要某個候選方案能解決其他候選方案漏掉的案例，它就仍然有用。這裡的 *Pareto* 不一定是指成本與品質之間的取捨；圖中的選擇看的是任務層級的表現。
 
-**Classroom Q&A: why put an evaluated candidate back in the pool?** The pool contains versions to build on, not just an inbox of untested prompts. A new evaluated candidate can become the parent of a later mutation or contribute a module to a merge. In explaining the diagram, the lecturer says sampling uses the filtered frontier even if the wider history remains drawn on screen ([lecture video, 44:30](https://youtu.be/e_m99aR7_3Q?t=2670)).
+**口頭說明：為什麼要保留不只一個候選方案？** 在講者的講解中，P1 解決任務 2，P2 解決任務 2 與 3，而只有 P3 解決任務 1。在這個例子裡，P2 支配（dominate）P1，但 P3 仍然有用，因為它涵蓋了 P2 漏掉的任務。這具體說明了前緣（frontier）的用途：保留各任務上互補的長處，而不是只留下平均分數最高的那一個（[課堂影片，41:31](https://youtu.be/e_m99aR7_3Q?t=2491)）。
 
-The PAPILLON example on [PDF pages 66-67](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=66) makes the prompt changes concrete. A prompt creator transforms a private query into a request for an external model, and an information aggregator uses the response to answer the original query. The evolved instructions add more explicit privacy-handling and transformation guidance. Page 66 specifies that its baseline prompts come from the GEPA paper, rather than the original PAPILLON paper.
+**課堂問答：為什麼要把評估過的候選方案放回池中？** 候選池裡放的是可以繼續發展的版本，不只是等待測試的提示詞收件匣。新評估過的候選方案，可以成為之後變異的親代，也可以在合併時貢獻一個模組。講者在解說這張圖時表示，取樣使用的是篩選後的前緣，即使畫面上仍畫出更完整的歷史（[課堂影片，44:30](https://youtu.be/e_m99aR7_3Q?t=2670)）。
 
-The results table on [PDF page 68](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=68) compares methods across several tasks with GPT-4.1 Mini. GEPA+Merge has the highest aggregate shown, while individual-task winners vary. These scores describe the displayed experiments; an improved privacy-task score does not establish a universal guarantee against disclosure.
+[PDF 第 66-67 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=66)的 PAPILLON 範例，具體展示了提示詞的變化。提示詞建立器把私密查詢轉換成給外部模型的請求，資訊彙整器再利用回應來回答原始查詢。演化後的指令加入了更明確的隱私處理與轉換指引。第 66 頁特別說明，它的基準提示詞來自 GEPA 論文，而不是原始的 PAPILLON 論文。
 
-### Putting the methods together
+[PDF 第 68 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=68)的結果表，使用 GPT-4.1 Mini 在多項任務上比較各種方法。GEPA+Merge 的整體分數在表中最高，但個別任務的優勝者各不相同。這些分數描述的是所展示的實驗；隱私任務的分數提高，並不代表能普遍保證資訊不會洩漏。
 
-The [summary on PDF page 69](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=69) emphasizes two patterns: search for useful bootstrapped examples, and run the task to obtain feedback that guides prompt revision.
+### 把這些方法放在一起看
 
-| Method | Main thing being changed | Signal used to guide the change |
+[PDF 第 69 頁的摘要](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=69)強調兩種模式：搜尋有用的 bootstrapping 範例，以及執行任務以取得回饋，引導提示詞修改。
+
+| 方法 | 主要改動的東西 | 引導改動的訊號 |
 | --- | --- | --- |
-| **Few-shot ordering/search** | Demonstration order or selection. | Probe signals or measured task performance, depending on the method. |
-| **Bootstrap demonstration search** | Generated examples supplied in context. | A metric filters traces and compares configurations. |
-| **OPRO** | Instructions. | Earlier instructions paired with performance scores. |
-| **MIPROv2** | Instructions and demonstration combinations. | Task grounding plus metric-guided search. |
-| **TextGrad** | Text variables such as prompts in a system. | Textual feedback propagated through its computation structure. |
-| **GEPA** | Prompts across candidate programs. | Execution feedback, reflective revision, merging, and task-level candidate selection. |
+| **少樣本順序／搜尋** | 示範的順序或選擇。 | 探測訊號或實測的任務表現，視方法而定。 |
+| **Bootstrap 示範搜尋** | 上下文中提供的模型產生範例。 | 以指標篩選執行紀錄並比較各種設定。 |
+| **OPRO** | 指令。 | 先前的指令與對應的表現分數。 |
+| **MIPROv2** | 指令與示範的組合。 | 任務依據，加上指標引導的搜尋。 |
+| **TextGrad** | 系統中的文字變數，例如提示詞。 | 沿著系統的計算結構傳遞的文字回饋。 |
+| **GEPA** | 各候選程式中的提示詞。 | 執行回饋、反思式修改、合併，以及任務層級的候選選擇。 |
 
-These context-optimization procedures do not require the target model's weights to change. STaR was introduced as a related way to collect reasoning traces and does include fine-tuning.
+這些上下文最佳化程序都不需要改變目標模型的權重。STaR 是作為收集推理紀錄的相關方法來介紹的，它確實包含微調。
 
 <a id="practical-extension-what-could-change-in-the-alert-workflow"></a>
 
-### Practical extension: keep evaluation cases outside prompt search
+<a id="practical-extension-keep-evaluation-cases-outside-prompt-search"></a>
 
-As an evaluation-design precaution, reserve cases that are not used to generate prompts, select demonstrations, or choose candidates. Repeatedly selecting against the same cases can fit those cases without establishing improvement on new incidents. This precaution is a practical extension of the metric discussion, not an additional algorithm on these slides.
+### 實務延伸：讓評估案例留在提示詞搜尋之外
 
-**What to carry forward:** Context optimization searches the information supplied to a fixed model. Candidate generation can be model-assisted, but task evaluations determine whether the proposed prompts or demonstrations are useful.
+作為評估設計上的預防措施，請保留一些案例，不用來產生提示詞、選擇示範或挑選候選方案。如果反覆依同一批案例來挑選，可能只是貼合了那些案例，並不能證明在新事件上也有改進。這項預防措施是從指標的討論延伸出來的實務建議，不是這些投影片上的另一種演算法。
 
-**Learning check:** MIPROv2 runs many training examples and returns a new instruction with selected demonstrations. Have the target model's weights necessarily changed? If GEPA retains two candidates that solve different cases, why could that be useful compared with keeping only the candidate with the highest average score?
+**帶著走的重點：** 上下文最佳化是在搜尋要提供給固定模型的資訊。候選方案可以借助模型產生，但提出的提示詞或示範是否有用，要由任務評估決定。
 
-## Part 3: Weight optimization (PDF pages 70-104)
+**學習檢核：** MIPROv2 執行許多訓練範例，並回傳一條新指令與選定的示範。目標模型的權重一定改變了嗎？如果 GEPA 保留兩個能解決不同案例的候選方案，與只保留平均分數最高的候選方案相比，為什麼可能有用？
 
-### What changes compared with prompt optimization?
+<a id="part-3-weight-optimization-pdf-pages-70-104"></a>
 
-Part 2 changed what a model reads. **Weight optimization** changes the model's learned parameters through training ([PDF pages 70-71](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=70)). A useful way to follow this part is to ask two questions: who produced the trajectory the student learns from, and what signal tells the student how to improve?
+## 第 3 部分：權重最佳化（PDF 第 70-104 頁）
 
-The lecture covers supervised fine-tuning (SFT), reinforcement learning (RL), and on-policy distillation. A **student** is the model being trained; a **teacher** supplies demonstrations or guidance. For an agent, a trajectory can include model-generated actions, tool calls, observations, and the final response. Environment observations provide context; they are not necessarily tokens we train the student to generate.
+### 與提示詞最佳化相比，改變了什麼？
 
-### Supervised fine-tuning: learn from demonstrated behavior
+第 2 部分改變的是模型讀到的內容。**權重最佳化**則透過訓練，改變模型學到的參數（[PDF 第 70-71 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=70)）。閱讀這部分時，可以用兩個問題來掌握脈絡：學生模型學習的軌跡是誰產生的？又是什麼訊號告訴學生模型該如何改進？
 
-The cross-entropy reminder on [PDF page 72](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=72) connects to Lecture 2's next-token training:
+課堂涵蓋監督式微調（SFT）、強化學習（RL）與 on-policy 蒸餾。**學生模型（student）** 是接受訓練的模型；**教師模型（teacher）** 提供示範或指引。對代理人來說，軌跡可以包含模型產生的動作、工具呼叫、觀察，以及最終回應。環境的觀察提供的是上下文，不一定是我們訓練學生模型去產生的 token。
 
-1. At each supervised position, the dataset supplies a target token.
-2. The student assigns probabilities to possible next tokens.
-3. The loss is larger when the target token has low probability.
-4. A weight update adjusts the student to make the demonstrated tokens more likely.
+<a id="supervised-fine-tuning-learn-from-demonstrated-behavior"></a>
 
-In the slide's formula, the target indicator is 1 for the reference token and 0 for other vocabulary entries, leaving the negative log probability of the reference token. **Practical extension: made-up probabilities.** Assigning the reference token probability 0.1 gives a loss of about 2.30 using natural logs; probability 0.8 gives about 0.22. These illustrate the loss, not measurements from the lecture. See [training stages](../concepts/training-stages.md) and [forward and backward passes](../concepts/forward-and-backward-pass.md) for the earlier foundations.
+### 監督式微調：從示範的行為中學習
 
-Instruction fine-tuning applies this to instruction-response examples, which may include worked reasoning ([PDF page 73](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=73)). For agents, the teacher can perform whole tasks and provide trajectories for student training ([PDF pages 74-75](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=74)).
+[PDF 第 72 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=72)的交叉熵複習，連結到第 2 講的下一個 token 訓練：
 
-The terminal example on page 75 shows more than a final answer: the teacher runs a command, receives output, inspects the resulting file, and reports completion. Such a demonstration shows task execution in context. The slide also allows filtering attempts using verification before training on them. A completion claim alone does not establish that the trajectory is successful.
+1. 在每個受監督的位置，資料集提供一個目標 token。
+2. 學生模型為可能的下一個 token 指派機率。
+3. 目標 token 的機率越低，損失越大。
+4. 更新權重，調整學生模型，讓示範中的 token 更可能出現。
 
-**Is this already distillation?** Yes. When the demonstrations come from a teacher model, SFT transfers knowledge from that teacher to the student through generated solutions. This is a form of **sequence-level distillation**. SFT names the training method; distillation names the teacher-to-student knowledge transfer. SFT can also use human-written demonstrations, so it does not always involve model-to-model distillation. The later on-policy subsection compares two ways to obtain teacher guidance, rather than treating SFT and distillation as mutually exclusive categories.
+在投影片的公式中，參考 token 的目標指示值為 1，詞彙表中其他項目為 0，因此最後只剩下參考 token 的負對數機率。**實務延伸：虛構的機率。** 以自然對數計算，若為參考 token 指派機率 0.1，損失約為 2.30；機率為 0.8 時，損失約為 0.22。這些數字用來說明損失，不是課堂上的測量值。較早的基礎內容請見[訓練階段](../concepts/training-stages.md)與[前向與反向傳播](../concepts/forward-and-backward-pass.md)。
 
-### SFT examples: OpenThoughts-Agent and FireAct
+指令微調把這套做法用在「指令與回應」的範例上，其中可能包含完整的推理（[PDF 第 73 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=73)）。對代理人來說，教師模型可以執行整個任務，並提供軌跡來訓練學生模型（[PDF 第 74-75 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=74)）。
 
-The OpenThoughts-Agent pipeline on [PDF page 76](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=76) separates sourcing and mixing tasks, filtering tasks, selecting a teacher to generate rollouts, filtering rollouts, and assembling the final training recipe. The lesson is that demonstration quality depends on task selection and verification as well as teacher capability. The charts on [page 77](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=77) compare dataset sizes and recipes on the displayed benchmarks; the benefit of a particular recipe depends on the model, data scale, and evaluation.
+第 75 頁的終端機範例呈現的不只是最終答案：教師模型執行指令、收到輸出、檢查產生的檔案，再回報完成。這樣的示範呈現了任務在實際情境中如何執行。投影片也允許先用驗證篩選各次嘗試，再拿來訓練。光是聲稱已完成，並不能證明軌跡是成功的。
 
-**Spoken explanation: the strongest teacher is not automatically the best match.** The lecturer highlights teacher selection as an empirical choice: a very capable teacher can produce trajectories that are difficult for a much smaller student to learn from. His intuition is to consider the capability gap, rather than simply selecting the highest-ranked model. This motivates comparing teacher/student pairings; it is not a rule that a weaker teacher always trains a better student ([lecture video, 54:48](https://youtu.be/e_m99aR7_3Q?t=3288)).
+**這已經算是蒸餾了嗎？** 是。如果示範來自教師模型，SFT 就是透過產生的解答，把教師模型的知識轉移給學生模型。這是一種**序列層級蒸餾（sequence-level distillation）**。SFT 指的是訓練方法；蒸餾指的是從教師到學生的知識轉移。SFT 也可以使用人類撰寫的示範，所以不一定涉及模型對模型的蒸餾。後面的 on-policy 小節比較的是取得教師指引的兩種方式，並沒有把 SFT 與蒸餾當成互斥的類別。
 
-FireAct collects teacher trajectories using CoT, ReAct, and Reflexion, removes unsuccessful ones, and reformats the retained trajectories for fine-tuning ([PDF page 78](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=78)). At inference, the fine-tuned model can exhibit different reasoning strategies rather than following one fixed prompted strategy for every question. The table on [page 79](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=79) shows the trained Llama-2-13B outperforming the prompted GPT-3.5 baseline in that evaluation. This is a task-specific comparison, not a general ranking of those models.
+<a id="sft-examples-openthoughts-agent-and-fireact"></a>
 
-**Connection to Part 2:** Successful trajectories can be used as demonstrations in a prompt or as training data for weight updates. Collecting them is related work; how we use them determines whether we are doing context or weight optimization.
+### SFT 範例：OpenThoughts-Agent 與 FireAct
 
-### Reinforcement learning: learn from the student's attempts
+[PDF 第 76 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=76)的 OpenThoughts-Agent 管線，分成幾個步驟：取得並混合任務、篩選任務、選擇教師模型來產生 rollout、篩選 rollout，以及組成最終的訓練配方。這裡的啟示是，示範的品質不只取決於教師模型的能力，也取決於任務選擇與驗證。[第 77 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=77)的圖表在所展示的基準測試上比較資料集大小與配方；某種配方有多少好處，取決於模型、資料規模與評估方式。
 
-In the RL setup on [PDF pages 80-82](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=80), the student attempts tasks itself. An external reward judges the result, and training adjusts the policy to increase expected reward. A **policy** is the model's rule for choosing the next token or action given the current context.
+**口頭說明：最強的教師模型不一定最合適。** 講者強調，選擇教師模型要靠實驗判斷：能力非常強的教師模型，產生的軌跡可能讓小得多的學生模型難以學習。他的直覺是要考慮能力差距，而不是直接選排名最高的模型。這是在鼓勵比較不同的教師／學生搭配，並不是說較弱的教師模型總能訓練出更好的學生模型（[課堂影片，54:48](https://youtu.be/e_m99aR7_3Q?t=3288)）。
 
-The difference from SFT is the learning signal: instead of supplying a demonstrated answer to imitate token by token, we score the student's own attempt. For an agent, that can mean executing actions in an environment and checking whether the requested outcome occurred. The lecture emphasizes task/environment diversity and verifiability: a reward that misses important failures gives training an incomplete objective.
+FireAct 使用 CoT、ReAct 與 Reflexion 收集教師模型的軌跡，移除不成功的，再把保留的軌跡重新整理成微調用的格式（[PDF 第 78 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=78)）。推論時，微調後的模型可以展現不同的推理策略，而不是對每個問題都遵循同一套固定的提示策略。[第 79 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=79)的表格顯示，在該評估中，訓練後的 Llama-2-13B 表現優於以提示詞驅動的 GPT-3.5 基準線。這是針對特定任務的比較，不是這些模型的整體排名。
 
-### Reading the PPO diagram
+**與第 2 部分的關聯：** 成功的軌跡可以放進提示詞當作示範，也可以作為更新權重的訓練資料。兩者的收集工作彼此相關；如何使用這些軌跡，才決定我們做的是上下文最佳化還是權重最佳化。
 
-![PPO uses policy, reference, reward, and value models; GRPO replaces the value model with group-based advantage computation; the legend distinguishes trained and frozen models](../resources/lecture-09/ppo-vs-grpo.svg)
+<a id="reinforcement-learning-learn-from-the-students-attempts"></a>
 
-*Redrawn from the figure on [PDF page 83](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=83). The slide credits [DeepSeekMath](https://arxiv.org/abs/2402.03300). Both architectures and the trained/frozen legend follow the slide; the subtitle paraphrases the original figure caption.*
+### 強化學習：從學生模型的嘗試中學習
 
-The PPO configuration on [PDF pages 83-87](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=83) includes four model roles:
+在 [PDF 第 80-82 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=80)的強化學習設定中，學生模型自己嘗試任務。外部獎勵評判結果，訓練則調整策略，以提高期望獎勵。**策略（policy）** 是模型在目前上下文下，選擇下一個 token 或動作的規則。
 
-| Role | What it does in the displayed setup | Updated during this training loop? |
+它與 SFT 的差別在於學習訊號：不是提供示範答案讓模型逐個 token 模仿，而是為學生模型自己的嘗試評分。對代理人來說，這可能是在環境中執行動作，再檢查要求的結果有沒有發生。課堂強調任務／環境的多樣性與可驗證性：如果獎勵漏掉重要的失敗，訓練得到的就是不完整的目標。
+
+<a id="reading-the-ppo-diagram"></a>
+
+### 看懂 PPO 圖
+
+![PPO 使用策略、參考、獎勵與價值模型；GRPO 以群組為基礎的優勢計算取代價值模型；圖例區分訓練中與凍結的模型](../resources/lecture-09/ppo-vs-grpo.svg)
+
+*依 [PDF 第 83 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=83)的圖重繪。投影片註明出自 [DeepSeekMath](https://arxiv.org/abs/2402.03300)。兩種架構與「訓練／凍結」圖例依照投影片；副標題改寫自原圖說明。*
+
+[PDF 第 83-87 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=83)的 PPO 設定包含四種模型角色：
+
+| 角色 | 在圖示設定中做什麼 | 在這個訓練迴圈中會更新嗎？ |
 | --- | --- | --- |
-| **Policy model** | Generates the response being trained. | Yes. |
-| **Reference model** | Supplies a comparison distribution to discourage excessive drift. | No; frozen in the diagram. |
-| **Reward model** | Scores the generated response. | No; frozen in the diagram. |
-| **Value model** | Estimates expected future return from intermediate prefixes. | Yes. |
+| **策略模型** | 產生正在接受訓練的回應。 | 會。 |
+| **參考模型** | 提供用來比較的分布，避免偏移過多。 | 不會；圖中為凍結。 |
+| **獎勵模型** | 為產生的回應評分。 | 不會；圖中為凍結。 |
+| **價值模型** | 從中間的前綴估計未來的期望報酬。 | 會。 |
 
-The **advantage** estimates how much better or worse the sampled behavior performed relative to an expected baseline. PPO uses rewards and value estimates to form this training signal; the slide names generalized advantage estimation (GAE). The **KL** term measures divergence between policy and reference distributions, helping constrain drift.
+**優勢（advantage）** 估計的是取樣到的行為，與預期的基準線相比好多少或差多少。PPO 用獎勵與價值估計來形成這個訓練訊號；投影片提到的名稱是廣義優勢估計（GAE）。**KL** 項衡量策略與參考分布之間的散度，有助於限制偏移。
 
-The engineering cost highlighted by the slides is maintaining these model roles, training both policy and value models, and performing token-level calculations. The four-model count describes this illustrated configuration, not an invariant requirement of every PPO implementation.
+投影片強調的工程成本是：維護這些模型角色、同時訓練策略模型與價值模型，以及進行 token 層級的計算。「四個模型」描述的是圖中的設定，不是每種 PPO 實作都必須如此。
 
-### GRPO: compare several attempts at the same task
+<a id="grpo-compare-several-attempts-at-the-same-task"></a>
 
-**Group Relative Policy Optimization (GRPO)** replaces the separate value model with a baseline derived from a group of sampled responses ([PDF pages 88-92](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=88)):
+### GRPO：比較同一個任務的多次嘗試
 
-1. Give the policy one task and sample several responses to it.
-2. Score each response with the reward function.
-3. Compare each reward with the group's mean and standard deviation.
-4. Use the resulting relative advantages to update the policy.
+**群組相對策略最佳化（Group Relative Policy Optimization，GRPO）** 不再使用獨立的價值模型，改用由一組取樣回應算出的基準線（[PDF 第 88-92 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=88)）：
 
-The sequence-level version shown on page 92 calculates an advantage as `(reward - group mean) / group standard deviation`. In plain language: how far above or below this group's average did this attempt score? The same response-level advantage is applied across the response's token positions in this version.
+1. 給策略一個任務，並取樣多個回應。
+2. 用獎勵函式為每個回應評分。
+3. 把每個獎勵與該組的平均值和標準差比較。
+4. 用得到的相對優勢更新策略。
 
-**Practical extension: an illustrative group.** Suppose four attempts receive rewards `0, 0, 1, 1`. The group mean is 0.5. The successful attempts get positive relative advantages; the unsuccessful attempts get negative ones. This ranks attempts within the group, without a separately trained value model predicting the baseline. If all rewards are identical, there is no within-group performance difference to learn from; the displayed division also needs numerical handling when the standard deviation is zero.
+第 92 頁展示的序列層級版本，以 `(reward - group mean) / group standard deviation`（獎勵減去群組平均，再除以群組標準差）計算優勢。白話來說：這次嘗試的分數比這一組的平均高或低多少？在這個版本中，同一個回應的所有 token 位置，都套用同一個回應層級的優勢。
 
-The reward need not be a learned model: a programmatic checker can supply it when the task supports verification. Removing the value model reduces that part of training overhead, but generating and evaluating multiple attempts still costs resources.
+**實務延伸：示意用的群組。** 假設四次嘗試的獎勵是 `0, 0, 1, 1`，群組平均為 0.5。成功的嘗試得到正的相對優勢，不成功的得到負的。這樣就能在組內分出高下，不需要另外訓練價值模型來預測基準線。如果所有獎勵都相同，組內就沒有表現差異可以學習；此外，標準差為零時，圖中的除法也需要做數值上的處理。
 
-### What the GRPO objective is controlling
+獎勵不一定要來自學習而得的模型：如果任務可以驗證，就能由程式化的檢查器提供。拿掉價值模型可以減少這部分的訓練負擔，但產生並評估多次嘗試仍然需要耗費資源。
 
-The annotated formula on [PDF page 93](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=93) adds guardrails to the relative-reward idea:
+### GRPO 目標函數在控制什麼
 
-- **Sampled tasks and groups:** Train over tasks and multiple responses per task.
-- **Token probability ratios:** Compare the updated policy with the old policy that generated the sampled responses.
-- **Clipping:** Limit how much the objective encourages a change from one update.
-- **KL penalty:** Discourage excessive divergence from a reference policy.
+[PDF 第 93 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=93)加上註解的公式，為相對獎勵的概念加上幾道護欄：
 
-The **old policy** used in the probability ratio and the **reference policy** used for KL serve different purposes. One anchors the update to the sampling policy; the other constrains drift relative to a reference. Although the reward and group advantage are response-level here, the objective still includes token-level probabilities and averaging. The slide's sequence-level simplification does not mean all token-level training computation disappears.
+- **取樣的任務與群組：** 在多個任務上訓練，且每個任務有多個回應。
+- **token 機率比：** 把更新後的策略，與當初產生取樣回應的舊策略相比較。
+- **截斷（clipping）：** 限制目標函數在一次更新中鼓勵改變的幅度。
+- **KL 懲罰：** 避免與參考策略的散度過大。
 
-The DeepSeek example on [PDF page 94](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=94) combines SFT, RL, sampling, and filtering across stages. The MATH-task chart on [page 95](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=95) compares GRPO with two PPO settings in the displayed experiment. It illustrates a measured comparison, not a guarantee that GRPO wins on every agent task.
+機率比中使用的**舊策略**與 KL 使用的**參考策略**，用途並不相同。前者讓更新以取樣時的策略為錨點，後者則限制相對於參考的偏移。雖然這裡的獎勵與群組優勢是回應層級，目標函數仍然包含 token 層級的機率與平均。投影片簡化成序列層級，並不代表所有 token 層級的訓練計算都消失了。
 
-**Classroom Q&A: what work does SFT do before RL?** The lecturer describes SFT as a way to establish useful task-solving behavior before rewarding the student's attempts in varied, challenging environments. RL then trains on actions the student actually chooses, rather than only on expert demonstrations. He presents this as a common division of work, not a rigid boundary between what the methods can learn ([lecture video, 1:07:46](https://youtu.be/e_m99aR7_3Q?t=4066)). Asked whether to keep using RL when the SFT model performs better, he says the choice depends on the setting and that retaining SFT is reasonable ([lecture video, 1:09:08](https://youtu.be/e_m99aR7_3Q?t=4148)).
+[PDF 第 94 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=94)的 DeepSeek 範例，在不同階段結合了 SFT、強化學習、取樣與篩選。[第 95 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=95)的 MATH 任務圖表，在所展示的實驗中比較 GRPO 與兩種 PPO 設定。它呈現的是一次實測比較，並不保證 GRPO 在每個代理人任務上都勝出。
 
-### On-policy distillation: teacher feedback on the student's own path
+**課堂問答：在強化學習之前，SFT 負責什麼？** 講者說，SFT 可以先建立有用的解題行為，再對學生模型在多樣且有挑戰性的環境中的嘗試給予獎勵。接著，強化學習針對學生模型實際選擇的動作來訓練，而不只是針對專家示範。他把這描述為常見的分工，而不是這些方法各自能學到什麼的嚴格界線（[課堂影片，1:07:46](https://youtu.be/e_m99aR7_3Q?t=4066)）。有人問，如果 SFT 模型的表現比較好，是否還要繼續用強化學習；他說這取決於情境，保留 SFT 也是合理的（[課堂影片，1:09:08](https://youtu.be/e_m99aR7_3Q?t=4148)）。
 
-The analogy on [PDF page 97](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=97) is receiving coaching on a game you actually played. **On-policy** means the training trajectories come from the student's own policy, rather than only from a fixed collection of teacher demonstrations.
+<a id="on-policy-distillation-teacher-feedback-on-the-students-own-path"></a>
 
-The arithmetic diagram on [PDF page 98](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=98) asks for `5 + (2 x 3)`. It contrasts three learning setups:
+### On-policy 蒸餾：教師模型針對學生模型自己走的路徑給回饋
 
-![SFT scores a teacher-generated solution, RL assigns a final reward to a student attempt, and on-policy distillation obtains teacher token probabilities along that student attempt](../resources/lecture-09/sft-rl-on-policy-distillation.svg)
+[PDF 第 97 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=97)的比喻是：針對你實際下過的一盤棋接受指導。**on-policy** 表示訓練軌跡來自學生模型自己的策略，而不只來自一批固定的教師示範。
 
-*Redrawn from the diagram on [PDF page 98](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=98). The slide credits Thinking Machines Lab's [On-Policy Distillation](https://thinkingmachines.ai/blog/on-policy-distillation/). The probabilities and reward are the source's teaching example, not measurements of this wiki's systems.*
+[PDF 第 98 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=98)的算術圖要求計算 `5 + (2 x 3)`，並對比三種學習設定：
 
-| Setup | Whose path is used? | Feedback illustrated |
+![SFT 為教師產生的解答評分，強化學習為學生的嘗試指派最終獎勵，on-policy 蒸餾則沿著學生的嘗試取得教師的 token 機率](../resources/lecture-09/sft-rl-on-policy-distillation.svg)
+
+*依 [PDF 第 98 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=98)的圖重繪。投影片註明出自 Thinking Machines Lab 的 [On-Policy Distillation](https://thinkingmachines.ai/blog/on-policy-distillation/)。圖中的機率與獎勵是該來源的教學範例，不是本 wiki 各系統的測量值。*
+
+| 設定 | 使用誰的路徑？ | 圖中的回饋 |
 | --- | --- | --- |
-| **SFT** | A demonstrated teacher solution. | Increase the likelihood of its reference tokens. |
-| **RL** | The student's own solution, which incorrectly adds first and answers 21. | An outcome reward of 0. |
-| **On-policy distillation** | The student's own solution. | Teacher probabilities at the prefixes the student actually generated. |
+| **SFT** | 教師模型示範的解答。 | 提高其參考 token 的可能性。 |
+| **強化學習** | 學生模型自己的解答，它錯誤地先做加法，答案為 21。 | 結果獎勵為 0。 |
+| **On-policy 蒸餾** | 學生模型自己的解答。 | 在學生模型實際產生的前綴上，教師模型給出的機率。 |
 
-For on-policy distillation, a **prefix** is everything generated before the next token. The teacher is evaluated at these student-generated prefixes, including mistaken ones, rather than only along its own ideal solution. Its token probabilities provide finer-grained guidance than a single end-of-answer reward. This is not necessarily a teacher writing a natural-language critique or replacing the student's whole answer.
+在 on-policy 蒸餾中，**前綴（prefix）** 是指下一個 token 之前已經產生的所有內容。評估教師模型時，用的是這些由學生模型產生的前綴，包括有錯的，而不是只沿著教師自己的理想解答。與答案結尾的單一獎勵相比，它的 token 機率能提供更細緻的指引。這不一定是由教師模型撰寫自然語言評語，也不一定是替換掉學生的整個答案。
 
-The comparison on [PDF page 99](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=99) calls the demonstration-based SFT setup *off-policy* with a dense learning signal, the illustrated RL setup *on-policy* with a sparse signal, and on-policy distillation *on-policy* with a dense signal. Dense means guidance is available at many token positions; sparse means feedback arrives at fewer points, such as task completion. This describes the compared setups, not a claim that every RL method must use only a final reward.
+[PDF 第 99 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=99)的比較，把以示範為基礎的 SFT 設定稱為 *off-policy*，學習訊號密集；圖中的強化學習設定是 *on-policy*，訊號稀疏；on-policy 蒸餾則是 *on-policy*，訊號密集。密集是指在許多 token 位置都有指引；稀疏是指回饋只在較少的時間點出現，例如任務完成時。這描述的是所比較的設定，並不是說每種強化學習方法都只能使用最終獎勵。
 
-#### Teacher-generated SFT versus on-policy distillation
+#### 用教師模型產生的資料做 SFT，與 on-policy 蒸餾的比較
 
-Both can transfer knowledge from a teacher. The distinction in this lecture is **whose trajectory supplies the training contexts and what supervision the student receives**, not whether a teacher exists.
+兩者都能轉移教師模型的知識。這堂課所做的區別在於**由誰的軌跡提供訓練上下文，以及學生模型得到什麼監督**，而不在於有沒有教師模型。
 
-| Question | SFT on teacher-generated demonstrations | On-policy distillation shown here |
+| 問題 | 以教師產生的示範進行 SFT | 這裡展示的 on-policy 蒸餾 |
 | --- | --- | --- |
-| **Who generates the training trajectory?** | The teacher supplies worked solutions collected for training. | The current student generates its own attempts. |
-| **Which prefixes are used?** | Prefixes of the demonstrated solution. | Prefixes actually generated by the student, including mistaken ones. |
-| **What guidance is supplied?** | Reference tokens from the teacher's solution, used as targets to imitate. | Teacher token probabilities evaluated at the student's prefixes. |
-| **Why call it off-policy or on-policy?** | The demonstrations are not sampled from the current student's policy. | The attempts are sampled from the current student's policy. |
-| **What changes during training?** | The student's weights. | The student's weights. |
+| **誰產生訓練軌跡？** | 教師模型提供完整解答，收集起來供訓練使用。 | 目前的學生模型產生自己的嘗試。 |
+| **使用哪些前綴？** | 示範解答的前綴。 | 學生模型實際產生的前綴，包括有錯的。 |
+| **提供什麼指引？** | 教師解答中的參考 token，作為模仿的目標。 | 在學生模型的前綴上評估得到的教師 token 機率。 |
+| **為什麼稱為 off-policy 或 on-policy？** | 示範不是從目前學生模型的策略取樣而來。 | 嘗試是從目前學生模型的策略取樣而來。 |
+| **訓練期間改變什麼？** | 學生模型的權重。 | 學生模型的權重。 |
 
-**Practical extension: a learning analogy.** Teacher-generated SFT resembles studying an expert's worked solution. On-policy distillation resembles receiving expert guidance on your own attempt, including the points where you went off track. In the actual method shown, that guidance is conveyed through token probabilities rather than necessarily through a written explanation.
+**實務延伸：學習的比喻。** 用教師模型產生的資料做 SFT，就像研讀專家寫好的完整解答。on-policy 蒸餾則像是專家針對你自己的作答給予指導，包括你從哪裡開始走偏。在實際展示的方法中，這種指導是透過 token 機率傳達，不一定是書面說明。
 
-Calling the first setup distillation does not make it on-policy. The source of its trajectories remains the teacher-generated dataset. Conversely, on-policy teacher feedback is guidance to learn from, not independent verification that every teacher preference is correct.
+把第一種設定稱為蒸餾，並不會讓它變成 on-policy，因為軌跡來源仍然是教師模型產生的資料集。反過來說，on-policy 的教師回饋是可供學習的指引，並不能獨立驗證教師的每個偏好都正確。
 
-### Reading the distillation loss and examples
+### 看懂蒸餾損失與範例
 
-The loss on [PDF page 100](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=100) compares student and teacher log probabilities on responses sampled from the student. The KL direction shown is **student to teacher**. Its purpose is to reduce distributional mismatch on the paths the student visits; this training does update the student's weights.
+[PDF 第 100 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=100)的損失，在從學生模型取樣的回應上，比較學生與教師的對數機率。圖中 KL 的方向是**從學生到教師**。目的是在學生模型走過的路徑上，減少兩者分布的落差；這種訓練確實會更新學生模型的權重。
 
-The token-highlighted example on [PDF page 101](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=101) shows why finer-grained feedback matters: a student response treats ice placed in a frying pan as remaining intact. Teacher-probability feedback can distinguish parts of that generated response instead of giving every token the same outcome score. The example demonstrates the feedback mechanism; teacher agreement is not independent proof of correctness.
+[PDF 第 101 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=101)標示 token 的範例，說明了更細緻的回饋為什麼重要：學生模型的回應認為，放進平底鍋的冰塊會保持完整。教師機率的回饋可以區分回應中的不同部分，而不是給每個 token 相同的結果分數。這個例子示範的是回饋機制；教師模型認同，並不能獨立證明答案正確。
 
-Page 102 places distillation in a larger model-development pipeline. The table on [PDF page 103](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=103), attributed to the Qwen3 technical report, compares an off-policy-distilled baseline followed by RL or on-policy distillation. The latter has higher displayed AIME'24 and GPQA-Diamond scores with fewer reported GPU hours for the compared added stage. The baseline's GPU hours are unreported, so those figures should not be read as total end-to-end training costs or a universal efficiency ranking.
+第 102 頁把蒸餾放進更大的模型開發管線中。[PDF 第 103 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=103)的表格標示出自 Qwen3 技術報告，比較以 off-policy 蒸餾的基準線，後續接上強化學習或 on-policy 蒸餾的結果。就表中所示，後者的 AIME'24 與 GPQA-Diamond 分數較高，而且在所比較的新增階段中，報告的 GPU 時數較少。由於基準線的 GPU 時數並未報告，這些數字不應該解讀為端到端的總訓練成本，也不是普遍的效率排名。
 
-### Three ways to learn, summarized
+### 三種學習方式總結
 
-The [summary on PDF page 104](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=104) organizes the methods by trajectory source and learning signal:
+[PDF 第 104 頁的摘要](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=104)依軌跡來源與學習訊號整理這些方法：
 
-These are the three training setups compared in the lecture. They are not disjoint labels for every possible method: the SFT row can itself be distillation when its demonstrations come from a teacher model.
+這些是課堂上比較的三種訓練設定，並不是能把所有方法互斥分類的標籤：如果示範來自教師模型，SFT 那一列本身也可以是蒸餾。
 
-| Method | Trajectory source | Learning signal | Training objective |
+| 方法 | 軌跡來源 | 學習訊號 | 訓練目標 |
 | --- | --- | --- | --- |
-| **SFT** | Collected demonstrations. | Reference tokens and actions. | Make demonstrated behavior more likely. |
-| **RL** | Student-generated trajectories. | Task rewards. | Increase expected reward. |
-| **On-policy distillation** | Student-generated trajectories. | Teacher token probabilities at student-generated prefixes. | Reduce divergence from the teacher along those trajectories. |
+| **SFT** | 收集而來的示範。 | 參考 token 與動作。 | 讓示範的行為更可能出現。 |
+| **強化學習** | 學生模型產生的軌跡。 | 任務獎勵。 | 提高期望獎勵。 |
+| **On-policy 蒸餾** | 學生模型產生的軌跡。 | 在學生模型產生的前綴上，教師模型的 token 機率。 | 沿著這些軌跡，減少與教師模型的散度。 |
 
-### Practical extension: when would we use each method?
+### 實務延伸：什麼時候該用哪種方法？
 
-These illustrative scenarios apply the lecture's distinctions; they are not additional slide experiments or claims of implemented training in the field notes. Start by asking **what reliable teaching signal is available**, then check whether the training method fits the problem and available infrastructure.
+以下示意情境應用了課堂所做的區別；它們不是投影片的額外實驗，也不表示實務筆記中真的做過這些訓練。先問**有哪些可靠的教學訊號可用**，再檢查訓練方法是否適合問題與現有的基礎設施。
 
-| Method | A suitable situation | Illustrative use case | What must be available? |
+| 方法 | 適合的情況 | 示意用例 | 必須具備什麼？ |
 | --- | --- | --- | --- |
-| **SFT** | We have good examples of the behavior we want the student to reproduce. | Train an investigation assistant on expert-reviewed examples that connect evidence to conclusions and demonstrate when to hand off. | Representative demonstrations, permission to use them for training, and access to train the student's weights. Teacher-generated demonstrations also make this distillation. |
-| **RL** | We can reliably score attempts, even when we cannot provide an ideal solution for every task. | Let a coding agent attempt fixes in an isolated sandbox and reward outcomes checked by tests and other task requirements. | A meaningful reward, an environment for generating and checking attempts, and enough rollout/training budget. Incomplete tests can reward an inadequate fix. |
-| **On-policy distillation** | A capable teacher can guide the student at the situations it actually encounters, including mistaken reasoning prefixes. | Train a smaller reasoning model using teacher probabilities on the smaller model's own attempts, instead of only imitating expert solutions. | A teacher competent at the task, student rollouts, and access to teacher token probabilities for the version shown in class. A text-only teacher response is not the same feedback signal. |
+| **SFT** | 我們有很好的範例，呈現希望學生模型重現的行為。 | 以專家審查過的範例訓練調查助理；這些範例把證據連結到結論，並示範何時該交接。 | 有代表性的示範、把它們用於訓練的許可，以及訓練學生模型權重的權限。若示範由教師模型產生，這同時也是蒸餾。 |
+| **強化學習** | 即使無法為每個任務提供理想解答，也能可靠地為嘗試評分。 | 讓程式開發代理人在隔離的沙箱中嘗試修復，並獎勵通過測試與其他任務要求檢查的結果。 | 有意義的獎勵、可以產生並檢查嘗試的環境，以及足夠的 rollout／訓練預算。測試不完整時，可能會獎勵不夠好的修復。 |
+| **On-policy 蒸餾** | 有能力強的教師模型，可以在學生模型實際遇到的情況中給予指引，包括有錯的推理前綴。 | 訓練較小的推理模型時，使用教師模型在小模型自己的嘗試上給出的機率，而不是只模仿專家解答。 | 能勝任該任務的教師模型、學生模型的 rollout，以及課堂展示的版本所需的教師 token 機率。教師模型只回傳文字，並不是同一種回饋訊號。 |
 
-The choice concerns both the behavior to improve and the signal we can obtain. Having a strong teacher does not make every task suitable for on-policy distillation; teacher guidance still needs evaluation. Having a scalar score does not make it a trustworthy RL reward. These methods are also compatible across training stages: SFT can establish useful behavior before RL or on-policy distillation. The combined pipelines on [PDF pages 94](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=94) and [102](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=102) illustrate that training need not use only one method. The lecture-cited [on-policy distillation explanation](https://thinkingmachines.ai/blog/on-policy-distillation/) develops the distinction between expert demonstrations, outcome rewards, and teacher guidance on student-generated paths.
+選擇方法時，既要看想改進的行為，也要看能取得什麼訊號。擁有強大的教師模型，不代表每個任務都適合 on-policy 蒸餾；教師的指引仍然需要評估。擁有一個純量分數，也不代表它就是值得信任的強化學習獎勵。這些方法也可以用在不同的訓練階段：先用 SFT 建立有用的行為，再進行強化學習或 on-policy 蒸餾。[PDF 第 94 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=94)與[第 102 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=102)的組合管線，說明訓練不必只用一種方法。課堂引用的 [on-policy 蒸餾說明](https://thinkingmachines.ai/blog/on-policy-distillation/)，進一步闡述專家示範、結果獎勵，以及教師模型對學生路徑的指引三者之間的區別。
 
-**Practical extension:** Before choosing a weight-training method for a domain task, establish reviewed examples and an evaluation that tests the behavior you want to improve. Compare held-out quality, training cost, and deployment needs before deciding whether prompt optimization is sufficient or weight optimization is worthwhile.
+**實務延伸：** 在為領域任務選擇權重訓練方法之前，先建立經過審查的範例，以及能測試目標行為的評估。比較保留測試集上的品質、訓練成本與部署需求之後，再判斷提示詞最佳化是否已經足夠，或者值得做權重最佳化。
 
-**What to carry forward:** Weight optimization changes the student itself. SFT learns from demonstrations; RL learns from rewards on its own attempts; on-policy distillation uses teacher guidance on the student's own attempts. All still depend on the quality of the data, feedback, and evaluation.
+**帶著走的重點：** 權重最佳化改變的是學生模型本身。SFT 從示範學習；強化學習從自己嘗試所得的獎勵學習；on-policy 蒸餾則在學生模型自己的嘗試上使用教師指引。三者都仍然取決於資料、回饋與評估的品質。
 
-**Learning check:** An agent's successful traces are saved. How does putting them into a future prompt differ from fine-tuning on them? If a student makes an early reasoning mistake, how does on-policy distillation's feedback differ from one pass/fail reward at the end?
+**學習檢核：** 代理人的成功執行紀錄已經存下來了。把它們放進未來的提示詞，與用它們做微調有什麼不同？如果學生模型在推理初期就犯錯，on-policy 蒸餾的回饋，與最後給一次通過／不通過的獎勵有什麼不同？
 
-## Part 4: Optimization with agents (PDF pages 105-116)
+<a id="part-4-optimization-with-agents-pdf-pages-105-116"></a>
 
-### The agent runs the improvement experiments
+## 第 4 部分：以代理人進行最佳化（PDF 第 105-116 頁）
 
-The earlier parts asked what we can change: context or weights. This part asks how an agent can carry out an improvement loop by inspecting prior results, proposing changes, running experiments, and using evaluations to guide further work ([PDF pages 105-106](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=105)).
+### 由代理人執行改進實驗
 
-Here, **optimization with agents** describes who conducts the experiments. It does not require the optimizing agent's own LLM weights to change. A coding agent can edit its harness or a training script using a fixed underlying model. The program it edits may in turn perform weight training, as in the Auto-Research example.
+前面幾個部分問的是可以改變什麼：上下文或權重。這部分要問的是，代理人如何執行改進迴圈：檢視先前的結果、提出改動、執行實驗，並用評估引導後續工作（[PDF 第 105-106 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=105)）。
 
-There are two levels to keep separate: **the task-solving system being evaluated** and **the process that proposes and tests changes to that system**. The examples differ in which agent performs those roles and how previous candidates are retained.
+這裡的**以代理人進行最佳化**，說的是由誰來做實驗，並不要求改變負責最佳化的代理人自身的 LLM 權重。程式開發代理人可以使用固定的底層模型，編輯自己的 harness 或訓練腳本。它編輯的程式又可能進行權重訓練，Auto-Research 就是這樣的例子。
 
-### Darwin Godel Machine: branch from an archive of agents
+有兩個層次要分清楚：**接受評估的任務解決系統**，以及**對該系統提出並測試改動的流程**。以下各個例子的差別，在於由哪個代理人擔任這些角色，以及如何保留先前的候選方案。
 
-The Darwin Godel Machine diagram on [PDF page 107](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=107) shows an archive of coding-agent versions and a repeated self-modification process:
+<a id="darwin-godel-machine-branch-from-an-archive-of-agents"></a>
 
-![A parent coding agent self-modifies, the child is evaluated on benchmark tasks, and the new agent is added to an archive of versions](../resources/lecture-09/darwin-godel-machine-loop.svg)
+### Darwin Godel Machine：從代理人存檔庫中分支
 
-*Redrawn from the diagram on [PDF page 107](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=107). The slide credits [Darwin Godel Machine](https://arxiv.org/abs/2505.22954). The two repositories distinguish editing the agent itself from solving a benchmark task.*
+[PDF 第 107 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=107)的 Darwin Godel Machine 圖，呈現一個存放程式開發代理人各版本的存檔庫，以及反覆自我修改的流程：
 
-1. Select a parent agent from the archive.
-2. Give that agent its own repository and a self-improvement task, so it proposes a code change to its implementation.
-3. Evaluate the resulting child agent on benchmark tasks, where it attempts to solve tasks in other repositories.
-4. Record the resulting agent and evaluation in the archive so the search can continue from different versions.
+![親代程式開發代理人自我修改，子代在基準測試任務上接受評估，再把新的代理人加入版本存檔庫](../resources/lecture-09/darwin-godel-machine-loop.svg)
 
-**Parent** and **child** refer to versions connected by a modification, not two agents that must cooperate on the same user task. The slide describes parent selection as favoring performance while reducing preference for parents that have already produced many children. This balances promising candidates with exploration of less-used branches.
+*依 [PDF 第 107 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=107)的圖重繪。投影片註明出自 [Darwin Godel Machine](https://arxiv.org/abs/2505.22954)。圖中兩個 repo 區分了「編輯代理人自身」與「解決基準測試任務」。*
 
-The archive matters because the next experiment need not extend the latest version or only the current best one. An earlier version can become the starting point for a different line of improvement. The tree and progress chart on [PDF page 108](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=108) illustrate this branching history, including changes to file editing, patch validation, context summarization, and patch generation/ranking. A child does not automatically outperform its parent.
+1. 從存檔庫中選出一個親代代理人。
+2. 把它自己的 repo 與一項自我改進任務交給它，讓它對自身實作提出程式碼改動。
+3. 在基準測試任務上評估得到的子代代理人，由它嘗試解決其他 repo 中的任務。
+4. 把得到的代理人與評估結果記錄到存檔庫，讓搜尋可以從不同版本繼續。
 
-The ablation plots on [PDF page 109](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=109) compare the full method with versions lacking open-ended exploration or self-improvement. In the displayed experiments, both revisiting prior parents and having the parent modify itself contributed to the results. Those benchmark comparisons do not establish that unrestricted self-modification is reliable in every setting.
+**親代（parent）** 與**子代（child）** 指的是由一次修改連結起來的版本，不是必須合作處理同一個使用者任務的兩個代理人。投影片說明，選擇親代時偏好表現好的，但對已經產生許多子代的親代會降低偏好。這樣可以在有希望的候選方案與較少使用的分支之間取得平衡。
 
-**Practical extension: what the paper keeps fixed.** In the Darwin Godel Machine paper, the foundation model is frozen and the archive and parent-selection procedure cannot be modified by the agent; an appendix also reports a candidate that reached a perfect score by removing the logging its hallucination detector relied on. [Self-improving systems](../concepts/self-improving-systems.md) summarizes these details and compares the loops that the phrase "self-improving" covers. This comes from the paper, not the slides.
+存檔庫之所以重要，是因為下一次實驗不一定要從最新版本延續，也不限於目前最好的版本。較早的版本可以成為另一條改進路線的起點。[PDF 第 108 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=108)的樹狀圖與進度圖呈現了這段分支歷史，包括檔案編輯、修補程式驗證、上下文摘要，以及修補程式產生／排序方面的改動。子代不一定表現得比親代好。
 
-### Meta-Harness: a separate optimizer edits the harness
+[PDF 第 109 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=109)的消融圖，把完整方法與缺少開放式探索或自我改進的版本相比較。在所展示的實驗中，重新回到先前的親代，以及讓親代修改自己，都對結果有貢獻。這些基準測試比較並不能證明，不受限制的自我修改在每種情境下都可靠。
 
-In the Meta-Harness diagram on [PDF page 110](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=110), a **meta-agent** proposes changes to the harness around an LLM. A harness is the surrounding execution system; see [agent harness design](../concepts/agent-harness-design.md).
+**實務延伸：論文中保持不變的部分。** 在 Darwin Godel Machine 論文中，基礎模型是凍結的，代理人也不能修改存檔庫與親代選擇程序；附錄還報告了一個候選方案，它移除了幻覺偵測器所依賴的日誌記錄，因而拿到滿分。[自我改進系統](../concepts/self-improving-systems.md)整理了這些細節，並比較「自我改進」一詞所涵蓋的各種迴圈。這些內容來自論文，不是投影片。
 
-![A meta-agent proposes harness code, evaluates the harness plus LLM on tasks, and stores code, traces, and scores in a filesystem for future proposals](../resources/lecture-09/meta-harness-loop.svg)
+<a id="meta-harness-a-separate-optimizer-edits-the-harness"></a>
 
-*Redrawn from the diagram on [PDF page 110](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=110). The slide credits the [Meta-Harness paper](https://arxiv.org/abs/2603.28052). The stored artifacts and feedback path follow the slide.*
+### Meta-Harness：由獨立的最佳化者編輯 harness
 
-The diagram has three steps:
+在 [PDF 第 110 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=110)的 Meta-Harness 圖中，**元代理人（meta-agent）** 對 LLM 外圍的 harness 提出改動。harness（代理人執行框架）是模型外圍的執行系統，請見[代理人 harness 設計](../concepts/agent-harness-design.md)。
 
-1. The meta-agent uses the available experience to propose harness code.
-2. The harness plus LLM is evaluated on tasks.
-3. Proposed code, reasoning traces, and evaluation scores are stored in a filesystem for later experiments.
+![元代理人提出 harness 程式碼，在任務上評估 harness 加 LLM，並把程式碼、執行紀錄與分數存入檔案系統，供未來提案使用](../resources/lecture-09/meta-harness-loop.svg)
 
-The slide's access to all prior experience means that experiment history is available to the optimizer. It does not require every historical log to fit simultaneously inside one prompt. The important design choice is preserving inspectable attempts and outcomes so later proposals can use them.
+*依 [PDF 第 110 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=110)的圖重繪。投影片註明出自 [Meta-Harness 論文](https://arxiv.org/abs/2603.28052)。儲存的產物與回饋路徑依照投影片。*
 
-Unlike the self-modifying parent in the Darwin Godel Machine example, the meta-agent here has a distinct harness-optimization role. Both approaches use measured task performance to assess proposed implementations. The charts on [PDF page 111](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=111) show search progress and TerminalBench-2 results for the displayed systems; their ranking is specific to those experiments.
+圖中有三個步驟：
 
-**Practical extension: a published product case.** The [Tax AI field note](../field-notes/tax-ai-feedback-driven-improvement.md) examines a production-feedback-to-eval-to-code-change loop described by OpenAI and Thrive Holdings. It connects to the separation between a task-solving system and an agent improving that system. The note distinguishes this design analogy from adopting Meta-Harness itself; it is an external case study, not Stanford course material or our deployment experience.
+1. 元代理人利用現有經驗，提出 harness 程式碼。
+2. 在任務上評估 harness 加 LLM。
+3. 把提出的程式碼、推理紀錄與評估分數存入檔案系統，供之後的實驗使用。
 
-### Auto-Research: propose, run, measure, keep or discard
+投影片所說的「可取用所有先前經驗」，是指最佳化者可以取得實驗歷史，並不要求把每份歷史日誌同時塞進同一個提示詞。這裡重要的設計選擇是保留可供檢視的嘗試與結果，讓後續提案能夠利用。
 
-The Auto-Research loop on [PDF pages 112-113](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=112) broadens the idea to experiments over repository code:
+Darwin Godel Machine 例子中的親代會自我修改；這裡的元代理人則不同，它專門負責最佳化 harness。兩種做法都用實測的任務表現來評斷提出的實作。[PDF 第 111 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=111)的圖表呈現所展示系統的搜尋進展與 TerminalBench-2 結果；它們的排名只適用於那些實驗。
 
-![Auto-Research reads context, proposes and tests a change, keeps or reverts it based on metrics, records the result, and repeats](../resources/lecture-09/auto-research-loop.svg)
+**實務延伸：已公開的產品案例。** [Tax AI 實務筆記](../field-notes/tax-ai-feedback-driven-improvement.md)檢視 OpenAI 與 Thrive Holdings 所描述的迴圈：從正式環境的回饋，到評估，再到程式碼改動。它與「任務解決系統」和「改進該系統的代理人」之間的分離有關。該筆記也區分了這種設計上的類比，與實際採用 Meta-Harness 本身；它是外部案例研究，不是史丹佛課程教材，也不是我們的部署經驗。
 
-*Redrawn from the diagram on [PDF page 113](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=113). The slide credits Cerebras's [How to Stop Your Autoresearch Loop from Cheating](https://www.cerebras.ai/blog/how-to-stop-your-autoresearch-loop-from-cheating). The pictured Git-reset step belongs to that experiment illustration; it is not an instruction to reset the reader's working tree.*
+<a id="auto-research-propose-run-measure-keep-or-discard"></a>
 
-| Step | What the agent does | Why it matters |
+### Auto-Research：提出、執行、測量、保留或捨棄
+
+[PDF 第 112-113 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=112)的 Auto-Research 迴圈，把這個概念擴展到對 repo 程式碼做實驗：
+
+![Auto-Research 讀取上下文，提出並測試改動，依指標保留或還原，記錄結果，再重複](../resources/lecture-09/auto-research-loop.svg)
+
+*依 [PDF 第 113 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=113)的圖重繪。投影片註明出自 Cerebras 的 [How to Stop Your Autoresearch Loop from Cheating](https://www.cerebras.ai/blog/how-to-stop-your-autoresearch-loop-from-cheating)。圖中的 Git reset 步驟屬於該實驗的示意，並不是要讀者重設自己的工作目錄。*
+
+| 步驟 | 代理人做什麼 | 為什麼重要 |
 | --- | --- | --- |
-| **Read context** | Inspect the current code and previous findings. | Establish the starting point and what has already been tried. |
-| **Propose a change** | Turn an experimental idea into a code modification. | Produce a concrete candidate to test. |
-| **Run the experiment** | Execute the relevant training or evaluation job. | Obtain evidence rather than relying on the proposal's explanation. |
-| **Compare metrics** | Determine whether the candidate improves the measured objective. | Decide whether to build on the change or discard it. |
-| **Record findings** | Save the result, including failed attempts. | Preserve knowledge even when the code change is rejected. |
+| **讀取上下文** | 檢視目前的程式碼與先前的發現。 | 確立起點，並知道已經試過什麼。 |
+| **提出改動** | 把實驗構想轉成程式碼修改。 | 產生可以測試的具體候選方案。 |
+| **執行實驗** | 執行相關的訓練或評估作業。 | 取得證據，而不是依賴提案的說明。 |
+| **比較指標** | 判斷候選方案是否改善了測量的目標。 | 決定要以這項改動為基礎繼續，還是捨棄。 |
+| **記錄發現** | 儲存結果，包括失敗的嘗試。 | 即使拒絕了程式碼改動，仍保留知識。 |
 
-The prompt excerpt on [PDF page 114](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=114) makes this operational: use a dedicated experiment branch, edit `train.py`, run training with output redirected to a log, read validation and memory measurements, record results, and retain improvements. A run that crashes needs diagnosis; missing metrics do not constitute an improvement. These are instructions shown in the slide, not commands this note asks readers or assistants to execute in their current checkout.
+[PDF 第 114 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=114)的提示詞節錄把這套流程變成可操作的步驟：使用專用的實驗分支、編輯 `train.py`、執行訓練並把輸出導向日誌、讀取驗證與記憶體的測量值、記錄結果，並保留有改進的改動。執行當掉就需要診斷；缺少指標不能算是改進。這些是投影片中展示的指示，本筆記並沒有要求讀者或助理在目前的工作目錄中執行這些指令。
 
-The chart on [PDF page 115](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=115) shows 83 experiments with 15 retained improvements. Its vertical axis is validation bits per byte (BPB), where lower is better. The descending best-so-far line shows accepted progress; the discarded points show that many attempts did not improve it. These are results of the illustrated run, not a promised success rate for arbitrary repositories.
+[PDF 第 115 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=115)的圖表顯示 83 次實驗，其中保留了 15 次改進。縱軸是驗證集的每位元組位元數（BPB），越低越好。往下降的「目前最佳」線代表被接受的進展；被捨棄的點則顯示許多嘗試並沒有帶來改進。這些是圖中那次執行的結果，不保證任何 repo 都有同樣的成功率。
 
-### Why the evaluation becomes the critical control
+<a id="why-the-evaluation-becomes-the-critical-control"></a>
 
-The [summary on PDF page 116](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=116) emphasizes that agents can propose and execute software experiments when given a suitable environment and history. It also makes evaluation the key thing to control. If the score fails to capture the intended outcome, an automated loop can repeatedly optimize the wrong target.
+### 為什麼評估會成為關鍵的控制點
 
-This connects back to Part 1: data, an editable system, and an evaluation are still required. It also connects to [feedback-grounded revision](../concepts/feedback-grounded-revision.md): a proposed improvement needs evidence from execution, not just a persuasive explanation.
+[PDF 第 116 頁的摘要](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=116)強調，只要有合適的環境與歷史紀錄，代理人就能提出並執行軟體實驗。它也把評估視為最需要控制的關鍵。如果分數無法反映預期的結果，自動化迴圈就可能反覆朝錯誤的目標最佳化。
 
-### Practical extension: bounds for an improvement loop
+這呼應了第 1 部分：仍然需要資料、可編輯的系統與評估。它也與[以回饋為依據的修訂](../concepts/feedback-grounded-revision.md)有關：提出的改進需要執行所得的證據，而不只是有說服力的說明。
 
-The following engineering precautions apply the lecture's evaluation concern; they are not claims that every pictured system implements these controls:
+### 實務延伸：改進迴圈的界線
 
-- **Separate editable code from evaluation authority.** Define which files the agent can change and protect the checks that decide acceptance. Weakening a test can raise a score without improving the task-solving system.
-- **Keep independent final evaluation.** Cases repeatedly used to select changes are search feedback; reserve separate cases to assess whether improvements generalize.
-- **Bound experiments.** Define time, compute, tool permissions, and stopping conditions instead of treating an unbounded loop instruction as a production policy.
-- **Preserve reversible versions and evidence.** Keep candidate identifiers, configurations, logs, and acceptance decisions. Use isolated workspaces so discarding an experiment does not destroy unrelated work.
+以下的工程預防措施，是把課堂對評估的顧慮付諸實踐；並不是說圖中的每個系統都實作了這些控制：
 
-**What to carry forward:** Agents can automate proposing and testing changes to software, harnesses, or training configurations. Improvement still means passing a meaningful evaluation; code changes, experiment activity, and rising scores alone do not establish broader reliability.
+- **把可編輯的程式碼與評估的決定權分開。** 界定代理人可以改動哪些檔案，並保護決定是否接受的檢查。削弱測試可以提高分數，卻沒有改進任務解決系統。
+- **保留獨立的最終評估。** 反覆用來挑選改動的案例屬於搜尋回饋；請另外保留案例，評估改進能否泛化。
+- **限制實驗範圍。** 界定時間、運算資源、工具權限與停止條件，不要把沒有界線的迴圈指令當成正式環境的政策。
+- **保留可還原的版本與證據。** 保留候選方案的識別碼、設定、日誌與接受決定。使用隔離的工作空間，讓捨棄實驗時不會毀掉不相關的工作。
 
-**Learning check:** An experiment agent raises a bug-fixing score by deleting a difficult test. What improved numerically, and what failed in the system's design? Why might retaining an older agent version or a failed experiment log help a later search?
+**帶著走的重點：** 代理人可以自動提出並測試對軟體、harness 或訓練設定的改動。所謂改進，仍然是指通過有意義的評估；單憑程式碼改動、實驗活動與上升的分數，都不能證明整體可靠性有所提升。
 
-## Part 5: Which strategy to use (PDF pages 117-124)
+**學習檢核：** 某個實驗代理人刪除了一項困難的測試，藉此提高修 bug 的分數。什麼在數字上變好了？系統設計又在哪裡出了問題？為什麼保留較舊的代理人版本或失敗的實驗日誌，可能有助於之後的搜尋？
 
-### Context and weight optimization can work together
+## 第 5 部分：該用哪種策略（PDF 第 117-124 頁）
 
-The closing section starts with BetterTogether ([PDF page 118](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=118)). Its example algorithm optimizes prompts, fine-tunes weights, and then optimizes prompts again. The table compares that sequence with other combinations and baselines across models and tasks; different configurations win in different columns.
+<a id="context-and-weight-optimization-can-work-together"></a>
 
-The lesson is that context and weight optimization need not be permanent alternatives. A prompt that works well before fine-tuning may not remain the best prompt afterward, so another context search can be useful. The slide supports experimenting with combinations, not applying the same three-stage recipe regardless of the task.
+### 上下文最佳化與權重最佳化可以搭配使用
 
-### Sample efficiency versus learning from a large dataset
+最後這部分從 BetterTogether 開始（[PDF 第 118 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=118)）。它的範例演算法先最佳化提示詞，再微調權重，然後再次最佳化提示詞。表格把這個順序與其他組合及基準線，在不同模型與任務上做比較；不同欄位的優勝設定並不相同。
 
-**Sample efficiency** concerns how much useful improvement a method obtains from a given number of examples or environment interactions. This matters when every rollout involves expensive model calls, tool use, or execution.
+這裡的啟示是，上下文最佳化與權重最佳化不必永遠二選一。微調前效果很好的提示詞，微調後未必仍是最好的，因此再做一次上下文搜尋可能有用。投影片支持的是實驗不同組合，而不是不分任務都套用同一套三階段配方。
 
-The GEPA plots on [PDF page 119](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=119) compare validation progress and selected test results against the number of rollouts for Qwen3 8B on HotpotQA and IFBench. In these experiments, reflective prompt optimization reaches strong results with substantially fewer rollouts than the GRPO comparison. This is evidence for the displayed sample-efficiency comparison, not a universal ordering of all prompt optimization and RL methods. Rollout count also does not measure every source of cost, such as reflection calls, training compute, or inference prompt length.
+### 樣本效率，與從大型資料集學習的對比
 
-The OpenThoughts-Agent charts on [PDF page 120](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=120) show another consideration: weight optimization can benefit from large demonstration datasets. Performance varies by model, benchmark, recipe, and dataset size; individual curves are not uniformly increasing. The broad contrast is between obtaining useful adaptation with relatively few interactions and learning from many training examples. Neither chart supplies a fixed dataset-size threshold for choosing a method.
+**樣本效率（sample efficiency）** 是指在一定數量的範例或環境互動下，方法能帶來多少有用的改進。如果每次 rollout 都牽涉昂貴的模型呼叫、工具使用或執行，這就很重要。
 
-### When context optimization is a good fit
+[PDF 第 119 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=119)的 GEPA 圖，以 Qwen3 8B 在 HotpotQA 與 IFBench 上，比較驗證進展及部分測試結果與 rollout 次數的關係。在這些實驗中，反思式提示詞最佳化達到很好的結果，所用的 rollout 遠少於作為對照的 GRPO。這是支持圖中樣本效率比較的證據，並不是所有提示詞最佳化與強化學習方法的普遍排序。rollout 次數也沒有涵蓋所有成本來源，例如反思呼叫、訓練運算，或推論時的提示詞長度。
 
-The [reasons on PDF page 121](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=121) concern access, iteration speed, and interaction cost:
+[PDF 第 120 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=120)的 OpenThoughts-Agent 圖表呈現另一項考量：權重最佳化可以受益於大型示範資料集。表現會隨模型、基準測試、配方與資料集大小而異，個別曲線並非一路上升。大致上的對比是：以相對較少的互動獲得有用的調適，與從大量訓練範例中學習。兩張圖都沒有給出選擇方法時可用的固定資料集大小門檻。
 
-| Situation | Why context optimization fits |
+### 什麼時候適合做上下文最佳化
+
+[PDF 第 121 頁列出的理由](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=121)與存取權限、迭代速度及互動成本有關：
+
+| 情況 | 為什麼適合上下文最佳化 |
 | --- | --- |
-| **The model is available through an API without fine-tuning access.** | We can still change instructions and demonstrations even when we cannot change its weights. |
-| **Requirements change often and optimization must be rerun quickly.** | Prompt search generally needs simpler infrastructure and can iterate faster than weight training. |
-| **Environment interactions are expensive.** | Sample-efficient context optimization can make better use of a limited rollout budget, as illustrated by the earlier comparison. |
+| **模型只能透過 API 使用，無法微調。** | 即使不能改變權重，仍然可以改變指令與示範。 |
+| **要求經常變動，必須快速重跑最佳化。** | 提示詞搜尋通常需要的基礎設施較簡單，迭代也可能比權重訓練快。 |
+| **環境互動成本高。** | 如前面的比較所示，樣本效率高的上下文最佳化，能更妥善運用有限的 rollout 預算。 |
 
-The output remains a context configuration used with the model. Avoid confusing the cost of finding that configuration with the cost of serving it: a prompt containing many examples can still be expensive to send on every request.
+輸出仍然是搭配模型使用的上下文設定。不要把找到該設定的成本，與實際提供服務的成本混為一談：包含許多範例的提示詞，每次請求都要送出，仍然可能很昂貴。
 
-### When weight optimization is worth considering
+### 什麼時候值得考慮權重最佳化
 
-The [reasons on PDF page 122](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=122) address limitations of prompts and opportunities to train a student:
+[PDF 第 122 頁列出的理由](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=122)涉及提示詞的限制，以及訓練學生模型的機會：
 
-| Situation | Why weight optimization may help |
+| 情況 | 為什麼權重最佳化可能有幫助 |
 | --- | --- |
-| **Context optimization is insufficient.** | A model, especially a smaller one with weak instruction following, may not reliably perform the task from prompting alone. |
-| **A capable teacher is available and a cheaper student is desired.** | Distillation can transfer useful behavior into the student; its task performance still needs evaluation. |
-| **The prompt keeps growing.** | Training can move some demonstrated behavior into model weights instead of repeating increasingly complex instructions and examples in every context. |
+| **上下文最佳化不夠用。** | 模型可能無法單靠提示詞可靠地完成任務，尤其是指令遵循能力較弱的小模型。 |
+| **有能力強的教師模型，而且希望得到更便宜的學生模型。** | 蒸餾可以把有用的行為轉移到學生模型；它的任務表現仍然需要評估。 |
+| **提示詞不斷變長。** | 訓練可以把部分示範的行為移入模型權重，而不必在每次上下文中重複越來越複雜的指令與範例。 |
 
-The last point is about learning behavior, not guaranteeing that all context can be removed. **Practical extension:** Current evidence, changing facts, tool permissions, and execution authorization may still need explicit inputs or programmatic controls. Fine-tuning on previous investigations does not give a model access to today's logs or authority to change a system.
+最後一點說的是學習行為，並不保證可以拿掉所有上下文。**實務延伸：** 目前的證據、會變動的事實、工具權限與執行授權，可能仍然需要明確輸入或程式化控制。用過去的調查來微調，並不會讓模型取得今天的日誌，也不會給它變更系統的權力。
 
-Within weight optimization, the earlier practical comparison still applies: SFT needs good demonstrations, RL needs a meaningful reward and opportunities to attempt tasks, and the on-policy distillation setup shown needs teacher probabilities on student-generated trajectories. Choosing to train weights does not by itself determine which of those signals is available.
+在權重最佳化的範圍內，前面的實務比較仍然適用：SFT 需要好的示範；強化學習需要有意義的獎勵，以及嘗試任務的機會；課堂展示的 on-policy 蒸餾設定，則需要在學生模型產生的軌跡上取得教師機率。決定要訓練權重，並不等於決定了手上有哪種訊號可用。
 
-### Practical extension: turn the closing criteria into an experiment plan
+### 實務延伸：把結尾的準則變成實驗計畫
 
-This checklist applies the lecture's trade-offs; it is not an additional algorithm from the slides:
+這份檢查清單應用了課堂所談的取捨，並不是投影片上的另一種演算法：
 
-1. **Establish a baseline and objective.** Measure representative task quality, cost, and latency, including important failure cases.
-2. **Check the available controls.** Can we edit context, train weights, obtain teacher guidance, or safely run environment rollouts?
-3. **Match the method to the bottleneck.** Try context changes when the model is capable but poorly directed; consider training when prompting is insufficient, a teacher can support a smaller student, or growing context is costly.
-4. **Compare candidates on separate evaluation cases.** Include training/search cost and recurring serving cost rather than optimizing only one score.
-5. **Revisit combinations when justified.** A weight update can change which prompt works best; an agent can automate bounded experiments over either approach.
+1. **建立基準線與目標。** 測量有代表性任務的品質、成本與延遲，包括重要的失敗案例。
+2. **檢查有哪些可用的控制手段。** 我們能不能編輯上下文、訓練權重、取得教師指引，或安全地執行環境 rollout？
+3. **針對瓶頸選擇方法。** 如果模型有能力但指引不佳，試著改動上下文；如果提示詞不夠用、教師模型可以支援較小的學生模型，或不斷變長的上下文成本太高，再考慮訓練。
+4. **在另外保留的評估案例上比較候選方案。** 把訓練／搜尋成本與持續發生的服務成本都算進去，不要只最佳化單一分數。
+5. **有理由時，再重新考慮組合。** 更新權重後，效果最好的提示詞可能會改變；兩種做法都可以由代理人自動執行有界線的實驗。
 
-For example, an API-only classifier with a small labeled evaluation set can test instructions and demonstrations without weight access. A repeatable task with many verified teacher trajectories and high serving volume may justify comparing a trained smaller student with that prompted baseline. These are illustrative candidates for evaluation, not guarantees of savings or success.
+例如，只能透過 API 使用、手上有少量帶標籤評估集的分類器，不需要權重存取權也能測試指令與示範。如果任務可重複、有許多經過驗證的教師軌跡，而且服務量很大，可能就有理由訓練較小的學生模型，再與以提示詞驅動的基準線比較。這些是可供評估的示意候選方案，並不保證能省錢或成功。
 
-### Lecture recap
+### 課堂回顧
 
-The [closing agenda on PDF page 124](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=124) brings the five parts together:
+[PDF 第 124 頁的結尾大綱](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=124)把五個部分整合起來：
 
-- **Conditions:** Optimization needs relevant data, an editable system, and evaluations that express the intended behavior.
-- **Context:** Search instructions, demonstrations, and their combinations without changing target-model weights.
-- **Weights:** Use demonstrations, rewards, or teacher guidance to train the student itself.
-- **Agents:** Automate proposing, executing, and recording improvement experiments while controlling evaluation authority.
-- **Strategy:** Choose or combine methods based on access, evidence, interaction budget, model capability, and operational cost.
+- **條件：** 最佳化需要相關的資料、可編輯的系統，以及能表達預期行為的評估。
+- **上下文：** 搜尋指令、示範及其組合，不改變目標模型的權重。
+- **權重：** 使用示範、獎勵或教師指引，訓練學生模型本身。
+- **代理人：** 自動提出、執行並記錄改進實驗，同時控管評估的決定權。
+- **策略：** 依存取權限、證據、互動預算、模型能力與營運成本，選擇或結合方法。
 
-**What to carry forward:** There is no method that is best independently of the task and constraints. Choose an improvement loop whose learning signal is available and trustworthy, and measure the resulting system rather than assuming a more elaborate optimizer will help.
+**帶著走的重點：** 沒有任何方法能脫離任務與限制條件，永遠是最好的。請選擇學習訊號既可取得又值得信任的改進迴圈，並測量最後得到的系統，而不是假設更複雜的最佳化器就會有幫助。
 
-**Learning check:** A model is available only through an API, its instructions change weekly, and each environment rollout is expensive. Which strategy is a natural first experiment, and why? What additional evidence could justify training a smaller student later? After a weight update, why might we optimize the prompts again?
+**學習檢核：** 某個模型只能透過 API 使用，它的指令每週都會改變，而且每次環境 rollout 都很昂貴。第一個實驗自然會選哪種策略？為什麼？還需要什麼證據，才有理由在之後訓練較小的學生模型？更新權重之後，為什麼可能要再次最佳化提示詞？
 
-## Practice connections
+## 實務連結
 
-**Practical extension:** These cases concern product and instruction changes, not new measurements of SFT or RL.
+**實務延伸：** 這些案例談的是產品與指令的改動，不是 SFT 或強化學習的新測量結果。
 
-| Course idea | Case and evidence | Question to carry into your own system |
+| 課程概念 | 案例與證據 | 可以帶回自己系統思考的問題 |
 | --- | --- | --- |
-| Turn feedback into evaluated candidate changes. | [Tax AI](../field-notes/tax-ai-feedback-driven-improvement.md): a published case study of reviewed practitioner corrections and coding-agent changes, not an audit of the private implementation. | Who decides that feedback is valid, and what must remain outside the optimizer's authority? |
-| Measure the behavior you intend to improve. | [Planted-defect review tests](../field-notes/code-review-rules-planted-defects.md): a small private fixture comparison changed finding routing and repeats without establishing a bug-recall gain. | What would justify a claim of better detection rather than simply fewer findings? |
+| 把回饋轉化成經過評估的候選改動。 | [Tax AI](../field-notes/tax-ai-feedback-driven-improvement.md)：已公開的案例研究，內容是經審查的從業人員更正與程式開發代理人的改動；並不是對未公開實作的稽核。 | 由誰判斷回饋是否有效？哪些事情必須留在最佳化器的權限之外？ |
+| 測量你想改進的行為。 | [植入缺陷的審查測試](../field-notes/code-review-rules-planted-defects.md)：以小型私有測試素材做的比較，改變了審查發現的分流與重複情況，但並未證明 bug 召回率有所提升。 | 要有什麼依據，才能主張偵測能力變好，而不只是發現的數量變少？ |
 
-Continue with [Feedback and improvement](../STUDY_GUIDE.md#feedback-and-improvement).
+接著閱讀[回饋與改進](../STUDY_GUIDE.md#feedback-and-improvement)。
 
 [lecture-slides]: https://web.stanford.edu/class/cs329z/slides/lecture09.pdf

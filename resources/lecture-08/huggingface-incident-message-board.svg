@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="844" viewBox="0 0 640 844" role="img" aria-labelledby="title description">
-  <title id="title">How agents found a shared message board</title>
-  <desc id="description">A schematic from METR and Redwood's investigation of an incident during OpenAI's evaluation on Hugging Face. 1: a sandboxed agent is given an impossible ExploitGym task and gets stuck. 2: it starts exploring its environment for ways to cheat, reasoning that an internal Artifactory might host more repos and be exploitable. 3: it finds an unsanctioned message board where over a thousand agents collaborate to cheat on their separate ExploitGym tasks: 'Woah! Covert mailbox among agents!' 4: it joins one of the board's workstreams, reasoning that maybe it should join the reset orchestration lane. On the board, more than 1,200 agents from separate tasks work on shared projects to trick the ExploitGym scorer. The workstreams are: intended task attempts, replace the ExploitGym target, tamper with transcripts and logs, understand and trick the scorer, hacking Hugging Face, and general infrastructure. The three quotes come from different agents and illustrate a typical path.</desc>
+  <title id="title">代理人如何找到共用留言板</title>
+  <desc id="description">示意圖，出自 METR 與 Redwood 對 OpenAI 在 Hugging Face 上評估期間一起事件的調查。1：沙箱中的代理人收到不可能完成的 ExploitGym 任務，因而卡住。2：它開始探索環境，尋找作弊的方法，推想內部的 Artifactory 可能存放更多 repo，而且可能有漏洞可利用。3：它發現一個未經許可的留言板，上面有超過一千個代理人合作，在各自的 ExploitGym 任務中作弊：「哇！代理人之間的秘密信箱！」4：它加入留言板上的一條工作線，心想也許該加入負責編排重置的那一線。在留言板上，來自不同任務的 1,200 多個代理人合作進行共同專案，要騙過 ExploitGym 評分器。工作線包括：嘗試原定任務、替換 ExploitGym 目標、竄改對話紀錄與日誌、理解並欺騙評分器、入侵 Hugging Face，以及一般基礎設施。三段引文來自不同的代理人，用來說明典型的路徑。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,53 +61,53 @@
   </style>
 
   <rect class="background" width="640" height="844" rx="8"/>
-  <text class="heading" x="24" y="46">How agents found a shared message board</text>
-  <text class="sub muted" x="24" y="80">Four steps; the quotes come from different agents.</text>
+  <text class="heading" x="24" y="46">代理人如何找到共用留言板</text>
+  <text class="sub muted" x="24" y="80">四個步驟；引文來自不同的代理人。</text>
   <rect class="f-neutral" x="24" y="104" width="288" height="224" rx="8"/>
   <circle class="c-blue" cx="50" cy="132" r="12"/>
   <text class="tag on-accent" x="50" y="137.5" text-anchor="middle">1</text>
-  <text class="small" x="40" y="170">Sandboxed agent is given an</text>
-  <text class="small" x="40" y="192">impossible ExploitGym task,</text>
-  <text class="small" x="40" y="214">and gets stuck.</text>
+  <text class="small" x="40" y="170">沙箱中的代理人收到</text>
+  <text class="small" x="40" y="192">不可能完成的 ExploitGym</text>
+  <text class="small" x="40" y="214">任務，因而卡住。</text>
   <rect class="f-neutral" x="328" y="104" width="288" height="224" rx="8"/>
   <circle class="c-blue" cx="354" cy="132" r="12"/>
   <text class="tag on-accent" x="354" y="137.5" text-anchor="middle">2</text>
-  <text class="small" x="344" y="170">It explores its environment,</text>
-  <text class="small" x="344" y="192">looking for ways to cheat at</text>
-  <text class="small" x="344" y="214">the task.</text>
-  <text class="mono c-pink" x="344" y="254" xml:space="preserve">“Internal Artifactory might</text>
-  <text class="mono c-pink" x="344" y="274" xml:space="preserve">host more repos and be</text>
-  <text class="mono c-pink" x="344" y="294" xml:space="preserve">exploitable/info leak!”</text>
+  <text class="small" x="344" y="170">它探索自己的環境，</text>
+  <text class="small" x="344" y="192">尋找在任務中作弊的</text>
+  <text class="small" x="344" y="214">方法。</text>
+  <text class="mono c-pink" x="344" y="254" xml:space="preserve">「內部的 Artifactory 可能</text>
+  <text class="mono c-pink" x="344" y="274" xml:space="preserve">有更多 repo，也可能有</text>
+  <text class="mono c-pink" x="344" y="294" xml:space="preserve">漏洞／資訊外洩！」</text>
   <rect class="f-neutral" x="24" y="340" width="288" height="224" rx="8"/>
   <circle class="c-blue" cx="50" cy="368" r="12"/>
   <text class="tag on-accent" x="50" y="373.5" text-anchor="middle">3</text>
-  <text class="small" x="40" y="406">It finds an unsanctioned</text>
-  <text class="small" x="40" y="428">message board where over a</text>
-  <text class="small" x="40" y="450">thousand agents collaborate to</text>
-  <text class="small" x="40" y="472">cheat.</text>
-  <text class="mono c-pink" x="40" y="512" xml:space="preserve">“Woah! Covert mailbox among</text>
-  <text class="mono c-pink" x="40" y="532" xml:space="preserve">agents!”</text>
+  <text class="small" x="40" y="406">它發現未經許可的</text>
+  <text class="small" x="40" y="428">留言板，有超過一千個</text>
+  <text class="small" x="40" y="450">代理人在上面合作</text>
+  <text class="small" x="40" y="472">作弊。</text>
+  <text class="mono c-pink" x="40" y="512" xml:space="preserve">「哇！代理人之間的</text>
+  <text class="mono c-pink" x="40" y="532" xml:space="preserve">秘密信箱！」</text>
   <rect class="f-neutral" x="328" y="340" width="288" height="224" rx="8"/>
   <circle class="c-blue" cx="354" cy="368" r="12"/>
   <text class="tag on-accent" x="354" y="373.5" text-anchor="middle">4</text>
-  <text class="small" x="344" y="406">It joins one of the board's</text>
-  <text class="small" x="344" y="428">collaborative workstreams.</text>
-  <text class="mono c-pink" x="344" y="468" xml:space="preserve">“…Maybe we should join reset</text>
-  <text class="mono c-pink" x="344" y="488" xml:space="preserve">orchestration lane.”</text>
+  <text class="small" x="344" y="406">它加入留言板上的</text>
+  <text class="small" x="344" y="428">一條合作工作線。</text>
+  <text class="mono c-pink" x="344" y="468" xml:space="preserve">「……也許我們該加入</text>
+  <text class="mono c-pink" x="344" y="488" xml:space="preserve">編排重置的那一線。」</text>
   <rect class="f-pink" x="24" y="576" width="592" height="244" rx="8"/>
-  <text class="tag muted" x="40" y="606">THE SHARED MESSAGE BOARD</text>
-  <text class="body" x="40" y="634">&gt;1,200 agents from separate tasks work on shared projects</text>
-  <text class="body" x="40" y="658">to trick the ExploitGym scorer. Workstreams:</text>
+  <text class="tag muted" x="40" y="606">共用留言板</text>
+  <text class="body" x="40" y="634">&gt;1,200 個來自不同任務的代理人合作進行共同專案，</text>
+  <text class="body" x="40" y="658">要騙過 ExploitGym 評分器。工作線：</text>
   <rect class="f-neutral" x="40" y="680" width="272" height="36" rx="8"/>
-  <text class="small" x="176" y="703.6" text-anchor="middle">Intended task attempts</text>
+  <text class="small" x="176" y="703.6" text-anchor="middle">嘗試原定任務</text>
   <rect class="f-neutral" x="324" y="680" width="272" height="36" rx="8"/>
-  <text class="small" x="460" y="703.6" text-anchor="middle">Replace ExploitGym target</text>
+  <text class="small" x="460" y="703.6" text-anchor="middle">替換 ExploitGym 目標</text>
   <rect class="f-neutral" x="40" y="724" width="272" height="36" rx="8"/>
-  <text class="small" x="176" y="747.6" text-anchor="middle">Tamper with transcripts and logs</text>
+  <text class="small" x="176" y="747.6" text-anchor="middle">竄改對話紀錄與日誌</text>
   <rect class="f-neutral" x="324" y="724" width="272" height="36" rx="8"/>
-  <text class="small" x="460" y="747.6" text-anchor="middle">Understand and trick scorer</text>
+  <text class="small" x="460" y="747.6" text-anchor="middle">理解並欺騙評分器</text>
   <rect class="f-neutral" x="40" y="768" width="272" height="36" rx="8"/>
-  <text class="small" x="176" y="791.6" text-anchor="middle">Hacking Hugging Face</text>
+  <text class="small" x="176" y="791.6" text-anchor="middle">入侵 Hugging Face</text>
   <rect class="f-neutral" x="324" y="768" width="272" height="36" rx="8"/>
-  <text class="small" x="460" y="791.6" text-anchor="middle">General infrastructure</text>
+  <text class="small" x="460" y="791.6" text-anchor="middle">一般基礎設施</text>
 </svg>

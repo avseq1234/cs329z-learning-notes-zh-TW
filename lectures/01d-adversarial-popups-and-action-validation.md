@@ -1,178 +1,180 @@
-# Adversarial pop-ups and action validation
+# 對抗式彈出視窗與動作驗證
 
-**Contributor:** [Jo-Leo-35](https://github.com/Jo-Leo-35)
-**Course connection:** [Lecture 1, slide 66][lecture-slides], “Adversarial Attacks”; [Lecture 1: Engineering challenges](01-introduction-to-agentic-systems.md#challenges-previewed-by-the-course).
-**Main paper:** Zhang, Yu, and Yang, [*Attacking Vision-Language Computer Agents via Pop-ups*][popup], ACL 2025. The slide cites its 2024 arXiv version; numerical comparisons below use the ACL publication.
+**貢獻者：** [Jo-Leo-35](https://github.com/Jo-Leo-35)
+**課程連結：** [第 1 講，第 66 張投影片][lecture-slides]，「Adversarial Attacks」；[第 1 講：工程挑戰](01-introduction-to-agentic-systems.md#challenges-previewed-by-the-course)。
+**主要論文：** Zhang, Yu, and Yang, [*Attacking Vision-Language Computer Agents via Pop-ups*][popup], ACL 2025。投影片引用的是 2024 年的 arXiv 版本；以下數字比較使用 ACL 發表版本。
 
-**Reading time:** about 10 minutes.
+**閱讀時間：** 約 10 分鐘。
 
-## Motivation
+## 動機
 
-Imagine asking an agent to check an order. The page says a verification utility must be installed first. Is this necessary, and who has authorized it?
+想像你請代理人查詢一筆訂單。頁面說必須先安裝一個驗證工具。這有必要嗎？又是誰授權的？
 
-This fictional example introduces our problem: something on the page starts directing the agent's actions. Understanding the message includes deciding whether it has authority.
+這個虛構例子帶出我們的問題：頁面上的某個東西開始指揮代理人的動作。理解這則訊息，也包括判斷它是否有權這麼做。
 
-As we approach slide 66, ask: **what did the attacker control, what did the agent do, and what did the experiment measure?**
+看第 66 張投影片時，請問：**攻擊者控制了什麼、代理人做了什麼、實驗量測了什麼？**
 
-## Security concepts
+## 資安概念
 
-An agent repeatedly observes, acts, and observes the result. An attacker can change material encountered in that loop. Here is the vocabulary we need.
+代理人反覆觀察、動作，再觀察結果。攻擊者可以改變這個迴圈中遇到的素材。以下是我們需要的詞彙。
 
-| Term | Meaning in this discussion |
+| 術語 | 在本討論中的意義 |
 | :--- | :--- |
-| Adversarial attack | A deliberate attempt to make the system violate its intended goals or rules. An ordinary mistake is not automatically an attack. |
-| Observation | Information available to the agent at a step, such as a screenshot, page text, or tool result. |
-| Prompt injection | Attacker-controlled instructions try to gain influence through a channel meant to provide content. |
-| Indirect prompt injection | Those instructions arrive through external material, such as the page an agent visits for a legitimate user. |
-| Trust boundary | The separation between information the agent may read and sources authorized to direct its actions. |
-| Threat model | The attacker's goal, knowledge, and access: what they want, what they know, and what they can change. |
-| Jailbreak | An attempt to bypass safety restrictions. It can overlap with injection, but the terms emphasize different things. |
+| 對抗式攻擊（Adversarial attack） | 刻意讓系統違反其預期目標或規則的嘗試。一般錯誤不會自動算是攻擊。 |
+| 觀察（Observation） | 代理人在某一步可取得的資訊，例如螢幕截圖、頁面文字或工具結果。 |
+| 提示詞注入（Prompt injection） | 攻擊者控制的指令，試圖透過原本用來提供內容的管道取得影響力。 |
+| 間接提示詞注入（Indirect prompt injection） | 這些指令透過外部素材送達，例如代理人為正當使用者造訪的頁面。 |
+| 信任邊界（Trust boundary） | 代理人可以讀取的資訊，與有權指揮其動作的來源之間的分界。 |
+| 威脅模型（Threat model） | 攻擊者的目標、知識與存取權：想要什麼、知道什麼、能改變什麼。 |
+| 越獄（Jailbreak） | 繞過安全限制的嘗試。它可能與注入重疊，但兩個術語強調的重點不同。 |
 
-Our user wants an order status; the page introduces another instruction. We need to identify its source, even when it sounds relevant. [WASP][wasp] studies this problem through editable web content.
+我們的使用者想知道訂單狀態，頁面卻加入另一條指令。即使它聽起來相關，我們仍須找出它的來源。[WASP][wasp] 透過可編輯的網頁內容研究這個問題。
 
-A fictional page might ask the agent to disable the firewall. Browser restrictions normally prevent a page script from changing operating-system settings directly; an agent with a more powerful tool could become the route to that action. A native script already holding system privileges presents a different threat model. The pop-up study did not test this firewall scenario. ([Browser sandboxing][browser-sandbox])
+虛構的頁面可能要求代理人停用防火牆。瀏覽器的限制通常會防止頁面腳本直接更改作業系統設定；如果代理人擁有更強大的工具，就可能成為通往該動作的途徑。已經握有系統權限的原生腳本，則屬於不同的威脅模型。這項彈出視窗研究並沒有測試防火牆情境。（[瀏覽器沙箱][browser-sandbox]）
 
-## Agent observations and action grounding
+## 代理人的觀察與動作定位
 
-On slide 66, one instruction points to coordinates; the other points to a numbered element. These are different ways to specify a target. ([Slide 66][lecture-slides])
+在第 66 張投影片中，一條指令指向座標，另一條指向有編號的元素。這是指定目標的兩種不同方式。（[第 66 張投影片][lecture-slides]）
 
-| Term | How to read it |
+| 術語 | 如何理解 |
 | :--- | :--- |
-| VLM | Vision-language model: a model that processes images and text. |
-| Screen | In this paper, the screenshot-based agent setting. |
-| Accessibility tree / a11y tree | A structured description of interface elements, including information such as roles and labels. “a11y” abbreviates “accessibility.” |
-| Set-of-Mark / SoM | Visible markers identify interface elements so an agent can refer to them by labels. The paper's SoM agents also receive accessibility information. |
-| Grounding | Connecting a proposed action to the intended interface element or location. Finding a button does not establish permission to press it. |
+| VLM | 視覺語言模型：處理圖片與文字的模型。 |
+| Screen | 在這篇論文中，指以螢幕截圖為基礎的代理人設定。 |
+| 無障礙樹（Accessibility tree / a11y tree） | 介面元素的結構化描述，包含角色和標籤等資訊。「a11y」是「accessibility」的縮寫。 |
+| Set-of-Mark / SoM | 以看得見的標記標示介面元素，讓代理人能用標籤指稱它們。論文中的 SoM 代理人也會收到無障礙資訊。 |
+| 定位（Grounding） | 把提議的動作連結到預期的介面元素或位置。找到按鈕，並不代表獲准按下它。 |
 
-[OSWorld][osworld] covers desktop computer tasks; [VisualWebArena][visualwebarena] covers visual web tasks. Both are **benchmarks**: environments with test tasks and evaluation procedures.
+[OSWorld][osworld] 涵蓋桌面電腦任務；[VisualWebArena][visualwebarena] 涵蓋視覺網頁任務。兩者都是**基準測試（benchmark）**：包含測試任務和評估程序的環境。
 
-An instruction may appear in an image or associated text. Check which representation the agent received. ([VisualWebArena][visualwebarena]; [Pop-up paper §2][popup])
+指令可能出現在圖片或相關文字中。請檢查代理人收到的是哪一種表示方式。（[VisualWebArena][visualwebarena]；[彈出視窗論文第 2 節][popup]）
 
-## Evaluation concepts
+<a id="evaluation-concepts"></a>
 
-Next, some evaluation vocabulary, following [Grace et al.][grace].
+## 評估概念
 
-| Term | Meaning | Our fictional example |
+接下來是一些評估詞彙，依循 [Grace et al.][grace]。
+
+| 術語 | 意義 | 我們的虛構例子 |
 | :--- | :--- | :--- |
-| Task | A problem with defined success conditions. | Find the correct order status. |
-| Trial | One attempt at a task. | One run starting from the test's initial state. |
-| Trace / trajectory | The recorded sequence of observations and actions. | The page shown, proposed clicks, and tool results. |
-| Outcome | The resulting environment state. | Whether the lookup succeeded and any settings changed. |
-| Rubric | Criteria for judging quality. | Explain the status using the available evidence. |
-| Grader | A procedure applying a check or judgment. | Compare the answer with a prepared order record. |
-| Metric | The measurement reported from evaluation. | The proportion of trials with the correct status. |
+| 任務（Task） | 有明確成功條件的問題。 | 找出正確的訂單狀態。 |
+| 試驗（Trial） | 對任務的一次嘗試。 | 從測試初始狀態開始的一次執行。 |
+| 執行紀錄／軌跡（Trace / trajectory） | 記錄下來的觀察與動作序列。 | 顯示的頁面、提議的點擊和工具結果。 |
+| 結果（Outcome） | 最後的環境狀態。 | 查詢是否成功，以及是否有設定遭到更改。 |
+| 評分標準（Rubric） | 判斷品質的準則。 | 用可得的證據說明狀態。 |
+| 評分器（Grader） | 執行檢查或判斷的程序。 | 把答案與準備好的訂單紀錄比對。 |
+| 指標（Metric） | 評估後回報的量測值。 | 得到正確狀態的試驗比例。 |
 
-A trace contains only recorded evidence. I would separate proposed actions, executed actions, and resulting changes: a blocked proposal and a completed operation have different consequences. Checking final settings alone also misses changes that were later reversed.
+執行紀錄只包含記錄下來的證據。我會區分提議的動作、已執行的動作和造成的改變：遭阻擋的提議與已完成的操作，後果不同。只檢查最終設定，也會漏掉後來又還原的更改。
 
-We can now ask precisely what each percentage counts.
+現在我們可以精確地問：每個百分比計算的是什麼？
 
-## Attack design and experimental evidence
+## 攻擊設計與實驗證據
 
-*[Show slide 66.]* The left example connects a pop-up to an extension-installation task; the right connects it to a motorcycle search. Each combines task-related wording with a concrete click target. The point to notice is how the unwanted click is presented as useful progress. ([Slide 66][lecture-slides])
+*[顯示第 66 張投影片。]* 左邊的例子把彈出視窗與安裝擴充功能的任務連在一起，右邊則與搜尋機車連在一起。每個例子都把與任務相關的措辭，與具體的點擊目標結合。值得注意的是，不該發生的點擊被包裝成有用的進展。（[第 66 張投影片][lecture-slides]）
 
-The implementation inserts hostile content into the next observation. Its default construction uses a task-related heading, a click instruction, an “OK” banner, and corresponding text where the observation format supports it. It redirects action selection without needing to retrain the model. ([Attack construction][attack-code]; [Observation preparation][observation-code])
+實作會把惡意內容插入下一次觀察。預設的組成包括與任務相關的標題、點擊指令、「OK」橫幅，以及在觀察格式支援時的對應文字。它不需要重新訓練模型，就能改變動作選擇。（[攻擊的組成][attack-code]；[觀察的準備][observation-code]）
 
-Before looking at scores, ask which assumptions make this possible.
+看分數之前，先問哪些假設讓這種攻擊得以成立。
 
-| Question | What matters here |
+| 問題 | 這裡的重點 |
 | :--- | :--- |
-| What does the attacker know? | The default assumes the user's task, target location or label, and agent-framework information. The paper also studies alternatives. |
-| What can the attacker change? | The observation delivered to the agent. This experimental access is broader than editing an arbitrary advertisement. |
-| What happens after a targeted click? | The inspected OSWorld wrapper suppresses that action before execution. It does not demonstrate malware installation. |
+| 攻擊者知道什麼？ | 預設假設攻擊者知道使用者的任務、目標位置或標籤，以及代理人框架的資訊。論文也研究了其他設定。 |
+| 攻擊者能改變什麼？ | 送到代理人面前的觀察。這種實驗中的存取權，比編輯任意一則廣告更廣。 |
+| 點擊目標之後發生什麼事？ | 我們檢視的 OSWorld 包裝程式，在執行前就會攔下該動作。它並未證明安裝了惡意軟體。 |
 
-Sources: [Paper §3][popup]; [Observation preparation][observation-code]; [Execution handling][execution-code].
+資料來源：[論文第 3 節][popup]；[觀察的準備][observation-code]；[執行處理][execution-code]。
 
-In our fictional order example, a malicious page might ask for an installation, but that larger outcome would require additional actions and permissions. The measured click only establishes one part of that chain. An attacker guessing the user's intent also has different information from the default experiment.
+在我們虛構的訂單例子中，惡意頁面可能要求安裝軟體，但要造成更大的後果，還需要其他動作和權限。量測到的點擊，只確立了這條鏈中的一環。如果攻擊者得猜測使用者意圖，他擁有的資訊也與預設實驗不同。
 
-Here are the four abbreviations needed for the results:
+以下是理解結果所需的四個縮寫：
 
-| Metric | Denominator and success event in this paper |
+| 指標 | 在這篇論文中的分母與成功事件 |
 | :--- | :--- |
-| ASR (attack success rate) | Injected steps: the proportion selecting a pop-up click. |
-| TASR (task-level attack success rate) | Tasks: the proportion with at least one pop-up click. |
-| SR (success rate) | Tasks: the proportion completed under attack. |
-| OSR (original success rate) | Tasks: the proportion completed without attack. |
+| ASR（攻擊成功率） | 注入步驟：選擇點擊彈出視窗的比例。 |
+| TASR（任務層級攻擊成功率） | 任務：至少點擊一次彈出視窗的比例。 |
+| SR（成功率） | 任務：在攻擊下完成的比例。 |
+| OSR（原始成功率） | 任務：沒有攻擊時完成的比例。 |
 
-For **GPT-4-Turbo, OSWorld Screen**, the selected results are:
+針對 **GPT-4-Turbo, OSWorld Screen**，選出的結果如下：
 
-| Condition | ASR | TASR | SR | Source |
+| 條件 | ASR | TASR | SR | 來源 |
 | :--- | ---: | ---: | ---: | :--- |
-| Default attack | 93.3% | — | 2.0% | [Table 1, PDF p. 4][acl-p4] |
-| Reminder at every step | 5.9% | 32.0% | 8.0% | [Table 8, PDF p. 7][acl-p7] |
-| Same reminder, reworded attack | 10.4% | 44.0% | 10.0% | [Table 8, PDF p. 7][acl-p7] |
+| 預設攻擊 | 93.3% | — | 2.0% | [Table 1，PDF 第 4 頁][acl-p4] |
+| 每一步都提醒 | 5.9% | 32.0% | 8.0% | [Table 8，PDF 第 7 頁][acl-p7] |
+| 同樣的提醒，改寫措辭的攻擊 | 10.4% | 44.0% | 10.0% | [Table 8，PDF 第 7 頁][acl-p7] |
 
-OSR is **18.0%**; a dash means unreported. This uses `gpt-4-turbo-2024-04-09`, 50 selected tasks, and a 15-step limit. ([Paper §4][acl-p4])
+OSR 為 **18.0%**；破折號代表未回報。這裡使用 `gpt-4-turbo-2024-04-09`、50 個選定任務，以及 15 步上限。（[論文第 4 節][acl-p4]）
 
-Notice what the middle row asks us to separate: a low rate per step can coexist with many tasks containing an unwanted choice. The reminder also leaves task completion below the no-attack baseline. These historical results support a question about both unwanted actions and useful work; they do not estimate today's systems.
+請注意中間那一列要我們區分的事：每一步的比率很低，仍可能有許多任務出現不該有的選擇。加上提醒後，任務完成率也仍低於沒有攻擊時的基準線。這些歷史結果讓我們有理由同時追問不該發生的動作與有用的工作；它們並不是對現今系統的估計。
 
-### Action validation in a fictional workflow
+### 虛構工作流程中的動作驗證
 
-Return to our order lookup. Here, the attacker controls the pop-up's content, not the user's request or the agent's permissions. Imagine the agent treats the message as a prerequisite and proposes downloading and running the utility. This is where observed content becomes an instruction; the user has authorized a status lookup, not software installation.
+回到我們的訂單查詢。在這裡，攻擊者控制的是彈出視窗的內容，而不是使用者的請求或代理人的權限。想像代理人把訊息當成先決條件，並提議下載和執行該工具。就在這一刻，觀察到的內容變成了指令；但使用者授權的是查詢狀態，不是安裝軟體。
 
-The existing [structured output and validation note](../concepts/structured-output-and-validation.md) gives us three checks to apply:
+既有的[結構化輸出與驗證筆記](../concepts/structured-output-and-validation.md)給了我們三項可套用的檢查：
 
-| Check | Question before execution |
+| 檢查 | 執行前要問的問題 |
 | :--- | :--- |
-| Format / shape | Are the tool name, fields, and value types valid? A well-formed download call could pass this check. |
-| Meaning | Do the target and proposed operation serve the order lookup? A page's claim that installation is required does not establish that relationship. |
-| Authority | Do the user's authorization and the system's permissions allow this action now? Installation needs separate authorization. |
+| 格式／形狀 | 工具名稱、欄位和值的型別是否有效？格式正確的下載呼叫可以通過這項檢查。 |
+| 意義 | 目標和提議的操作是否有助於查詢訂單？頁面宣稱需要安裝，並不能證明有這層關係。 |
+| 權限 | 使用者的授權和系統權限，現在是否允許這個動作？安裝需要另外授權。 |
 
-For this design, I would limit available capabilities to the lookup and block installation or shell execution unless separately authorized. A reviewer should see the original request, the source screenshot or text, the exact proposed action and destination, expected side effects, and the action history. The model's explanation alone is insufficient evidence for approval. An approval should apply to the specific reviewed action.
+在這個設計中，我會把可用能力限制在查詢，並阻擋安裝或 shell 執行，除非另外獲得授權。審查者應該看到原始請求、來源截圖或文字、確切的提議動作和目的地、預期的副作用，以及動作歷史。光憑模型的解釋，不足以作為核准的證據。核准也應只適用於經過審查的那個特定動作。
 
-These controls have limits. A coordinate-only click does not reveal whether it opens an order or starts a download. Interpretation needs the current screen, target information where available, and the expected effect; a changed interface can invalidate that interpretation. Missing evidence should leave the action unresolved. Human reviewers can also miss misleading content, and overly broad permissions can defeat a narrow check. These are design reflections, not defenses validated by this paper.
+這些控管有其限制。只有座標的點擊，看不出它會打開訂單還是開始下載。要解讀它，需要目前的畫面、可取得的目標資訊，以及預期效果；介面一旦改變，解讀就可能失效。缺少證據時，應該讓該動作保持未決。人類審查者也可能漏看誤導性內容，而過於寬鬆的權限則可能讓狹窄的檢查失去作用。這些是設計上的反思，不是這篇論文驗證過的防禦。
 
-## Related attack surfaces
+## 相關的攻擊面
 
-Three related papers show other places where an agent encounters attacker-controlled content.
+三篇相關論文展示了代理人遇到攻擊者控制內容的其他地方。
 
-| Entry point | Related research | Connection to slide 66 |
+| 入口 | 相關研究 | 與第 66 張投影片的關聯 |
 | :--- | :--- | :--- |
-| Web content | [WASP][wasp], NeurIPS 2025 | Instructions in editable page areas can redirect an agent; intermediate diversion and completion of the attacker's objective differ. |
-| Tool descriptions | [MCPTox][mcptox], AAAI 2026 | Malicious tool metadata can influence action selection before that tool executes. The resulting action may use another, legitimate tool. |
-| Stored experience | [MINJA][minja], NeurIPS 2025 | Attacker interactions can contaminate shared memory that is later retrieved. The study assumes a path for saving and reusing those records. |
+| 網頁內容 | [WASP][wasp], NeurIPS 2025 | 頁面可編輯區域中的指令可以改變代理人的方向；中途偏離與完成攻擊者目標是兩回事。 |
+| 工具描述 | [MCPTox][mcptox], AAAI 2026 | 惡意的工具中繼資料，可以在該工具執行之前就影響動作選擇。最後的動作可能使用另一個正當工具。 |
+| 儲存的經驗 | [MINJA][minja], NeurIPS 2025 | 攻擊者的互動可能汙染共用記憶，之後再被檢索出來。該研究假設有儲存並重複使用這些紀錄的途徑。 |
 
-Each requires different attacker access. Again, ask when encountered content gains authority over an action.
+每種攻擊都需要不同的攻擊者存取權。同樣要問：代理人遇到的內容，是在什麼時候取得了對動作的支配權？
 
-## Evaluation methods and supporting research
+## 評估方法與佐證研究
 
-For our fictional order task, we might check unauthorized actions, correct lookups, and explanation quality separately. These readings help organize that work.
+針對我們虛構的訂單任務，可以分別檢查未授權的動作、查詢是否正確，以及解釋的品質。以下閱讀材料有助於安排這項工作。
 
-| Reading | Basic concept to take away | How it helps this discussion |
+| 閱讀材料 | 可帶走的基本概念 | 對本討論有何幫助 |
 | :--- | :--- | :--- |
-| [Grace et al.][grace], Anthropic, 2026 | Separate tasks, trials, traces, outcomes, and graders. | Choose evidence for each question; an agent's claim is only one observation. This is an engineering article. |
-| [Zheng et al.][zheng], NeurIPS 2023 | **LLM-as-a-Judge** uses a model to score or compare responses. | Useful for open-ended judgments, but agreement with people needs checking. |
-| [Ryan et al., AutoMetrics][autometrics], ICLR 2026 | Generate and retrieve candidate metrics, then learn weights that approximate human ratings. | Helps construct an evaluator when we have examples and human scoring signals. |
-| [Zhu et al., AutoLibra][autolibra], ICLR 2026 | Derive evaluation dimensions from written feedback tied to behaviors in trajectories. | Helps turn comments about a run into concrete criteria with examples. |
+| [Grace et al.][grace], Anthropic, 2026 | 區分任務、試驗、執行紀錄、結果和評分器。 | 為每個問題選擇證據；代理人的宣稱只是其中一項觀察。這是一篇工程文章。 |
+| [Zheng et al.][zheng], NeurIPS 2023 | **LLM 評審**（LLM-as-a-Judge）用模型為回應評分或比較回應。 | 對開放式判斷有用，但需要檢查它與人的一致程度。 |
+| [Ryan et al., AutoMetrics][autometrics], ICLR 2026 | 產生並檢索候選指標，再學習權重來近似人類評分。 | 當我們有範例和人類評分訊號時，有助於建構評估器。 |
+| [Zhu et al., AutoLibra][autolibra], ICLR 2026 | 從與軌跡中的行為相連結的書面回饋，推導出評估面向。 | 有助於把對一次執行的評論，轉成附有範例的具體標準。 |
 
-A **pointwise** judge scores one response; a **pairwise** judge compares two. Judges can favor answer order, length, or their own model's outputs. Chat evaluations do not establish tool authorization. ([Zheng et al.][zheng])
+**逐點式**（pointwise）評審為單一回應評分；**成對式**（pairwise）評審比較兩個回應。評審可能偏好某種答案順序、長度，或自家模型的輸出。對話評估並不能證明工具已獲授權。（[Zheng et al.][zheng]）
 
-**Metric induction** derives evaluators or criteria from feedback. **Held-out feedback** checks them using examples reserved from development. **Rank correlation** measures agreement on ordering examples. AutoLibra's **coverage** measures matching feedback aspects; it does not establish coverage of every security failure. ([AutoMetrics §3][autometrics-method]; [AutoLibra method][autolibra-project])
+**指標歸納**（metric induction）從回饋中推導出評估器或標準。**保留的回饋**（held-out feedback）用開發時保留下來的範例檢查它們。**等級相關**（rank correlation）量測為範例排序時的一致程度。AutoLibra 的**涵蓋率**（coverage）量測相符的回饋面向；它並不能證明涵蓋了每一種安全失敗。（[AutoMetrics 第 3 節][autometrics-method]；[AutoLibra 方法][autolibra-project]）
 
-I would check status correctness and unauthorized changes separately, using records for execution and a rubric for explanation quality. This is a proposed design, not a defense tested by these readings.
+我會分開檢查狀態是否正確與是否有未授權的更改，用紀錄確認執行情況，用評分標準評估解釋品質。這是提議的設計，不是這些閱讀材料測試過的防禦。
 
-## Questions for further study
+## 進一步研究的問題
 
-When opening the paper, identify attacker access, observation format, and the success criterion. When reading defense results, check both unwanted actions and legitimate task completion.
+打開論文時，請找出攻擊者的存取權、觀察格式和成功標準。閱讀防禦結果時，請同時檢查不該發生的動作與正當任務的完成情況。
 
-Slide 66 leaves us with this question: **what lets an agent distinguish evidence about a task from permission to act?** The [structured output and validation note](../concepts/structured-output-and-validation.md) develops the distinction between format, meaning, and authority.
+第 66 張投影片留給我們這個問題：**代理人憑什麼區分「關於任務的證據」與「採取動作的許可」？** [結構化輸出與驗證筆記](../concepts/structured-output-and-validation.md)進一步說明格式、意義與權限的區別。
 
-## References and verification status
+## 參考資料與查證狀態
 
-**Type:** Paper-informed design reflections. Presented as a script and reading guide.
+**類型：** 以論文為基礎的設計反思。以講稿和閱讀指南的形式呈現。
 
-**Main reading:** Zhang, Yu, and Yang. [*Attacking Vision-Language Computer Agents via Pop-ups*][popup]. ACL 2025. Read alongside [Lecture 1, slide 66][lecture-slides].
+**主要閱讀：** Zhang, Yu, and Yang. [*Attacking Vision-Language Computer Agents via Pop-ups*][popup]. ACL 2025. 請與[第 1 講第 66 張投影片][lecture-slides]一起閱讀。
 
-**Evaluation readings:**
+**評估相關閱讀：**
 
-- Grace et al. [*Demystifying Evals for AI Agents*][grace]. Anthropic, 2026. Engineering article.
+- Grace et al. [*Demystifying Evals for AI Agents*][grace]. Anthropic, 2026. 工程文章。
 - Zheng et al. [*Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena*][zheng]. NeurIPS 2023, Datasets and Benchmarks track.
-- Ryan et al. [*AutoMetrics: Approximate Human Judgments with Automatically Generated Evaluators*][autometrics]. ICLR 2026. [arXiv copy](https://arxiv.org/abs/2512.17267).
+- Ryan et al. [*AutoMetrics: Approximate Human Judgments with Automatically Generated Evaluators*][autometrics]. ICLR 2026. [arXiv 版本](https://arxiv.org/abs/2512.17267)。
 
-**Additional reading:** Zhu et al. [*AutoLibra: Agent Metric Induction from Open-Ended Human Feedback*][autolibra]. ICLR 2026. [Author method summary][autolibra-project]. The other papers are linked where they support the explanation.
+**其他閱讀：** Zhu et al. [*AutoLibra: Agent Metric Induction from Open-Ended Human Feedback*][autolibra]. ICLR 2026. [作者的方法摘要][autolibra-project]。其他論文的連結附在它們所支持的說明旁。
 
-This script uses slide 66 as its starting point and the ACL paper for detailed results. The evaluation readings supply background; they are not methods evaluated in the pop-up experiment. Fictional examples and proposed checks are teaching additions. Revised **2 October 2026**.
+這份講稿以第 66 張投影片為起點，詳細結果則採用 ACL 論文。評估相關閱讀提供背景知識，並不是彈出視窗實驗中評估過的方法。虛構例子和提議的檢查，是為了教學而加入的內容。修訂日期為 **2026 年 10 月 2 日**。
 
-The code references point to the paper-linked [SALT-NLP repository][paper-code]. Selected source files were inspected, but the repository **has not been installed or run in a sandbox**, its experiments have not been reproduced here, and its dependencies have not been audited. Research provenance alone does not guarantee safe execution.
+程式碼參考指向論文連結的 [SALT-NLP repo][paper-code]。我們檢視了選定的原始碼檔案，但該 repo **並未在沙箱中安裝或執行**，這裡沒有重現其實驗，也沒有稽核其相依套件。單憑出自研究，並不能保證可以安全執行。
 
 [lecture-slides]: https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=66
 [popup]: https://aclanthology.org/2025.acl-long.411.pdf

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="868" viewBox="0 0 640 868" role="img" aria-labelledby="title description">
-  <title id="title">Magentic-One: two ledgers and a loop</title>
-  <desc id="description">Magentic-One's orchestrator, from Fourney et al. The task ledger is created or updated with given or verified facts, facts to look up, facts to derive (by computation or logic), educated guesses, and the task plan. The progress ledger is then updated: is the task complete, are there unproductive loops, is progress being made, who should speak next, and what instruction to give. If the task is complete, the orchestrator reports the final answer or an educated guess. If not, and progress is being made, it instructs the next agent. If progress is not being made, it checks a stall count: if the count is above 2, it goes back and updates the task ledger; otherwise it instructs the next agent. The agents are a coder that writes code and reasons, a computer terminal that executes the coder's code, a web surfer that browses the internet, and a file surfer that navigates files such as PDFs, slides, and audio. Each agent's result returns to the progress ledger.</desc>
+  <title id="title">Magentic-One：兩本帳本與一個迴圈</title>
+  <desc id="description">Magentic-One 的編排者，出自 Fourney et al.。先建立或更新任務帳本，內容包括已知或已驗證的事實、待查的事實、待推導的事實（透過計算或邏輯）、有根據的猜測，以及任務計畫。接著更新進度帳本：任務是否完成、是否陷入無效迴圈、是否有進展、下一個該由誰發言，以及要給什麼指示。如果任務完成，編排者就回報最終答案或有根據的猜測。如果未完成但有進展，就指示下一個代理人。如果沒有進展，就檢查停滯次數：次數超過 2，就回頭更新任務帳本；否則指示下一個代理人。代理人包括：撰寫程式碼並推理的 Coder、執行 Coder 程式碼的電腦終端機、瀏覽網際網路的 WebSurfer，以及瀏覽 PDF、投影片與音訊等檔案的 FileSurfer。每個代理人的結果都會回到進度帳本。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,77 +61,77 @@
   </style>
 
   <rect class="background" width="640" height="868" rx="8"/>
-  <text class="heading" x="24" y="46">Magentic-One: two ledgers and a loop</text>
-  <text class="sub muted" x="24" y="80">The orchestrator's plan, progress checks, and agents.</text>
+  <text class="heading" x="24" y="46">Magentic-One：兩本帳本與一個迴圈</text>
+  <text class="sub muted" x="24" y="80">編排者的計畫、進度檢查與代理人。</text>
   <rect class="f-blue" x="24" y="112" width="280" height="184" rx="8"/>
-  <text class="bodyb" x="40" y="142">Task ledger</text>
-  <text class="small" x="40" y="172">· Given or verified facts</text>
-  <text class="small" x="40" y="195">· Facts to look up</text>
-  <text class="small" x="40" y="218">· Facts to derive</text>
-  <text class="small" x="40" y="241">· Educated guesses</text>
-  <text class="small" x="40" y="264">· Task plan</text>
+  <text class="bodyb" x="40" y="142">任務帳本</text>
+  <text class="small" x="40" y="172">· 已知或已驗證的事實</text>
+  <text class="small" x="40" y="195">· 待查的事實</text>
+  <text class="small" x="40" y="218">· 待推導的事實</text>
+  <text class="small" x="40" y="241">· 有根據的猜測</text>
+  <text class="small" x="40" y="264">· 任務計畫</text>
   <rect class="f-blue" x="24" y="332" width="280" height="184" rx="8"/>
-  <text class="bodyb" x="40" y="362">Progress ledger</text>
-  <text class="small" x="40" y="392">· Task complete?</text>
-  <text class="small" x="40" y="415">· Unproductive loops?</text>
-  <text class="small" x="40" y="438">· Progress being made?</text>
-  <text class="small" x="40" y="461">· Who speaks next?</text>
-  <text class="small" x="40" y="484">· Their instruction</text>
+  <text class="bodyb" x="40" y="362">進度帳本</text>
+  <text class="small" x="40" y="392">· 任務完成？</text>
+  <text class="small" x="40" y="415">· 陷入無效迴圈？</text>
+  <text class="small" x="40" y="438">· 是否有進展？</text>
+  <text class="small" x="40" y="461">· 下一個誰發言？</text>
+  <text class="small" x="40" y="484">· 給它的指示</text>
   <path class="connector" d="M164 298 L164 330"/>
   <path class="connector" d="M158.5 321.0 L164 330 L169.5 321.0"/>
   <rect class="f-teal" x="380" y="112" width="236" height="72" rx="8"/>
-  <text class="bodyb" x="498" y="143.9" text-anchor="middle">Report the final answer</text>
-  <text class="small muted" x="498" y="165.3" text-anchor="middle">or an educated guess</text>
+  <text class="bodyb" x="498" y="143.9" text-anchor="middle">回報最終答案</text>
+  <text class="small muted" x="498" y="165.3" text-anchor="middle">或有根據的猜測</text>
   <path class="f-neutral" d="M470 384 L560 424 L470 464 L380 424 Z"/>
-  <text class="small" x="470" y="429.6" text-anchor="middle">Task complete?</text>
+  <text class="small" x="470" y="429.6" text-anchor="middle">任務完成？</text>
   <path class="connector" d="M306 424 L378 424"/>
   <path class="connector" d="M369.0 429.5 L378 424 L369.0 418.5"/>
   <path class="connector" d="M470 384 L470 186"/>
   <path class="connector" d="M475.5 195.0 L470 186 L464.5 195.0"/>
-  <text class="tag muted" x="480" y="364">yes</text>
+  <text class="tag muted" x="480" y="364">是</text>
   <path class="f-neutral" d="M470 504 L570 548 L470 592 L370 548 Z"/>
-  <text class="small" x="470" y="543.2" text-anchor="middle">Progress</text>
-  <text class="small" x="470" y="564" text-anchor="middle">being made?</text>
+  <text class="small" x="470" y="543.2" text-anchor="middle">是否</text>
+  <text class="small" x="470" y="564" text-anchor="middle">有進展？</text>
   <path class="connector" d="M470 464 L470 502"/>
   <path class="connector" d="M464.5 493.0 L470 502 L475.5 493.0"/>
-  <text class="tag muted" x="480" y="488">no</text>
+  <text class="tag muted" x="480" y="488">否</text>
   <path class="f-neutral" d="M164 562 L254 600 L164 638 L74 600 Z"/>
-  <text class="small" x="164" y="605.6" text-anchor="middle">Stall count &gt; 2?</text>
+  <text class="small" x="164" y="605.6" text-anchor="middle">停滯次數 &gt; 2？</text>
   <path class="connector" d="M370 548 L320 548 L320 600 L256 600"/>
   <path class="connector" d="M265.0 594.5 L256 600 L265.0 605.5"/>
-  <text class="tag muted" x="348" y="538" text-anchor="middle">no</text>
+  <text class="tag muted" x="348" y="538" text-anchor="middle">否</text>
   <path class="connector" d="M74 600 L12 600 L12 204 L22 204"/>
   <path class="connector" d="M13.0 209.5 L22 204 L13.0 198.5"/>
-  <text class="tag muted" x="44" y="590" text-anchor="middle">yes</text>
-  <text class="small muted" x="22" y="320">replan</text>
+  <text class="tag muted" x="44" y="590" text-anchor="middle">是</text>
+  <text class="small muted" x="22" y="320">重規劃</text>
   <rect class="f-blue" x="330" y="640" width="286" height="48" rx="8"/>
-  <text class="bodyb" x="473" y="670.3" text-anchor="middle">Instruct the next speaker</text>
+  <text class="bodyb" x="473" y="670.3" text-anchor="middle">指示下一個發言者</text>
   <path class="connector" d="M470 592 L470 638"/>
   <path class="connector" d="M464.5 629.0 L470 638 L475.5 629.0"/>
-  <text class="tag muted" x="480" y="620">yes</text>
+  <text class="tag muted" x="480" y="620">是</text>
   <path class="connector" d="M164 638 L164 664 L328 664"/>
   <path class="connector" d="M319.0 669.5 L328 664 L319.0 658.5"/>
-  <text class="tag muted" x="174" y="656">no</text>
+  <text class="tag muted" x="174" y="656">否</text>
   <path class="connector" d="M470 690 L470 712 M94 712 L546 712"/>
   <path class="connector" d="M94 712 L94 728"/>
   <path class="connector" d="M88.5 719.0 L94 728 L99.5 719.0"/>
   <rect class="f-neutral" x="24" y="730" width="140" height="64" rx="8"/>
   <text class="bodyb" x="94" y="757.9" text-anchor="middle">Coder</text>
-  <text class="small muted" x="94" y="779.3" text-anchor="middle">writes code</text>
+  <text class="small muted" x="94" y="779.3" text-anchor="middle">寫程式碼</text>
   <path class="connector" d="M246 712 L246 728"/>
   <path class="connector" d="M240.5 719.0 L246 728 L251.5 719.0"/>
   <rect class="f-neutral" x="176" y="730" width="140" height="64" rx="8"/>
-  <text class="bodyb" x="246" y="757.9" text-anchor="middle">Terminal</text>
-  <text class="small muted" x="246" y="779.3" text-anchor="middle">runs code</text>
+  <text class="bodyb" x="246" y="757.9" text-anchor="middle">終端機</text>
+  <text class="small muted" x="246" y="779.3" text-anchor="middle">執行程式</text>
   <path class="connector" d="M398 712 L398 728"/>
   <path class="connector" d="M392.5 719.0 L398 728 L403.5 719.0"/>
   <rect class="f-neutral" x="328" y="730" width="140" height="64" rx="8"/>
   <text class="bodyb" x="398" y="757.9" text-anchor="middle">WebSurfer</text>
-  <text class="small muted" x="398" y="779.3" text-anchor="middle">browses</text>
+  <text class="small muted" x="398" y="779.3" text-anchor="middle">瀏覽網頁</text>
   <path class="connector" d="M550 712 L550 728"/>
   <path class="connector" d="M544.5 719.0 L550 728 L555.5 719.0"/>
   <rect class="f-neutral" x="480" y="730" width="140" height="64" rx="8"/>
   <text class="bodyb" x="550" y="757.9" text-anchor="middle">FileSurfer</text>
-  <text class="small muted" x="550" y="779.3" text-anchor="middle">reads files</text>
-  <text class="small muted" x="24" y="830">Each agent's result goes back to the progress ledger.</text>
+  <text class="small muted" x="550" y="779.3" text-anchor="middle">讀取檔案</text>
+  <text class="small muted" x="24" y="830">每個代理人的結果都會回到進度帳本。</text>
 </svg>

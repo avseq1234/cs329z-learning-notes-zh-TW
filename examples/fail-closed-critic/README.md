@@ -1,46 +1,46 @@
-# Fail-open versus fail-closed critic: a small check
+# 失效開放與失效關閉的批評者：一項小型檢查
 
-This is the supplementary experiment for the field note [When the critic fails: gating memory writes fail-closed](../../field-notes/fail-closed-memory-critic.md). It checks one question: when the critic that approves memory writes fails, how many wrong answers does each default let through? It is a small local run with one model, not a benchmark.
+這是實務筆記[批評者失敗時：以失效關閉把關記憶寫入](../../field-notes/fail-closed-memory-critic.md)的補充實驗。它只檢查一個問題：負責核准記憶寫入的批評者失效時，兩種預設各會放行多少錯誤答案？這是用一個模型在本機做的小型執行，不是基準測試。
 
-## What it does
+## 它做什麼
 
-A local `qwen2.5-coder:7b` model acts as the critic for 16 items: eight simple general-knowledge questions, each with one correct answer and one plausible wrong answer. The critic must end with `SCORE: n/10` and `VERDICT: pass` or `fail`. An item is approved when the verdict is pass or the score is at least 6, and approval counts as the decision to write to episodic memory. Nothing downstream is run.
+本機的 `qwen2.5-coder:7b` 模型擔任批評者，處理 16 個項目：八道簡單的常識題，每題各有一個正確答案和一個看似合理的錯誤答案。批評者的回應必須以 `SCORE: n/10` 和 `VERDICT: pass` 或 `fail` 結尾。判定為 pass，或分數至少為 6，該項目就算核准；核准即視為決定寫入情節記憶。後續流程都沒有執行。
 
-When the critic produces no usable verdict, the two arms differ:
+批評者沒有產生可用的判定時，兩個實驗組的處理方式不同：
 
-- **`buggy` (fail-open):** treat the failure as a pass with score 7.
-- **`fixed` (fail-closed):** treat the failure as a rejection.
+- **`buggy`（失效開放，fail open）：** 把失效當成通過，分數為 7。
+- **`fixed`（失效關閉，fail closed）：** 把失效當成拒絕。
 
-The model rarely broke the output format (1 parse failure in 48 calls), so `report` also injects critic failures with a fixed-seed coin, by default 25%, on top of the recorded results. The coin stands in for exceptions such as timeouts; it does not rerun the model. The items and the critic prompt are in Traditional Chinese, as in the recorded run.
+模型很少破壞輸出格式（48 次呼叫中有 1 次剖析失敗），所以 `report` 還會用固定種子的擲硬幣方式，在記錄的結果之上注入批評者失效，預設為 25%。擲硬幣代表逾時之類的例外；它不會重新執行模型。項目和批評者的提示詞都是繁體中文，與記錄的執行相同。
 
-## Run it
+## 動手執行
 
-Requires Python 3.9 or later and the standard library only. `run` also needs a local [Ollama](https://ollama.com) with `ollama pull qwen2.5-coder:7b`.
+需要 Python 3.9 以上版本，只使用標準函式庫。`run` 另外需要本機的 [Ollama](https://ollama.com)，並執行 `ollama pull qwen2.5-coder:7b`。
 
 ```sh
-python3 lab.py selftest             # parsing, approval, and failure logic; no Ollama needed
-python3 lab.py report               # recorded results with 25% injected failures
-python3 lab.py report --fail_rate 0 # recorded results with real failures only
-python3 lab.py run --k 3            # new critic calls, appended to results.jsonl
+python3 lab.py selftest             # 剖析、核准與失效邏輯；不需要 Ollama
+python3 lab.py report               # 記錄的結果，加上注入的 25% 失效
+python3 lab.py report --fail_rate 0 # 記錄的結果，只含真實失效
+python3 lab.py run --k 3            # 新的批評者呼叫，附加到 results.jsonl
 ```
 
-`results.jsonl` holds the 48 recorded calls (temperature 0.5, `num_ctx` 2048, seed `1000 * item + run`), including the first 200 characters of each critic response. A new `run` skips keys that already have a successful call and retries keys whose request failed; `report` keeps the failed requests and counts them as critic failures. Delete the file to record a fresh run. Ollama's seed does not guarantee identical output across machines or versions.
+`results.jsonl` 保存 48 次記錄的呼叫（temperature 0.5、`num_ctx` 2048、種子 `1000 * item + run`），包括每次批評者回應的前 200 個字元。新的 `run` 會略過已有成功呼叫的鍵，並重試請求失敗的鍵；`report` 則保留失敗的請求，並計為批評者失效。要記錄一次全新的執行，請刪除該檔案。Ollama 的種子並不保證在不同機器或版本上產生完全相同的輸出。
 
-## Recorded results
+## 記錄的結果
 
-Counts out of 48 calls (24 on wrong answers, 24 on correct answers):
+以 48 次呼叫計算的次數（24 次針對錯誤答案，24 次針對正確答案）：
 
-| Failures | Arm | Wrong answers approved | Of those, by the default | Correct answers rejected |
+| 失效 | 實驗組 | 核准的錯誤答案 | 其中因預設而核准 | 拒絕的正確答案 |
 | --- | --- | --- | --- | --- |
-| Real only | buggy | 6 | 1 | 0 |
-| Real only | fixed | 5 | 0 | 0 |
-| 25% injected | buggy | 10 | 5 | 0 |
-| 25% injected | fixed | 5 | 0 | 7 |
+| 僅真實失效 | buggy | 6 | 1 | 0 |
+| 僅真實失效 | fixed | 5 | 0 | 0 |
+| 注入 25% | buggy | 10 | 5 | 0 |
+| 注入 25% | fixed | 5 | 0 | 7 |
 
-Of the 23 wrong answers the critic judged, 5 were approved: 3 with a pass verdict, and 2 with a fail verdict but a score of 7, which the approval rule accepts.
+批評者實際評判的 23 次錯誤答案中，有 5 次獲得核准：3 次的判定是 pass，2 次的判定是 fail 但分數為 7，而核准規則接受這個分數。
 
-## Limits
+## 限制
 
-- Forty-eight calls, one model, one prompt, and easy items; the three runs of each item are not independent.
-- The 25% failure rate is a design choice, not a measurement.
-- Approval is treated as the memory write; no memory store, retrieval, or later harm is measured.
+- 只有四十八次呼叫、一個模型、一份提示詞和簡單的項目；每個項目的三次執行並非彼此獨立。
+- 25% 的失效率是設計上的選擇，不是測量結果。
+- 核准即視為記憶寫入；沒有測量記憶儲存區、檢索或之後的危害。

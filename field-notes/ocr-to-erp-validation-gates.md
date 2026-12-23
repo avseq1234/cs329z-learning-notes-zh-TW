@@ -1,179 +1,183 @@
-# OCR without a per-field confidence: which checks block an ERP entry and which only leave a log line
+# 沒有逐欄位信心分數的 OCR：哪些檢查會擋下 ERP 登錄，哪些只留下一行日誌
 
-**Contributor:** [@Annnnntoney](https://github.com/Annnnntoney)
+**貢獻者：** [@Annnnntoney](https://github.com/Annnnntoney)
 
-**Source type:** Personal experience: firsthand account of building both sides of an RPA delivery from May to October 2026: the document pipelines of an internal OCR service, and the Python validation layer that turns its output into rows a UiPath robot keys into a client's ERP. Counts come from the batch result workbooks and execution logs kept in the delivery repository, and from the service's own test notes; neither is public. The service runs on a shared internal platform whose other parts were built by colleagues and are not described here.
+**來源類型：** 個人經驗：我在 2026 年 5 月到 10 月間，同時建置一項 RPA 交付專案的兩端，這是第一手記述。一端是內部 OCR 服務的文件管線，另一端是 Python 驗證層，負責把服務輸出轉成資料列，再由 UiPath 機器人鍵入客戶的 ERP。統計數字來自交付 repo 中保存的批次結果活頁簿與執行日誌，以及服務自己的測試筆記；兩者都不公開。這項服務執行於共用的內部平台，平台的其他部分由同事建置，本文不做描述。
 
-**Evidence basis:** Batch result workbooks (206 rows across 34 files), 19 execution log files, 124 saved OCR responses, and the client source code, all read on 2026-10-18 from a private delivery repository, plus the service's source on its private platform; service-side measurements are quoted from code comments and test docstrings I wrote at the time, with no shareable corpus. Rule reasons are the code's inline comments. The proposals under Lessons and trade-offs are untested.
+**證據依據：** 批次結果活頁簿（34 個檔案共 206 列）、19 個執行日誌檔、124 份儲存的 OCR 回應，以及用戶端原始碼，全部於 2026-10-18 從私人交付 repo 讀取；另有位於私人平台的服務原始碼。服務端量測引自我當時寫下的程式碼註解與測試 docstring，沒有可分享的語料。規則理由取自程式碼的行內註解。「經驗與取捨」中的提議尚未測試。
 
-**Course connections:** [Structured output and validation](../concepts/structured-output-and-validation.md); [Evaluating tool use](../concepts/evaluating-tool-use.md); [Tool legibility](../concepts/tool-legibility.md); [Workflows versus agents](../concepts/workflows-vs-agents.md); [Lecture 2: LLMs for agents](../lectures/02-llms-for-builders.md#part-5-llms-for-agents-slides-149-173); [Lecture 4: Evaluating tool use](../lectures/04-tool-use.md#part-5-evaluating-tool-use-pdf-pages-58-68); [Lecture 5: Frameworks and orchestration](../lectures/05-frameworks-and-orchestration.md); [Lecture 6: Agent design patterns](../lectures/06-agent-design-patterns-and-scaffolds.md#part-1-workflows-versus-agents-pdf-pages-1-12); [PDF extraction: choosing the next verification step](pdf-document-extraction.md)
+**課程連結：** [結構化輸出與驗證](../concepts/structured-output-and-validation.md)；[評估工具使用](../concepts/evaluating-tool-use.md)；[工具的可讀性](../concepts/tool-legibility.md)；[工作流程與代理人](../concepts/workflows-vs-agents.md)；[第 2 講：用於代理人的 LLM](../lectures/02-llms-for-builders.md#part-5-llms-for-agents-slides-149-173)；[第 4 講：評估工具使用](../lectures/04-tool-use.md#part-5-evaluating-tool-use-pdf-pages-58-68)；[第 5 講：框架與編排](../lectures/05-frameworks-and-orchestration.md)；[第 6 講：代理人設計模式](../lectures/06-agent-design-patterns-and-scaffolds.md#part-1-workflows-versus-agents-pdf-pages-1-12)；[PDF 擷取：選擇下一個驗證步驟](pdf-document-extraction.md)
 
-## Case and context
+## 案例與背景
 
-### The system
+### 系統
 
-A manufacturing group receives payments and letters of credit as PDF attachments from banks and customers. Two flows read them: one for remittance advices and handwritten checks, one for domestic letters of credit. A third flow matches the resulting receipts against orders and uses no OCR. Each flow is a UiPath robot that starts a Python executable. The Python side reads unread mail over IMAP, downloads attachments, posts each PDF to the OCR service as an asynchronous job (`POST /jobs/ocr` with `doc_type="auto"`), polls every four seconds up to a configured limit of 380 to 400 seconds, and writes one row per document into a result workbook. The robot then reads the workbook and keys each eligible row into ERP screens, writing the ERP's response back into the same row.
+某製造業集團會收到銀行與客戶以 PDF 附件寄來的付款文件與信用狀。有兩條流程負責讀取：一條處理匯款通知與手寫票據，另一條處理國內信用狀。第三條流程負責把產生的收款與訂單配對，不使用 OCR。每條流程都由 UiPath 機器人啟動一個 Python 執行檔。Python 端透過 IMAP 讀取未讀信件、下載附件，把每份 PDF 以非同步工作的形式送到 OCR 服務（`POST /jobs/ocr`，帶 `doc_type="auto"`），每四秒輪詢一次，直到設定的 380 到 400 秒上限，再為每份文件在結果活頁簿中寫入一列。機器人接著讀取活頁簿，把每個符合資格的列鍵入 ERP 畫面，並將 ERP 的回應寫回同一列。
 
-On the service side, each document type has its own pipeline. Azure Document Intelligence or Computer Vision produces the text; a vision-capable chat model receives the text and one or more page images and is called with `temperature=0`, a fixed seed, and `response_format={"type": "json_object"}` to return a JSON object. The response the client saves has a status, and for each document a `document_type`, the `raw_text`, and a `fields` dictionary. For a letter of credit the fields are applicant, payer, beneficiary, advising bank, credit number, issue and expiry dates, latest delivery date, the amount in words and in digits, documents required, and special instructions.
+在服務端，每種文件類型都有自己的管線。Azure Document Intelligence 或 Computer Vision 產生文字；具備視覺能力的聊天模型接收這些文字與一張以上的頁面影像，並以 `temperature=0`、固定亂數種子與 `response_format={"type": "json_object"}` 呼叫，回傳 JSON 物件。用戶端儲存的回應包含狀態，以及每份文件的 `document_type`、`raw_text` 與 `fields` 字典。信用狀的欄位包括申請人、付款人、受益人、通知銀行、信用狀號碼、開狀日與到期日、最後交貨日、大寫與數字金額、所需文件，以及特別指示。
 
-**The client-saved letter-of-credit responses have no per-field confidence.** A separate check pipeline asks the model to self-report a 0–100 score per field and flags any below 80; the client code reads neither the scores nor the flag. The service also returns values derived by code, not by the model, for the purpose of being checked:
+**用戶端儲存的信用狀回應，沒有逐欄位的信心分數。** 另有一條檢查管線，要求模型為每個欄位自行回報 0–100 分，並標記低於 80 分的欄位；用戶端程式碼既不讀取分數，也不讀取標記。服務還會回傳一些由程式碼推導、不是由模型產生的值，目的是供人或程式查核：
 
-- For a handwritten check, the model transcribes the amount in digits and the amount in Chinese numerals; a conversion function then adds `金額_國字大寫_轉數字`, the Chinese numerals turned into a number, "for validation against OCR's `金額_數字`" (the model's digits), as the function's docstring says.
-- For a domestic letter of credit, `amount_number` is not asked of the model at all; it is computed from the amount in words.
-- For an export remittance with several invoices attached, a pure-Python step sums each invoice's payable amount, compares the sum with the remittance total, and reports `attachments_total`, `amount_matched`, and `amount_sources`; the comment says the last one, naming which field each amount came from, exists so that a mismatch can be read without re-running the OCR.
-- For a domestic letter of credit, the issuing branch is kept only if it can be found in the OCR text, allowing one misread character; otherwise it is blanked.
+- 對於手寫票據，模型會分別轉錄數字金額與中文大寫金額；轉換函式再加入 `金額_國字大寫_轉數字`，也就是中文大寫金額轉成的數字。依函式 docstring 的說法，這是「用來對照 OCR 的 `金額_數字` 做驗證」（也就是模型轉錄的數字）。
+- 對於國內信用狀，完全不向模型要求 `amount_number`，而是從大寫金額計算得出。
+- 對於附有多張發票的外銷匯款，一個純 Python 步驟會加總各發票的應付金額，與匯款總額比較，並回報 `attachments_total`、`amount_matched` 與 `amount_sources`；註解說明，最後一項會指出每筆金額取自哪個欄位，目的是在金額不符時，不必重跑 OCR 也能看懂原因。
+- 對於國內信用狀，開狀分行只有在 OCR 文字中找得到時才保留，允許誤讀一個字；否則就清空。
 
-A page-level word-confidence summary from the OCR engine (minimum, mean, tenth percentile, and the share of words under 0.80) exists in the service and is now returned in a `meta` block by both the synchronous and the job endpoints; the router comment calls it a new field. None of the 124 job responses saved by the client's letter-of-credit flows between July and August 2026 contains it, and the client code never reads it. The service's own comment on that statistic, from a 36-document test set, is that the low-confidence share has a median of 0.052 for documents whose fields were all correct and 0.081 for documents with a wrong field, "distributions that almost overlap", and that it can tell a bad scan, not a wrong field. That comment, which I wrote, records only the two medians; no distribution or threshold test backs its conclusion, so the statistic was never validated as a field-correctness gate one way or the other.
+服務中有一項由 OCR 引擎提供的頁面層級單字信心摘要（最小值、平均值、第十百分位數，以及低於 0.80 的單字比例），現在同步端點與工作端點都會在 `meta` 區塊中回傳；路由註解稱它是新欄位。用戶端信用狀流程在 2026 年 7 月到 8 月間儲存的 124 份工作回應中，沒有一份包含它，用戶端程式碼也從不讀取。服務自己對這項統計的註解，來自 36 份文件的測試集：所有欄位都正確的文件，低信心比例的中位數為 0.052；有欄位錯誤的文件則為 0.081，「兩個分布幾乎重疊」。註解還說，它能看出掃描品質不良，看不出欄位錯誤。這則註解是我寫的，只記錄了兩個中位數；沒有分布資料或門檻測試支持它的結論，所以無論結論是哪一種，這項統計都從未被驗證為能否作為欄位正確性的關卡。
 
-Counts below were taken on 2026-10-18 from the delivery repository as committed on 2026-10-16. The question this note works through: **when an extractor returns well-formed values but no per-field confidence, what decides whether a row may be written into a system of record?**
+以下統計於 2026-10-18 完成，依據的是 2026-10-16 提交的交付 repo。本篇筆記要處理的問題是：**擷取器回傳格式良好的值，卻沒有逐欄位信心分數時，由什麼決定一列能否寫入正式紀錄系統？**
 
-### What the workbook must decide
+### 活頁簿必須決定什麼
 
-The robot does not read the OCR JSON. It reads three columns of the result workbook, and the Python code is where every decision about those columns is made.
+機器人不讀 OCR JSON。它讀的是結果活頁簿的三個欄位，而關於這些欄位的每一項決定，都由 Python 程式碼做出。
 
-| Column | Written by | What it carries |
+| 欄位 | 寫入者 | 內容 |
 | --- | --- | --- |
-| `AllCheck_必填欄位不符合規範` | Python | Human-readable reasons, one item per rule, each formatted as `field name(column letter)` so a person can find the cell |
-| `是否排除` | Python | `Y` means the robot skips the row; blank means the robot keys it in |
-| `處理狀態` / `訊息` | Robot | Done or not, and the ERP's own message after keying |
+| `AllCheck_必填欄位不符合規範` | Python | 供人閱讀的理由，每條規則一項，格式為 `field name(column letter)`，讓人能找到儲存格 |
+| `是否排除` | Python | `Y` 代表機器人跳過該列；空白代表機器人會鍵入 |
+| `處理狀態` / `訊息` | 機器人 | 是否完成，以及鍵入後 ERP 自己的訊息 |
 
-Inside the code the two kinds of output are kept in separate lists. `check_items` go into `AllCheck` and set `是否排除`. `messages` go only to the execution log. The docstring of the row builder names this boundary as decision record H2: messages are "why, for the log", check items are "anomalies that block this row". That split is the subject of this note. In the terms of Lecture 2's structured-I/O motivation ([PDF page 152](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=152)), the workbook is the contract between the Python step and the robot, and it has no field for "this value was filled by the program".
+在程式碼中，兩種輸出放在不同的清單。`check_items` 會進入 `AllCheck` 並設定 `是否排除`。`messages` 只會進入執行日誌。資料列建構器的 docstring 把這條界線記為決策紀錄 H2：訊息是「給日誌看的原因」，檢查項目則是「會擋下這一列的異常」。這個區分就是本篇筆記的主題。用第 2 講說明結構化輸入輸出動機的說法（[PDF 第 152 頁](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=152)），活頁簿就是 Python 步驟與機器人之間的契約，但它沒有欄位能表示「這個值是程式填的」。
 
-## Approach and evidence
+## 做法與證據
 
-### The rules, sorted by what they do
+### 依作用分類的規則
 
-The rules fall into four groups of operational outcome. They are not mutually exclusive tests: a substituted value can also generate a log message, while a log-only rule leaves the original value in place and does not set `是否排除`. The reasons are quoted or paraphrased from the code comments, which cite an internal decision log by item number.
+這些規則依實際造成的結果分成四組。它們不是互斥的測試：替代值也可能產生日誌訊息，而只記錄日誌的規則會保留原值，也不設定 `是否排除`。理由引用或改寫自程式碼註解，註解中以項目編號引用內部決策日誌。
 
-**Block the row.**
+**擋下該列。**
 
-| Rule | Flow | Reason given in the code |
+| 規則 | 流程 | 程式碼中的理由 |
 | --- | --- | --- |
-| Order number not found in the invoice number or in any line item | export remittance | "The sales team says there is always an order number; reaching this point means OCR did not read it. Do not fall back to the invoice number: it would fail downstream in order matching, where it is much harder to trace than here." (A36) |
-| Two different order numbers inside one invoice | export remittance | "There is only one payment amount; splitting it would be guessing." (A36) |
-| Receiving bank not recognized by the code | export remittance | The code writes the literal string `null` into the bank-code cell and the check treats that sentinel as missing |
-| Beneficiary does not contain the client's own name, or is blank | letter of credit | "If the beneficiary is not us it was not issued to us." (H7) |
-| Credit number already exists in the ERP table, or repeats within the batch | letter of credit | Already created, or keep the earliest mail and block the rest (I1, I2) |
-| A required field is blank or a placeholder such as `N/A` | letter of credit | Sixteen required columns (K3) |
-| The OCR job failed, the file could not be read, or no field was extracted | letter of credit | A single OCR-related `AllCheck` item is written; per-field reasons are suppressed as noise (H5 for the empty case) |
+| 發票號碼與任何明細行中都找不到訂單號碼 | 外銷匯款 | 「業務說一定會有訂單號碼；走到這裡，代表 OCR 沒讀到。不要退而使用發票號碼：那會在下游的訂單配對失敗，比在這裡更難追查。」（A36） |
+| 同一張發票中有兩個不同的訂單號碼 | 外銷匯款 | 「付款金額只有一筆；拆開就是用猜的。」（A36） |
+| 程式碼不認得收款銀行 | 外銷匯款 | 程式碼在銀行代碼儲存格寫入字面字串 `null`，檢查則把這個標記值視為缺漏 |
+| 受益人不包含客戶自己的名稱，或為空白 | 信用狀 | 「受益人不是我們，就不是開給我們的。」（H7） |
+| 信用狀號碼已存在於 ERP 表格，或在批次內重複 | 信用狀 | 已經建立過；或保留最早的信件，擋下其餘（I1、I2） |
+| 必填欄位為空白，或是 `N/A` 之類的占位值 | 信用狀 | 十六個必填欄位（K3） |
+| OCR 工作失敗、無法讀取檔案，或沒有擷取到任何欄位 | 信用狀 | 只寫入一項與 OCR 相關的 `AllCheck`；逐欄位的理由視為雜訊而不顯示（空白情況為 H5） |
 
-**Substitute a value and let the row through.**
+**代入替代值，讓該列通過。**
 
-| Rule | Flow | What is written | Where the person is told |
+| 規則 | 流程 | 寫入什麼 | 在哪裡告知人員 |
 | --- | --- | --- | --- |
-| Amount in digits differs from the amount in Chinese numerals | handwritten check | The Chinese-numeral value, as the payment amount | A flag column, `票據Check_數字大寫小寫是否不相同`, that neither `是否排除` nor the robot reads |
-| Issuing bank not in the mapping | letter of credit | A fixed fallback bank code | Log only: "temporarily filled with …, please correct manually" (D8) |
-| Applicant not matched to a customer id | letter of credit | A default customer id from the configuration file | Log only (E1) |
-| Latest delivery date blank | letter of credit | The expiry date is copied into the "value for the system" column | Log only (G4) |
-| Advising bank unknown | letter of credit | The issuing bank, then the same fallback code | Log only |
+| 數字金額與中文大寫金額不同 | 手寫票據 | 以中文大寫金額的值作為付款金額 | 一個標記欄位 `票據Check_數字大寫小寫是否不相同`，但 `是否排除` 與機器人都不讀它 |
+| 開狀銀行不在對照表中 | 信用狀 | 固定的備援銀行代碼 | 只在日誌：「暫時填入……，請手動修正」（D8） |
+| 申請人對不到客戶編號 | 信用狀 | 設定檔中的預設客戶編號 | 只在日誌（E1） |
+| 最後交貨日空白 | 信用狀 | 把到期日複製到「給系統的值」欄位 | 只在日誌（G4） |
+| 通知銀行不明 | 信用狀 | 先用開狀銀行，再用同一個備援代碼 | 只在日誌 |
 
-The comment next to the first substitution says why the message exists at all: "the placeholder is filled by the program; without this line the person will not know this column needs to change."
+第一種替代旁邊的註解，說明了為什麼要有這則訊息：「占位值是程式填的；沒有這一行，人員不會知道這個欄位需要修改。」
 
-**Log only, do not block.** A date that does not exist on the calendar (G1, "usually the document itself is wrong"); an issue date later than the expiry date (G2, written to catch a misread year); two rows with different credit numbers but the same issue date, bank code, and first five digits of the amount (I3, "a wrong block costs more than a duplicate entry"); and no order number found in the special instructions or the mail body.
+**只記錄日誌，不阻擋。** 日曆上不存在的日期（G1，「通常是文件本身有誤」）；開狀日晚於到期日（G2，用來抓出誤讀的年份）；兩列信用狀號碼不同，但開狀日、銀行代碼與金額前五碼相同（I3，「誤擋的代價比重複登錄更高」）；以及特別指示或信件內文中找不到訂單號碼。
 
-**Deliberately not checked.** The format of amounts. Two code comments record that a version of 2026-09-14 validated amounts field by field, that re-running the same PDF can turn `135,873.18` into `135873.18`, that the comma split the value into three parts, and that a correct row was blocked. The fix was to stop checking the amount format and check only that the braces and the order number are present: "the number format is unstable; it cannot be used as a basis for judgment." (A32) The client does not check the amount itself. It takes the per-invoice amount from the same field the service summed into `attachments_total`, so a person comparing the line items with the total is comparing like with like; the service's `amount_matched` flag is returned but not read.
+**刻意不檢查。** 金額格式。兩則程式碼註解記錄了這段歷程：2026-09-14 的版本會逐欄位驗證金額；重跑同一份 PDF，可能讓 `135,873.18` 變成 `135873.18`；逗號把值拆成三段，導致一個正確的列被擋下。修正方式是不再檢查金額格式，只檢查大括號與訂單號碼是否存在：「數字格式不穩定，不能作為判斷依據。」（A32）用戶端並不檢查金額本身。它取得每張發票金額的欄位，與服務加總成 `attachments_total` 時所用的欄位相同，所以人員比較明細與總額時，比的是同一類數字；服務會回傳 `amount_matched` 標記，但沒有讀取。
 
-### What the batch files show
+<a id="what-the-batch-files-show"></a>
 
-The repository keeps 37 result workbooks for the letter-of-credit flow, 34 after removing byte-identical copies, dated 2026-08-13 to 2026-09-17, and 19 execution log files for the same flow, 15 of them distinct. Some of the 34 workbooks are the same batch saved before and after the robot ran, so the 206 rows below cover 164 distinct transaction ids. Most of these are test batches in which the same documents were fed repeatedly, so none of the rates below are production rates.
+### 批次檔案顯示什麼
 
-| Measure | Count |
+repo 保存了信用狀流程的 37 份結果活頁簿，移除位元組完全相同的副本後為 34 份，日期從 2026-08-13 到 2026-09-17；同一流程有 19 個執行日誌檔，其中 15 個互不相同。這 34 份活頁簿中，有些是同一批次在機器人執行前後各存一次，所以下方的 206 列涵蓋 164 個不同的交易 ID。其中多數是反覆送入相同文件的測試批次，因此以下所有比率都不是正式環境的比率。
+
+| 量測 | 數量 |
 | --- | --- |
-| Rows across the 34 workbooks | 206 |
-| Rows with `是否排除 = Y` | 141 (68.4%) |
-| … carrying "credit number already in the ERP table" | 111 |
-| … carrying "duplicate within the batch" | 16 |
-| … carrying only those two | 114 |
-| … with no reason recorded in `AllCheck` | 8 |
-| Rows blocked by at least one check on the OCR content itself | 19 (9.2%) |
-| … OCR failed or encrypted file | 8 |
-| … beneficiary not the client | 7 |
-| … no field extracted at all | 2 |
-| … amount, expiry date, or delivery date missing | 4 |
+| 34 份活頁簿的總列數 | 206 |
+| `是否排除 = Y` 的列 | 141（68.4%） |
+| … 帶有「信用狀號碼已在 ERP 表格中」 | 111 |
+| … 帶有「批次內重複」 | 16 |
+| … 只帶有上述兩種理由 | 114 |
+| … `AllCheck` 中沒有記錄理由 | 8 |
+| 至少被一項針對 OCR 內容本身的檢查擋下的列 | 19（9.2%） |
+| … OCR 失敗或檔案加密 | 8 |
+| … 受益人不是客戶 | 7 |
+| … 完全沒有擷取到欄位 | 2 |
+| … 缺少金額、到期日或交貨日 | 4 |
 
-The last four lines count reasons, and two rows carry two reasons each. Most exclusions were the system refusing to re-create a letter of credit it had already seen, which is the duplicate lookup working on re-fed test data, not a statement about OCR accuracy. The content-driven blocks are under a tenth of the rows.
+最後四行計算的是理由，有兩列各帶有兩個理由。多數排除，是因為系統拒絕重複建立已經看過的信用狀；這是重複查詢在反覆送入的測試資料上發揮作用，並不能說明 OCR 準不準。因內容而擋下的，不到總列數的十分之一。
 
-The rows that were *not* excluded are where the substitutions matter, because those are the rows the robot keys in.
+*沒有*被排除的列，才是替代值真正有影響的地方，因為機器人會鍵入這些列。
 
-| Rows the robot was allowed to key in (`是否排除` blank) | 65 |
+| 允許機器人鍵入的列（`是否排除` 為空白） | 65 |
 | --- | --- |
-| … with the fallback issuing-bank code | 18 |
-| … with the default customer id | 8 |
-| … with the expiry date copied into the delivery-date field | 46 |
-| … with at least one of the three substitutions | 47 |
-| Rows the robot marked as done | 10 |
-| … of which carried the fallback bank code and the default customer id | 1 |
-| … of which carried the copied delivery date | 6 |
+| … 使用備援開狀銀行代碼 | 18 |
+| … 使用預設客戶編號 | 8 |
+| … 把到期日複製到交貨日欄位 | 46 |
+| … 至少有上述三種替代之一 | 47 |
+| 機器人標記為完成的列 | 10 |
+| … 其中同時帶有備援銀行代碼與預設客戶編號 | 1 |
+| … 其中帶有複製而來的交貨日 | 6 |
 
-In these test batches, 47 of the 65 eligible rows carried a program-filled value and were eligible to be keyed in. One row that the robot did mark as done, in the batch of 2026-08-21, carried both the placeholder bank and the placeholder customer. According to my deployment knowledge, that batch ran against the production ERP. Nothing in its workbook row marks either value as a placeholder; the code writes that warning only to the log, and the log file kept in that batch's folder is a copy of an earlier run's, so the warning for this row is not in the repository.
+在這些測試批次中，65 個符合資格的列有 47 個帶有程式填入的值，而且可以鍵入。在 2026-08-21 的批次中，機器人確實標記為完成的一列，同時帶有占位銀行與占位客戶。依我對部署的了解，該批次是在正式環境的 ERP 上執行。它在活頁簿的那一列，沒有任何地方標示這兩個值是占位值；程式碼只把警告寫進日誌，而該批次資料夾保存的日誌檔，其實是先前某次執行的副本，所以 repo 中找不到這一列的警告。
 
-The logs show how often the substitutions fired overall. Each processed document with at least one message writes one "needs manual confirmation" line listing those messages; there are 140 such lines in the 19 log files, of which 16 are in the four files that copy another run's log.
+日誌顯示整體上替代發生的頻率。每份至少有一則訊息的已處理文件，都會寫入一行「需要人工確認」，列出這些訊息；19 個日誌檔共有 140 行，其中 16 行位於四個複製了其他執行日誌的檔案中。
 
-| Message in the log (letters of credit, 140 log lines with messages) | Count |
+| 日誌中的訊息（信用狀，140 行帶有訊息的日誌） | 數量 |
 | --- | --- |
-| No order number in the special instructions or the mail body | 120 |
-| Advising bank not recognized | 48 |
-| Latest delivery date blank, expiry date substituted | 66 |
-| Issuing bank not in mapping, fallback code written | 38 |
-| Applicant not matched, default customer id written | 20 |
-| Issue date later than expiry date | 8 |
-| Date does not exist on the calendar | 2 |
+| 特別指示或信件內文中沒有訂單號碼 | 120 |
+| 不認得通知銀行 | 48 |
+| 最後交貨日空白，以到期日代入 | 66 |
+| 開狀銀行不在對照表中，寫入備援代碼 | 38 |
+| 對不到申請人，寫入預設客戶編號 | 20 |
+| 開狀日晚於到期日 | 8 |
+| 日曆上不存在的日期 | 2 |
 
-In the last run in the repository, on 2026-09-17, 27 documents were processed. Nine rows received the fallback issuing-bank code, three the default customer id, and twenty the substituted delivery date. All 27 were marked excluded, 22 because the credit number already existed and 5 because the beneficiary check failed, so none were eligible for keying that day. These substitution counts are row-level hits and may overlap; the exclusion flag, not the substitution, determined eligibility.
+repo 中最後一次執行是在 2026-09-17，共處理 27 份文件。九列得到備援開狀銀行代碼，三列得到預設客戶編號，二十列使用了代入的交貨日。27 列全部標記為排除，其中 22 列因為信用狀號碼已存在，5 列因為受益人檢查失敗，所以當天沒有任何一列可以鍵入。這些替代次數以列為單位計算，彼此可能重疊；決定能否鍵入的是排除標記，不是替代。
 
-For the remittance-and-check flow the repository keeps only three workbooks with 18 rows, one of them excluded, so I report its rules above but no rates.
+至於匯款與票據流程，repo 只保存了三份活頁簿，共 18 列，其中一列被排除，所以我只在上文回報規則，不提供比率。
 
-### What the service side measured
+### 服務端量測了什麼
 
-These numbers come from the service's test corpora and are recorded in its code comments and test docstrings; the corpora are not in any repository I can share.
+以下數字來自服務的測試語料，記錄在程式碼註解與測試 docstring 中；這些語料不在任何我能分享的 repo 裡。
 
-| Measurement | Result |
+| 量測 | 結果 |
 | --- | --- |
-| A 141-file corpus extracted twice with the same code, `temperature=0.1` | "of 28 affected files, 22 (79%)" changed at least one field, without saying what "affected" means; field variance 14.5% |
-| Same, `temperature=0` | 16 of the 28 (57%); field variance 9.7% |
-| Receipt pipeline with a strict JSON schema (every field required, `null` if absent) instead of plain JSON mode | field variance between two runs rose from 1.8% to 2.4%, and to 3.4% after field descriptions were moved into the schema |
-| Page-level low-confidence share, 36 documents | median 0.052 where all fields were correct, 0.081 where a field was wrong |
+| 用相同程式碼擷取 141 個檔案的語料兩次，`temperature=0.1` | 「28 個受影響檔案中，有 22 個（79%）」至少一個欄位改變，但沒有說明「受影響」的定義；欄位變異為 14.5% |
+| 相同條件，`temperature=0` | 28 個中有 16 個（57%）；欄位變異 9.7% |
+| 收據管線改用嚴格 JSON schema（每個欄位都必填，不存在則為 `null`），取代一般 JSON 模式 | 兩次執行之間的欄位變異從 1.8% 升到 2.4%；把欄位描述移進 schema 後升到 3.4% |
+| 頁面層級的低信心比例，36 份文件 | 所有欄位皆正確時中位數為 0.052，有欄位錯誤時為 0.081 |
 
-The first two rows are why a fixed seed was added on top of `temperature=0`; the docstring lists what moved between runs: "an amount becoming 0, an exchange rate disappearing, a date off by 30 days". The third row is why the receipt pipeline stayed on plain JSON mode; the comment's guess is that a strict schema forces a fill-or-null decision on every field and each decision is another roll. This is not a counterexample to Lecture 2's constrained-decoding slides ([PDF pages 153-154](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=153)): those say to force the output into a particular structure, while this test measured whether values stay the same across runs, which a structure constraint does not address. The fourth row is the comment's reason for calling the page-level statistic weak, a judgment from two medians rather than a threshold test; the service leaves any gate on it to the caller, and this client set none. I read the amount that changed its comma between runs on the client side as the same phenomenon as the first two rows seen from the other end.
+前兩列說明，為什麼在 `temperature=0` 之外還加上固定亂數種子；docstring 列出了兩次執行之間變動的內容：「某個金額變成 0、某個匯率消失、某個日期差了 30 天」。第三列說明，為什麼收據管線繼續使用一般 JSON 模式；註解猜測，嚴格 schema 迫使每個欄位都要在填值與 null 之間做決定，而每次決定都像再擲一次骰子。這並不是第 2 講受約束解碼投影片（[PDF 第 153-154 頁](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=153)）的反例：投影片說的是迫使輸出符合特定結構，這項測試衡量的則是數值在各次執行間是否相同，而結構約束並不處理這件事。第四列是註解認為頁面層級統計薄弱的理由，這個判斷來自兩個中位數，不是門檻測試；服務把是否要據此設置關卡留給呼叫者決定，而這個用戶端沒有設置。我認為，用戶端在兩次執行間看到的金額逗號變化，與前兩列是同一個現象，只是從另一端看見。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-In this delivery the duplicate lookup and the content checks determined row eligibility, and neither was a confidence estimate. The duplicate lookup did most of the blocking on re-fed test data; the content checks blocked under a tenth of the rows. For an unrecognized bank, the two flows chose opposite defaults: a blocking sentinel in the remittance flow, a passing placeholder with a log-only warning in the letter-of-credit flow. The proposals below follow from that split; they are untested.
+在這次交付中，一列能否鍵入，由重複查詢與內容檢查決定，兩者都不是信心估計。在反覆送入的測試資料上，多數阻擋來自重複查詢；內容檢查擋下的不到十分之一。遇到不認得的銀行，兩條流程選擇了相反的預設：匯款流程使用會阻擋的標記值，信用狀流程則使用可以通過的占位值，只在日誌中警告。以下提議就是從這個分歧而來，尚未測試。
 
-### What I would change
+### 我會改變什麼
 
-- Put every program-filled value in the workbook, not only in the log: one column naming the fields that were substituted, so the person who approves the row sees what the robot is about to type. The remittance flow's `null` sentinel already does the blocking version of this.
-- Count rule hits per batch and per rule, and separate "already created" from content checks in the summary, so an exclusion rate can be read as a signal about OCR rather than about re-fed test data.
-- Keep the rejected rows and their OCR JSON as a review set. The JSON is already saved per batch; nothing reads it back.
-- Read the service's `amount_matched` flag and the check pipeline's low-score flag on the client, which are returned today but ignored, and record how often each derived check disagrees with the model. Those rates would be consistency checks and review signals, not a confidence estimate: a mismatch does not say which value is wrong, and agreement can preserve a shared extraction error. Turning them into an estimate of field correctness would require checking them against labelled examples, which this delivery has not done.
+- 把每個由程式填入的值都寫進活頁簿，而不只寫進日誌：用一個欄位列出哪些欄位使用了替代值，讓核准該列的人看見機器人即將輸入什麼。匯款流程的 `null` 標記值，已經是這種做法的阻擋版本。
+- 按批次與規則統計命中次數，並在摘要中把「已建立過」與內容檢查分開，讓排除率反映的是 OCR，而不是反覆送入的測試資料。
+- 保留被拒絕的列及其 OCR JSON，作為審查集。JSON 已經按批次儲存，只是沒有任何東西會再讀取。
+- 在用戶端讀取服務的 `amount_matched` 標記，以及檢查管線的低分標記；兩者目前都有回傳，卻被忽略。同時記錄每項推導檢查與模型不一致的頻率。這些比率會是一致性檢查與審查訊號，不是信心估計：不一致無法說明哪個值錯了，一致也可能保留共同的擷取錯誤。要把它們變成欄位正確性的估計，就必須用已標註的例子來核對，而這次交付沒有這樣做。
 
-These are proposals from one delivery, not results.
+這些是來自單一交付專案的提議，不是結果。
 
-## Course connections
+## 課程連結
 
-### Reading this against the course
+<a id="reading-this-against-the-course"></a>
 
-**Shape, meaning, authority.** [Structured output and validation](../concepts/structured-output-and-validation.md) separates three checks: can the program parse it, are the values legitimate, and is the action allowed now. The saved client responses were parseable JSON objects; that establishes shape for this saved layer, not semantic correctness or full schema compliance. A job that fails becomes a row blocked as an OCR failure, not a malformed field. The second check is where this delivery put its effort, across service-side and client-side derived values: the Chinese-numeral conversion, the computed `amount_number`, the invoice sum, and the branch-name check. The client's rules compare only some of those values with the model's, and the digits-versus-words comparison does not block. The `是否排除` column is the third check, and the finding of this note is that the second and third checks were not always joined: a substituted bank code was left eligible by that check while its meaning problem was recorded in a log rather than in the workbook.
+### 對照課程來解讀
 
-**Valid output, unstable format.** The Lecture 2 tool-calling example ([PDF page 159](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=159)) shows Toolformer calls written inline by the model; the point that a well-formed call can still carry wrong arguments is the [lecture notes'](../lectures/02-llms-for-builders.md#part-5-llms-for-agents-slides-149-173) reading of it, not text on the slide. The failure-mode slide of Lecture 4 ([PDF page 67](https://web.stanford.edu/class/cs329z/slides/lecture04.pdf#page=67)) lists "made-up fields, wrong types or units" for a single call and "passes once, fails on the retry" for a conversation. The amount that came back as `135,873.18` on one run and `135873.18` on another fits neither item exactly: the two strings represent the same numeric amount, while their formatting differed. The slide places non-determinism at the conversation level; applying it to a single re-run of one document is my reading. It is also not a `pass^k` estimate, which the lecture defines on [PDF page 64](https://web.stanford.edu/class/cs329z/slides/lecture04.pdf#page=64) as the probability that all `k` trials succeed; it is one observed mismatch across two runs. Nothing on the client replaced the dropped format check: the invoice sum is checked only on the service side, and its result is not read.
+**形式、意義與權限。** [結構化輸出與驗證](../concepts/structured-output-and-validation.md)區分三種檢查：程式能否解析、值是否合理，以及現在是否允許執行動作。用戶端儲存的回應是可解析的 JSON 物件；這確立了這個儲存層的形式，但不代表語意正確，也不代表完全符合 schema。失敗的工作會變成因 OCR 失敗而擋下的列，而不是格式錯誤的欄位。這次交付把心力放在第二種檢查上，涵蓋服務端與用戶端推導的值：中文大寫金額轉換、計算得出的 `amount_number`、發票加總，以及分行名稱檢查。用戶端規則只拿其中一部分與模型的值比較，而數字與大寫金額的比較並不會阻擋。`是否排除` 欄位就是第三種檢查。本篇筆記的發現是，第二種與第三種檢查並非總是相連：代入的銀行代碼在這項檢查下仍可鍵入，它的意義問題卻記在日誌裡，而不是活頁簿中。
 
-**Call, trace, outcome.** In the table of [Evaluating tool use](../concepts/evaluating-tool-use.md), the credit-number lookup reads the ERP state that the outcome level inspects, but before the write rather than after, so it works as a duplicate guard rather than an outcome evaluation. It is the most frequent recorded exclusion check, present in 111 of 141 exclusions. The log records the log-only messages, but it does not show whether anyone consumed them; the workbook, which the robot and the person both read, did not carry those messages. Lecture 5 says that logs and observability tools are useful for debugging ([PDF page 93](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=93)) and says to "log outputs and diagnose failures" ([PDF page 125](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=125)); using the log as the only channel to the approver is what this delivery did.
+**有效的輸出，不穩定的格式。** 第 2 講的工具呼叫例子（[PDF 第 159 頁](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=159)）呈現模型直接在文字中寫出 Toolformer 呼叫；格式良好的呼叫仍可能帶有錯誤引數，是[課堂筆記](../lectures/02-llms-for-builders.md#part-5-llms-for-agents-slides-149-173)對它的解讀，不是投影片上的文字。第 4 講的失敗模式投影片（[PDF 第 67 頁](https://web.stanford.edu/class/cs329z/slides/lecture04.pdf#page=67)）在單次呼叫中列出「捏造的欄位、錯誤的型別或單位」，在對話中則列出「通過一次，重試時失敗」。某次執行回傳 `135,873.18`、另一次回傳 `135873.18`，並不完全符合其中任何一項：兩個字串代表相同的數值金額，只是格式不同。投影片把非確定性放在對話層級；把它套用到單一文件的一次重跑，是我的解讀。它也不是 `pass^k` 估計；課堂在 [PDF 第 64 頁](https://web.stanford.edu/class/cs329z/slides/lecture04.pdf#page=64)把這個指標定義為全部 `k` 次試驗都成功的機率，而這裡只是在兩次執行之間觀察到一次不一致。用戶端沒有任何東西取代被拿掉的格式檢查：發票加總只在服務端檢查，結果也沒有讀取。
 
-**Legibility.** [Tool legibility](../concepts/tool-legibility.md) asks that a result keep its real status visible. Writing `field name(column letter)` into `AllCheck` was intended to let a person locate the relevant cell. Returning `amount_sources` from the service exposed provenance on the other side. Writing "please correct manually" only to the log was the same decision made the other way, and in the remittance flow the same situation was handled by a `null` sentinel that blocks. Two flows in the same delivery chose opposite defaults for "the code does not know this bank."
+**呼叫、執行紀錄、結果。** 依[評估工具使用](../concepts/evaluating-tool-use.md)的表格，信用狀號碼查詢讀取的正是結果層級所檢查的 ERP 狀態，只是發生在寫入之前而非之後，所以它的作用是防止重複，不是結果評估。它是紀錄中最常見的排除檢查，141 次排除中有 111 次出現。日誌記錄了那些只進日誌的訊息，但沒有顯示是否有人看過；機器人與人員都會讀的活頁簿，則沒有帶著這些訊息。第 5 講說，日誌與可觀測性工具有助於除錯（[PDF 第 93 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=93)），並建議「記錄輸出並診斷失敗」（[PDF 第 125 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=125)）；把日誌當成通知核准者的唯一管道，則是這次交付的做法。
 
-**Who decides.** By the workflow/agent distinction in Lecture 6 ([PDF page 10](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=10); the same contrast appears in Lecture 1, [PDF page 56](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=56)), this is a workflow with no model in the loop after extraction: the program fixes the steps. The [PDF extraction field note](pdf-document-extraction.md) asks whether code or the model should choose the next verification step when a value is uncertain. Here that question never reached the model. The letter-of-credit pipeline exposes no per-field uncertainty to choose on, and the choice made instead was to have code manufacture a second value for selected amounts and identifiers, which gives a consistency signal for those fields, not an estimate of their correctness.
+**可讀性。** [工具的可讀性](../concepts/tool-legibility.md)要求結果保留其真實狀態，並讓人看得見。把 `field name(column letter)` 寫進 `AllCheck`，目的是讓人找到相關儲存格。從服務回傳 `amount_sources`，則是在另一端揭露資料來歷。只把「請手動修正」寫進日誌，則是在同樣的問題上做了相反的決定；而在匯款流程中，同樣的情況以會阻擋的 `null` 標記值處理。面對「程式碼不認得這家銀行」，同一次交付中的兩條流程選擇了相反的預設。
 
-Where a paragraph above applies a lecture idea to this system, that application is my reading, not a claim the lecture makes.
+**由誰決定。** 依第 6 講對工作流程與代理人的區分（[PDF 第 10 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=10)；第 1 講 [PDF 第 56 頁](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=56)也有相同對比），這是一個工作流程，擷取之後就沒有模型參與迴圈：步驟由程式固定。那篇[談 PDF 擷取的實務筆記](pdf-document-extraction.md)問道，值不確定時，下一個驗證步驟該由程式碼還是模型選擇。在這裡，這個問題從未交到模型手上。信用狀管線沒有提供可據以選擇的逐欄位不確定性，實際的選擇是由程式碼為特定金額與識別碼製造第二個值。這為那些欄位提供了一致性訊號，但不是正確性的估計。
 
-## Limits and open questions
+以上段落只要把課堂概念套用到這個系統，都是我的解讀，不是課堂的主張。
 
-### Open questions
+## 限制與未解問題
 
-- The policy is asymmetric: a missing order number blocks, a missing bank code passes with a placeholder. Both were reasoned from the cost of a wrong block versus a wrong entry. Which should govern the asymmetry: that expected cost, or whether the approver can see the substitution? A replay of the rejected rows under each policy would show how the classifications differ; choosing between them would still require a cost model or human-review evidence.
-- How many placeholder rows were later corrected in the ERP, and how long after? The delivery has no way to answer this today.
-- How often do digits and words agree while both are wrong? Nothing here notices that case, and only a hand-labelled sample can measure it.
-- Do the check pipeline's self-reported per-field scores, which the client ignores, separate the rows whose digits and words disagree from the rows whose digits and words agree? The page-level signal that does exist was never validated as a field-correctness gate: the service's test recorded two medians, not a distribution or a threshold.
+### 未解問題
 
-### Evidence boundary
+- 政策並不對稱：缺少訂單號碼會擋下，缺少銀行代碼則以占位值通過。兩者都是從誤擋與誤登錄的代價推論而來。這種不對稱應該依據什麼決定：是預期代價，還是核准者能否看見替代？用被拒絕的列在兩種政策下重放，可以看出分類有何不同；但要從中選擇，仍需要成本模型或人工審查的證據。
+- 有多少占位值的列後來在 ERP 中修正？又過了多久？這次交付目前無法回答。
+- 數字與大寫金額一致，但兩者都錯的情況多常發生？這裡沒有任何東西會注意到，只有人工標註樣本才能量測。
+- 用戶端忽略的檢查管線逐欄位自評分數，能否區分數字與大寫金額不一致的列，與兩者一致的列？確實存在的頁面層級訊號，從未驗證能否作為欄位正確性的關卡：服務的測試只記錄了兩個中位數，沒有分布或門檻。
 
-The delivery repository and the service's platform are private. Client, bank, and customer names are removed from this note; the rule identifiers (A32, A36, D8, E1, G1, G2, G4, H2, H5, H7, I1, I2, I3, K3) are the client code's own references to an internal decision log that is not in the repository, so the reasons quoted are the inline comments, not the log. The row counts come from 34 byte-distinct workbooks out of 37 files, some of them the same batch at two stages, spanning test batches from 2026-08-13 to 2026-08-28 and one run on 2026-09-17; the same documents appear in several batches, so the exclusion rate is a property of the test data, not of production traffic. The log counts are per processing, not per document, and include four copied log files. That the 2026-08-21 batch ran against the production ERP is my own knowledge of the deployment, not something the files record. What the robot reads and writes is taken from the delivery's UiPath workflow files. The 2026-09-14 amount-format incident is known only from code comments; the workbook and log from that day are not in the repository. What the service returns and checks is read from its source; the service-side measurements are quoted from code comments and test docstrings I wrote at the time; their underlying corpora are client documents and cannot be shared, and the 36-document confidence comparison is a contrast of two medians that says nothing about how well a threshold would separate the groups. The statement that no saved response contains a confidence is about the 124 job responses saved by the client's letter-of-credit flows between July and August 2026; no check-flow response is in the repository, and the service has since added a page-level summary to its responses. The course mappings are my reading of the cited lecture PDFs and the repository's concept and lecture notes, not claims made by the course. I have not run a controlled comparison of these rules with and without a confidence signal, and I have no measurement of how many substituted values the finance team later corrected.
+### 證據範圍
+
+交付 repo 與服務平台都不公開。本篇筆記已移除委託客戶、銀行與其顧客的名稱；規則代號（A32、A36、D8、E1、G1、G2、G4、H2、H5、H7、I1、I2、I3、K3）是用戶端程式碼對內部決策日誌的引用，而該日誌不在 repo 中，所以所引理由來自行內註解，不是日誌。列數來自 37 個檔案中 34 份位元組不同的活頁簿，其中有些是同一批次在兩個階段的檔案，涵蓋 2026-08-13 到 2026-08-28 的測試批次，以及 2026-09-17 的一次執行；相同文件出現在多個批次中，所以排除率反映的是測試資料的特性，不是正式流量。日誌數量以處理次數計算，不是以文件計算，並包含四個複製的日誌檔。2026-08-21 批次在正式環境 ERP 上執行，是我自己對部署的了解，檔案中沒有記錄。機器人讀寫的內容取自交付的 UiPath 工作流程檔。2026-09-14 的金額格式事件，只能從程式碼註解得知；當天的活頁簿與日誌不在 repo 中。服務回傳與檢查的內容，是從其原始碼讀出；服務端量測引自我當時寫下的程式碼註解與測試 docstring。其底層語料是客戶文件，無法分享，而 36 份文件的信心比較只是兩個中位數的對比，完全沒有說明門檻能把兩組分開到什麼程度。「儲存的回應都沒有信心分數」這項說法，指的是用戶端信用狀流程在 2026 年 7 月到 8 月間儲存的 124 份工作回應；repo 中沒有檢查流程的回應，而服務後來已在回應中加入頁面層級摘要。與課程的對應，是我對所引課堂 PDF 以及本 repo 概念與課堂筆記的解讀，不是課程的主張。我沒有做過受控比較，測試這些規則在有無信心訊號時的差異，也沒有量測財務團隊後來修正了多少替代值。

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="580" viewBox="0 0 640 580" role="img" aria-labelledby="title description">
-  <title id="title">The Darwin Gödel Machine loop</title>
-  <desc id="description">From the Darwin Gödel Machine paper. An archive keeps a tree of coding-agent versions. A parent coding agent is selected from the archive. Self-modify: given the coding agent's own repository and a self-improvement instruction, the agent writes a code diff, a feature to improve itself, which yields a new coding agent. Evaluate on a benchmark: given a task repository, such as a GitHub repo, and a task instruction, such as a GitHub issue, the new agent writes a code diff that solves the task. The new child agent is then added to the archive.</desc>
+  <title id="title">Darwin Gödel Machine 迴圈</title>
+  <desc id="description">出自 Darwin Gödel Machine 論文。檔案庫以樹狀結構保存程式開發代理人的各個版本。先從檔案庫選出一個親代程式開發代理人。自我修改：給代理人它自己的儲存庫和一則自我改進指示，代理人寫出程式碼 diff，也就是用來改進自己的功能，由此產生新的程式開發代理人。在基準測試上評估：給新代理人一個任務儲存庫（例如 GitHub repo）和一則任務指示（例如 GitHub issue），由它寫出解決任務的程式碼 diff。接著把新的子代代理人加入檔案庫。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,10 +61,10 @@
   </style>
 
   <rect class="background" width="640" height="580" rx="8"/>
-  <text class="heading" x="24" y="46">The Darwin Gödel Machine loop</text>
-  <text class="sub muted" x="24" y="80">Edit the agent, test it on tasks, keep every version.</text>
+  <text class="heading" x="24" y="46">Darwin Gödel Machine 迴圈</text>
+  <text class="sub muted" x="24" y="80">修改代理人、用任務測試，並保留每個版本。</text>
   <rect class="f-neutral" x="24" y="104" width="200" height="300" rx="8"/>
-  <text class="bodyb" x="124" y="132" text-anchor="middle">Archive</text>
+  <text class="bodyb" x="124" y="132" text-anchor="middle">檔案庫</text>
   <path class="connector" d="M124 166 L74 214"/>
   <path class="connector" d="M124 166 L174 214"/>
   <path class="connector" d="M74 214 L54 262"/>
@@ -79,28 +79,28 @@
   <circle class="f-pink" cx="174" cy="262" r="16"/>
   <circle class="f-amber" cx="154" cy="310" r="16"/>
   <circle class="f-pink" cx="48" cy="352" r="8"/>
-  <text class="small" x="64" y="357">parent (selected)</text>
+  <text class="small" x="64" y="357">親代（選中）</text>
   <circle class="f-amber" cx="48" cy="380" r="8"/>
-  <text class="small" x="64" y="385">child (new agent)</text>
+  <text class="small" x="64" y="385">子代（新代理人）</text>
   <rect class="f-teal" x="264" y="104" width="352" height="136" rx="8"/>
-  <text class="bodyb c-teal" x="280" y="132">1  Self-modify</text>
-  <text class="small" x="280" y="160">Input: the coding agent's own repo</text>
-  <text class="small" x="280" y="182">+ a self-improvement instruction</text>
-  <text class="small" x="280" y="212">Output: a code diff that improves itself</text>
+  <text class="bodyb c-teal" x="280" y="132">1  自我修改</text>
+  <text class="small" x="280" y="160">輸入：程式開發代理人自己的 repo</text>
+  <text class="small" x="280" y="182">+ 一則自我改進指示</text>
+  <text class="small" x="280" y="212">輸出：改進自己的程式碼 diff</text>
   <rect class="f-blue" x="264" y="272" width="352" height="132" rx="8"/>
-  <text class="bodyb c-blue" x="280" y="300">2  Evaluate on a benchmark</text>
-  <text class="small" x="280" y="328">Input: a task repo (e.g. GitHub repo)</text>
-  <text class="small" x="280" y="350">+ a task instruction (e.g. GitHub issue)</text>
-  <text class="small" x="280" y="380">Output: a code diff that solves the task</text>
+  <text class="bodyb c-blue" x="280" y="300">2  在基準測試上評估</text>
+  <text class="small" x="280" y="328">輸入：任務 repo（如 GitHub repo）</text>
+  <text class="small" x="280" y="350">+ 任務指示（如 GitHub issue）</text>
+  <text class="small" x="280" y="380">輸出：解決任務的程式碼 diff</text>
   <path class="connector" d="M190 262 L244 262 L244 172 L262 172"/>
   <path class="connector" d="M253.0 177.5 L262 172 L253.0 166.5"/>
   <path class="connector" d="M440 242 L440 270"/>
   <path class="connector" d="M434.5 261.0 L440 270 L445.5 261.0"/>
-  <text class="small muted" x="452" y="262">new coding agent</text>
+  <text class="small muted" x="452" y="262">新的程式開發代理人</text>
   <path class="connector" d="M440 406 L440 440 L124 440 L124 406"/>
   <path class="connector" d="M129.5 415.0 L124 406 L118.5 415.0"/>
   <rect class="background" x="237.8" y="429" width="124.4" height="22" rx="4"/>
-  <text class="small muted" x="300" y="445.6" text-anchor="middle">add the child</text>
-  <text class="small muted" x="24" y="494">The two repositories differ: one is the agent's own code, the</text>
-  <text class="small muted" x="24" y="516">other is a benchmark task the new agent has to solve.</text>
+  <text class="small muted" x="300" y="445.6" text-anchor="middle">加入子代</text>
+  <text class="small muted" x="24" y="494">兩個儲存庫並不相同：一個是代理人自己的程式碼，</text>
+  <text class="small muted" x="24" y="516">另一個是新代理人必須解決的基準測試任務。</text>
 </svg>

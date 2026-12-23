@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" role="img" aria-labelledby="title description">
-  <title id="title">Within one attempt, or across attempts</title>
-  <desc id="description">An interpretation, not a reproduction of the course slides. ReAct revises within one attempt: a thought leads to an action, the observation informs the next thought, and the loop continues. Reflexion carries a lesson across attempts: an evaluator checks each attempt. On success, the task is done. On failure, self-reflection writes a lesson into a bounded list of stored reflections, which the next attempt reads. The lesson is text in the next prompt; nothing is retrained.</desc>
+  <title id="title">在一次嘗試之內，或跨越多次嘗試</title>
+  <desc id="description">這是一種詮釋，不是課程投影片的重製。ReAct 在一次嘗試之內修正：思考引出動作，觀察影響下一個思考，迴圈持續進行。Reflexion 則把教訓帶到下一次嘗試：評估器檢查每次嘗試。成功時，任務完成。失敗時，自我反思會把教訓寫進有長度上限的反思清單，供下一次嘗試閱讀。教訓是下一個提示詞中的文字；沒有重新訓練任何東西。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -58,50 +58,50 @@
   </style>
 
   <rect class="background" width="640" height="640" rx="8"/>
-  <text class="heading" x="24" y="46">Within one attempt, or across attempts</text>
-  <text class="sub muted" x="24" y="80">An interpretation, not a reproduction of the slides.</text>
-  <text class="label c-blue" x="24" y="132">ReAct revises within one attempt</text>
+  <text class="heading" x="24" y="46">在一次嘗試之內，或跨越多次嘗試</text>
+  <text class="sub muted" x="24" y="80">這是一種詮釋，不是投影片的重製。</text>
+  <text class="label c-blue" x="24" y="132">ReAct 在一次嘗試之內修正</text>
   <rect class="f-neutral" x="40" y="152" width="150" height="56" rx="8"/>
-  <text class="label" x="115" y="187" text-anchor="middle">Thought</text>
+  <text class="label" x="115" y="187" text-anchor="middle">思考</text>
   <rect class="f-neutral" x="245" y="152" width="150" height="56" rx="8"/>
-  <text class="label" x="320" y="187" text-anchor="middle">Act</text>
+  <text class="label" x="320" y="187" text-anchor="middle">動作</text>
   <rect class="f-neutral" x="450" y="152" width="150" height="56" rx="8"/>
-  <text class="label" x="525" y="187" text-anchor="middle">Observe</text>
+  <text class="label" x="525" y="187" text-anchor="middle">觀察</text>
   <path class="connector" d="M190 180 L243 180"/>
   <path class="connector" d="M234.0 185.5 L243 180 L234.0 174.5"/>
   <path class="connector" d="M395 180 L448 180"/>
   <path class="connector" d="M439.0 185.5 L448 180 L439.0 174.5"/>
   <path class="connector" d="M525 208 L525 240 L115 240 L115 210"/>
   <path class="connector" d="M120.5 219.0 L115 210 L109.5 219.0"/>
-  <text class="small muted" x="320" y="266" text-anchor="middle">Each new observation informs the next thought.</text>
+  <text class="small muted" x="320" y="266" text-anchor="middle">每個新觀察都會影響下一個思考。</text>
   <path class="rule" d="M24 294 L616 294"/>
-  <text class="label c-blue" x="24" y="336">Reflexion carries a lesson across attempts</text>
+  <text class="label c-blue" x="24" y="336">Reflexion 把教訓帶到下一次嘗試</text>
   <rect class="f-neutral" x="40" y="370" width="150" height="56" rx="8"/>
-  <text class="label" x="115" y="405" text-anchor="middle">Attempt</text>
+  <text class="label" x="115" y="405" text-anchor="middle">嘗試</text>
   <path class="f-neutral" d="M320 350 L430 398 L320 446 L210 398 Z"/>
-  <text class="small muted" x="320" y="391.9" text-anchor="middle">Evaluator:</text>
-  <text class="bodyb" x="320" y="414.7" text-anchor="middle">success?</text>
+  <text class="small muted" x="320" y="391.9" text-anchor="middle">評估器：</text>
+  <text class="bodyb" x="320" y="414.7" text-anchor="middle">成功嗎？</text>
   <rect class="f-neutral" x="486" y="370" width="130" height="56" rx="8"/>
-  <text class="label" x="551" y="405" text-anchor="middle">Done</text>
+  <text class="label" x="551" y="405" text-anchor="middle">完成</text>
   <path class="connector" d="M190 398 L208 398"/>
   <path class="connector" d="M199.0 403.5 L208 398 L199.0 392.5"/>
   <path class="connector" d="M430 398 L484 398"/>
   <path class="connector" d="M475.0 403.5 L484 398 L475.0 392.5"/>
-  <text class="tag muted" x="457" y="388" text-anchor="middle">yes</text>
+  <text class="tag muted" x="457" y="388" text-anchor="middle">是</text>
   <rect class="f-neutral" x="230" y="492" width="180" height="70" rx="8"/>
-  <text class="label" x="320" y="522.3" text-anchor="middle">Self-reflection</text>
-  <text class="body muted" x="320" y="546.3" text-anchor="middle">writes a lesson</text>
+  <text class="label" x="320" y="522.3" text-anchor="middle">自我反思</text>
+  <text class="body muted" x="320" y="546.3" text-anchor="middle">寫下教訓</text>
   <path class="connector" d="M320 446 L320 490"/>
   <path class="connector" d="M314.5 481.0 L320 490 L325.5 481.0"/>
-  <text class="tag muted" x="332" y="474">no</text>
+  <text class="tag muted" x="332" y="474">否</text>
   <rect class="f-blue" x="24" y="492" width="182" height="70" rx="8"/>
-  <text class="label" x="115" y="522.3" text-anchor="middle">Stored lessons</text>
-  <text class="body muted" x="115" y="546.3" text-anchor="middle">a bounded list</text>
+  <text class="label" x="115" y="522.3" text-anchor="middle">儲存的教訓</text>
+  <text class="body muted" x="115" y="546.3" text-anchor="middle">有上限的清單</text>
   <path class="connector" d="M230 527 L208 527"/>
   <path class="connector" d="M217.0 521.5 L208 527 L217.0 532.5"/>
   <path class="connector" d="M115 492 L115 428"/>
   <path class="connector" d="M120.5 437.0 L115 428 L109.5 437.0"/>
-  <text class="small muted" x="126" y="458">read before</text>
-  <text class="small muted" x="126" y="477">next attempt</text>
-  <text class="body muted" x="24" y="604">The lesson is text in the next prompt. Nothing is retrained.</text>
+  <text class="small muted" x="126" y="458">下次嘗試</text>
+  <text class="small muted" x="126" y="477">之前先讀</text>
+  <text class="body muted" x="24" y="604">教訓是下一個提示詞中的文字，沒有重新訓練。</text>
 </svg>

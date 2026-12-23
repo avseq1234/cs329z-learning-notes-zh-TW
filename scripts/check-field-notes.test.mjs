@@ -8,10 +8,10 @@ import test from 'node:test';
 
 const script = fileURLToPath(new URL('./check-field-notes.mjs', import.meta.url));
 const fields = [
-  '**Contributor:** [@example](https://github.com/example)',
-  '**Source type:** Personal experience',
-  '**Evidence basis:** An observed failure; proposed improvements are untested.',
-  '**Course connections:** [Lecture 1](../lectures/01-introduction-to-agentic-systems.md)',
+  '**貢獻者：** [@example](https://github.com/example)',
+  '**來源類型：** Personal experience',
+  '**證據依據：** An observed failure; proposed improvements are untested.',
+  '**課程連結：** [Lecture 1](../lectures/01-introduction-to-agentic-systems.md)',
 ];
 const note = (header = fields.join('\n\n')) => `# A case\n\n${header}\n\n## A custom heading\n\nDetails.\n`;
 
@@ -51,25 +51,25 @@ test('accepts wrapped values, extra metadata, and CRLF line endings', (t) => {
 });
 
 for (const field of fields) {
-  const label = field.match(/^\*\*([^*]+):/)[1];
+  const label = field.match(/^\*\*([^*]+)：/)[1];
   test(`rejects a missing ${label} field`, (t) => {
     const f = fixture(t);
     f.write('field-notes/one.md', note(fields.filter((item) => item !== field).join('\n\n')));
     const result = f.check();
     assert.equal(result.status, 1);
-    assert(result.stderr.includes(`field-notes/one.md: missing **${label}:**`));
+    assert(result.stderr.includes(`field-notes/one.md: missing **${label}：**`));
   });
 }
 
 test('rejects empty and repeated fields with actionable diagnostics', (t) => {
   const f = fixture(t);
-  f.write('field-notes/empty.md', note(fields.map((field) => field.startsWith('**Evidence basis:')
-    ? '**Evidence basis:**   ' : field).join('\n\n')));
+  f.write('field-notes/empty.md', note(fields.map((field) => field.startsWith('**證據依據：')
+    ? '**證據依據：**   ' : field).join('\n\n')));
   f.write('field-notes/repeated.md', note([...fields, fields[0]].join('\n\n')));
   const result = f.check();
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /empty\.md: empty \*\*Evidence basis:\*\*/);
-  assert.match(result.stderr, /repeated\.md: repeated \*\*Contributor:\*\*/);
+  assert.match(result.stderr, /empty\.md: empty \*\*證據依據：\*\*/);
+  assert.match(result.stderr, /repeated\.md: repeated \*\*貢獻者：\*\*/);
 });
 
 test('examples, comments, and body fields cannot stand in for the metadata header', (t) => {
@@ -81,6 +81,6 @@ test('examples, comments, and body fields cannot stand in for the metadata heade
   const result = f.check();
   assert.equal(result.status, 1);
   for (const name of ['backticks', 'tildes', 'comment', 'body']) {
-    assert(result.stderr.includes(`${name}.md: missing **Contributor:**`));
+    assert(result.stderr.includes(`${name}.md: missing **貢獻者：**`));
   }
 });

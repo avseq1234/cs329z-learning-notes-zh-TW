@@ -1,21 +1,21 @@
-# Next-action prediction
+# 下一步動作預測
 
-**Course source:** [Lecture 19: Predict — the next action](../lectures/19-proactive-agents.md#part-4-predict---the-next-action-pdf-pages-31-38) | [PDF pages 31–38](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=31)
+**課程來源：** [第 19 講：預測下一步動作](../lectures/19-proactive-agents.md#part-4-predict---the-next-action-pdf-pages-31-38) | [PDF 第 31–38 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=31)
 
-## The question
+## 核心問題
 
-How can an agent use recent and past interactions to predict what the user will do next?
+代理人如何利用近期和過去的互動，預測使用者接下來會做什麼？
 
-## Read the prediction as a sequence of user events
+## 把預測看成一連串使用者事件
 
-The model receives a window of recent events and predicts a window of future events. An event can pair an action label with a screenshot. After three alarm snoozes, one possible prediction is another snooze, followed by dismissing the alarm and opening the phone. The window sizes determine how much recent context the model sees and how many events it is asked to predict. [Lecture 19: NAP notation](../lectures/19-proactive-agents.md#what-is-the-model-trying-to-predict)
+模型接收一個視窗的近期事件，並預測一個視窗的未來事件。一個事件可以由動作標籤搭配螢幕截圖組成。按了三次鬧鐘貪睡之後，一種可能的預測是再按一次貪睡，接著關掉鬧鐘，再打開手機。視窗大小決定模型能看到多少近期上下文，以及要預測多少個事件。[第 19 講：NAP 記法](../lectures/19-proactive-agents.md#what-is-the-model-trying-to-predict)
 
-**NAPsack** supplies examples by collecting screenshots and input events, compressing them, and using a vision-language model to label actions. Several clicks and mouse movements can become one labeled drag. **LongNAP** adds retrieval. It interprets the recent events, retrieves relevant past observations and reasoning, then predicts the next steps using both. [LongNAP paper](https://arxiv.org/html/2603.05923)
+**NAPsack** 負責提供範例：它收集螢幕截圖和輸入事件、加以壓縮，再用視覺語言模型標注動作。好幾次點擊和滑鼠移動，可以變成一個標注為拖曳的動作。**LongNAP** 則加入檢索。它先解讀近期事件，檢索相關的過去觀察和推理，再利用兩者預測接下來的步驟。[LongNAP 論文](https://arxiv.org/html/2603.05923)
 
-## Read the score against its target
+## 對照預測目標來解讀分數
 
-LongNAP evaluates predictions by comparing them with what the user later did, using an LLM judge to score semantic similarity. Action labels and the judge both affect the meaning of the score. Even an accurate prediction leaves open whether assistance is wanted, which help would be useful, and whether the agent may perform the action. [Lecture 19: Prediction results](../lectures/19-proactive-agents.md#read-the-result-as-a-prediction-score) · [Mixed-initiative interaction and interruption timing](mixed-initiative-interaction-and-interruption-timing.md)
+LongNAP 評估預測的方式，是把它與使用者後來實際做的事相比較，並用 LLM 評審（LLM-as-a-judge）為語意相似度評分。動作標籤和評審都會影響分數的意義。即使預測準確，仍不知道使用者是否想要協助、哪種幫助有用，以及代理人是否可以執行該動作。[第 19 講：預測結果](../lectures/19-proactive-agents.md#read-the-result-as-a-prediction-score) · [混合主導互動與打斷時機](mixed-initiative-interaction-and-interruption-timing.md)
 
-## Check your understanding
+## 檢查你的理解
 
-An assistant expects a user to message a collaborator after opening a review. What past behavior could support that prediction? What further evidence would justify offering to draft the message?
+助理預期使用者打開審查之後，會傳訊息給協作者。哪些過去的行為可以支持這項預測？還需要什麼證據，才有理由主動提議草擬訊息？

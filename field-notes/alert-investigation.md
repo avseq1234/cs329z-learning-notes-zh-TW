@@ -1,47 +1,55 @@
-# Alert investigation with a bounded agent
+# 以受限的代理人調查告警
 
-**Contributor:** [@bohr109](https://github.com/bohr109)
+**貢獻者：** [@bohr109](https://github.com/bohr109)
 
-**Source type:** Personal experience and planned improvements
+**來源類型：** 個人經驗與規劃中的改進
 
-**Evidence basis:** The contributor's account of a deployed internal workflow and human review. Reliability observations are not controlled comparisons; the feedback-to-evaluation loop is planned.
+**證據依據：** 貢獻者對一套已部署的內部工作流程與人工審查的敘述。關於可靠度的觀察不是對照比較；從回饋到評估的迴圈仍在規劃中。
 
-**Course connections:** [Workflows versus agents](../concepts/workflows-vs-agents.md); [Lecture 1](../lectures/01-introduction-to-agentic-systems.md); [Lecture 2](../lectures/02-llms-for-builders.md); [Lecture 3](../lectures/03-rag-and-agents.md); [Lecture 4](../lectures/04-tool-use.md); [Lecture 5: engineering agents](../lectures/05-frameworks-and-orchestration.md#part-1-what-does-it-mean-to-engineer-agents-pdf-pages-9-18); [Lecture 5: LangGraph](../lectures/05-frameworks-and-orchestration.md#part-3-langgraph---state-nodes-and-edges-pdf-pages-52-77); [Tool interfaces and execution boundaries](../concepts/tool-interfaces-and-execution-boundaries.md); [Evaluating tool use](../concepts/evaluating-tool-use.md)
+**課程連結：** [工作流程與代理人](../concepts/workflows-vs-agents.md)；[第 1 講](../lectures/01-introduction-to-agentic-systems.md)；[第 2 講](../lectures/02-llms-for-builders.md)；[第 3 講](../lectures/03-rag-and-agents.md)；[第 4 講](../lectures/04-tool-use.md)；[第 5 講：代理人工程](../lectures/05-frameworks-and-orchestration.md#part-1-what-does-it-mean-to-engineer-agents-pdf-pages-9-18)；[第 5 講：LangGraph](../lectures/05-frameworks-and-orchestration.md#part-3-langgraph---state-nodes-and-edges-pdf-pages-52-77)；[工具介面與執行邊界](../concepts/tool-interfaces-and-execution-boundaries.md)；[評估工具使用](../concepts/evaluating-tool-use.md)
 
-## Case and context
+## 案例與背景
 
-### The system
+### 系統
 
-I built a back office system that investigates operational alerts, orchestrated with LangGraph.
+我打造了一套調查維運告警的後勤系統，以 LangGraph 編排。
 
-## Approach and evidence
+<a id="approach-and-evidence"></a>
 
-Code maps each alert to an appropriate skill, stored as a plain Markdown file in the repository, and loads that skill's entire content into the prompt. It does not search for individual chunks or load every skill in the repository. The skill prescribes a fixed set of queries and checks, how to interpret the alert, and when the evidence supports a proposed response or requires human intervention. We have not needed the agent to choose additional checks based on earlier results. The model interprets the collected metrics and logs and explains its findings. The investigation node produces workflow-specific structured output for the execution phase. Depending on the workflow, this can contain parameters for launching an existing pipeline job or numeric values for increasing a resource. A programmatic verifier checks that the proposed values are legitimate. The workflow then pauses and presents the plan to a person; the programmatic execution node runs the system-changing action only after that person approves it.
+## 做法與證據
 
-## Lessons and trade-offs
+程式碼會把每則告警對應到合適的 skill，也就是存放在 repo 中的純 Markdown 檔案，並把該 skill 的全部內容載入提示詞。系統不會搜尋個別的文件區塊，也不會載入 repo 中的每個 skill。skill 規定了一組固定的查詢與檢查、如何解讀告警，以及證據在什麼情況下支持提出處置，什麼情況下需要人工介入。我們還沒有遇過需要代理人根據前面的結果選擇額外檢查的情況。模型負責解讀蒐集到的指標與日誌，並說明它的發現。調查節點會產生各工作流程專屬的結構化輸出，供執行階段使用。依工作流程不同，其中可能包含啟動既有管線作業的參數，或增加某項資源的數值。程式化的驗證器會檢查提出的數值是否正當。接著，工作流程暫停，把計畫呈現給人看；只有在那個人核准之後，程式化的執行節點才會執行改變系統的動作。
 
-### What I learned
+<a id="lessons-and-trade-offs"></a>
 
-As skills grew, it became harder for the model to apply every detail consistently. A parameterized query illustrates the risk: even with the correct query in the skill, the model might fill a parameter from the alert incorrectly. As I recall, we made this more reliable by passing known values forward from upstream steps instead of asking the model to reconstruct them from earlier context. This is a design observation, not a measured comparison.
+## 經驗與取捨
 
-Loading the whole matched skill avoids a chunk boundary dropping a nearby condition or instruction. It also means more skill text enters the model's context as the file grows, without guaranteeing that the model will apply every detail. This is why deterministic selection, parameter handling, and validation remain important. The system is a useful contrast to the chunk indexing approaches in Lecture 3, not an example of semantic search over skills.
+### 我學到什麼
 
-My current rule of thumb is to keep known mappings and repeatable steps in code, then use the model to interpret evidence and explain a possible response. The human approval boundary stays in place for system changes.
+隨著 skill 越來越大，模型也越來越難一致地套用每項細節。參數化查詢可以說明這種風險：即使 skill 中的查詢正確，模型仍可能從告警中填錯參數。就我記憶所及，我們改成直接把已知的值從上游步驟往下傳，而不是要求模型從先前的上下文重建，因此變得更可靠。這是設計上的觀察，不是經過測量的比較。
 
-## Course connections
+載入整份對應的 skill，可以避免文件區塊的邊界漏掉相鄰的條件或指示。但這也表示檔案越大，進入模型上下文的 skill 文字就越多，而且不保證模型會套用每項細節。因此，確定性的選擇、參數處理與驗證仍然重要。這套系統可以用來對照第 3 講的文件區塊索引做法，但不是對 skill 做語意搜尋的例子。
 
-The known alert-to-skill mapping and fixed checks illustrate [workflows versus agents](../concepts/workflows-vs-agents.md). Loading the whole matched skill connects to [context engineering](../concepts/context-engineering.md); parameter validation and human approval address different boundaries from whether the recommendation is supported by evidence.
+我目前的經驗法則是：把已知的對應關係與可重複的步驟留在程式碼中，再用模型解讀證據並說明可能的處置。涉及系統變更時，人工核准的界線維持不變。
 
-## Limits and open questions
+## 課程連結
 
-### Current review and next step
+已知的告警與 skill 對應，以及固定的檢查，說明了[工作流程與代理人](../concepts/workflows-vs-agents.md)的區別。載入整份對應的 skill，連結到[上下文工程](../concepts/context-engineering.md)；參數驗證與人工核准所處理的界線，則與「建議是否有證據支持」不同。
 
-Today, people review the system's reasoning and tool-call traces when an investigation seems wrong. That is manageable while three teams use it. We plan to turn valid feedback into evaluation cases that first reproduce a failure, then check both the necessary evidence and query parameters and the final analysis. The cases should allow different valid tool-call orders unless order affects correctness. This evaluation loop is planned, not yet implemented.
+<a id="limits-and-open-questions"></a>
 
-There is a further gap between **valid parameters** and **an appropriate next step**. The programmatic verifier currently checks whether proposed parameter values are legitimate; it does not establish that the evidence justifies the proposed action. Sometimes the agent gives a specific recommendation with too much confidence. A skill may not cover every unusual case, and even when it contains a relevant handoff instruction, a long skill does not guarantee that the model will apply that detail. Human approval remains required for every system change, but the recommendation presented for review can still be poorly supported.
+## 限制與未解問題
 
-A proposed evaluation case for this failure would preserve the matched skill version, alert, tool results, proposed recommendation, and the human feedback that identified the problem. It would separately check (1) whether the prescribed evidence and parameters were correct, (2) whether the analysis follows from that evidence, and (3) whether the evidence supports a specific action or calls for a qualified handoff. A case should not demand a perfect fix when the available evidence cannot determine one; an unsupported confident fix should fail even if its parameter values pass validation. We have not yet turned a particular incident into this kind of case or measured how often this failure occurs.
+<a id="current-review-and-next-step"></a>
 
-### Open question
+### 目前的審查與下一步
 
-Which feedback cases expose a general failure pattern, and which are specific to one incident? Which checks should target the tool call, investigation trace, and final analysis separately? For an overconfident recommendation, was the needed rule missing from the skill, or present but missed in a long context? Which action prerequisites can be checked in code, and which still need human judgment?
+目前，如果某次調查看起來有問題，就由人審查系統的推理與工具呼叫紀錄。在只有三個團隊使用的情況下，這還應付得來。我們計畫把有效的回饋轉成評估案例：先重現失敗，再檢查必要的證據、查詢參數與最終分析。除非順序會影響正確性，否則案例應該允許不同的有效工具呼叫順序。這個評估迴圈仍在規劃，尚未實作。
+
+在**有效的參數**與**合適的下一步**之間，還有另一道落差。程式化的驗證器目前檢查的是提出的參數值是否正當，並不能確立證據足以支持所提的動作。有時候，代理人會過度自信地給出具體建議。skill 可能沒有涵蓋每種不尋常的情況；即使其中有相關的交接指示，skill 很長時，也不保證模型會套用那項細節。每次系統變更仍然需要人工核准，但送交審查的建議，依據仍可能很薄弱。
+
+針對這種失敗，提議的評估案例會保留對應的 skill 版本、告警、工具結果、提出的建議，以及指出問題的人工回饋。它會分別檢查：(1) 規定的證據與參數是否正確；(2) 分析是否從該證據推得；(3) 證據支持的是具體的動作，還是應該附帶保留說明，再交接給人。如果現有證據無法判斷完美的修法，案例就不應該要求給出；而缺乏依據、過度自信的修法，即使參數值通過驗證，也應該判定失敗。我們還沒有把特定事件轉成這類案例，也沒有測量這種失敗有多常發生。
+
+### 未解問題
+
+哪些回饋案例揭露了普遍的失敗模式，哪些只屬於單一事件？哪些檢查應該分別針對工具呼叫、調查紀錄與最終分析？對於過度自信的建議，是 skill 中缺少所需的規則，還是規則存在，卻在很長的上下文中遭到忽略？哪些動作的先決條件可以用程式碼檢查，哪些仍需要人的判斷？

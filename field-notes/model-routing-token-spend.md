@@ -1,79 +1,79 @@
-# Routing coding-agent work by model: estimated cost and token use
+# 依模型分派程式開發代理人的工作：估計成本與 token 用量
 
-**Contributor:** [@jackmamak](https://github.com/jackmamak)
+**貢獻者：** [@jackmamak](https://github.com/jackmamak)
 
-**Source type:** Personal experience; before-and-after comparison of one person's usage logs.
+**來源類型：** 個人經驗；對一個人的使用日誌所做的前後比較。
 
-**Evidence basis:** Token counts, token types (fresh input, cached input, output) and model settings for 1,945 Codex sessions (plus 756 automatic reviews), 14 Aug–11 Nov 2026, taken from the local Codex state database and session logs. Whether each session loaded the routing rules was checked against the instructions saved in its log. Costs are API-equivalent estimates at OpenAI's published Standard prices, read on 11 Nov 2026; I pay a flat subscription, so they are not my bill. Private logs are not published. Quality and task difficulty were not measured.
+**證據依據：** 2026 年 8 月 14 日到 11 月 11 日，1,945 個 Codex 工作階段（另有 756 次自動審查）的 token 數、token 類型（新輸入、快取輸入、輸出）與模型設定，取自本機 Codex 狀態資料庫與工作階段日誌。每個工作階段是否載入了路由規則，都對照其日誌中儲存的指示檢查過。成本是依 OpenAI 公布的 Standard 價格（2026 年 11 月 11 日讀取）計算的 API 等值估計；我付的是固定費率的訂閱，所以這不是我的帳單。私人日誌沒有公開。沒有量測品質與任務難度。
 
-**Course connections:** [Lecture 9: cost and latency as an optimization goal](../lectures/09-optimization.md#what-benefits-are-we-looking-for); [Evaluation uncertainty and cost](../concepts/evaluation-uncertainty-and-cost.md#treat-resources-as-part-of-the-result); [Multi-agent orchestration](../concepts/multi-agent-orchestration.md).
+**課程連結：** [第 9 講：以成本與延遲為最佳化目標](../lectures/09-optimization.md#what-benefits-are-we-looking-for)；[評估的不確定性與成本](../concepts/evaluation-uncertainty-and-cost.md#treat-resources-as-part-of-the-result)；[多代理人編排](../concepts/multi-agent-orchestration.md)。
 
-## Case and context
+## 案例與背景
 
-I use Codex as the main execution agent for my own projects. Until the end of September, most of its tokens ran on the strongest model at its highest reasoning settings, whatever the task.
+我用 Codex 作為自己專案的主要執行代理人。直到 9 月底，不論任務為何，大部分 token 都用在最強的模型與最高的推理設定上。
 
-On 1 October 2026 I added routing rules to the agent's standing instructions:
+2026 年 10 月 1 日，我在代理人的常設指示中加入路由規則：
 
-- Start on a mid-tier model at medium reasoning and handle straightforward work directly.
-- Send ambiguous requests and workflow diagnosis to the stronger model first, then hand clear execution back to a lighter worker.
-- Use the strongest model at extra-high reasoning for all security and architecture work, from the start.
-- Use lighter settings for bounded, easy-to-check work, and escalate when evidence conflicts or verification fails without an understood reason.
-- When delegating, set the worker's model and reasoning level explicitly and report the choice.
+- 從中階模型、中等推理開始，直接處理簡單明確的工作。
+- 含糊的請求與工作流程診斷先交給較強的模型，釐清後再把明確的執行工作交回較輕量的工作者。
+- 所有安全與架構工作，一開始就使用最強的模型與超高推理。
+- 範圍明確、容易檢查的工作使用較輕的設定；如果證據互相衝突，或驗證失敗而原因不明，再升級。
+- 委派時，明確設定工作者的模型與推理等級，並回報所做的選擇。
 
-I expected the rules to reduce token spend.
+我預期這些規則會降低 token 花費。
 
-## Approach and evidence
+## 做法與證據
 
-I grouped sessions by start date: before 1 October, in October, and 1–11 November. The first sessions whose saved instructions contain the routing rules appear on 1 October; none appear earlier.
+我依開始日期為工作階段分組：10 月 1 日之前、10 月，以及 11 月 1 日到 11 日。第一批在儲存的指示中含有路由規則的工作階段出現在 10 月 1 日，更早的都沒有。
 
-For cost, I priced each session's fresh input, cached input and output tokens by the model that produced them:
+成本方面，我依產生 token 的模型，為每個工作階段的新輸入、快取輸入與輸出 token 計價：
 
-| Model | Input | Cached input | Output |
+| 模型 | 輸入 | 快取輸入 | 輸出 |
 |---|---|---|---|
-| Strongest model (GPT-6 Astra) | $10.00 | $1.00 | $50.00 |
-| Mid-tier model (GPT-6.1 Sol) | $2.00 | $0.10 | $10.00 |
+| 最強模型（GPT-6 Astra） | $10.00 | $1.00 | $50.00 |
+| 中階模型（GPT-6.1 Sol） | $2.00 | $0.10 | $10.00 |
 
-Prices are per million tokens, from [OpenAI's pricing page](https://developers.openai.com/api/docs/pricing). Two older mid-tier versions used before October are no longer listed there; I priced them as GPT-6.1 Sol.
+價格以每百萬 token 計，取自 [OpenAI 的價格頁](https://developers.openai.com/api/docs/pricing)。10 月之前使用的兩個較舊中階版本已不在該頁列出，我以 GPT-6.1 Sol 的價格計算。
 
-The comparison excludes 756 automatic review sessions (631M tokens) after 1 October. The review model has no published price and comparable reviews were rare before October, so I report that workload separately.
+比較中排除了 10 月 1 日之後的 756 個自動審查工作階段（631M 個 token）。審查模型沒有公布價格，而 10 月之前很少有可比較的審查，所以我另外報告這部分的工作量。
 
-![Share of tokens by model and reasoning setting: before routing, 60% ran on the strongest model at extra-high or above; after routing, 10% in October and 13% in early November, with most tokens moving to the mid-tier model.](../resources/field-notes/model-routing/token-mix.svg)
+![依模型與推理設定劃分的 token 比例：加入路由前，60% 在最強模型上以超高或更高的推理執行；加入路由後，10 月為 10%，11 月初為 13%，大部分 token 移到中階模型。](../resources/field-notes/model-routing/token-mix.svg)
 
-| Period | All sessions | Priced sessions | Median tokens per session | Est. cost per 1M tokens (reported) | Est. mean per priced session | Total est. cost | Est. cost per calendar day |
+| 期間 | 全部工作階段 | 已計價工作階段 | 每個工作階段的 token 中位數 | 每 1M token 的估計成本（報告值） | 每個已計價工作階段的估計平均 | 估計總成本 | 每個日曆日的估計成本 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Before (14 Aug–30 Sep; 48 days) | 221 | 217 | 1.37M | $1.05 | $3.97 | $861 | $17.94 |
-| October (31 days) | 1,585 | 1,552 | 1.50M | $0.52 | $2.85 | $4,420 | $142.58 |
-| 1–11 Nov (11 days) | 139 | Not verified | 1.03M | $0.39 | Not reported | $141 | $12.82 |
+| 之前（8 月 14 日–9 月 30 日；48 天） | 221 | 217 | 1.37M | $1.05 | $3.97 | $861 | $17.94 |
+| 10 月（31 天） | 1,585 | 1,552 | 1.50M | $0.52 | $2.85 | $4,420 | $142.58 |
+| 11 月 1–11 日（11 天） | 139 | 未查核 | 1.03M | $0.39 | 未報告 | $141 | $12.82 |
 
-The mean divides the displayed estimated total by the number of priced sessions (221 minus 4 before October, and 1,585 minus 33 in October). The daily estimate divides the same total by all calendar days, including inactive days. Values are approximate because the displayed totals are rounded. I omit November's mean because the number of priced sessions is not verified. The per-million figures are the reported aggregate estimates per million tokens; the token totals used for those cost denominators are not reproduced here, so those figures cannot be recomputed from this table.
+平均值是以顯示的估計總額，除以已計價的工作階段數（10 月之前為 221 減 4，10 月為 1,585 減 33）。每日估計則是以同一總額除以全部日曆日，包括沒有活動的日子。由於顯示的總額經過四捨五入，這些數值是近似值。11 月的平均值從略，因為已計價的工作階段數沒有查核。每百萬 token 的數字，是報告的整體估計值；這裡沒有列出計算這些成本時當作分母的 token 總數，所以無法從這張表重新算出那些數字。
 
-![Reported estimated cost per million tokens was $1.05 before routing, $0.52 in October and $0.39 in early November. Median tokens per session were 1.37M, 1.50M and 1.03M, respectively.](../resources/field-notes/model-routing/cost-per-token.svg)
+![報告的每百萬 token 估計成本：加入路由前為 $1.05，10 月為 $0.52，11 月初為 $0.39。每個工作階段的 token 中位數依序為 1.37M、1.50M 與 1.03M。](../resources/field-notes/model-routing/cost-per-token.svg)
 
-### What changed
+### 改變了什麼
 
-- **The model mix shifted.** The share of tokens from the strongest model at extra-high reasoning or above was about 60% before the change, 10% in October and 13% in early November.
-- **Estimated cost per token was lower after the change.** The reported API-equivalent estimate was $1.05 per million tokens before routing, $0.52 in October and $0.39 in early November.
-- **Tokens per session showed no clear reduction.** The October median was higher than before; the early-November median was lower, over a shorter window. The unmatched comparison cannot separate a routing effect from changes in workload.
-- **Average estimated cost per priced session and total estimated cost moved in opposite directions.** The mean was about $3.97 before and $2.85 in October. October still had a higher estimated cost per calendar day ($142.58 vs $17.94) and a higher total ($4,420 vs $861).
+- **模型組合改變了。** 最強模型以超高或更高推理處理的 token 比例，改動前約為 60%，10 月為 10%，11 月初為 13%。
+- **改動後，每個 token 的估計成本較低。** 報告的 API 等值估計，加入路由前為每百萬 token $1.05，10 月為 $0.52，11 月初為 $0.39。
+- **每個工作階段的 token 數沒有明顯減少。** 10 月的中位數比之前高；11 月初的中位數較低，但期間較短。這項比較的條件並不對等，無法把路由的影響與工作量的改變分開。
+- **每個已計價工作階段的平均估計成本，與估計總成本朝相反方向變動。** 平均值之前約為 $3.97，10 月為 $2.85。10 月每個日曆日的估計成本仍然較高（$142.58 對 $17.94），總額也較高（$4,420 對 $861）。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-- **Choose a measure that matches the question.** Estimated cost per token describes the price of the observed token mix. Token use per session describes how much the sessions used. Neither tells us whether comparable tasks got cheaper or stayed as good.
-- **Lower unit cost is not the same as lower total cost.** October had more sessions and higher total estimated cost. This comparison does not establish why workload grew.
-- **Keep new overhead visible.** Automatic reviews added 631M tokens after routing began. Track that overhead separately so a change in workload is not mistaken for a change in the cost of the same work.
+- **選擇符合問題的量測。** 每個 token 的估計成本，描述的是觀察到的 token 組合的價格。每個工作階段的 token 用量，描述的是工作階段用了多少。兩者都沒有告訴我們，相近的任務是否變便宜了，或品質是否維持。
+- **單位成本較低，不等於總成本較低。** 10 月的工作階段較多，估計總成本也較高。這項比較並未證明工作量為什麼增加。
+- **讓新的額外負擔看得見。** 開始路由之後，自動審查增加了 631M 個 token。請另外追蹤這項負擔，才不會把工作量的改變，誤認為同樣工作的成本改變。
 
-## Course connections
+## 課程連結
 
-[Lecture 9](../lectures/09-optimization.md#what-benefits-are-we-looking-for) lists keeping quality while using a smaller model as one cost-and-latency improvement. This case illustrates how the choice of cost measure changes the conclusion. It does not test whether routing preserved quality or reduced latency.
+[第 9 講](../lectures/09-optimization.md#what-benefits-are-we-looking-for)把「使用較小的模型並維持品質」列為成本與延遲上的一種改善。這個案例說明，成本量測方式的選擇如何改變結論。它沒有測試路由是否維持了品質，或降低了延遲。
 
-[Evaluation uncertainty and cost](../concepts/evaluation-uncertainty-and-cost.md#treat-resources-as-part-of-the-result) argues that resources belong in the result. Here, total estimated cost and estimated cost per token moved in opposite directions. For a routing decision, the more useful comparison would be cost per completed task at comparable quality.
+[評估的不確定性與成本](../concepts/evaluation-uncertainty-and-cost.md#treat-resources-as-part-of-the-result)主張資源應屬於結果的一部分。在這裡，估計總成本與每個 token 的估計成本朝相反方向變動。要做路由決策，更有用的比較是在品質相當的條件下，每完成一項任務的成本。
 
-The escalation rules resemble the course's coordinator–worker arrangements in [multi-agent orchestration](../concepts/multi-agent-orchestration.md). That connection is my interpretation, not a course claim.
+升級規則類似課程[多代理人編排](../concepts/multi-agent-orchestration.md)中的協調者與工作者安排。這項連結是我的解讀，不是課程的主張。
 
-## Limits and open questions
+## 限制與未解問題
 
-- **Unmatched periods.** The work, session volume and available model versions changed around 1 October. The mix of fresh input, cached input and output can also move the aggregate cost per token. This before-and-after comparison cannot isolate the effect of routing.
-- **Estimated, not billed.** Costs use current list prices. They ignore long-context surcharges, discounts and price changes during the period, and two older models' prices are assumed. Some sessions (4 before, 33 in October) could not be priced because their logs lacked token detail.
-- **No quality measure.** I did not record whether routed sessions needed more retries or produced worse results.
-- **One user, one agent.** The equivalent rules for Claude Code were not measured.
-- **Open question:** would cost per completed task, rather than per session, confirm that the cheaper sessions still did the job?
+- **期間不對等。** 工作內容、工作階段數量與可用的模型版本，在 10 月 1 日前後都改變了。新輸入、快取輸入與輸出的組合，也可能影響每個 token 的整體成本。這項前後比較無法單獨分離出路由的影響。
+- **是估計，不是帳單。** 成本使用目前的定價。計算忽略了長上下文附加費、折扣與期間內的價格變動，兩個較舊模型的價格則是假設的。有些工作階段（之前 4 個，10 月 33 個）因日誌缺少 token 細節而無法計價。
+- **沒有量測品質。** 我沒有記錄經過路由的工作階段，是否需要更多重試，或產生較差的結果。
+- **一位使用者，一個代理人。** 沒有量測 Claude Code 上的對應規則。
+- **未解問題：** 如果改看每完成一項任務的成本，而不是每個工作階段的成本，能不能確認較便宜的工作階段仍然把事情做好了？

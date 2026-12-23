@@ -1,170 +1,177 @@
-# Gates that keep coding agents from grading their own work
+# 讓程式開發代理人不能替自己打分數的關卡
 
-**Contributor:** [@lu791019](https://github.com/lu791019)
+**貢獻者：** [@lu791019](https://github.com/lu791019)
 
-**Source type:** Firsthand experience running, porting, and generalizing a multi-agent development pipeline designed by colleagues; authorship is stated per component, and one adopted skill's measurements are reported as its author's
+**來源類型：** 執行、移植並通用化一條多代理人開發管線的第一手經驗，管線由同事設計；各元件的作者分別註明，其中一個採用的 skill，其測量數據依該作者的回報呈現
 
-**Evidence basis:** Internal agent definitions and skills, translated records from personal projects, and remembered incidents without logs. The cost figures belong to the adopted skill's author, not this contributor; no controlled gate comparison was run.
+**證據依據：** 內部的代理人定義與 skill、個人專案的翻譯紀錄，以及沒有日誌、僅憑記憶的事件。成本數字屬於所採用 skill 的作者，不是本筆記貢獻者的；沒有對關卡做過對照比較。
 
-**Course connections:** [Structured output and validation](../concepts/structured-output-and-validation.md); [Evaluating tool use](../concepts/evaluating-tool-use.md); [Agent harness design](../concepts/agent-harness-design.md); [Workflows versus agents](../concepts/workflows-vs-agents.md); [Observations and inferred memories](../concepts/observations-and-inferred-memories.md); [Agentic retrieval and stopping](../concepts/agentic-retrieval-and-stopping.md); [Inference-time scaling](../concepts/inference-time-scaling.md); [Lecture 2: Language model inference](../lectures/02-llms-for-builders.md#part-4-language-model-inference-slides-119-148)
+**課程連結：** [結構化輸出與驗證](../concepts/structured-output-and-validation.md)；[評估工具使用](../concepts/evaluating-tool-use.md)；[代理人 harness 設計](../concepts/agent-harness-design.md)；[工作流程與代理人](../concepts/workflows-vs-agents.md)；[觀察與推論出的記憶](../concepts/observations-and-inferred-memories.md)；[代理人式檢索與停止](../concepts/agentic-retrieval-and-stopping.md)；[推論期擴展](../concepts/inference-time-scaling.md)；[第 2 講：語言模型推論](../lectures/02-llms-for-builders.md#part-4-language-model-inference-slides-119-148)
 
-## Case and context
+## 案例與背景
 
-### The system and who built it
+### 系統本身，以及由誰打造
 
-At work I run a chain of four coding agents, in a fixed order, on internal projects: **PM** turns a requirement into an event-storming document and business-language Gherkin, **SA** scans the real codebase and rewrites the Gherkin in technical terms with a test skeleton, **PG** implements, and **QA** writes and runs the tests. A fifth agent handles MLOps quality gates. Each is a Claude Code agent definition plus a set of Markdown skill files it must read before acting.
+在工作上，我在內部專案以固定順序執行一條由四個程式開發代理人組成的鏈：**PM** 把需求轉成事件風暴（event storming）文件與業務語言的 Gherkin；**SA** 掃描真實的程式碼庫，把 Gherkin 改寫成技術用語，並附上測試骨架；**PG** 負責實作；**QA** 撰寫並執行測試。第五個代理人處理 MLOps 品質關卡。每個代理人都是一份 Claude Code 代理人定義，加上一組行動前必須讀取的 Markdown skill 檔案。
 
-The chain and its skills were designed by two Tech Leads at my company, first for C# projects; the questioning, no-invention, clarification, and QA-flow skills come from the same team's internal toolkits. I ported the chain to Python and FastAPI for a separate project, then generalized it so that each project supplies its own `PROJECT_PROFILE.md` (stack, paths, test commands, glossary) instead of one hard-coded product line; that is the version described here. The dispatch-round skill in Layer 3 was written by another teammate and adopted as-is. Beyond the port, my part is running the chain on five to ten internal projects in two-week sprints, where work items are pulled from the internal tracker, pushed through the chain, and written back with artifact paths, hours, and token usage, plus the incidents and observations below. The rules' design is my colleagues' unless a sentence says otherwise.
+這條鏈及其 skill 由我公司的兩位 Tech Lead 設計，最初用於 C# 專案；提問、禁止臆造、釐清與 QA 流程的 skill，則來自同一團隊的內部工具組。我為另一個專案把這條鏈移植到 Python 與 FastAPI，接著加以通用化，讓每個專案提供自己的 `PROJECT_PROFILE.md`（技術棧、路徑、測試命令、詞彙表），而不是寫死單一產品線；本文描述的就是這個版本。第 3 層的派工輪次 skill 由另一位同事撰寫，我原封不動採用。除了移植之外，我的部分是在五到十個內部專案中，以兩週的衝刺執行這條鏈：從內部追蹤系統取出工作項目，推過整條鏈，再把產物路徑、工時與 token 用量寫回；此外就是下文的事件與觀察。除非句子另有說明，規則都是同事設計的。
 
-The design question the chain keeps answering is **how to stop an agent from being the judge of its own output**. The rules arrived in three layers. In hindsight they map onto the three checks in [structured output and validation](../concepts/structured-output-and-validation.md): shape, meaning, and authority.
+這條鏈一直在回答的設計問題是：**如何避免代理人成為自己產出的評審**。規則分三層陸續出現。事後來看，它們對應到[結構化輸出與驗證](../concepts/structured-output-and-validation.md)中的三項檢查：形式、意義與權限。
 
-## Approach and evidence
+## 做法與證據
 
-### The chain as inputs and outputs
+### 從輸入與輸出看這條鏈
 
-What makes this agentic engineering rather than four prompts is that every role consumes files the previous role wrote and produces files the next role reads, and nothing moves on a verbal summary. The table lists what each role reads and writes in the profile-driven version; paths are the defaults, and a project's `PROJECT_PROFILE.md` can relocate them.
+這之所以是代理人工程，而不只是四個提示詞，是因為每個角色都讀取前一個角色寫出的檔案，並產出下一個角色要讀的檔案，任何工作都不會只憑口頭摘要就往下走。下表列出在由 profile 驅動的版本中，每個角色讀什麼、寫什麼；路徑是預設值，專案的 `PROJECT_PROFILE.md` 可以改到別處。
 
-| Role | Reads | Writes | Gate before handing off |
+| 角色 | 讀取 | 寫入 | 交接前的關卡 |
 | --- | --- | --- | --- |
-| **Interview / clarify** (optional, called by any role) | The requirement as given, the caller's list of gaps | Up to three questions per round, five per session, each with context, options, and a recommended answer; a `clarify-log.md` when the caller asks for one | The user has answered; unanswered items are not assumed |
-| **PM** | `PROJECT_PROFILE.md` (§5 paths, §6 glossary, §7 switches); the requirement file(s) under the spec directory; any client answer file from a previous round; earlier PM artifacts, which are verified and adopted rather than redone | `event-storming-{feature}.md` (domain events, commands, aggregates, policies, and a **screens** table with how each screen opens); `grill-{topic}.md` (every question as `Q-XX` with answer, decider, date, in three states); `{feature}.feature` in business language; optionally a single-file spec HTML for the client to fill in; new domain terms written back to `PROJECT_PROFILE.md` §6 | Every `Q-XX` is decided, verified, or transferred; every command has an event and every event a scenario; the handoff summary lists artifact paths, open `Q-XX` with their owner, and what the next role must read |
-| **SA** | PM's `.feature`, `grill-*.md`, and event storming; `PROJECT_PROFILE.md` §2; the real codebase, scanned on ten targets (routers, use cases, DTOs, entities, services, repository interfaces, infrastructure, migrations, config and DI, middleware); a read-only database when one is provided | A technical mapping table from the scan; `sa/grill-*.md` for design decisions (architecture, the interface contract, legacy-data compatibility answered from the real database); `sa/{feature}.feature` with `@api`, `@unit`, `@e2e` tags and an error-code-to-message table; a technical design document; `sa/{feature}_test_skeleton.py` | Every name in the technical Gherkin comes from the scan; the design `grill` is in three states; the front-end/back-end interface contract is decided before the two implementation roles may run in parallel |
-| **PG / implementation** | `sa/*.feature`, the skeleton, `sa/grill-*.md`; the codebase; the rule files the orchestrator selected for this task (security, i18n, migration, platform); QA's red test and its evidence in `qa/{feature}-tdd-log.md` | `dev/{feature}-plan.md` (task type, affected files, build order, any migration SQL, a security pre-assessment); production code in the project's layers; the green evidence appended to `qa/{feature}-tdd-log.md`; a deviation list | The plan was confirmed by a person before any code; the red gate passed; build, lint, type check, and the full suite are green; deviations are listed, not absorbed |
-| **QA** | `sa/*.feature`, the skeleton, `sa/grill-*.md`; PM's `.feature` for business meaning; `dev/{feature}-plan.md` and the tdd-log; the project's existing test conventions and `PROJECT_PROFILE.md` §3 | `qa/{feature}-test-plan.md` (sources, test-population assumptions, a **do-not-test list** with reasons, a scenario-to-layer table, environment check, open `Q-XX`); tests in the project's test directories by layer; `qa/{feature}-tdd-log.md` (red, green, mutation evidence per scenario); `qa/{feature}-test-report.md` (four numbers, three states, evidence per row, a defect list returned to implementation) | The plan was confirmed by a person before any test; the four end-to-end gates of Layer 2 passed or the affected rows are marked `done-unverified`; QA never modified production code |
-| **UAT** (separate skill, after QA) | The acceptance checklist as given (issue, document, or pasted list); the test site named in `PROJECT_PROFILE.md` §5 | A report with a screenshot per item, each item Pass / Fail / Not verified, a step manual for re-verification | Results are handed to the person; the acceptance ticket is not written back automatically |
+| **訪談／釐清**（可選，任何角色都能呼叫） | 收到的原始需求、呼叫者列出的缺口 | 每輪最多三個問題、每次工作階段最多五個，每題都附背景、選項與建議答案；呼叫者要求時另寫 `clarify-log.md` | 使用者已經回答；未回答的項目不自行假設 |
+| **PM** | `PROJECT_PROFILE.md`（§5 路徑、§6 詞彙表、§7 開關）；規格目錄下的需求檔案；前一輪留下的客戶答覆檔；先前的 PM 產物，會先驗證再採用，而不是重做 | `event-storming-{feature}.md`（領域事件、命令、聚合、政策，以及列出每個畫面如何開啟的**畫面**表）；`grill-{topic}.md`（每個問題都以 `Q-XX` 編號，附答案、決定者、日期，分三種狀態）；以業務語言撰寫的 `{feature}.feature`；可選的單一檔案規格 HTML，供客戶填寫；新的領域用語寫回 `PROJECT_PROFILE.md` §6 | 每個 `Q-XX` 都已決定、已驗證或已移交；每個命令都有事件，每個事件都有情境；交接摘要列出產物路徑、未解決的 `Q-XX` 及其負責人，以及下一個角色必須讀什麼 |
+| **SA** | PM 的 `.feature`、`grill-*.md` 與事件風暴文件；`PROJECT_PROFILE.md` §2；真實程式碼庫，掃描十類目標（router、use case、DTO、entity、service、repository 介面、infrastructure、migration、設定與 DI、middleware）；如果有提供，還有唯讀資料庫 | 由掃描得出的技術對應表；記錄設計決策的 `sa/grill-*.md`（架構、介面契約，以及從真實資料庫得到答案的舊資料相容性）；帶有 `@api`、`@unit`、`@e2e` 標籤與「錯誤碼對訊息」表的 `sa/{feature}.feature`；技術設計文件；`sa/{feature}_test_skeleton.py` | 技術 Gherkin 中的每個名稱都來自掃描結果；設計 `grill` 已分成三種狀態；兩個實作角色要平行執行之前，必須先決定前後端介面契約 |
+| **PG／實作** | `sa/*.feature`、測試骨架、`sa/grill-*.md`；程式碼庫；編排者為此任務挑選的規則檔（安全性、i18n、migration、平台）；QA 的紅燈測試，以及它在 `qa/{feature}-tdd-log.md` 中的證據 | `dev/{feature}-plan.md`（任務類型、受影響檔案、建置順序、任何 migration SQL、安全性預先評估）；依專案分層撰寫的正式程式碼；附加到 `qa/{feature}-tdd-log.md` 的綠燈證據；偏離清單 | 寫任何程式碼之前，計畫已由人確認；通過紅燈關卡；建置、lint、型別檢查與完整測試套件都是綠燈；偏離之處要列出來，不能悄悄吸收 |
+| **QA** | `sa/*.feature`、測試骨架、`sa/grill-*.md`；PM 的 `.feature`，用來理解業務意義；`dev/{feature}-plan.md` 與 tdd-log；專案既有的測試慣例與 `PROJECT_PROFILE.md` §3 | `qa/{feature}-test-plan.md`（來源、測試母體假設、附理由的**不測試清單**、情境對測試層級表、環境檢查、未解決的 `Q-XX`）；依層級放在專案測試目錄中的測試；`qa/{feature}-tdd-log.md`（每個情境的紅燈、綠燈、突變證據）；`qa/{feature}-test-report.md`（四個數字、三種狀態、每列的證據、退回實作的缺陷清單） | 寫任何測試之前，計畫已由人確認；通過第 2 層的四道端到端關卡，否則受影響的列要標為 `done-unverified`；QA 從未修改正式程式碼 |
+| **UAT**（獨立的 skill，在 QA 之後） | 收到的原始驗收清單（issue、文件或貼上的清單）；`PROJECT_PROFILE.md` §5 指定的測試站 | 每個項目附一張螢幕截圖的報告，每項標示 Pass／Fail／Not verified，並附供重新驗證的步驟手冊 | 結果交給人處理；不會自動寫回驗收工單 |
 
-Three threads tie the artifacts together across roles:
+有三條線把各角色的產物串在一起：
 
-- **One question numbering.** `Q-XX` is assigned once, in the first `grill` record, and reused unchanged by every later file: the spec HTML's `data-qid`, the UI prototype's markers, SA's design record, QA's plan. A new question downstream takes the next free number and is written back to the original record. A reviewer can follow any undecided point from acceptance back to the requirement.
-- **One status vocabulary.** `decided / verified / transferred` for questions, `verified / done-unverified / blocked` for claims, `pass / fail / not verified` for acceptance. The orchestrator's handoff summary carries these forward; a role that cannot produce one of them stops.
-- **One gate shape.** Before any role is dispatched, the orchestrator checks that the upstream `grill` record exists and is in three states. The dispatch prompt itself is fixed: role and skill, working directory and profile, input artifact paths, the write-path whitelist, the rule files to read, and what the handoff summary must contain. A role that is dispatched without one of these is dispatched wrong.
+- **單一的問題編號。** `Q-XX` 只在第一份 `grill` 紀錄中指派一次，之後每個檔案都原樣沿用：規格 HTML 的 `data-qid`、UI 原型的標記、SA 的設計紀錄、QA 的計畫。下游出現新問題時，取下一個未使用的編號，並寫回原始紀錄。審查者可以從驗收一路追溯任何未決事項到需求。
+- **單一的狀態詞彙。** 問題使用 `decided / verified / transferred`，主張使用 `verified / done-unverified / blocked`，驗收使用 `pass / fail / not verified`。編排者的交接摘要會把這些狀態往後帶；角色如果無法給出其中一種狀態，就要停下來。
+- **單一的關卡形式。** 派出任何角色之前，編排者會檢查上游的 `grill` 紀錄是否存在，而且是否分成三種狀態。派工提示詞本身也是固定的：角色與 skill、工作目錄與 profile、輸入產物的路徑、寫入路徑白名單、要讀的規則檔，以及交接摘要必須包含的內容。少了其中任何一項，就是派錯了。
 
-Around the chain sits the project loop I run: a work item is pulled from the tracker, the chain produces its artifacts and code, and the item is written back with the artifacts' paths, hours, and token usage.
+這條鏈的外圍是我執行的專案迴圈：從追蹤系統取出工作項目，由鏈產生產物與程式碼，再把產物路徑、工時與 token 用量寫回該項目。
 
-Not every work item enters at PM. A small requirement can start at SA, or at PG when the technical Gherkin already covers it. A fix or hot-fix starts at QA, with a failing test or a failed acceptance item as the input, and then runs backward to SA for the design record and forward again to PG for the change. The orchestration skill allows this on two conditions: a role run alone still reads whatever upstream artifacts exist and lists the input gaps in its handoff summary, and the `grill` gate still applies to whichever record sits above the entry point. Skipping a stage is recorded in the summary as a user decision, not left implicit.
+並非每個工作項目都從 PM 進入。小型需求可以從 SA 開始；如果技術 Gherkin 已經涵蓋，也可以從 PG 開始。修正或緊急修正從 QA 開始，以失敗的測試或未通過的驗收項目作為輸入，再往回到 SA 處理設計紀錄，然後往前到 PG 進行修改。編排 skill 允許這樣做，但有兩個條件：單獨執行的角色仍要讀取所有已存在的上游產物，並在交接摘要中列出缺少的輸入；此外，進入點上方的那份紀錄仍適用 `grill` 關卡。跳過某個階段，會在摘要中記錄為使用者的決定，不會含糊帶過。
 
-### Layer 1: shape — did the test really fail first?
+<a id="layer-1-shape--did-the-test-really-fail-first"></a>
 
-The first rules were about the artifacts each role produces.
+### 第 1 層：形式：測試真的先失敗過嗎？
 
-- **Write-path whitelists.** In the first version each role has one output directory: PM writes `pm/`, SA writes `sa/`, PG writes `dev/` plus the source files named in its confirmed plan, QA writes `qa/`. Three handoffs cross those lines, and each is named in the skill that performs it rather than left to the orchestrator: PM writes a newly decided domain term into `PROJECT_PROFILE.md` §6; QA writes test code into the project's existing test directories while its plans, logs, and reports stay under `qa/`; PG appends its green-run evidence to the `qa/{feature}-tdd-log.md` that QA opened with the red run. Any other cross-directory write requires asking a person first. Two prohibitions hold regardless: QA may not modify production code, and PG may not modify, skip, or delete a test QA wrote; if PG thinks a test is wrong, it reports to a person.
-- **No invention.** Every role has a list of allowed evidence sources (the upstream role's files, the scanned codebase, the user's explicit answers). "Common practice in the training data" is named as a forbidden source. When a fact is missing, the agent must stop and list questions in a fixed format rather than fill in a plausible value.
-- **Red gate.** Before PG writes production code, it reruns QA's failing test itself. The failure must be an `AssertionError` or an import error for the not-yet-written symbol. An environment error does not count as red.
-- **Mutation check.** The QA skill's wording is the blunt one: before delivering a test set, break one line of production code at random (invert a boolean, change a constant, delete a line), run the tests, and if nothing goes red, treat the tests as fake and rewrite the assertions. That conclusion is stronger than the procedure supports, because a random line can sit on a path the new tests do not exercise. The orchestrator's re-verification in Layer 3 uses the narrower form: pick one or two of the round's most central assertions, break the implementation each one locks, confirm red, restore, confirm green, and when a mutation survives, check the build environment before suspecting the test. In my runs a surviving mutation went to the test and the environment first; sometimes the mutated line turned out to be on a branch the new test did not reach, and what was still unresolved went to the adversarial round. A list of ten "fake test" anti-patterns (asserting only `is not None`, asserting only that a mock was called, tests that were never red) is part of the skill.
+最早的規則針對的是每個角色產生的產物。
 
-These checks are about the shape of the evidence: a red run exists, a green run exists, the test can distinguish broken code from working code.
+- **寫入路徑白名單。** 在第一個版本中，每個角色有一個輸出目錄：PM 寫入 `pm/`，SA 寫入 `sa/`，PG 寫入 `dev/` 以及已確認計畫中列出的原始檔，QA 寫入 `qa/`。有三種交接會跨越這些界線，每一種都在執行它的 skill 中明確寫出，而不是交給編排者判斷：PM 把新決定的領域用語寫進 `PROJECT_PROFILE.md` §6；QA 把測試程式碼寫進專案既有的測試目錄，計畫、日誌與報告則留在 `qa/` 下；PG 把綠燈執行的證據附加到 QA 以紅燈執行開啟的 `qa/{feature}-tdd-log.md`。其他任何跨目錄寫入都必須先詢問人。有兩項禁令在任何情況下都成立：QA 不得修改正式程式碼；PG 不得修改、跳過或刪除 QA 寫的測試；如果 PG 認為測試有誤，就回報給人。
+- **禁止臆造。** 每個角色都有一份允許的證據來源清單（上游角色的檔案、掃描過的程式碼庫、使用者的明確回答）。「訓練資料中的常見做法」被明文列為禁止使用的來源。缺少某項事實時，代理人必須停下來，以固定格式列出問題，不能填入看似合理的值。
+- **紅燈關卡。** PG 撰寫正式程式碼之前，要親自重新執行 QA 的失敗測試。失敗必須是 `AssertionError`，或尚未撰寫的符號所造成的匯入錯誤。環境錯誤不算紅燈。
+- **突變檢查。** QA skill 的寫法比較直接：交付一組測試之前，隨機弄壞一行正式程式碼（反轉布林值、改變常數、刪除一行），執行測試；如果沒有任何測試變成紅燈，就把這些測試當成假的，重寫斷言。這個結論比該程序所能支持的更強，因為隨機選中的那一行，可能位在新測試不會執行到的路徑上。第 3 層中編排者的重新驗證則採用範圍較窄的形式：挑選該輪最核心的一兩個斷言，弄壞每個斷言所鎖定的實作，確認變成紅燈，還原，再確認變成綠燈；如果突變存活下來，先檢查建置環境，再懷疑測試。在我的執行中，突變存活時會先檢查測試與環境；有時會發現被改動的那一行位在新測試沒有涉及的分支上，仍未解決的則交給對抗輪次。這個 skill 還附有一份十項「假測試」反模式清單（只斷言 `is not None`、只斷言 mock 被呼叫過、從未出現紅燈的測試等）。
 
-### Layer 2: meaning — is the conclusion grounded, and was the verification actually run?
+這些檢查關乎證據的形式：有紅燈執行、有綠燈執行，而且測試能區分壞掉的程式碼與正常運作的程式碼。
 
-In the profile-driven generalization, the rules shifted from "did the artifact get produced" to "does the artifact rest on evidence." The questioning round described below started as optional and was later made mandatory at the PM and SA stages, because a requirement left undecided at those stages reappeared as an implementation assumption downstream.
+<a id="layer-2-meaning--is-the-conclusion-grounded-and-was-the-verification-actually-run"></a>
 
-- **"(none)" is a legal answer.** `PROJECT_PROFILE.md` fields may say "(none)": no E2E tool, no coverage threshold. A blank field is different: the skill stops and asks. This separates "the project decided not to" from "nobody said."
-- **Look it up before asking.** A questioning round (`grill`) must list every undecided branch of a feature (scope, data model, value ranges, permissions, legacy data, UI behavior, error handling). A question may be asked only after the agent has checked the codebase, the profile, prior decision records, and, when a read-only connection is provided, the real database. Each question carries a suggested answer and a record of what was checked. A round ends only when every branch is in one of three states: **decided** by the user, **verified** with cited evidence, or **transferred** to a non-engineering owner. A suggested answer is never a decision; undecided items stay marked `[pending]` in every downstream file.
-- **Bounded interviews.** A clarification skill may ask at most three questions per round and five per session, ordered by impact on scope, data model, and acceptance criteria. If five questions do not converge, it reports the remaining risk instead of continuing.
-- **Evidence versus inference.** The entity-analysis skill requires its decision log to separate what the API specification states from what was inferred to make a schema work, and to record a reason for every rejected candidate entity.
-- **Three-state reporting.** Every claim in a handoff is marked `verified`, `done-unverified`, or `blocked`. The skill text says the largest losses were never wrong code: they were "changed the right thing but verified the wrong thing" and "an environment problem misread as a code problem." *Done-unverified is a legal state; hiding it is not.*
-- **Four end-to-end gates before QA may say "pass".** (1) Each mocked dependency is shown to exist with one real command. (2) Each write path has at least one test that ran without mocking the key dependency. (3) The number of collected tests is compared, layer by layer, against the test plan, because most frameworks silently skip files that do not match a pattern, so "all green" can mean "fewer ran." (4) One mutation check per new test group, in the random form described in Layer 1. A test that fails any gate may be reported only as `done-unverified` or `blocked`.
+### 第 2 層：意義：結論有依據嗎？驗證真的執行過嗎？
 
-#### What a questioning record looks like
+在由 profile 驅動的通用化版本中，規則從「產物產生了嗎」轉向「產物是否建立在證據上」。下面描述的提問輪次起初是可選的，後來在 PM 與 SA 階段改為必做，因為在這些階段沒有決定的需求，會在下游以實作假設的形式重新出現。
 
-Company records cannot be shared, so the excerpts below come from my own side projects, run with the same skills in Claude Code. Translated from Chinese; platform names and numeric identifiers removed.
+- **「（無）」是合法的答案。** `PROJECT_PROFILE.md` 的欄位可以寫「（無）」：沒有 E2E 工具、沒有覆蓋率門檻。空白欄位則不同：skill 會停下來詢問。這就區分了「專案決定不做」與「沒有人說」。
+- **先查證，再提問。** 提問輪次（`grill`）必須列出功能中每一個未決的分支（範圍、資料模型、值的範圍、權限、舊資料、UI 行為、錯誤處理）。代理人必須先查過程式碼庫、profile、先前的決策紀錄，以及在有提供唯讀連線時的真實資料庫，才可以提出問題。每個問題都附上建議答案，以及已檢查內容的紀錄。只有在每個分支都處於三種狀態之一時，這一輪才算結束：由使用者**決定**、附上引用證據而**驗證**，或**移交**給非工程的負責人。建議答案絕不等於決定；未決的項目在每個下游檔案中都保持標記為 `[pending]`。
+- **有上限的訪談。** 釐清用的 skill 每輪最多問三個問題，每次工作階段最多五個，依對範圍、資料模型與驗收條件的影響排序。如果五個問題之後仍未收斂，就回報剩餘風險，不再繼續問。
+- **證據與推斷分開。** 實體分析 skill 要求決策日誌把「API 規格陳述了什麼」與「為了讓 schema 成立而推斷了什麼」分開，並為每個被否決的候選實體記錄理由。
+- **三種狀態的回報。** 交接中的每項主張都標記為 `verified`、`done-unverified` 或 `blocked`。Skill 的文字說，最大的損失從來不是寫錯程式碼，而是「改對了東西，卻驗證錯了對象」以及「把環境問題誤判為程式碼問題」。*「已完成但未驗證」是合法的狀態，隱瞞它則不是。*
+- **QA 說「通過」之前的四道端到端關卡。** （1）以一個真實命令證明每個被 mock 的相依項目確實存在。（2）每條寫入路徑至少有一個測試在沒有 mock 關鍵相依項目的情況下執行過。（3）逐層比對收集到的測試數量與測試計畫，因為大多數框架會默默跳過不符合命名模式的檔案，所以「全部綠燈」可能只是「執行的變少了」。（4）每個新的測試群組做一次突變檢查，採用第 1 層描述的隨機形式。任何一道關卡未通過的測試，只能回報為 `done-unverified` 或 `blocked`。
 
-A 36-line record for a small change to a community server (seven questions, one day) has this shape:
+#### 提問紀錄長什麼樣子
+
+公司的紀錄不能公開，因此以下節錄來自我自己的副專案，在 Claude Code 中使用同樣的 skill 執行。原文為中文，已譯出，並移除平台名稱與數字識別碼。
+
+有一份 36 行的紀錄，針對某個社群伺服器的小改動（七個問題，一天），結構如下：
 
 ```text
-## 1. Scope and inputs
-- Input documents: HANDOFF.md "waiting on Dex" item 2; the server planning note
-- Sources actually checked: the chat platform's API (bot, server id); the app
-  repository (migrations, org router, community page, seed); the agent-os
-  repository (notifiers, .env, schedules)
-- Decision-tree branches: scope (Q-01/02/03), data model (verified), value
-  ranges (Q-02a/03a), permissions (Q-05a + an existing to-do), i18n (N/A:
-  channel names are Chinese-only), legacy data (verified: the server has only
-  two members and the template channels have zero messages), UI behavior
-  (Q-03/03a), errors and edge cases (degradation alert; execution details
-  not asked)
+## 1. 範圍與輸入
+- 輸入文件：HANDOFF.md「等待 Dex」第 2 項；伺服器規劃筆記
+- 實際檢查過的來源：聊天平台的 API（bot、伺服器 ID）；應用程式
+  repo（migrations、org router、社群頁面、seed）；agent-os
+  repo（notifiers、.env、排程）
+- 決策樹分支：範圍（Q-01/02/03）、資料模型（已驗證）、值的
+  範圍（Q-02a/03a）、權限（Q-05a + 既有待辦）、i18n（不適用：
+  頻道名稱只有中文）、舊資料（已驗證：伺服器只有兩名成員，
+  範本頻道的訊息數為零）、UI 行為（Q-03/03a）、錯誤與邊界
+  情況（降級警示；執行細節不詢問）
 
-## 2. Questions
-- Q-02a = Push by hand for one week, three posts a day, to check the persona's
-  tone in front of students before scheduling it (Dex / 2026-10-07)
+## 2. 問題
+- Q-02a = 先手動推送一週，每天三則貼文，在排程之前先確認這個
+  角色在學生面前的語氣（Dex / 2026-10-07）
 ...
 
-## 3. Decided or verified (for downstream use)
-4. Producer role: an existing HANDOFF to-do (not re-asked) ...
-5. Invite link into orgs.settings: the key is already wired end to end.
-   **The planning document's SQL was wrong**: the orgs table has no slug
-   column; the primary key is id (prod has one org). ...
-2. ... Degradation alert: a fallback must raise an alert (global lesson: the
-   lite pipeline once degraded silently for two months).
+## 3. 已決定或已驗證（供下游使用）
+4. 製作人角色：HANDOFF 既有待辦（不重複詢問）……
+5. 邀請連結放進 orgs.settings：這個鍵已經端到端接好。
+   **規劃文件的 SQL 是錯的**：orgs 表沒有 slug 欄位，
+   主鍵是 id（正式環境有一個 org）。……
+2. ……降級警示：退回備援時必須發出警示（全域教訓：
+   lite 管線曾經默默降級兩個月）。
 
-## 4. Open items
-### 4.1 Transferred: (none)
-### 4.2 Needs a prototype: (none; channel-name wording will be judged by
-    real student feedback in the first week, an agreed verification method)
+## 4. 未決項目
+### 4.1 已移交：（無）
+### 4.2 需要原型：（無；頻道名稱的用詞會由第一週的真實學生
+    回饋來判斷，這是雙方同意的驗證方式）
 ```
 
-Three things in this record are the rules working as intended. The agent checked the real migration and found that the planning document named a column that does not exist, so the question was never asked. An item already in the handoff file was marked "not re-asked." And the operational lesson about silent degradation was carried into the decision as a required alert.
+這份紀錄中有三件事，正是規則如預期運作的結果。代理人檢查了真實的 migration，發現規劃文件寫了一個不存在的欄位，因此這個問題根本不必問。已經列在交接檔中的項目標記為「不重複詢問」。而關於默默降級的維運教訓，則帶進決策中，成為必要的警示。
 
-Two other records show the rules bending. One opens with "this project has no `PROJECT_PROFILE.md`; record kept in this folder for now": the skill says to stop and ask, and I instead noted the gap and continued. In the same record, one question is first marked "planned by Claude, awaiting Dex" and only later "Dex agreed," so the suggestion-versus-decision line held even when the profile rule did not. A third record continues its numbering from the previous record's last question (Q-24 to Q-25), marks one answer "overturned the suggestion," and lists a transferred item with an owner, a sent date, and a due date, which was later filled in when the research came back.
+另外兩份紀錄則顯示規則如何被放寬。其中一份開頭寫著「本專案沒有 `PROJECT_PROFILE.md`；紀錄暫時存放於此資料夾」：skill 要求停下來詢問，我卻只註明缺口就繼續了。在同一份紀錄中，有個問題先標為「由 Claude 規劃，等待 Dex」，後來才寫「Dex 同意」，因此雖然 profile 規則沒有守住，建議與決定之間的界線仍守住了。第三份紀錄從前一份的最後一題接續編號（從 Q-24 到 Q-25），把某個答案標為「推翻了建議」，並列出一個移交項目，附上負責人、送出日期與到期日，等研究結果回來後才補上答案。
 
-### Layer 3: authority — who is allowed to say "done"?
+<a id="layer-3-authority--who-is-allowed-to-say-done"></a>
 
-The third layer came from running agents in parallel. I hit the same three failure modes that the dispatch skill below documents, one or two times each: two parallel agents overwrote each other's files; `git stash` bounced one agent's uncommitted changes into another's; and leftover scratch files nearly went out in a deployment. The skill's own explanation of the mechanisms is that negative checks mutate and restore the same production file from two agents at once, and that the stash is shared across the repository including worktrees. I did not keep logs of my own cases, so I report the categories as mine and the mechanics as the skill's.
+### 第 3 層：權限：誰可以說「完成」？
 
-After these, I adopted a teammate's "dispatch round" skill as-is. Its rules fix the authority boundary:
+第三層來自平行執行代理人的經驗。下文派工 skill 所記載的三種失敗模式，我全都遇過，各一兩次：兩個平行代理人互相覆寫彼此的檔案；`git stash` 把一個代理人尚未 commit 的變更彈進另一個代理人那裡；還有遺留的暫存檔差點隨部署發布出去。該 skill 自己對成因的解釋是：反向檢查讓兩個代理人同時改動並還原同一個正式檔案，而 stash 由整個 repo 共用，worktree 也包括在內。我沒有留下自己案例的日誌，因此這些類別是我親身遇到的，成因機制則依 skill 的說法。
 
-- The main conversation plans, adjudicates, re-verifies, and commits. A subagent performs one red-to-green round and does not commit. **The main thread does not accept the subagent's self-reported numbers**: it runs `git status` to confirm only the whitelisted files changed, reviews the diff, runs the build and tests itself, compares failing test names rather than counts, and re-runs one targeted mutation check on the new tests (the narrower form described in Layer 1).
-- Parallel dispatch is allowed only when the agents' file sets are disjoint, **including the files they will temporarily mutate**. `git stash` is forbidden for parallel agents (backups use `git diff > backup.patch`). While agents run, the main thread commits only with explicit paths. Before closing, the main thread sweeps `git status` for leftover files.
-- Every deviation a subagent reports must be adjudicated: either adopted into the next brief as a fact or sent back for correction. Silently noting it is not allowed.
-- Any inventory, investigation, or guard-completion round whose conclusions will be relied on later must be followed by an **adversarial round**: a second agent is asked to overturn each conclusion with independent evidence, not to restate it.
-- **Circuit breaker.** If a subagent has made forty tool calls without reaching the red-test stage, it must stop and report what it has confirmed and what fact it is missing. The skill treats this as a quality device before a cost device: an agent that has read a thousand files without writing a failing test has almost certainly built a wrong assumption.
+此後，我原封不動採用了一位同事的「派工輪次」skill。它的規則確立了權限邊界：
 
-## Lessons and trade-offs
+- 主對話負責規劃、裁決、重新驗證與 commit。子代理人執行一輪「紅燈到綠燈」，不得 commit。**主執行緒不接受子代理人自行回報的數字**：它會執行 `git status`，確認只有白名單中的檔案改變；檢視 diff；自己執行建置與測試；比對失敗測試的名稱，而不只是數量；並對新測試重新執行一次有針對性的突變檢查（第 1 層描述的較窄形式）。
+- 只有在各代理人的檔案集合互不重疊時，才允許平行派工，**其中包括它們會暫時改動的檔案**。平行代理人禁止使用 `git stash`（備份使用 `git diff > backup.patch`）。代理人執行期間，主執行緒只能以明確指定路徑的方式 commit。收尾之前，主執行緒會檢查 `git status`，清查遺留檔案。
+- 子代理人回報的每一項偏離都必須裁決：不是當成事實納入下一份任務說明，就是退回更正。不允許只是默默記下。
+- 任何盤點、調查或補齊防護的輪次，如果結論之後會被依賴，就必須接著做一輪**對抗輪次**：請第二個代理人以獨立證據推翻每項結論，而不是把它重述一遍。
+- **斷路器。** 如果子代理人已經做了四十次工具呼叫，仍未到達紅燈測試階段，就必須停下來，回報已確認的內容與缺少的事實。該 skill 把這視為品質機制，其次才是成本機制：讀了上千個檔案卻還寫不出失敗測試的代理人，幾乎肯定已經建立了錯誤的假設。
 
-### What the gates cost me
+## 經驗與取捨
 
-The rules did not make the pipeline slow to a stop. The one cost I notice every sprint is that **more judgment calls come back to me**: question rounds, plan confirmations, three-state reports, and deviation adjudication all require reading and answering. The agents invent less because they ask more. I have not measured this cost; it is a daily impression.
+### 這些關卡讓我付出什麼代價
 
-Rule violations in the sequential chain have been rare in my experience. The parallel-agent incidents above are the ones I remember.
+這些規則並沒有讓管線慢到停擺。我每個衝刺都會注意到的唯一代價是，**有更多判斷回到我身上**：提問輪次、計畫確認、三種狀態的報告與偏離裁決，都需要閱讀與答覆。代理人問得更多，所以臆造得更少。這項代價我沒有衡量過，只是日常的印象。
 
-### Numbers I did not measure
+依我的經驗，在依序執行的鏈中很少出現違反規則的情況。我記得的就是上述的平行代理人事件。
 
-The dispatch-round skill includes a cost model. Those figures were measured by the skill's original author on their own session logs (about 2,800 sessions from mid-2026, priced at API-equivalent rates), and the skill itself says absolute values need re-measuring after a model change. I report them because they shaped the rules, not as my own results:
+### 不是我測量的數字
 
-- Tokens per tool call were close to a constant, about 2.5k. Cost tracked how many files an agent read, not how hard it thought.
-- A tightly written brief (what to change, with line anchors, and which existing tests will go red) used 147k tokens over 49 tool calls; a brief that only gave direction used 267k over 100 calls for comparable work.
-- About 91% of spend was context in and out; output was about 9%. Subagents read roughly a thousand cached tokens per token they produced. This is the prefill cost from [Lecture 2](../lectures/02-llms-for-builders.md#part-4-language-model-inference-slides-119-148) showing up as a bill.
-- The orchestrating thread accounted for about 59% of total cost, because re-verification and adjudication live there.
-- Subagent sessions had a long tail: median about $19, maximum about $462, and the most expensive one made 1,560 tool calls and returned a conclusion that had to be redone.
-- Adversarial rounds overturned about 37% of the conclusions they examined.
+派工輪次 skill 包含一個成本模型。這些數字是該 skill 的原作者根據自己的工作階段日誌測量的（2026 年年中起約 2,800 個工作階段，以等同 API 的費率計價），而且 skill 本身也說，更換模型後需要重新測量絕對數值。我在這裡回報，是因為它們影響了規則的形成，並不是我自己的結果：
 
-These numbers are why the skill defaults subagents to a mid-tier model and requires a written reason for a top-tier one, and why the circuit breaker exists.
+- 每次工具呼叫的 token 數接近常數，約 2.5k。成本取決於代理人讀了多少檔案，而不是想得多深。
+- 寫得嚴謹的任務說明（要改什麼並附上行號錨點，以及哪些現有測試會變成紅燈）在 49 次工具呼叫中用了 147k token；只給方向的任務說明，完成相近的工作則在 100 次呼叫中用了 267k。
+- 約 91% 的花費是上下文的進出，輸出約占 9%。子代理人每產生一個 token，大約要讀取一千個快取 token。這就是[第 2 講](../lectures/02-llms-for-builders.md#part-4-language-model-inference-slides-119-148)的 prefill 成本反映在帳單上的樣子。
+- 編排的執行緒約占總成本的 59%，因為重新驗證與裁決都在那裡進行。
+- 子代理人的工作階段呈長尾分布：中位數約 $19，最高約 $462；最貴的那一次做了 1,560 次工具呼叫，回傳的結論還必須重做。
+- 對抗輪次推翻了所檢查結論的約 37%。
 
-## Course connections
+正因為這些數字，該 skill 預設讓子代理人使用中階模型，要使用頂級模型就必須寫下理由，斷路器也因此而存在。
 
-### Connections to the course
+## 課程連結
 
-| Rule in the pipeline | Course idea |
+<a id="connections-to-the-course"></a>
+
+### 與課程的連結
+
+| 管線中的規則 | 課程概念 |
 | --- | --- |
-| Whitelists, red gate, mutation check | **Shape**: the artifact exists and can fail ([structured output and validation](../concepts/structured-output-and-validation.md)) |
-| Look-it-up-before-asking, three terminal states, four end-to-end gates | **Meaning** and the [outcome level](../concepts/evaluating-tool-use.md): a green suite is a claim to verify, not a result |
-| Main thread re-verifies, subagent does not commit, "done-unverified is legal" | **Authority**: who may assert completion; a [harness](../concepts/agent-harness-design.md) decision, not a model property |
-| Fixed PM → SA → PG → QA order; each role decides only within its stage | [Workflows versus agents](../concepts/workflows-vs-agents.md): the sequence lives in files, the judgment lives in the model |
-| Evidence versus inference in the decision log; rejected candidates keep a reason | [Observations and inferred memories](../concepts/observations-and-inferred-memories.md): keep the basis for a conclusion |
-| Question rounds that must check sources first and stop at five questions | [Agentic retrieval and stopping](../concepts/agentic-retrieval-and-stopping.md), applied to asking people rather than searching |
-| Adversarial round, mutation check | [Inference-time scaling](../concepts/inference-time-scaling.md): a second attempt helps only when the verifier can tell good from bad |
-| Circuit breaker, mid-tier default, line anchors in briefs | Budget allocation under the prefill cost in [Lecture 2](../lectures/02-llms-for-builders.md#part-4-language-model-inference-slides-119-148) |
+| 白名單、紅燈關卡、突變檢查 | **形式**：產物存在，而且可能失敗（[結構化輸出與驗證](../concepts/structured-output-and-validation.md)） |
+| 先查證再提問、三種終結狀態、四道端到端關卡 | **意義**與[結果層級](../concepts/evaluating-tool-use.md)：測試套件全綠是有待驗證的主張，不是結果 |
+| 主執行緒重新驗證、子代理人不 commit、「已完成但未驗證是合法的」 | **權限**：誰可以宣告完成；這是 [harness](../concepts/agent-harness-design.md) 的決策，不是模型的特性 |
+| 固定的 PM → SA → PG → QA 順序；每個角色只在自己的階段內做決定 | [工作流程與代理人](../concepts/workflows-vs-agents.md)：順序寫在檔案裡，判斷由模型負責 |
+| 決策日誌把證據與推斷分開；被否決的候選保留理由 | [觀察與推論出的記憶](../concepts/observations-and-inferred-memories.md)：保留結論的依據 |
+| 提問輪次必須先檢查來源，並在五個問題後停止 | 把[代理人式檢索與停止](../concepts/agentic-retrieval-and-stopping.md)應用在問人，而不是搜尋 |
+| 對抗輪次、突變檢查 | [推論期擴展](../concepts/inference-time-scaling.md)：只有在驗證器能分辨好壞時，第二次嘗試才有幫助 |
+| 斷路器、預設使用中階模型、任務說明中的行號錨點 | 在[第 2 講](../lectures/02-llms-for-builders.md#part-4-language-model-inference-slides-119-148)的 prefill 成本之下分配預算 |
 
-Where the table applies a course idea beyond what the lecture says, that is my reading, not the course's claim.
+表格中凡是把課程概念延伸到課堂內容之外的地方，都是我的解讀，不是課程的主張。
 
-## Limits and open questions
+## 限制與未解問題
 
-### Open questions
+### 未解問題
 
-- The circuit-breaker threshold of forty tool calls was reverse-engineered from the long tail, not measured. What would a principled way to set it look like?
-- The adversarial round costs a full extra dispatch. Is there a cheaper check that catches most of the 37%, or is independent re-derivation the point?
-- "Done-unverified" is honest, but it moves work to a person. At what rate of unverified claims does a pipeline stop being worth running autonomously?
+- 斷路器的四十次工具呼叫門檻，是從長尾分布反推出來的，沒有經過測量。有原則的設定方式會是什麼樣子？
+- 對抗輪次要付出一次完整的額外派工。有沒有更便宜的檢查，能抓到那 37% 中的大部分？還是說，獨立重新推導正是重點所在？
+- 「已完成但未驗證」是誠實的，但它把工作轉移給人。未驗證主張的比例高到什麼程度，管線就不再值得自主執行？
 
-### Evidence boundary
+### 證據範圍
 
-The agent definitions, skill files, and rule documents described here exist and I can quote them; the original design is my colleagues' work and the Python port and profile-driven generalization are mine; the input/output table is read off those files rather than from a diagram anyone published. The projects, work items, and session logs are internal and cannot be shared. The questioning-record excerpts are from my own side projects, not from the internal pipeline, and are translated. The three parallel-agent incidents are from memory, without logs. The cost figures are the skill author's, not mine, and were measured on earlier model versions. I have not run a controlled comparison of the pipeline with and without any of these gates.
+本文描述的代理人定義、skill 檔案與規則文件都確實存在，我也可以引用；原始設計是同事的作品，Python 移植與由 profile 驅動的通用化則是我做的；輸入／輸出表是從這些檔案讀出來的，並不是取自誰發表過的圖。專案、工作項目與工作階段日誌屬於內部資料，不能分享。提問紀錄的節錄來自我自己的副專案，不是內部管線，而且經過翻譯。三起平行代理人事件是憑記憶寫下的，沒有日誌。成本數字是 skill 作者的，不是我的，而且是在較早的模型版本上測量的。我沒有對這條管線做過「有關卡」與「沒有關卡」的對照比較。

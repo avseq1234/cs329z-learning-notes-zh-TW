@@ -1,27 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="400" viewBox="0 0 960 400" role="img" aria-labelledby="title desc">
-  <title id="title">Where the tokens went</title>
-  <desc id="desc">Token shares across three periods. Before routing, 221 sessions: Astra extra-high or above 59.9%, Sol high or above 24.2%, Sol medium or lower 15.9%. October, 1585 sessions: Astra extra-high or above 10.2%, Astra lower effort 11.0%, Sol high or above 11.3%, Sol medium or lower 67.4%. Other at 0.1% is omitted. November 1–11, 139 sessions: Astra extra-high or above 13.0%, Astra lower effort 1.8%, Sol high or above 65.3%, Sol medium or lower 20.0%. Displayed segment widths are normalized to fill each bar after omitting Other and allowing for source rounding.</desc>
+  <title id="title">token 用到哪裡去了</title>
+  <desc id="desc">三個期間的 token 占比。路由前，221 個工作階段：Astra 極高以上 59.9%、Sol 高以上 24.2%、Sol 中以下 15.9%。10 月，1585 個工作階段：Astra 極高以上 10.2%、Astra 較低力度 11.0%、Sol 高以上 11.3%、Sol 中以下 67.4%。省略占 0.1% 的其他。11 月 1–11 日，139 個工作階段：Astra 極高以上 13.0%、Astra 較低力度 1.8%、Sol 高以上 65.3%、Sol 中以下 20.0%。省略「其他」並考慮來源四捨五入後，顯示的區段寬度已正規化，以填滿每根長條。</desc>
   <rect width="960" height="400" rx="16" fill="#fff"/>
   <g font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
-    <text x="32" y="39" font-size="20" font-weight="600" fill="#292d32">Where the tokens went</text>
-    <text x="32" y="63" font-size="13" fill="#666b73">Share of total tokens by model and reasoning effort</text>
+    <text x="32" y="39" font-size="20" font-weight="600" fill="#292d32">token 用到哪裡去了</text>
+    <text x="32" y="63" font-size="13" fill="#666b73">各模型與推理力度占總 token 的比例</text>
     <g font-size="12" fill="#41464e">
       <rect x="32" y="84" width="12" height="12" rx="2" fill="#b74716"/>
-      <text x="51" y="94">Astra, extra-high or above</text>
+      <text x="51" y="94">Astra，極高以上</text>
       <rect x="254" y="84" width="12" height="12" rx="2" fill="#efb995"/>
-      <text x="273" y="94">Astra, lower effort</text>
+      <text x="273" y="94">Astra，較低力度</text>
       <rect x="432" y="84" width="12" height="12" rx="2" fill="#216685"/>
-      <text x="451" y="94">Sol, high or above</text>
+      <text x="451" y="94">Sol，高以上</text>
       <rect x="612" y="84" width="12" height="12" rx="2" fill="#a9d5e5"/>
-      <text x="631" y="94">Sol, medium or lower</text>
+      <text x="631" y="94">Sol，中以下</text>
     </g>
     <g font-size="13" fill="#343940">
-      <text x="32" y="143"><tspan x="32">Before routing</tspan><tspan x="32" dy="18">14 Aug–30 Sep</tspan></text>
-      <text x="32" y="180" font-size="11" fill="#717780">221 sessions</text>
-      <text x="32" y="225">After, October</text>
-      <text x="32" y="244" font-size="11" fill="#717780">1585 sessions</text>
-      <text x="32" y="302">After, 1–11 Nov</text>
-      <text x="32" y="321" font-size="11" fill="#717780">139 sessions</text>
+      <text x="32" y="143"><tspan x="32">路由前</tspan><tspan x="32" dy="18">8/14–9/30</tspan></text>
+      <text x="32" y="180" font-size="11" fill="#717780">221 個階段</text>
+      <text x="32" y="225">路由後，10 月</text>
+      <text x="32" y="244" font-size="11" fill="#717780">1585 個階段</text>
+      <text x="32" y="302">後，11/1–11</text>
+      <text x="32" y="321" font-size="11" fill="#717780">139 個階段</text>
     </g>
     <!-- Segment widths fill 704 px. Shares are labelled directly from the source. -->
     <g>
@@ -49,6 +49,6 @@
       <text x="557.714" y="314" fill="#fff">65.3%</text>
       <text x="857.670" y="314" fill="#253944">20.0%</text>
     </g>
-    <text x="32" y="364" font-size="11" fill="#717780"><tspan x="32">Source: one user's Codex logs, 14 Aug–11 Nov 2026. Cost is API-equivalent at OpenAI Standard prices;</tspan><tspan x="32" dy="16">automatic review sessions excluded.</tspan></text>
+    <text x="32" y="364" font-size="11" fill="#717780"><tspan x="32">來源：一位使用者的 Codex 日誌，2026/8/14–11/11。成本依 OpenAI Standard 價格換算為 API 等值；</tspan><tspan x="32" dy="16">不含自動審查工作階段。</tspan></text>
   </g>
 </svg>

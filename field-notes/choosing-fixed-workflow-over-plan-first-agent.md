@@ -1,163 +1,167 @@
-# Choosing a fixed workflow over a plan-first agent in production customer service
+# 正式環境客服系統：選擇固定工作流程，而非先規劃的代理人
 
-**Contributor:** [@kurt28](https://github.com/kurt28)
+**貢獻者：** [@kurt28](https://github.com/kurt28)
 
-**Source type:** Personal experience; experiment or comparison.
+**來源類型：** 個人經驗；實驗或比較。
 
-**Evidence basis:** The contributor designed and evaluated a private production travel customer-service system. The comparison used the same internal regression suite, model, infrastructure, and aggregation method for both versions and found that the revised system approximately halved p50 and p95 latency calculated across per-case average durations. Prompts, context management, and orchestration changed together, so the comparison does not isolate any single cause. Human-led production evaluation, supported by an LLM judge, indicated consistently high answer correctness. Exact operational figures, implementation details, test cases, and raw results are private. The plan-first design discussed below was considered but never implemented.
+**證據依據：** 貢獻者設計並評估了一套私有的正式環境旅遊客服系統。比較時，兩個版本使用相同的內部迴歸測試套件、模型、基礎設施和彙整方法；結果顯示，以各案例平均耗時計算的 p50 和 p95 延遲，修訂後的系統大約減半。提示詞、上下文管理和編排是一起更改的，因此這項比較無法分離出任何單一原因。以人為主、LLM 評審為輔的正式環境評估顯示，答案正確性一直很高。確切的營運數字、實作細節、測試案例和原始結果都不公開。下文討論的先規劃設計曾列入考慮，但從未實作。
 
-**Course connections:** [Lecture 6: Agent Design Patterns and Scaffolds](../lectures/06-agent-design-patterns-and-scaffolds.md); [Workflows versus agents](../concepts/workflows-vs-agents.md); [Agent harness design](../concepts/agent-harness-design.md).
+**課程連結：** [第 6 講：代理人設計模式與鷹架](../lectures/06-agent-design-patterns-and-scaffolds.md)；[工作流程與代理人](../concepts/workflows-vs-agents.md)；[代理人 harness 設計](../concepts/agent-harness-design.md)。
 
-## Case and context
+## 案例與背景
 
-This case comes from a production travel customer-service system that classifies customer questions, dispatches them to specialized workers, gathers information from customer-service tools, and composes a final response.
+這個案例來自一套正式環境的旅遊客服系統，它會為客戶問題分類、分派給專門的工作者、用客服工具蒐集資訊，再組成最後的回應。
 
-The first deployed version used a ReAct-style loop. After receiving each tool observation, the model decided which tool to call next or whether it had enough information to answer. This gave the model flexibility, but much of the customer-service workflow was already known in advance: the supported intents, worker responsibilities, available tools, and escalation conditions could be defined before an individual request arrived.
+第一個部署的版本採用 ReAct 式迴圈。每次收到工具觀察後，模型會決定接下來呼叫哪個工具，或判斷資訊是否已足以回答。這給了模型彈性，但客服工作流程有很大一部分其實事先就知道：支援的意圖、工作者的職責、可用的工具和轉交人工的條件，都能在個別請求到來之前定義好。
 
-Longer ReAct traces created two operational problems. Repeated model calls and tool observations caused the active context to grow, and some regression cases exceeded the model's context window. In production, a downstream service imposed a request deadline on calls to the customer-service API. The customer-service API and its LLM calls did not impose that deadline. When execution outlasted it, the downstream caller stopped waiting and the frontend showed the user a retry-style message even if the customer-service API completed later.
+較長的 ReAct 執行紀錄造成兩個營運問題。反覆的模型呼叫和工具觀察，使作用中的上下文不斷增長，有些迴歸案例甚至超過模型的上下文視窗。在正式環境中，有一個下游服務對客服 API 的呼叫設有請求期限。這個期限並不是客服 API 或它的 LLM 呼叫所設。執行時間超過期限時，下游呼叫端就停止等待，前端也會向使用者顯示類似請重試的訊息，即使客服 API 之後仍然完成了工作。
 
-The team considered a plan-first Planner that would classify the request, generate a complete tool plan with ordered steps and dependencies, and pass that plan to an executor. The design resembled the plan-first patterns described by ReWOO and LLMCompiler, but it was never implemented. Instead, the team moved stable control flow into a code-defined workflow and kept model judgment at selected semantic decision points.
+團隊曾考慮先規劃的 Planner：為請求分類、產生包含有序步驟和相依關係的完整工具計畫，再把計畫交給執行者。這個設計類似 ReWOO 和 LLMCompiler 描述的先規劃模式，但從未實作。團隊改為把穩定的控制流移到以程式碼定義的工作流程，只在選定的語意決策點保留模型判斷。
 
-The resulting design question was:
+由此產生的設計問題是：
 
-> When the possible customer-service routes are already known, which decisions should remain with the model, and which should move into the harness?
+> 如果可能的客服路線事先就已知，哪些決定應該留給模型，哪些應該移進 harness（代理人執行框架）？
 
-## Approach and evidence
+## 做法與證據
 
-### The ReAct baseline
+### ReAct 基準線
 
-In the initial implementation, the model owned the next-step decision:
+在最初的實作中，下一步由模型決定：
 
 ```mermaid
 flowchart LR
-    U[User request] --> A[ReAct agent]
-    A --> T[Select and call a tool]
-    T --> O[Tool observation]
+    U[使用者請求] --> A[ReAct 代理人]
+    A --> T[選擇並呼叫工具]
+    T --> O[工具觀察]
     O --> A
-    A --> R[Final response]
+    A --> R[最終回應]
 ```
 
-An observation could legitimately change the next action. However, the model also repeatedly rediscovered paths that the customer-service system already knew. Testing had to account for variable tool sequences, growing context, and stopping behavior.
+觀察確實可能改變下一個動作。不過，模型也反覆重新找出客服系統早就知道的路徑。測試時必須考慮多變的工具順序、不斷增長的上下文和停止行為。
 
-### The plan-first design that was not built
+### 沒有實作的先規劃設計
 
-The proposed Planner would have produced a complete plan before execution:
+提議中的 Planner 會在執行之前產生完整計畫：
 
 ```text
-request
-  -> generate an ordered, dependency-aware tool plan
-  -> validate the plan
-  -> execute the tools
-  -> combine the observations
-  -> answer
+請求
+  -> 產生有順序、考慮相依關係的工具計畫
+  -> 驗證計畫
+  -> 執行工具
+  -> 合併觀察
+  -> 回答
 ```
 
-This could have reduced repeated decisions during execution and exposed independent steps for parallel execution. It would also have introduced another model-generated artifact requiring validation. The harness would need to check allowed tools, arguments, ordering, dependencies, recovery paths, and replanning limits.
+這原本可以減少執行期間的重複決定，並找出可平行執行的獨立步驟。但它也會多出一個需要驗證的模型產物。harness 需要檢查允許的工具、引數、順序、相依關係、復原路徑和重新規劃的上限。
 
-Because the common customer-service routes could already be described in code, the team did not implement this design. These are design considerations, not observations from a deployed plan-first system.
+因為常見的客服路線已經能用程式碼描述，團隊沒有實作這個設計。這些是設計考量，不是來自已部署先規劃系統的觀察。
 
-### The current workflow
+### 目前的工作流程
 
-The current system uses a multi-label intent classifier. Handoff is one possible label. If the classifier identifies the handoff intent, the harness short-circuits the remaining workflow and transfers the request to human customer service. No other intent workers execute.
+目前的系統使用多標籤意圖分類器。交接是其中一個可能的標籤。如果分類器辨識出交接意圖，harness 就會略過其餘工作流程，把請求轉給真人客服，不再執行其他意圖工作者。
 
-Otherwise, code maps each identified intent to a predefined worker. When a request contains multiple supported intents, the corresponding workers execute in parallel. Their results are then combined into the final answer.
+否則，程式碼會把每個辨識出的意圖對應到預先定義的工作者。如果請求包含多個支援的意圖，對應的工作者會平行執行，再把結果合併成最終答案。
 
 ```mermaid
 flowchart TD
-    U[User request] --> C[Multi-label intent classifier]
-    C -->|Handoff intent| H[Human customer service]
-    C -->|Supported intents| D[Deterministic dispatcher]
-    D --> W1[Intent worker A]
-    D --> W2[Intent worker B]
-    D --> W3[Intent worker C]
-    W1 --> R[Response composition]
+    U[使用者請求] --> C[多標籤意圖分類器]
+    C -->|交接意圖| H[真人客服]
+    C -->|支援的意圖| D[確定性分派器]
+    D --> W1[意圖工作者 A]
+    D --> W2[意圖工作者 B]
+    D --> W3[意圖工作者 C]
+    W1 --> R[組成回應]
     W2 --> R
     W3 --> R
-    R --> O[Final response]
+    R --> O[最終回應]
 ```
 
-The component is still called a Planner in the implementation, but it does not generate plans, invent subtasks, choose worker dependencies, or construct a new execution graph for each request. Its effective responsibility is multi-label intent classification.
+這個元件在實作中仍叫 Planner，但它不會產生計畫、自創子任務、選擇工作者的相依關係，也不會為每個請求建立新的執行圖。它實際的職責是多標籤意圖分類。
 
-The dispatcher deterministically maps those labels to workers. Each worker receives focused context and an allowlisted tool set for its scope. Models still interpret natural-language requests and tool observations, but the harness owns routing, execution structure, context projection, stopping, and handoff behavior.
+分派器以確定性方式把這些標籤對應到工作者。每個工作者都會收到聚焦的上下文，以及其範圍內允許使用的工具清單。模型仍負責解讀自然語言請求和工具觀察，但路由、執行結構、上下文投影、停止和交接行為都由 harness 掌管。
 
-### Observed results
+### 觀察到的結果
 
-The latency comparison came from a pre-deployment regression runner that called the customer-service API directly; the production downstream service was not part of this measurement path. The comparison used the same internal regression suite, model, and infrastructure for both versions. For each case, repeated execution durations were averaged, then p50 and p95 were calculated across those per-case averages.
+延遲比較來自部署前的迴歸測試執行程式，它直接呼叫客服 API；正式環境的下游服務不在這條量測路徑中。兩個版本使用相同的內部迴歸測試套件、模型和基礎設施。每個案例先把多次執行的耗時取平均，再對這些案例平均值計算 p50 和 p95。
 
-Each execution was measured from the API receiving the request until it returned either a response or an error. Executions ending in an error contributed the actual elapsed time until that error rather than a fixed penalty.
+每次執行都從 API 收到請求開始計時，直到它回傳回應或錯誤為止。以錯誤結束的執行，計入的是到該錯誤為止的實際耗時，而不是固定的懲罰值。
 
-Under this statistic, the revised system approximately halved both p50 and p95 latency. This was a system-level revision: orchestration, prompts, and context management changed together. The result therefore cannot be attributed to replacing ReAct alone.
+以這項統計來看，修訂後系統的 p50 和 p95 延遲都大約減半。這是系統層級的修訂：編排、提示詞和上下文管理一起改變。因此，不能把結果只歸因於換掉 ReAct。
 
-The revised system has also operated under sustained production traffic. Human-led evaluation, with an LLM judge used as supporting evidence, indicated consistently high answer correctness. The ReAct baseline was not evaluated under the same production-quality protocol, so this observation describes the current system rather than a measured quality improvement between the two architectures.
+修訂後的系統也已在持續的正式環境流量下運作。以人為主、LLM 評審作為佐證的評估顯示，答案正確性一直很高。ReAct 基準線並沒有以相同的正式環境品質協定評估，因此這項觀察描述的是目前的系統，而不是量測到兩種架構之間的品質改善。
 
-Intent routing appeared stable in production operation, but it was not evaluated against a separately labeled routing dataset. This is operational evidence rather than a routing-accuracy measurement.
+意圖路由在正式環境運作中看起來穩定，但並未以另外標注的路由資料集評估。這是營運上的證據，不是路由準確率的量測。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-### Move stable control flow to the harness
+<a id="move-stable-control-flow-to-the-harness"></a>
 
-The main change was a transfer of decision ownership:
+### 把穩定的控制流移到 harness
 
-| Decision | ReAct baseline | Current system |
+主要的改變，是決定權的轉移：
+
+| 決定 | ReAct 基準線 | 目前的系統 |
 | --- | --- | --- |
-| Interpret the user's intents | Model | Model |
-| Choose the next worker or tool path | Model after each observation | Code-defined mapping |
-| Define tool order and dependencies | Emerged during the loop | Encoded in worker workflows |
-| Select active context | Growing interaction trace | Harness-projected focused context |
-| Interpret tool observations | Model | Worker model |
-| Handle unsupported requests | Loop and stopping behavior | Explicit handoff intent |
-| Handle multiple intents | Model-directed sequence | Parallel intent workers |
+| 解讀使用者的意圖 | 模型 | 模型 |
+| 選擇下一個工作者或工具路徑 | 模型在每次觀察後決定 | 以程式碼定義的對應 |
+| 定義工具順序與相依關係 | 在迴圈中逐漸形成 | 寫在工作者的工作流程裡 |
+| 選擇作用中的上下文 | 不斷增長的互動紀錄 | 由 harness 投影的聚焦上下文 |
+| 解讀工具觀察 | 模型 | 工作者模型 |
+| 處理不支援的請求 | 迴圈與停止行為 | 明確的交接意圖 |
+| 處理多個意圖 | 由模型主導的順序 | 平行的意圖工作者 |
 
-The current system still uses model judgment where the uncertainty is semantic. It uses code where the route and operational boundary are known.
+目前的系統仍在語意不確定之處使用模型判斷；在路線和操作邊界已知之處，則使用程式碼。
 
-### Plan-first was not the necessary next step
+### 先規劃並不是必要的下一步
 
-ReAct and plan-first patterns solve different problems. ReAct is useful when each observation may require a new decision. A plan-first design is useful when a model can identify dependencies before execution and the resulting plan is worth validating.
+ReAct 與先規劃模式解決的是不同的問題。如果每次觀察都可能需要新的決定，ReAct 就有用。如果模型能在執行前找出相依關係，而且所產生的計畫值得驗證，先規劃的設計就有用。
 
-In this case, many generated plans would have reproduced workflows the system already knew. Generating them dynamically would have added plan validation, recovery, and replanning requirements without clear evidence that those requests needed a new plan. This does not show that plan-first systems are generally ineffective; it explains why the team did not build one for this workflow.
+在這個案例中，許多產生出來的計畫，只會重現系統早就知道的工作流程。動態產生計畫會增加驗證、復原和重新規劃的需求，卻沒有明確證據顯示這些請求需要新的計畫。這並不表示先規劃系統普遍無效；它只說明了團隊為什麼沒有為這個工作流程建置一套。
 
-### Focused context mattered alongside orchestration
+<a id="focused-context-mattered-alongside-orchestration"></a>
 
-Based on the contributor's engineering assessment, focused context was the most important change, followed by orchestration and then prompt revisions. This ordering was not measured through an ablation study.
+### 除了編排，聚焦的上下文也很重要
 
-Focused context reduced irrelevant information presented to each worker. Deterministic dispatch prevented the model from dynamically selecting an unintended worker path after classification. Prompt changes further clarified individual worker responsibilities. These mechanisms changed together, so their individual contributions remain unknown.
+依貢獻者的工程判斷，聚焦的上下文是最重要的改變，其次是編排，再來是提示詞修訂。這個順序並沒有經過消融實驗量測。
 
-### Reduced agency has costs
+聚焦的上下文減少了呈現給每個工作者的無關資訊。確定性分派則防止模型在分類之後，動態選到不該走的工作者路徑。提示詞的更改進一步釐清各工作者的職責。這些機制是一起改變的，因此各自的貢獻仍然未知。
 
-The current design provides lower regression latency, bounded routing paths, smaller worker contexts, clearer responsibilities, and an explicit transition to human customer service. It also reduces flexibility: new intents require code and test changes, fixed workers may not cover novel investigation paths, and a classification mistake can prevent the correct worker from seeing the request.
+### 降低自主性有其代價
 
-If a future intent cannot be handled with a bounded set of conditions, the global dispatcher could remain fixed while that worker uses a local planner. This is a possible design boundary, not a current implementation plan.
+目前的設計帶來較低的迴歸測試延遲、有界的路由路徑、較小的工作者上下文、較清楚的職責，以及明確轉接真人客服的機制。但它也降低了彈性：新意圖需要更改程式碼和測試，固定的工作者可能無法涵蓋新的調查路徑，而分類錯誤可能讓正確的工作者看不到請求。
 
-## Course connections
+如果未來某個意圖無法用有限的條件處理，可以維持全域分派器固定不變，只讓該工作者使用局部的規劃者。這是可能的設計邊界，不是目前的實作計畫。
 
-[Lecture 6, Part 1](../lectures/06-agent-design-patterns-and-scaffolds.md#part-1-workflows-versus-agents-pdf-pages-1-12) asks where control flow lives. The lecture places model components, code-orchestrated workflows, and model-directed agents along a spectrum rather than treating them as mutually exclusive categories ([PDF pages 9-12](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=9)).
+## 課程連結
 
-The ReAct baseline placed next-step control in the model. The current system places routing and execution structure in code while retaining model judgment inside classification and worker steps. I interpret it as a code-orchestrated workflow with bounded model decisions.
+[第 6 講第 1 部分](../lectures/06-agent-design-patterns-and-scaffolds.md#part-1-workflows-versus-agents-pdf-pages-1-12)問的是控制流位在哪裡。本講把模型元件、程式碼編排的工作流程和模型主導的代理人放在同一道光譜上，而不是當成互斥的類別（[PDF 第 9-12 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=9)）。
 
-[Lecture 6, Part 2](../lectures/06-agent-design-patterns-and-scaffolds.md#part-2-workflow-design-patterns-pdf-pages-13-30) describes routing as selecting among destinations that are known in advance and parallelization as running independent work concurrently ([PDF pages 17-18](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=17)). The current system composes these patterns: the classifier selects known intents, and multiple intent workers can run in parallel. It is not orchestrator-workers because the classifier does not invent subtasks or create a new worker graph for each request.
+ReAct 基準線把下一步的控制放在模型裡。目前的系統則把路由和執行結構放在程式碼裡，同時在分類與工作者步驟中保留模型判斷。我把它解讀為由程式碼編排、模型決定範圍有限的工作流程。
 
-[Lecture 6, Part 3](../lectures/06-agent-design-patterns-and-scaffolds.md#part-3-reasoning-and-acting-patterns-pdf-pages-31-54) contrasts ReAct's decision after each observation with plan-first patterns such as ReWOO and LLMCompiler ([PDF pages 32-54](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=32)). This case used the first pattern, considered but did not implement the second, and eventually encoded stable routes directly in its harness.
+[第 6 講第 2 部分](../lectures/06-agent-design-patterns-and-scaffolds.md#part-2-workflow-design-patterns-pdf-pages-13-30)把路由描述為在事先已知的目的地之間做選擇，把平行化描述為同時執行獨立的工作（[PDF 第 17-18 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=17)）。目前的系統組合了這兩種模式：分類器選出已知的意圖，多個意圖工作者可以平行執行。它不是編排者-工作者模式，因為分類器不會自創子任務，也不會為每個請求建立新的工作者圖。
 
-[Agent harness design](../concepts/agent-harness-design.md) identifies tool surface, context, execution, stopping, and permissions as surrounding software choices. The revision in this case changed several of those choices together. The latency result should therefore be understood as a system and harness comparison, not as a model-only result.
+[第 6 講第 3 部分](../lectures/06-agent-design-patterns-and-scaffolds.md#part-3-reasoning-and-acting-patterns-pdf-pages-31-54)比較了 ReAct 在每次觀察後做決定的方式，與 ReWOO、LLMCompiler 等先規劃模式（[PDF 第 32-54 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=32)）。這個案例使用了第一種模式，考慮過第二種但沒有實作，最後則把穩定的路線直接寫進 harness。
 
-These connections are my application of the course material to a production system. They are not claims made by Stanford or conclusions demonstrated by the lecture's examples.
+[代理人 harness 設計](../concepts/agent-harness-design.md)把工具介面、上下文、執行、停止和權限，列為模型周邊的軟體選擇。這個案例的修訂一次改變了其中好幾項。因此，延遲結果應理解為系統與 harness 的比較，而不是只由模型造成的結果。
 
-## Limits and open questions
+這些連結是我把課程內容套用到正式環境系統的結果，並不是 Stanford 的主張，也不是課程例子所證明的結論。
 
-The implementation, regression dataset, production conversations, and raw evaluation results are private. Exact latency, traffic-volume, deadline, and answer-correctness figures are omitted because they come from a private production system. Readers cannot independently reproduce the comparison.
+## 限制與未解問題
 
-The revision changed orchestration, prompts, and context management together, so the comparison does not establish the causal contribution of any single change. Repeated runs were aggregated at the case level before the reported percentile comparison, which hides some run-to-run variance.
+實作、迴歸測試資料集、正式環境對話和原始評估結果都不公開。確切的延遲、流量、期限和答案正確性數字均予省略，因為它們來自私有的正式環境系統。讀者無法獨立重現這項比較。
 
-The downstream request deadline existed only in the production call path; it was not part of the pre-deployment regression runner. The runner called the customer-service API directly and measured its time to a response or error. The production deadline is therefore an operational constraint motivating the latency work, not part of the regression protocol.
+這次修訂同時改變了編排、提示詞和上下文管理，因此比較結果無法確立任何單一改變的因果貢獻。在計算回報的百分位數之前，重複執行的結果已先在案例層級彙整，這會掩蓋部分各次執行之間的差異。
 
-The production correctness observation applies only to the current system. There is no corresponding ReAct result under the same quality-evaluation protocol. No separately labeled evaluation establishes intent-routing accuracy, and the absence of reported routing problems is not an accuracy estimate.
+下游的請求期限只存在於正式環境的呼叫路徑，並不屬於部署前的迴歸測試執行程式。執行程式直接呼叫客服 API，量測到回應或錯誤為止的時間。因此，正式環境的期限是促使我們改善延遲的營運限制，不是迴歸測試協定的一部分。
 
-Finally, the dependency-aware Planner was never implemented. Its validation cost explains why the team did not pursue it; it is not an empirical comparison with the deployed architectures.
+正式環境的正確性觀察只適用於目前的系統，並沒有在相同品質評估協定下的 ReAct 對應結果。沒有另外標注的評估能確立意圖路由的準確率，而沒有收到路由問題的回報，也不等於對準確率的估計。
 
-Open questions include:
+最後，考慮相依關係的 Planner 從未實作。它的驗證成本說明了團隊為什麼沒有採用，但這不是與已部署架構的實證比較。
 
-- How much of the latency change came from focused context, orchestration, and prompt changes individually?
-- Would raw-run percentiles reveal tail behavior hidden by per-case aggregation?
-- Which future intents, if any, would benefit from a local observation-driven planner?
-- How should a local planner be bounded so that only requests needing that flexibility pay its latency and validation cost?
-- At what point does maintaining a fixed worker graph become more costly than validating generated plans?
+未解問題包括：
+
+- 延遲的改變，分別有多少來自聚焦的上下文、編排和提示詞更改？
+- 直接對每次執行計算百分位數，是否會揭露被案例彙整掩蓋的尾端行為？
+- 未來有哪些意圖（如果有的話）會受益於由觀察驅動的局部規劃者？
+- 該如何限制局部規劃者，讓只有需要這種彈性的請求才付出它的延遲與驗證成本？
+- 到什麼程度時，維護固定的工作者圖會比驗證產生出來的計畫更昂貴？

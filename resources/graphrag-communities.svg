@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="828" viewBox="0 0 640 828" role="img" aria-labelledby="title description">
-  <title id="title">GraphRAG: from communities to an answer</title>
-  <desc id="description">During indexing, extracted entities and relationships form communities. Community A centers on Orion Cloud: revenue growth 3%, reporting period Q2 2025, development team Orion Team. Community B centers on Nova Edge: revenue growth not shown, reporting period Q2 2025, development team Nova Team. Each community gets a summary: Orion Cloud's growth and Nova Edge's growth. For a broad question, such as 'What are the main trends across product lines?', each community summary yields a partial answer, and the partial answers are combined into the final answer.</desc>
+  <title id="title">GraphRAG：從社群到答案</title>
+  <desc id="description">建立索引時，擷取出的實體與關係形成社群。社群 A 以 Orion Cloud 為中心：營收成長 3%、報告期間 Q2 2025、開發團隊 Orion Team。社群 B 以 Nova Edge 為中心：營收成長未顯示、報告期間 Q2 2025、開發團隊 Nova Team。每個社群都有一份摘要：Orion Cloud 的成長與 Nova Edge 的成長。對於廣泛的問題，例如「各產品線的主要趨勢是什麼？」，每份社群摘要會產生一個部分答案，再把部分答案合併成最終答案。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -58,78 +58,78 @@
   </style>
 
   <rect class="background" width="640" height="828" rx="8"/>
-  <text class="heading" x="24" y="46">GraphRAG: from communities to an answer</text>
-  <text class="sub muted" x="24" y="80">Built once during indexing, then used for broad questions.</text>
-  <text class="label c-teal" x="24" y="132">During indexing</text>
+  <text class="heading" x="24" y="46">GraphRAG：從社群到答案</text>
+  <text class="sub muted" x="24" y="80">建立索引時建一次，再用來回答廣泛的問題。</text>
+  <text class="label c-teal" x="24" y="132">建立索引時</text>
   <rect class="f-neutral" x="24" y="150" width="288" height="236" rx="8"/>
-  <text class="tag muted" x="40" y="178">Community A</text>
+  <text class="tag muted" x="40" y="178">社群 A</text>
   <rect class="f-teal" x="36" y="262" width="92" height="60" rx="8"/>
   <text class="bodyb" x="82" y="286.6" text-anchor="middle">Orion</text>
   <text class="bodyb" x="82" y="310" text-anchor="middle">Cloud</text>
   <rect class="f-neutral" x="152" y="194" width="150" height="52" rx="8"/>
-  <text class="small" x="227" y="213.9" text-anchor="middle">Revenue growth</text>
+  <text class="small" x="227" y="213.9" text-anchor="middle">營收成長</text>
   <text class="bodyb" x="227" y="236.7" text-anchor="middle">3%</text>
   <path class="connector" d="M128 292 L150 220"/>
   <path class="connector" d="M152.6 230.2 L150 220 L142.1 227.0"/>
   <rect class="f-neutral" x="152" y="256" width="150" height="52" rx="8"/>
-  <text class="small" x="227" y="275.9" text-anchor="middle">Reporting period</text>
+  <text class="small" x="227" y="275.9" text-anchor="middle">報告期間</text>
   <text class="bodyb" x="227" y="298.7" text-anchor="middle">Q2 2025</text>
   <path class="connector" d="M128 292 L150 282"/>
   <path class="connector" d="M144.1 290.7 L150 282 L139.5 280.7"/>
   <rect class="f-neutral" x="152" y="318" width="150" height="52" rx="8"/>
-  <text class="small" x="227" y="337.9" text-anchor="middle">Development team</text>
+  <text class="small" x="227" y="337.9" text-anchor="middle">開發團隊</text>
   <text class="bodyb" x="227" y="360.7" text-anchor="middle">Orion Team</text>
   <path class="connector" d="M128 292 L150 344"/>
   <path class="connector" d="M141.4 337.9 L150 344 L151.6 333.6"/>
   <rect class="f-pink" x="24" y="418" width="288" height="64" rx="8"/>
-  <text class="bodyb" x="168" y="445.9" text-anchor="middle">Community summary</text>
-  <text class="small muted" x="168" y="467.3" text-anchor="middle">Orion Cloud's growth</text>
+  <text class="bodyb" x="168" y="445.9" text-anchor="middle">社群摘要</text>
+  <text class="small muted" x="168" y="467.3" text-anchor="middle">Orion Cloud 的成長</text>
   <path class="connector" d="M168 388 L168 416"/>
   <path class="connector" d="M162.5 407.0 L168 416 L173.5 407.0"/>
   <rect class="f-neutral" x="328" y="150" width="288" height="236" rx="8"/>
-  <text class="tag muted" x="344" y="178">Community B</text>
+  <text class="tag muted" x="344" y="178">社群 B</text>
   <rect class="f-teal" x="340" y="262" width="92" height="60" rx="8"/>
   <text class="bodyb" x="386" y="286.6" text-anchor="middle">Nova</text>
   <text class="bodyb" x="386" y="310" text-anchor="middle">Edge</text>
   <rect class="f-neutral" x="456" y="194" width="150" height="52" rx="8"/>
-  <text class="small" x="531" y="213.9" text-anchor="middle">Revenue growth</text>
+  <text class="small" x="531" y="213.9" text-anchor="middle">營收成長</text>
   <text class="bodyb" x="531" y="236.7" text-anchor="middle">…</text>
   <path class="connector" d="M432 292 L454 220"/>
   <path class="connector" d="M456.6 230.2 L454 220 L446.1 227.0"/>
   <rect class="f-neutral" x="456" y="256" width="150" height="52" rx="8"/>
-  <text class="small" x="531" y="275.9" text-anchor="middle">Reporting period</text>
+  <text class="small" x="531" y="275.9" text-anchor="middle">報告期間</text>
   <text class="bodyb" x="531" y="298.7" text-anchor="middle">Q2 2025</text>
   <path class="connector" d="M432 292 L454 282"/>
   <path class="connector" d="M448.1 290.7 L454 282 L443.5 280.7"/>
   <rect class="f-neutral" x="456" y="318" width="150" height="52" rx="8"/>
-  <text class="small" x="531" y="337.9" text-anchor="middle">Development team</text>
+  <text class="small" x="531" y="337.9" text-anchor="middle">開發團隊</text>
   <text class="bodyb" x="531" y="360.7" text-anchor="middle">Nova Team</text>
   <path class="connector" d="M432 292 L454 344"/>
   <path class="connector" d="M445.4 337.9 L454 344 L455.6 333.6"/>
   <rect class="f-pink" x="328" y="418" width="288" height="64" rx="8"/>
-  <text class="bodyb" x="472" y="445.9" text-anchor="middle">Community summary</text>
-  <text class="small muted" x="472" y="467.3" text-anchor="middle">Nova Edge's growth</text>
+  <text class="bodyb" x="472" y="445.9" text-anchor="middle">社群摘要</text>
+  <text class="small muted" x="472" y="467.3" text-anchor="middle">Nova Edge 的成長</text>
   <path class="connector" d="M472 388 L472 416"/>
   <path class="connector" d="M466.5 407.0 L472 416 L477.5 407.0"/>
   <path class="rule" d="M24 512 L616 512"/>
-  <text class="label c-blue" x="24" y="552">For a broad question</text>
+  <text class="label c-blue" x="24" y="552">對於廣泛的問題</text>
   <rect class="f-blue" x="170" y="570" width="300" height="64" rx="8"/>
-  <text class="bodyb" x="320" y="596.6" text-anchor="middle">What are the main trends</text>
-  <text class="bodyb" x="320" y="620" text-anchor="middle">across product lines?</text>
+  <text class="bodyb" x="320" y="596.6" text-anchor="middle">各產品線的主要</text>
+  <text class="bodyb" x="320" y="620" text-anchor="middle">趨勢是什麼？</text>
   <rect class="f-neutral" x="24" y="670" width="288" height="52" rx="8"/>
-  <text class="bodyb" x="168" y="702.3" text-anchor="middle">Partial answer A</text>
+  <text class="bodyb" x="168" y="702.3" text-anchor="middle">部分答案 A</text>
   <path class="connector" d="M64 484 L64 668"/>
   <path class="connector" d="M58.5 659.0 L64 668 L69.5 659.0"/>
   <path class="connector" d="M250 636 L250 668"/>
   <path class="connector" d="M244.5 659.0 L250 668 L255.5 659.0"/>
   <rect class="f-neutral" x="328" y="670" width="288" height="52" rx="8"/>
-  <text class="bodyb" x="472" y="702.3" text-anchor="middle">Partial answer B</text>
+  <text class="bodyb" x="472" y="702.3" text-anchor="middle">部分答案 B</text>
   <path class="connector" d="M576 484 L576 668"/>
   <path class="connector" d="M570.5 659.0 L576 668 L581.5 659.0"/>
   <path class="connector" d="M390 636 L390 668"/>
   <path class="connector" d="M384.5 659.0 L390 668 L395.5 659.0"/>
   <rect class="f-neutral" x="170" y="756" width="300" height="52" rx="8"/>
-  <text class="bodyb" x="320" y="788.3" text-anchor="middle">Combine into the final answer</text>
+  <text class="bodyb" x="320" y="788.3" text-anchor="middle">合併成最終答案</text>
   <path class="connector" d="M168 724 L168 740 L260 740 L260 754"/>
   <path class="connector" d="M254.5 745.0 L260 754 L265.5 745.0"/>
   <path class="connector" d="M472 724 L472 740 L380 740 L380 754"/>

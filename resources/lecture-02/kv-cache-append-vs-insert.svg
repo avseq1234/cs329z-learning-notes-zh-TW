@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="444" viewBox="0 0 640 444" role="img" aria-labelledby="title description">
-  <title id="title">Add context at the end to keep the KV cache</title>
-  <desc id="description">Redrawn from Lecture 2, PDF pages 168 and 169. Top: the context The class was about is cached. Appending a new token at the end leaves the earlier positions unchanged, so their cached keys and values can be reused and only the new token is computed. Bottom: inserting Actually at the start shifts every later token to a new position, so all of their position embeddings change and the cache is invalidated.</desc>
+  <title id="title">把上下文加在最後，以保留 KV cache</title>
+  <desc id="description">依第 2 講 PDF 第 168 與 169 頁重繪。上：The class was about 這段上下文已快取。在最後附加新 token，先前的位置不變，所以可以重複使用它們快取的鍵與值，只需計算新的 token。下：在開頭插入 Actually，會讓之後每個 token 都移到新的位置，所以它們的位置嵌入全部改變，快取失效。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,50 +61,50 @@
   </style>
 
   <rect class="background" width="640" height="444" rx="8"/>
-  <text class="heading" x="24" y="46">Add context at the end</text>
-  <text class="sub muted" x="24" y="80">Why inserting earlier text invalidates the KV cache</text>
-  <text class="bodyb c-teal" x="24" y="122">Append: earlier positions stay put</text>
-  <text class="small muted" x="76" y="150" text-anchor="middle">position 1</text>
+  <text class="heading" x="24" y="46">把上下文加在最後</text>
+  <text class="sub muted" x="24" y="80">為什麼在前面插入文字會讓 KV cache 失效</text>
+  <text class="bodyb c-teal" x="24" y="122">附加：先前的位置不變</text>
+  <text class="small muted" x="76" y="150" text-anchor="middle">位置 1</text>
   <rect class="f-teal" x="24" y="160" width="104" height="40" rx="8"/>
   <text class="bodyb" x="76" y="186.3" text-anchor="middle">The</text>
-  <text class="small c-teal" x="76" y="222" text-anchor="middle">reuse cache</text>
-  <text class="small muted" x="194" y="150" text-anchor="middle">position 2</text>
+  <text class="small c-teal" x="76" y="222" text-anchor="middle">重用快取</text>
+  <text class="small muted" x="194" y="150" text-anchor="middle">位置 2</text>
   <rect class="f-teal" x="142" y="160" width="104" height="40" rx="8"/>
   <text class="bodyb" x="194" y="186.3" text-anchor="middle">class</text>
-  <text class="small c-teal" x="194" y="222" text-anchor="middle">reuse cache</text>
-  <text class="small muted" x="312" y="150" text-anchor="middle">position 3</text>
+  <text class="small c-teal" x="194" y="222" text-anchor="middle">重用快取</text>
+  <text class="small muted" x="312" y="150" text-anchor="middle">位置 3</text>
   <rect class="f-teal" x="260" y="160" width="104" height="40" rx="8"/>
   <text class="bodyb" x="312" y="186.3" text-anchor="middle">was</text>
-  <text class="small c-teal" x="312" y="222" text-anchor="middle">reuse cache</text>
-  <text class="small muted" x="430" y="150" text-anchor="middle">position 4</text>
+  <text class="small c-teal" x="312" y="222" text-anchor="middle">重用快取</text>
+  <text class="small muted" x="430" y="150" text-anchor="middle">位置 4</text>
   <rect class="f-teal" x="378" y="160" width="104" height="40" rx="8"/>
   <text class="bodyb" x="430" y="186.3" text-anchor="middle">about</text>
-  <text class="small c-teal" x="430" y="222" text-anchor="middle">reuse cache</text>
-  <text class="small muted" x="548" y="150" text-anchor="middle">position 5</text>
+  <text class="small c-teal" x="430" y="222" text-anchor="middle">重用快取</text>
+  <text class="small muted" x="548" y="150" text-anchor="middle">位置 5</text>
   <rect class="f-amber" x="496" y="160" width="104" height="40" rx="8" stroke-dasharray="6 5"/>
-  <text class="bodyb" x="548" y="186.3" text-anchor="middle">+ new</text>
-  <text class="small c-amber" x="548" y="222" text-anchor="middle">compute</text>
-  <text class="bodyb c-pink" x="24" y="262">Insert at the start: every position shifts</text>
-  <text class="small muted" x="76" y="290" text-anchor="middle">position 1</text>
+  <text class="bodyb" x="548" y="186.3" text-anchor="middle">+ 新</text>
+  <text class="small c-amber" x="548" y="222" text-anchor="middle">計算</text>
+  <text class="bodyb c-pink" x="24" y="262">插入開頭：每個位置都移動</text>
+  <text class="small muted" x="76" y="290" text-anchor="middle">位置 1</text>
   <rect class="f-amber" x="24" y="300" width="104" height="40" rx="8" stroke-dasharray="6 5"/>
   <text class="bodyb" x="76" y="326.3" text-anchor="middle">Actually</text>
-  <text class="small c-amber" x="76" y="362" text-anchor="middle">compute</text>
-  <text class="small muted" x="194" y="290" text-anchor="middle">position 2</text>
+  <text class="small c-amber" x="76" y="362" text-anchor="middle">計算</text>
+  <text class="small muted" x="194" y="290" text-anchor="middle">位置 2</text>
   <rect class="f-pink" x="142" y="300" width="104" height="40" rx="8"/>
   <text class="bodyb" x="194" y="326.3" text-anchor="middle">The</text>
-  <text class="small c-pink" x="194" y="362" text-anchor="middle">recompute</text>
-  <text class="small muted" x="312" y="290" text-anchor="middle">position 3</text>
+  <text class="small c-pink" x="194" y="362" text-anchor="middle">重新計算</text>
+  <text class="small muted" x="312" y="290" text-anchor="middle">位置 3</text>
   <rect class="f-pink" x="260" y="300" width="104" height="40" rx="8"/>
   <text class="bodyb" x="312" y="326.3" text-anchor="middle">class</text>
-  <text class="small c-pink" x="312" y="362" text-anchor="middle">recompute</text>
-  <text class="small muted" x="430" y="290" text-anchor="middle">position 4</text>
+  <text class="small c-pink" x="312" y="362" text-anchor="middle">重新計算</text>
+  <text class="small muted" x="430" y="290" text-anchor="middle">位置 4</text>
   <rect class="f-pink" x="378" y="300" width="104" height="40" rx="8"/>
   <text class="bodyb" x="430" y="326.3" text-anchor="middle">was</text>
-  <text class="small c-pink" x="430" y="362" text-anchor="middle">recompute</text>
-  <text class="small muted" x="548" y="290" text-anchor="middle">position 5</text>
+  <text class="small c-pink" x="430" y="362" text-anchor="middle">重新計算</text>
+  <text class="small muted" x="548" y="290" text-anchor="middle">位置 5</text>
   <rect class="f-pink" x="496" y="300" width="104" height="40" rx="8"/>
   <text class="bodyb" x="548" y="326.3" text-anchor="middle">about</text>
-  <text class="small c-pink" x="548" y="362" text-anchor="middle">recompute</text>
-  <text class="small muted" x="24" y="404">Each token's position is part of its representation, so a shift</text>
-  <text class="small muted" x="24" y="426">changes the keys and values of every token after the insertion.</text>
+  <text class="small c-pink" x="548" y="362" text-anchor="middle">重新計算</text>
+  <text class="small muted" x="24" y="404">每個 token 的位置都是其表示的一部分，因此位置一移動，</text>
+  <text class="small muted" x="24" y="426">插入處之後每個 token 的鍵與值都會改變。</text>
 </svg>

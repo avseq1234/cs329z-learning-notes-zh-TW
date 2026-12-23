@@ -1,58 +1,58 @@
-# τ²-Bench: When Users Can Act Through Tools Too
+# τ²-Bench：使用者也能透過工具行動時
 
-> Lecture 4 companion draft. This is a practical extension to the lecture, not a transcription of its slides.
+> 第 4 講延伸閱讀草稿。這是課堂的實務延伸，不是投影片的逐字紀錄。
 
-**Course connection:** [Lecture 4, PDF pp. 63–66][lecture-slides].
+**課程連結：** [第 4 講，PDF 第 63–66 頁][lecture-slides]。
 
-**Question:** When users also need to act through tools to complete a task, how can we evaluate whether an agent guides them effectively, rather than only whether the agent can reason and call tools on its own?
+**問題：** 如果使用者也必須透過工具行動才能完成任務，我們要如何評估代理人能不能有效引導使用者，而不只是評估代理人自己能不能推理與呼叫工具？
 
-**Reading time:** about 5 minutes.
+**閱讀時間：** 約 5 分鐘。
 
-## PDF pages 63–66: τ-bench in the lecture
+## PDF 第 63–66 頁：課堂上的 τ-bench
 
-Lecture 4 introduces τ-bench after BFCL and ToolBench as an evaluation of multi-turn tool use. PDF page 63 shows a simulated user, an agent, domain tools, and a policy the agent must follow while responding to the user's request. PDF page 64 distinguishes pass@k from pass<sup>k</sup>: the first asks whether at least one of k sampled runs succeeds; the second asks whether all k runs succeed. PDF page 66 notes that the τ-bench family has since been extended, so scores across versions or domains should not be compared without accounting for those differences.
+第 4 講在 BFCL 與 ToolBench 之後介紹 τ-bench，用來評估多回合的工具使用。PDF 第 63 頁呈現模擬使用者、代理人、領域工具，以及代理人在回應使用者請求時必須遵守的政策。PDF 第 64 頁區分 pass@k 與 pass<sup>k</sup>：前者問 k 次取樣執行中是否至少有一次成功；後者問 k 次執行是否全部成功。PDF 第 66 頁指出，τ-bench 系列之後又有擴充，所以比較不同版本或領域的分數時，必須考慮這些差異。
 
-In the original τ-bench airline and retail tasks, the agent can use tools to change the state of the external world, while the simulated user mainly provides goals, preferences, and information. This setup can test whether an agent completes multi-turn service tasks, but does not directly test a situation where a user must follow the agent's instructions and act on their own device.
+在原本 τ-bench 的航空與零售任務中，代理人可以用工具改變外部世界的狀態，模擬使用者則主要提供目標、偏好與資訊。這種設定可以測試代理人能否完成多回合的服務任務，但沒有直接測試另一種情況：使用者必須依照代理人的指示，在自己的裝置上操作。
 
-## Practical extension: τ²-Bench adds dual control
+## 實務延伸：τ²-Bench 加入雙重控制
 
-Barres et al.'s [τ²-Bench paper](https://arxiv.org/abs/2506.07982) extends τ-bench with a **dual-control** environment in a new telecom domain. The benchmark models a shared world with separate agent and user databases. Both the agent and the simulated user can call their respective tools and change state, but they have different observations and action scopes. For example, the agent can check network status while the user follows its instructions to toggle airplane mode or reseat a SIM card. The task therefore tests not only the agent's reasoning and tool use, but also whether it can guide the user through the required actions in conversation.
+Barres et al. 的 [τ²-Bench 論文](https://arxiv.org/abs/2506.07982)在新的電信領域中，以**雙重控制**（dual-control）環境擴充 τ-bench。這個基準測試（benchmark）模擬一個共享的世界，代理人與使用者各有自己的資料庫。代理人與模擬使用者都能呼叫各自的工具並改變狀態，但兩者的觀察與動作範圍不同。例如，代理人可以檢查網路狀態，使用者則依照指示切換飛航模式，或重新插入 SIM 卡。因此，這項任務不只測試代理人的推理與工具使用，也測試它能不能在對話中引導使用者完成必要的動作。
 
-The paper models the telecom domain as a Dec-POMDP and builds verifiable tasks compositionally. The authors combine atomic subtasks to generate 2,285 candidate tasks, then sample 114 for a balanced evaluation. Each task has an initial state, a solution, and assertions that check whether the goal was reached. The telecom experiments use these assertions to score task success. The authors also constrain the user simulator through its available tools and observable state, so its actions have explicit capability boundaries instead of relying only on natural-language instructions. Each task is run four times, and the paper reports pass<sup>k</sup> reliability metrics.
+論文把電信領域建模成 Dec-POMDP，並以組合方式建構可驗證的任務。作者組合原子子任務，產生 2,285 個候選任務，再從中抽樣 114 個做平衡的評估。每項任務都有初始狀態、解法，以及檢查目標是否達成的斷言。電信實驗使用這些斷言來評定任務是否成功。作者也透過可用的工具與可觀察的狀態來約束使用者模擬器，讓它的動作有明確的能力界線，而不是只靠自然語言指示。每項任務執行四次，論文回報的是 pass<sup>k</sup> 可靠度指標。
 
-### Ablations: separating reasoning from collaboration
+### 消融實驗：把推理與協作分開
 
-The authors compare three modes in the telecom domain:
+作者在電信領域比較了三種模式：
 
-| Mode | What the agent receives or can do | Main aspect examined |
+| 模式 | 代理人收到什麼或能做什麼 | 主要檢驗的面向 |
 | --- | --- | --- |
-| Default | The agent and simulated user collaborate through conversation and use their respective tools. | Combined reasoning, communication, and coordination. |
-| No-User | The agent receives a summary of the user's problem and success criteria, and takes over the tools normally used by the user. | The agent's reasoning and tool use without user coordination. |
-| Oracle Plan | The agent receives the sequence of tool calls needed to solve the task, including actions for both the agent and user. | Collaboration to execute a known plan, with less planning burden. |
+| Default | 代理人與模擬使用者透過對話協作，並使用各自的工具。 | 推理、溝通與協調的綜合表現。 |
+| No-User | 代理人收到使用者問題與成功條件的摘要，並接手平常由使用者操作的工具。 | 不需與使用者協調時，代理人的推理與工具使用。 |
+| Oracle Plan | 代理人收到解決任務所需的工具呼叫順序，包括代理人與使用者雙方的動作。 | 在規劃負擔較低的情況下，協作執行已知計畫的能力。 |
 
-In the paper's setup, moving from No-User to Default reduces pass<sup>1</sup> by 18 percentage points for GPT-4.1 and 25 percentage points for o4-mini. The gap shows that an agent's ability to solve a task on its own does not guarantee that it can guide a user who shares control of the environment. These results are specific to the paper's models and telecom tasks; they should not be treated as a fixed “communication penalty” for all models or customer-support tasks.
+在論文的設定下，從 No-User 換到 Default，GPT-4.1 的 pass<sup>1</sup> 下降 18 個百分點，o4-mini 下降 25 個百分點。這個落差顯示，代理人能獨自解決任務，不保證它能引導同樣掌控環境的使用者。這些結果只適用於論文所用的模型與電信任務，不應視為所有模型或客服任務都適用的固定「溝通代價」。
 
-### The simulated user needs evaluation too
+### 模擬使用者本身也需要評估
 
-The authors manually reviewed conversation traces generated with GPT-4.1 as both the agent and user simulator. Two annotators reviewed each trace and classified user-simulator errors as **critical**, meaning they could prevent task completion, or **benign**, meaning they did not prevent completion. The annotated sample contained 100 airline conversations, 50 retail conversations, and 50 telecom conversations. The total error rates were 47% for airline (13% critical), 40% for retail (12% critical), and 16% for telecom (6% critical). The telecom domain had the lowest reported error rate, but the cross-domain comparison does not isolate tool constraints as the only cause. Errors were not eliminated: annotators still found three critical errors among the 50 telecom conversations. The paper is internally inconsistent here: the Table 2 caption says that no critical telecom errors were reported, while its data row and accompanying text both report 3 (6%). This draft follows the table row and accompanying text.
+作者人工審查了以 GPT-4.1 同時擔任代理人與使用者模擬器所產生的對話紀錄。每份紀錄由兩位標註者審查，並把使用者模擬器的錯誤分成兩類：**嚴重（critical）**，表示可能妨礙任務完成；或**無害（benign）**，表示不妨礙完成。標註的樣本包含 100 段航空對話、50 段零售對話與 50 段電信對話。總錯誤率分別是航空 47%（嚴重 13%）、零售 40%（嚴重 12%）與電信 16%（嚴重 6%）。電信領域回報的錯誤率最低，但跨領域的比較並未證明工具約束是唯一的原因。錯誤也沒有完全消除：標註者仍在 50 段電信對話中找到三個嚴重錯誤。論文在這裡前後不一致：Table 2 的表說寫著電信領域沒有回報嚴重錯誤，但資料列與相關內文都回報了 3 個（6%）。這份草稿採用表格資料列與相關內文的說法。
 
-This result is a reminder that a failed task is not necessarily the agent's fault. If a user simulator omits a constraint, ends the conversation early, or changes state incorrectly, a final success score can attribute a simulator problem to the agent. Task correctness, implementation, and user-simulator quality therefore need to be checked separately.
+這項結果提醒我們，任務失敗不一定是代理人的錯。如果使用者模擬器漏掉某項限制、過早結束對話，或錯誤地改變狀態，最終的成功分數就可能把模擬器的問題算到代理人頭上。因此，任務正確性、實作與使用者模擬器的品質，需要分開檢查。
 
-## Reading the result through the course concepts
+## 用課程概念解讀結果
 
-1. **Tool use can involve actions on both sides of the conversation.** Real support tasks may require the user and agent to take different actions. Conversation then becomes the interface for coordinating control, so evaluating only the agent's API choices or the final database state misses part of the task.
-2. **Ablations help locate bottlenecks.** The Default–No-User gap estimates the added difficulty of user collaboration. Oracle Plan reduces the planning burden to examine what coordination problems remain when the action sequence is known. These modes help diagnose failures, but the differences still depend on the benchmark's mode design and task distribution.
-3. **Reliability metrics need error analysis.** Lecture 4 uses pass<sup>k</sup> to ask whether runs succeed consistently; τ²-Bench also inspects user-simulator errors. Scores describe outcomes, while traces and error annotations help explain them.
+1. **工具使用可能涉及對話雙方的動作。** 真實的客服任務，可能需要使用者與代理人各自採取不同的動作。這時對話就成為協調控制權的介面，所以只評估代理人的 API 選擇或最終資料庫狀態，會漏掉任務的一部分。
+2. **消融實驗有助於找出瓶頸。** Default 與 No-User 之間的落差，可以估計與使用者協作所增加的難度。Oracle Plan 則減輕規劃負擔，用來檢視在動作順序已知時，還剩下哪些協調問題。這些模式有助於診斷失敗，但差異仍取決於基準測試的模式設計與任務分布。
+3. **可靠度指標需要搭配錯誤分析。** 第 4 講用 pass<sup>k</sup> 問各次執行是否穩定成功；τ²-Bench 還檢視使用者模擬器的錯誤。分數描述結果，執行紀錄與錯誤標註則幫助解釋結果。
 
-### Check your understanding
+### 檢查你的理解
 
-1. Why is the difference between No-User and Default not a direct measure of an agent's “pure communication ability”?
-2. Why manually review simulated-user traces even when task completion is checked against a verifiable final state?
-3. What can—and cannot—be concluded from finding three critical user errors in 50 telecom conversations?
+1. 為什麼 No-User 與 Default 之間的差距，不能直接衡量代理人的「純溝通能力」？
+2. 即使任務完成與否已對照可驗證的最終狀態檢查，為什麼還要人工審查模擬使用者的紀錄？
+3. 在 50 段電信對話中找到三個使用者的嚴重錯誤，可以得出什麼結論，又不能得出什麼結論？
 
-## Sources
+## 資料來源
 
-- [CS 329Z Lecture 4 slides][lecture-slides], PDF pp. 63–66.
+- [CS 329Z 第 4 講投影片][lecture-slides]，PDF 第 63–66 頁。
 - Barres, V. et al., [“τ²-Bench: Evaluating Conversational Agents in a Dual-Control Environment”](https://arxiv.org/abs/2506.07982), arXiv:2506.07982 (2025), §§1, 3, 4.2–4.3.
 - Yao, S. et al., [“τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains”](https://arxiv.org/abs/2406.12045), arXiv:2406.12045 (2024).
 

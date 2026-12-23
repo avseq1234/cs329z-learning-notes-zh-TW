@@ -1,685 +1,719 @@
-# Lecture 15: LLM-as-Judge & Evaluation Infrastructure
+# 第 15 講：LLM 評審與評估基礎設施
 
-**Course material:** [Lecture 15 slides][lecture-slides] | [Lecture recording][lecture-video] | [Course schedule](https://cs329z.stanford.edu/)
+**課程教材：** [第 15 講投影片][lecture-slides] | [課堂錄影][lecture-video] | [課程表](https://cs329z.stanford.edu/)
 
-**Reading time:** about 55 minutes. **Helpful first:** [Lecture 13: Evaluation Fundamentals & Benchmark Design](13-evaluation-fundamentals-and-benchmark-design.md).
+**閱讀時間：** 約 55 分鐘。**建議先讀：** [第 13 講：評估基礎與基準測試設計](13-evaluation-fundamentals-and-benchmark-design.md)。
 
-The five study parts follow the [lecture roadmap on PDF page 2](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=2): motivation, grader types, LM-as-a-judge, biases and validating judgment, and handling nondeterminism. All five parts are drafted below.
+以下五個部分依照 [PDF 第 2 頁的課堂大綱](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=2)安排：動機、評分器類型、LLM 評審、偏誤與判斷的驗證，以及如何處理非確定性。五個部分的草稿都已收錄在下方。
 
-Related reading: [Lecture 13: Evaluation Fundamentals & Benchmark Design](13-evaluation-fundamentals-and-benchmark-design.md); [benchmark tasks and evaluation protocols](../concepts/benchmark-tasks-and-evaluation-protocols.md); [evaluating tool use](../concepts/evaluating-tool-use.md); [evaluation uncertainty and cost](../concepts/evaluation-uncertainty-and-cost.md).
+相關閱讀：[第 13 講：評估基礎與基準測試設計](13-evaluation-fundamentals-and-benchmark-design.md)；[基準測試任務與評估協定](../concepts/benchmark-tasks-and-evaluation-protocols.md)；[評估工具使用](../concepts/evaluating-tool-use.md)；[評估的不確定性與成本](../concepts/evaluation-uncertainty-and-cost.md)。
 
-Concept references: [grader design and evidence](../concepts/grader-design-and-evidence.md); [model-based judging](../concepts/model-based-judging.md); [judge biases and validation](../concepts/judge-biases-and-validation.md); [repeated-trial success and consistency](../concepts/repeated-trial-success-and-consistency.md).
+概念參考：[評分器設計與證據](../concepts/grader-design-and-evidence.md)；[以模型為評審](../concepts/model-based-judging.md)；[評審偏誤與驗證](../concepts/judge-biases-and-validation.md)；[重複試驗的成功與一致性](../concepts/repeated-trial-success-and-consistency.md)。
 
 <details>
-<summary>How this page cites sources</summary>
+<summary>本頁如何標註來源</summary>
 
-The recording title says “Lecture 13.” This note follows the course slide numbering.
+錄影標題寫的是「Lecture 13」。本筆記依照課程投影片的編號。
 
-Slide links below use PDF page numbers.
+以下投影片連結使用 PDF 頁碼。
 
-Some points come from what the lecturer said rather than from the slides. These cite the [lecture recording][lecture-video] with a timestamp link, such as "recording, 9:30". Citations at a whole or half minute come from the recording's automatic captions, grouped into one line per 30 seconds, so the cited point begins within 30 seconds after the linked time. Because the captions are machine-generated and contain recognition errors, spoken content is paraphrased, and only short, unambiguous phrases are quoted. The lecturer's opinions and hedged remarks are attributed as such, not presented as reported findings.
+有些內容出自講者的口頭說明，不在投影片上。這類內容會引用[課堂錄影][lecture-video]並附上時間戳記連結，例如「錄影，9:30」。落在整分或半分的引用，取自錄影的自動字幕；字幕以每 30 秒一行分組，因此所引內容會在連結時間之後的 30 秒內開始。字幕由機器產生，含有辨識錯誤，所以口頭內容都以轉述呈現，只有簡短而明確的詞句才直接引用。講者的個人意見與有所保留的說法，都會標明是講者所說，不會當成已發表的研究結果。
 
 </details>
 
-## Part 1: Motivation (PDF pages 3-11)
+<a id="part-1-motivation-pdf-pages-3-11"></a>
 
-### Zoom in on verification
+## 第 1 部分：動機（PDF 第 3-11 頁）
 
-Lecture 13 described how to formulate a benchmark task and specify the conditions under which an agent attempts it. This lecture focuses on **verification**: how to judge the work the agent produces, and how much confidence to place in that judgment.
+### 聚焦在驗證
 
-The [recap on PDF pages 4-5](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=4) shows three components: a **problem statement**, an **environment**, and **verification**. An agent receives the request, acts in an environment such as a terminal or browser, and submits work that is graded. Page 5 highlights the verification component as this lecture's focus.
+第 13 講說明了如何設計基準測試任務，以及如何規定代理人嘗試任務時的條件。本講聚焦在**驗證（verification）**：如何評判代理人產出的成果，以及該對這個判斷抱持多少信心。
 
-A **grader** is the mechanism that evaluates an attempt against specified criteria. It can inspect an answer, a changed artifact, the environment's final state, or the actions taken along the way. A **verdict** is the resulting judgment, such as pass/fail or a score. A grader's verdict is evidence under its criteria, not an automatic guarantee that the user's whole request was satisfied.
+[PDF 第 4-5 頁的回顧](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=4)列出三個組成部分：**問題敘述**、**環境**與**驗證**。代理人收到請求，在終端機或瀏覽器等環境中採取動作，然後交出成果接受評分。第 5 頁特別標示驗證這個部分，也就是本講的重點。
 
-### What can we check with code?
+**評分器（grader）** 是依照指定標準評估一次嘗試的機制。它可以檢查答案、被修改的產出物、環境的最終狀態，或過程中採取的動作。**判定（verdict）** 則是得出的判斷，例如通過／失敗或一個分數。評分器的判定是在它自己的標準下得到的證據，並不自動保證使用者的整個請求都已滿足。
 
-The [examples on PDF page 6](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=6) start with expected behavior encoded as deterministic checks:
+### 哪些東西可以用程式碼檢查？
 
-| Task | Slide example | What the illustrated check asks |
+[PDF 第 6 頁的例子](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=6)先從寫成確定性檢查的預期行為談起：
+
+| 任務 | 投影片範例 | 圖中的檢查在問什麼 |
 | --- | --- | --- |
-| Find a fact | BrowseComp | Does the answer equal the reference answer? |
-| Fix a bug | SWE-bench | Do the required tests pass? |
-| Place an order | Tau-bench | Does the expected order exist in the database? |
+| 查找一項事實 | BrowseComp | 答案是否等於參考答案？ |
+| 修正錯誤 | SWE-bench | 要求的測試是否通過？ |
+| 下訂單 | Tau-bench | 資料庫中是否有預期的訂單？ |
 
-These are simplified verification examples, not complete descriptions of those benchmarks' official graders. Their common idea is to turn an expected outcome into something code can inspect. Checking the database asks whether the order exists; checking that the agent *said* it placed the order would test a different thing.
+這些是簡化過的驗證範例，並未完整描述這些基準測試的官方評分器。它們共通的想法，是把預期結果轉換成程式碼能檢查的東西。檢查資料庫，問的是訂單是否存在；檢查代理人是否*說*自己下了訂單，測的則是另一回事。
 
-**Deterministic** describes how the check behaves on fixed inputs. It does not establish that the check covers every requirement. A consistently applied incomplete test can consistently produce the wrong conclusion about task success.
+**確定性（deterministic）** 描述的是檢查在固定輸入下的行為，並不代表這項檢查涵蓋了所有需求。不完整的測試即使每次都以同樣方式套用，也可能每次都對任務是否成功得出錯誤結論。
 
-### Why passing the checks may not settle the task
+### 為什麼通過檢查未必代表任務完成
 
-The [spectrum on PDF page 7](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=7) moves from finding a fact and fixing a bug toward writing a paper, improving code readability, and making a compelling TV show. As tasks become more open-ended, specifying one acceptable output becomes harder.
+[PDF 第 7 頁的光譜](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=7)從查找事實、修正錯誤，一路延伸到撰寫論文、提升程式碼可讀性，以及製作引人入勝的電視節目。任務越開放，就越難規定唯一可接受的輸出。
 
-The lecture identifies four things unit tests might miss:
+課堂指出單元測試可能漏掉的四件事：
 
-| What may be missed | Why it matters |
+| 可能漏掉什麼 | 為什麼重要 |
 | --- | --- |
-| **Multiple valid answers** | A correct alternative can differ from the stored reference. |
-| **Process, beyond outcome** | The final result alone may not show whether required steps or constraints were respected. |
-| **Quality, beyond correctness** | An answer can be correct while its clarity or usefulness still needs judgment. |
-| **Partial credit, beyond pass/fail** | A single binary verdict can hide which parts were completed or how close an attempt came. |
+| **多個有效答案** | 正確的替代答案可能與儲存的參考答案不同。 |
+| **結果之外的過程** | 光看最終結果，未必看得出必要步驟或限制是否有被遵守。 |
+| **正確性之外的品質** | 答案可能正確，但是否清楚、是否有用，仍需要判斷。 |
+| **通過／失敗之外的部分得分** | 單一的二元判定，可能掩蓋哪些部分已完成，或某次嘗試離成功有多近。 |
 
-This motivates choosing a grader that matches the property being assessed. It does not mean code can never check process or award partial credit: a script can inspect a tool trace or score several requirements separately when those criteria can be specified. Part 2 compares code, human, and model-based graders and their trade-offs.
+因此，評分器應該配合所要評估的性質來選擇。這不代表程式碼永遠無法檢查過程或給予部分分數：只要標準能明確寫出，腳本就可以檢查工具的執行紀錄，或對多項需求分別計分。第 2 部分會比較程式碼、人工與模型評分器，以及各自的取捨。
 
-**Spoken explanation: the right answer can change over time.** The lecturer adds a further reason a fixed check can fall short: for some tasks the answer itself changes. If a task involves web browsing, the same search query run today and four years ago returns different results. The environment can sometimes be adjusted so that the search engine's output stays fixed, but the lecturer notes that this can be quite difficult, so grading should be robust to such changes ([recording, 7:30](https://youtu.be/J61-q-mk9y0?t=450)).
+**口頭說明：正確答案可能隨時間改變。** 講者另外提出一個固定檢查可能不足的原因：有些任務的答案本身就會變。如果任務涉及網頁瀏覽，同一個搜尋查詢在今天執行，和四年前執行，結果並不相同。有時可以調整環境，讓搜尋引擎的輸出保持固定，但講者指出這可能相當困難，所以評分方式應該要能承受這類變化（[錄影，7:30](https://youtu.be/J61-q-mk9y0?t=450)）。
 
-### A grader can make two different mistakes
+<a id="a-grader-can-make-two-different-mistakes"></a>
 
-The [matrix on PDF page 8](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=8) separates whether a solution actually satisfies the task from whether the grader accepts it. Here, **positive** means the grader calls the attempt successful:
+### 評分器可能犯兩種不同的錯
 
-| Actual task outcome | Grader accepts | Grader rejects |
+[PDF 第 8 頁的矩陣](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=8)把「解法實際上是否滿足任務」與「評分器是否接受」分開來看。這裡的**陽性**，是指評分器判定該次嘗試成功：
+
+| 任務實際結果 | 評分器接受 | 評分器拒絕 |
 | --- | --- | --- |
-| Correct | **True positive:** accepts a valid solution. | **False negative:** rejects a valid solution. |
-| Incorrect | **False positive:** accepts an invalid solution. | **True negative:** rejects an invalid solution. |
+| 正確 | **真陽性：** 接受有效的解法。 | **偽陰性：** 拒絕有效的解法。 |
+| 不正確 | **偽陽性：** 接受無效的解法。 | **真陰性：** 拒絕無效的解法。 |
 
-The slide gives two examples:
+投影片舉了兩個例子：
 
-- **False negative:** a tau-squared-bench example in which Claude Opus 4.5 found a better solution that the grader had not accounted for. The lecture attributes this to an Anthropic blog.
-- **False positive:** a SWE-bench example in which a patch passes the fail-to-pass tests but fails unregistered pass-to-pass tests. The lecture attributes this to Wang (2025).
+- **偽陰性：** 一個 tau-squared-bench 的例子，Claude Opus 4.5 找到了評分器沒有考慮到的更好解法。課堂註明出處為 Anthropic 的部落格。
+- **偽陽性：** 一個 SWE-bench 的例子，修補程式通過了 fail-to-pass 測試，卻沒通過未登錄的 pass-to-pass 測試。課堂註明出處為 Wang (2025)。
 
-**Fail-to-pass (F2P)** tests fail before the repair and should pass afterward. **Pass-to-pass (P2P)** tests already pass and should continue to pass, checking for regressions. Passing the first group can show that the targeted bug was fixed while leaving a regression elsewhere undetected. These are examples reported by the slide, not experiments reproduced for this note.
+**Fail-to-pass（F2P）** 測試在修復前會失敗，修復後應該通過。**Pass-to-pass（P2P）** 測試原本就會通過，之後也應該繼續通過，用來檢查是否出現迴歸問題。第一組通過，可以顯示目標錯誤已修正，但別處的迴歸問題仍可能沒被發現。這些是投影片所報告的例子，並不是本筆記重現的實驗。
 
-**Spoken explanation: why would a grader run only some of the tests?** The lecturer explains that SWE-bench's task construction does not always run a repository's whole test suite: running everything can take a very long time, and some of the repository's own tests are flaky or tied too closely to details of the repo. When the grader runs only a partial set, an incorrect solution can be marked as passing. According to the lecturer, the paper cited on slide 8 found that running proposed solutions against all the tests exposes such failures ([recording, 9:30](https://youtu.be/J61-q-mk9y0?t=570)). This is the lecturer's account of how the false positive arises, not a description of how every task selects its tests.
+**口頭說明：評分器為什麼只跑一部分測試？** 講者說明，SWE-bench 在建構任務時，不一定會執行 repo 的整套測試：全部跑完可能非常耗時，而且 repo 自己的某些測試並不穩定（flaky），或與 repo 的細節綁得太緊。評分器只跑部分測試時，不正確的解法就可能被標記為通過。依講者的說法，第 8 張投影片引用的論文發現，用全部測試去跑這些提出的解法，就會讓這類失敗現形（[錄影，9:30](https://youtu.be/J61-q-mk9y0?t=570)）。這是講者對偽陽性如何產生的說明，並不是在描述每個任務如何挑選測試。
 
-False positives can inflate a benchmark score; false negatives can deflate it. The remedy depends on the error: rejecting valid alternatives calls for reviewing the acceptance criteria, while accepting broken solutions calls for checking what evidence or requirements the grader omitted. A stricter grader is not automatically a better-calibrated one.
+偽陽性可能讓基準測試分數虛高，偽陰性則可能壓低分數。該怎麼補救，取決於是哪一種錯誤：如果拒絕了有效的替代解法，就要檢討接受標準；如果接受了有問題的解法，就要檢查評分器漏掉了哪些證據或需求。評分器更嚴格，不代表校準得更好。
 
-### One task, five attempts, three different summaries
+### 一個任務、五次嘗試、三種不同的摘要
 
-An agent can produce different outcomes on repeated attempts at the same task. A **rollout** or **trial** is one such attempt, including its actions and observations. The [example on PDF pages 9-10](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=9) gives five outcomes:
+代理人重複嘗試同一個任務，可能產生不同結果。一次 **rollout** 或**試驗（trial）** 就是其中一次嘗試，包含過程中的動作與觀察。[PDF 第 9-10 頁的例子](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=9)列出五次結果：
 
 ```text
-fail, pass, fail, fail, pass
+失敗, 通過, 失敗, 失敗, 通過
 ```
 
-| Summary | Result for these trials | What it tells us | What it leaves out |
+| 摘要方式 | 這些試驗的結果 | 告訴我們什麼 | 遺漏了什麼 |
 | --- | --- | --- | --- |
-| **Average success** | 2/5 = 40% | The observed fraction of attempts that passed. | Variation between tasks and uncertainty about future attempts. |
-| **At least one success** | Yes | A successful attempt occurred within this five-trial budget. | Failed attempts, retry costs, and whether a deployed system can identify the successful result. |
-| **Every attempt succeeds** | No | This set of trials did not achieve consistent success. | How many failures occurred and whether they came from task behavior or infrastructure problems. |
+| **平均成功率** | 2/5 = 40% | 觀察到的嘗試中，通過的比例。 | 任務之間的差異，以及未來嘗試的不確定性。 |
+| **至少成功一次** | 是 | 在這五次試驗的額度內，出現過成功的嘗試。 | 失敗的嘗試、重試成本，以及部署後的系統能否辨認出成功的那次結果。 |
+| **每次都成功** | 否 | 這組試驗沒有達到穩定成功。 | 失敗了幾次，以及失敗是來自任務行為，還是基礎設施問題。 |
 
-The observed 40% is not proof that every future attempt has exactly a 40% chance of success. Likewise, succeeding once does not show that the agent can be relied on for a single user-facing attempt.
+觀察到 40%，並不能證明未來每次嘗試的成功機率剛好就是 40%。同樣地，成功過一次，也不代表面對使用者、只有一次機會時，可以依賴這個代理人。
 
-**Spoken explanation: why repeat attempts, and when does an average hide more?** The lecturer stresses that turning the temperature to zero does not make an agent on a multi-turn, long-horizon task arrive at the same solution every time; there will still be some level of nondeterminism. The lecturer leaves the reason to more theory-focused language modeling courses and works from that abstraction ([recording, 11:00](https://youtu.be/J61-q-mk9y0?t=660)). The lecturer also notes that the average works quite well when the task reward is binary. With a continuous reward between 0 and 1, a 40% average could mean that every run scored 0.4, or that two runs scored 1 and three scored 0 ([recording, 12:00](https://youtu.be/J61-q-mk9y0?t=720)).
+**口頭說明：為什麼要重複嘗試？平均值什麼時候會掩蓋更多資訊？** 講者強調，即使把溫度調到零，代理人在多回合、長時程的任務上，也不會每次都得到相同的解法，仍會有某種程度的非確定性。至於原因，講者留給更偏理論的語言模型課程，這裡只以這個抽象前提往下談（[錄影，11:00](https://youtu.be/J61-q-mk9y0?t=660)）。講者也指出，任務獎勵是二元值時，平均值相當好用；但如果獎勵是 0 到 1 之間的連續值，平均 40% 可能代表每次執行都得 0.4，也可能代表兩次得 1、三次得 0（[錄影，12:00](https://youtu.be/J61-q-mk9y0?t=720)）。
 
-Across a collection of tasks, an average can also hide whether the agent is inconsistent on each task or consistently solves some tasks and fails others. Reporting success at least once tends to become easier as the attempt budget grows, while requiring every attempt to pass becomes harder. Neither summary is meaningful without the number of attempts and the evaluation conditions. Part 5 develops these questions through `pass@k` and `pass^k`.
+放到一整組任務來看，平均值也可能掩蓋另一件事：代理人究竟是在每個任務上都不穩定，還是固定能解某些任務、固定解不了其他任務。嘗試次數的額度越大，「至少成功一次」通常越容易達成，「每次都要通過」則越難。如果沒有說明嘗試次數與評估條件，這兩種摘要都沒有意義。第 5 部分會透過 `pass@k` 與 `pass^k` 進一步討論這些問題。
 
-### The questions the rest of the lecture will answer
+### 本講接下來要回答的問題
 
-The [motivation recap on PDF page 11](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=11) sets up four questions:
+[PDF 第 11 頁的動機回顧](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=11)提出四個問題：
 
-1. **Grader types:** Which mechanisms can evaluate the work, and when should each be used?
-2. **LM-as-a-judge:** When is model judgment useful, and how is it set up?
-3. **Biases and validation:** What evidence makes the verdict trustworthy?
-4. **Nondeterminism:** How should results from repeated attempts be summarized?
+1. **評分器類型：** 有哪些機制可以評估成果？各自該在什麼時候使用？
+2. **LLM 評審：** 模型判斷在什麼情況下有用？要如何設置？
+3. **偏誤與驗證：** 要有什麼證據，判定才值得信任？
+4. **非確定性：** 重複嘗試的結果該如何摘要？
 
-**What to carry forward:** Evaluate both the agent and the measurement used to judge it. A passing check can miss a failure, a rejected answer can be valid, and one success rate can hide very different patterns across repeated attempts.
+**帶著走的重點：** 代理人要評估，用來評判它的量測方式也要評估。通過的檢查可能漏掉失敗，被拒絕的答案可能是有效的，而同一個成功率背後，重複嘗試的樣態可能截然不同。
 
-**Learning check:** A patch fixes the reported bug but breaks an existing feature, and the grader still accepts it. Is that a false positive or a false negative? If an agent passes twice in five attempts, what does that establish, and what additional information would you want before deploying it for a task where every attempt changes the system?
+**學習檢核：** 某個修補程式修好了回報的錯誤，卻弄壞了既有功能，而評分器仍然接受。這是偽陽性還是偽陰性？如果代理人五次嘗試中通過兩次，這能證明什麼？如果某個任務每次嘗試都會改變系統，在部署之前你還會想知道哪些資訊？
 
-## Part 2: Grader types (PDF pages 12-23)
+<a id="part-2-grader-types-pdf-pages-12-23"></a>
 
-Reusable reference: [grader design and evidence](../concepts/grader-design-and-evidence.md).
+## 第 2 部分：評分器類型（PDF 第 12-23 頁）
 
-### Who judges, and what do they inspect?
+可重複使用的參考頁：[評分器設計與證據](../concepts/grader-design-and-evidence.md)。
 
-The [comparison on PDF page 13](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=13) introduces three grader types. The table describes broad trade-offs, not measured costs or guarantees for every implementation:
+### 由誰評判？檢查什麼？
 
-| Grader | Cost and speed | Main strength | Main limitation |
+[PDF 第 13 頁的比較](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=13)介紹三種評分器。下表描述的是大致的取捨，並不是實測成本，也不是對每種實作的保證：
+
+| 評分器 | 成本與速度 | 主要優點 | 主要限制 |
 | --- | --- | --- | --- |
-| **Code** | Usually cheap and fast; scales well. | Repeatable checks of explicit criteria. | Limited to the properties encoded in the checks. |
-| **Human** | Expensive and slow; harder to scale. | Flexible judgment, domain knowledge, and nuance. | Disagreement and difficulty reproducing the same evaluation conditions. |
-| **LM judge** | Moderate cost, fast, and scalable. | Flexible assessment using natural-language criteria. | Variable verdicts, biases, and a need for validation against human judgment. |
+| **程式碼** | 通常便宜又快，容易擴大規模。 | 能重複檢查明確的標準。 | 只能檢查已寫進檢查中的性質。 |
+| **人工** | 昂貴又慢，較難擴大規模。 | 判斷靈活，具備領域知識，能掌握細微差異。 | 評分者意見不一，也難以重現相同的評估條件。 |
+| **LLM 評審** | 成本中等、速度快、可擴大規模。 | 能依自然語言寫成的標準靈活評估。 | 判定會變動、有偏誤，並需要對照人工判斷加以驗證。 |
 
-Each type can inspect a **final environment state** or a **trajectory**. The final state asks what exists after the attempt: a patch, an order record, or a saved file. The trajectory asks what happened along the way: tool calls, observations, and intermediate actions. This is a separate choice from who does the grading. A code grader can inspect a trace, and a human or model grader can inspect a final artifact.
+每一種都可以檢查**最終環境狀態**或**軌跡**。最終狀態問的是嘗試結束後留下了什麼：一個修補程式、一筆訂單紀錄，或一個已儲存的檔案。軌跡問的是過程中發生了什麼：工具呼叫、觀察與中間動作。這與由誰評分是兩個獨立的選擇。程式碼評分器可以檢查執行紀錄，人工或模型評分器也可以檢查最終產出物。
 
-The slide labels code grading reliable. Read that alongside Part 1's false-positive and false-negative examples: repeatability of a check is different from completeness or validity of its success criterion.
+投影片把程式碼評分標示為可靠。讀到這點時，要連同第 1 部分的偽陽性與偽陰性例子一起看：檢查可以重複，不等於它的成功標準完整或有效。
 
-### Code graders: turn a requirement into an executable check
+### 程式碼評分器：把需求變成可執行的檢查
 
-A **code-based grader** runs a script against the environment or transcript. The [examples on PDF page 14](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=14) include string or regular-expression matches, unit tests, environment-state checks, static analysis, and checks for particular tool calls. **Static analysis** inspects code without executing the application; it can check properties such as syntax or compliance with specified coding rules.
+**程式碼評分器（code-based grader）** 會對環境或對話紀錄執行腳本。[PDF 第 14 頁的例子](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=14)包括字串或正規表示式比對、單元測試、環境狀態檢查、靜態分析，以及檢查是否有特定的工具呼叫。**靜態分析**在不執行應用程式的情況下檢查程式碼，可以檢查語法，或是否符合指定的程式撰寫規則等性質。
 
-**Spoken explanation: why the lecturer likes unit tests.** The lecturer personally really likes unit testing because it is cheap and fast: unlike a human or model grader, a test does not need to be paid again to regrade; it is simply rerun ([recording, 5:30](https://youtu.be/J61-q-mk9y0?t=330); [recording, 17:00](https://youtu.be/J61-q-mk9y0?t=1020)). A test can also be strict or loose. In an example the lecturer says is improvised, a biology task that outputs a DNA sequence could be tested for one exact sequence, or only for a pattern that must occur a certain number of times ([recording, 16:00](https://youtu.be/J61-q-mk9y0?t=960)). Tests no longer have to be found in the wild, as SWE-bench's were, or written by people, as Terminal-Bench's were: the lecturer adds that language models are now good enough to generate tests against the expected artifact, and those tests need generating only once ([recording, 17:30](https://youtu.be/J61-q-mk9y0?t=1050)).
+**口頭說明：講者為什麼喜歡單元測試。** 講者個人非常喜歡單元測試，因為便宜又快：人工或模型評分器每次重新評分都要再付費，測試則只要重跑就好（[錄影，5:30](https://youtu.be/J61-q-mk9y0?t=330)；[錄影，17:00](https://youtu.be/J61-q-mk9y0?t=1020)）。測試也可以嚴格或寬鬆。講者舉了一個自稱臨時想到的例子：某個生物學任務要輸出 DNA 序列，測試可以要求完全相符的特定序列，也可以只要求某個模式出現一定次數（[錄影，16:00](https://youtu.be/J61-q-mk9y0?t=960)）。測試不再一定要像 SWE-bench 那樣從現成專案中找來，也不一定要像 Terminal-Bench 那樣由人撰寫：講者補充說，語言模型現在已經好到可以針對預期的產出物生成測試，而且這些測試只需要生成一次（[錄影，17:30](https://youtu.be/J61-q-mk9y0?t=1050)）。
 
-The [benchmark comparison on PDF page 15](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=15) shows different inspection targets:
+[PDF 第 15 頁的基準測試比較](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=15)呈現不同的檢查對象：
 
-| Benchmark | What the lecture says its checks inspect |
+| 基準測試 | 課堂說明其檢查的內容 |
 | --- | --- |
-| **SWE-bench** | The repository's fail-to-pass and pass-to-pass tests. |
-| **Terminal-Bench** | Task-specific tests executed in the container. |
-| **Tau-bench** | Final database state compared with the expected state. |
-| **OSWorld** | Task-specific scripts inspecting files, configuration, or application state. |
+| **SWE-bench** | repo 的 fail-to-pass 與 pass-to-pass 測試。 |
+| **Terminal-Bench** | 在容器中執行的任務專屬測試。 |
+| **Tau-bench** | 最終資料庫狀態與預期狀態的比較。 |
+| **OSWorld** | 以任務專屬腳本檢查檔案、設定或應用程式狀態。 |
 
-These checks answer different questions. A recorded tool call shows that the call occurred; by itself, it does not establish that the requested operation succeeded or produced the intended state. See [evaluating tool use](../concepts/evaluating-tool-use.md) for the distinction between calls, traces, and outcomes.
+這些檢查回答的是不同的問題。記錄到工具呼叫，只說明呼叫發生過；單憑這一點，無法確認要求的操作是否成功，也無法確認是否產生了預期的狀態。呼叫、執行紀錄與結果之間的區別，請見[評估工具使用](../concepts/evaluating-tool-use.md)。
 
-### Three limits of code-based grading
+### 程式碼評分的三項限制
 
-The [warning on PDF page 16](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=16) names three limitations:
+[PDF 第 16 頁的提醒](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=16)列出三項限制：
 
-| Limitation | How to interpret it |
+| 限制 | 如何理解 |
 | --- | --- |
-| **Prescriptive** | A test that requires a particular function, class, or structure may reject an alternative implementation that satisfies the user's request. |
-| **Static** | A fixed test suite does not automatically acquire new requirements or recognize new failure modes. |
-| **Reductive** | Requirements omitted from the suite do not affect its passing verdict. |
+| **規定過細（prescriptive）** | 如果測試要求特定的函式、類別或結構，就可能拒絕其他同樣滿足使用者請求的實作。 |
+| **靜態（static）** | 固定的測試套件不會自動納入新需求，也不會自動認得新的失敗模式。 |
+| **化約（reductive）** | 測試套件遺漏的需求，不會影響它給出的通過判定。 |
 
-The point is about the specification embodied in the tests. Tests can be revised, and sometimes a particular interface is itself required. An unchecked property is also not literally proven correct: it is simply absent from the evidence supporting the pass. Code checks are useful when the encoded criteria match what we need to know.
+重點在於測試中所體現的規格。測試可以修訂，有時特定介面本身就是需求。沒有檢查的性質，也不等於真的被證明正確，只是支持「通過」的證據裡沒有包含它。當寫進檢查的標準與我們需要知道的事情相符，程式碼檢查就很有用。
 
-**Spoken example: move the check up one level of abstraction.** For *prescriptive*, the lecturer contrasts a test that inspects whether a specific function, class, or method header exists, for instance in a Fibonacci implementation, with a benchmark the lecturer calls ProgramBench, which is not on the slides. As the lecturer describes it, the model re-implements an existing command-line program (FFmpeg, jq, and ripgrep are named as the kind of tool), its codebase is compiled into an executable, and the tests invoke that executable on inputs with flags and check the output. Both are unit tests, but the second checks what the code compiles into rather than what the codebase looks like. The lecturer offers this as a way out when a hard task's verification would otherwise be so fine-grained that it constrains the solution space: go one level of abstraction up in where the verification sits ([recording, 19:30](https://youtu.be/J61-q-mk9y0?t=1170)). The lecturer then adds that this is still prescriptive. Tests against executable invocations still require, for example, that the program accept a particular input file type and that a flag have an exact name: whatever level the check sits at, that interface becomes a requirement ([recording, 22:00](https://youtu.be/J61-q-mk9y0?t=1320)).
+**口頭舉例：把檢查往上移一個抽象層級。** 關於*規定過細*，講者對比了兩種測試。一種檢查特定的函式、類別或方法標頭是否存在，例如費波那契數列的實作；另一種是講者稱為 ProgramBench 的基準測試，投影片上沒有提到。依講者的描述，在 ProgramBench 中，模型要重新實作一個既有的命令列程式（所舉的工具類型包括 FFmpeg、jq 與 ripgrep），其程式碼庫會編譯成執行檔，測試再以各種輸入和旗標呼叫這個執行檔並檢查輸出。兩者都是單元測試，但第二種檢查的是程式碼編譯出來的東西，而不是程式碼庫長什麼樣子。講者認為這提供了一條出路：如果困難任務的驗證會細到限制解法空間，就把驗證所在的位置往上移一個抽象層級（[錄影，19:30](https://youtu.be/J61-q-mk9y0?t=1170)）。講者接著補充，這樣仍然帶有規定性。針對執行檔呼叫的測試，還是會要求程式接受特定的輸入檔案類型，或要求旗標名稱完全一致：無論檢查位在哪個層級，那個介面都會變成一項需求（[錄影，22:00](https://youtu.be/J61-q-mk9y0?t=1320)）。
 
-**Spoken explanation: static and reductive in practice.** On *static*, the lecturer lists SWE-bench Verified, SWE-bench Multilingual, Terminal-Bench 1.0, and WebArena as fully saturated at the time of the lecture, and attributes much of this to their unit-test grading: once a model passes everything in the suite, those tests stop being useful. The lecturer likens such tests to fossil fuel, readily available and easy to generate but spent once used: they no longer give RL signal in training, or the discriminating signal a benchmark needs ([recording, 18:00](https://youtu.be/J61-q-mk9y0?t=1080)). On *reductive*, the lecturer's example is Fibonacci: tests can check the first 1,000 numbers while nothing checks the 1,001st, so the tests may not cover the whole solution space. Formal methods are mentioned only in passing ([recording, 23:00](https://youtu.be/J61-q-mk9y0?t=1380)).
+**口頭說明：實務上的靜態與化約。** 關於*靜態*，講者列出 SWE-bench Verified、SWE-bench Multilingual、Terminal-Bench 1.0 與 WebArena，表示它們在上課當時已完全飽和，並把這個現象大半歸因於單元測試評分：模型一旦通過套件中的所有測試，這些測試就不再有用。講者把這類測試比喻為化石燃料，容易取得也容易生成，但用過就耗盡了：它們在訓練中不再提供強化學習訊號，也不再提供基準測試所需的鑑別訊號（[錄影，18:00](https://youtu.be/J61-q-mk9y0?t=1080)）。關於*化約*，講者以費波那契數列為例：測試可以檢查前 1,000 個數，卻沒有任何測試檢查第 1,001 個，因此測試未必涵蓋整個解法空間。形式化方法只是順帶一提（[錄影，23:00](https://youtu.be/J61-q-mk9y0?t=1380)）。
 
-### Human graders: choose people suited to the question
+### 人工評分者：找適合回答這個問題的人
 
-The [setups on PDF page 17](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=17) include expert review, crowd voting, pairwise comparisons, and ratings after live use. **Pairwise** means comparing two outputs, rather than scoring each independently.
+[PDF 第 17 頁的設置方式](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=17)包括專家審查、群眾投票、成對比較，以及實際使用後的評分。**成對（pairwise）** 是指拿兩個輸出互相比較，而不是各自獨立評分。
 
-The [examples on PDF page 18](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=18) show why the rater population matters:
+[PDF 第 18 頁的例子](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=18)說明為什麼評分者的組成很重要：
 
-| Evaluation | Who judges | What they assess |
+| 評估 | 由誰評判 | 評估什麼 |
 | --- | --- | --- |
-| **Chatbot Arena** | Anonymous crowd participants. | Preference between anonymous model replies, aggregated into ratings. |
-| **GDPval** | Occupational experts across 44 occupations. | Blind comparisons of model and human-expert deliverables, reported as win rates against experts. |
-| **Co-Gym (Real)** | Real users working on their own tasks. | Both the outcome and the collaboration process in a shared workspace. |
+| **Chatbot Arena** | 匿名的群眾參與者。 | 對匿名模型回覆的偏好，彙總成評等。 |
+| **GDPval** | 涵蓋 44 種職業的職業專家。 | 對模型與人類專家的交付成果做盲測比較，以相對於專家的勝率回報。 |
+| **Co-Gym (Real)** | 處理自己任務的真實使用者。 | 在共享工作區中的成果與協作過程。 |
 
-**Spoken explanation: why GDPval uses human graders.** The lecturer notes that many GDPval tasks involve spreadsheets, slide decks, and other office documents, for which unit tests are hard to write: what matters is whether the work answers the question, not whether column A holds a particular value ([recording, 24:30](https://youtu.be/J61-q-mk9y0?t=1470)). One could force unit tests to work by making the problem statement super explicit, as in the spreadsheet example below, but then the problem statement becomes prescriptive. The lecturer describes this as a tug of war between a prescriptive problem statement and comprehensive unit tests, and presents a human judge as a way out, since people are treated as the "oracles" of what they want done ([recording, 25:30](https://youtu.be/J61-q-mk9y0?t=1530); [recording, 26:30](https://youtu.be/J61-q-mk9y0?t=1590)). Here "oracle" is the lecturer's word for human judgment as the reference; it is not the benchmark-provided oracle metric discussed in Part 3.
+**口頭說明：GDPval 為什麼採用人工評分者。** 講者指出，許多 GDPval 任務涉及試算表、簡報與其他辦公文件，很難為它們寫單元測試：重要的是成果有沒有回答問題，而不是 A 欄有沒有某個特定的值（[錄影，24:30](https://youtu.be/J61-q-mk9y0?t=1470)）。要硬用單元測試也行，只要把問題敘述寫得極為明確，就像下面的試算表例子，但這樣問題敘述就會變得規定過細。講者把這描述成規定性的問題敘述與完整的單元測試之間的拉鋸，並提出由人來評判作為出路，因為人被視為「自己想要什麼」的「神諭」（oracle）（[錄影，25:30](https://youtu.be/J61-q-mk9y0?t=1530)；[錄影，26:30](https://youtu.be/J61-q-mk9y0?t=1590)）。這裡的「oracle」是講者的用詞，指以人的判斷作為參考標準，並不是第 3 部分所談、由基準測試提供的 oracle 指標。
 
-The lecture treats human judgment as an important reference for what people value, while [PDF page 19](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=19) emphasizes its costs and variability. New evaluations require more rater time; two people can disagree; and later evaluations may involve different people or contexts. **Inter-annotator agreement** measures how consistently raters judge the same items. Reporting it helps readers interpret the reference labels rather than assuming every human verdict is unanimous.
+課堂把人工判斷視為了解人們重視什麼的重要參考，而 [PDF 第 19 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=19)則強調它的成本與變異。每次新的評估都要再花評分者的時間；兩個人可能意見不同；之後的評估也可能換了人或換了情境。**評分者間一致性（inter-annotator agreement）** 衡量評分者對相同項目的判斷有多一致。回報這個數字，有助於讀者解讀參考標籤，而不是假設每個人工判定都是一致同意的。
 
-**Spoken explanation.** Consider a task that asks for a spreadsheet analyzing a company filing. A fixed filename and column order would make the artifact easier to test, but those requirements would also narrow what counts as a valid deliverable. A domain expert can assess whether different layouts answer the original question. The lecturer also notes that even the same human grader can give different verdicts at different times. [Recording, 25:50](https://youtu.be/J61-q-mk9y0?t=1550)
+**口頭說明。** 假設有個任務要求製作試算表，分析某家公司的申報文件。固定檔名與欄位順序會讓產出物更容易測試，但這些要求也會縮小有效交付成果的範圍。領域專家則可以評估不同的版面配置是否都回答了原本的問題。講者也指出，即使是同一位人工評分者，在不同時間也可能給出不同判定。[錄影，25:50](https://youtu.be/J61-q-mk9y0?t=1550)
 
-**Spoken explanation: disagreement beyond cost.** To the lecturer, disagreement is the bigger potential issue with human grading, beyond cost ([recording, 26:30](https://youtu.be/J61-q-mk9y0?t=1590)). Unlike a human verdict, a test, barring flakiness, gives the same verdict on every run ([recording, 27:00](https://youtu.be/J61-q-mk9y0?t=1620)). The lecturer does not treat this as an Achilles heel; the expectation is that human grading comes with confidence intervals or statistical testing showing it is reliable and reproducible, which is itself costly and hard to rerun ([recording, 27:30](https://youtu.be/J61-q-mk9y0?t=1650)).
+**口頭說明：成本之外的意見分歧。** 對講者來說，人工評分除了成本之外，更大的潛在問題是意見分歧（[錄影，26:30](https://youtu.be/J61-q-mk9y0?t=1590)）。與人工判定不同，測試只要沒有不穩定的問題，每次執行都會給出相同判定（[錄影，27:00](https://youtu.be/J61-q-mk9y0?t=1620)）。講者並不認為這是致命弱點；一般期待人工評分要附上信賴區間或統計檢定，證明它可靠且可重現，而這件事本身就很花錢，也很難重做（[錄影，27:30](https://youtu.be/J61-q-mk9y0?t=1650)）。
 
-### LM judges: specify what judgment is being delegated
+### LLM 評審：講清楚把什麼判斷委派出去
 
-An **LM-as-a-judge** uses a language model to assess work according to a prompt and a **rubric**, an explicit set of grading criteria. The [four formats on PDF page 20](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=20) ask different questions:
+**LLM 評審（LM-as-a-judge）** 使用語言模型，依照提示詞與**評分標準（rubric）** 來評估成果；評分標準是一組明確寫出的評分準則。[PDF 第 20 頁的四種格式](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=20)問的是不同的問題：
 
-| Format | Question asked of the judge |
+| 格式 | 要評審回答的問題 |
 | --- | --- |
-| **Reference-based** | Is the response equivalent to the reference answer under the task's criteria? |
-| **Rubric scoring** | How well does this response meet specified criteria, such as on a 1-10 scale? |
-| **Pairwise preference** | Which of two responses is better under the criteria? |
-| **Assertions** | Is a specified statement about the output true? |
+| **參考答案式** | 依照任務標準，這個回應是否等同於參考答案？ |
+| **評分標準計分** | 這個回應符合指定標準的程度如何？例如以 1-10 分評分。 |
+| **成對偏好** | 依照標準，兩個回應中哪一個較好？ |
+| **斷言** | 某個關於輸出的特定陳述是否為真？ |
 
-**Spoken explanation: four formats, two forms.** The lecturer groups the four formats into two basic forms. In reference-based, rubric, and assertion checks, the model applies a rubric, checklist, or reference text to one solution. In pairwise judging, the model chooses between two solutions or ranks them, as in Chatbot Arena, and a rubric can still be included in that comparison ([recording, 28:00](https://youtu.be/J61-q-mk9y0?t=1680)).
+**口頭說明：四種格式，兩種形式。** 講者把四種格式歸納為兩種基本形式。在參考答案、評分標準與斷言檢查中，模型是拿評分標準、檢查清單或參考文字去對照單一解法。在成對評判中，模型則是從兩個解法中選一個，或為它們排名，就像 Chatbot Arena；這種比較中仍然可以納入評分標準（[錄影，28:00](https://youtu.be/J61-q-mk9y0?t=1680)）。
 
-The [examples on PDF page 21](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=21) range from BrowseComp and Humanity's Last Exam, where a judge compares a response with a reference, to MT-Bench's conversation scoring or comparisons and AlpacaEval's preference comparisons with length-controlled reporting. A reference answer in a preference comparison is a comparison response, not necessarily the only correct answer.
+[PDF 第 21 頁的例子](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=21)涵蓋多種做法：BrowseComp 與 Humanity's Last Exam 由評審將回應與參考答案比較；MT-Bench 對對話計分或做比較；AlpacaEval 則做偏好比較，並以控制長度後的結果回報。偏好比較中的參考答案是用來比較的回應，不一定是唯一的正確答案。
 
-These formats should not be conflated. A preferred response is not automatically factually correct, and a score of 8/10 is not an 80% probability that the task succeeded. The rubric and the evidence supplied to the judge determine what it is being asked to assess.
+這些格式不應混為一談。較受偏好的回應，不會因此就符合事實；得到 8/10 分，也不代表任務有 80% 的機率成功。評審究竟在評估什麼，取決於提供給它的評分標準與證據。
 
-### Model judgment still needs validation
+### 模型的判斷仍需要驗證
 
-The [limitations on PDF page 22](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=22) connect back to Part 1:
+[PDF 第 22 頁的限制](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=22)可以連回第 1 部分：
 
-- **Nondeterminism:** the same input can receive different verdicts. Multiple samples or judges can expose variation, but do not by themselves establish which verdict is correct.
-- **Bias:** answer order, verbosity, or similarity to the judge's own style can influence the result instead of the intended quality criterion.
-- **Calibration:** the evaluator needs to be checked against human judgments for the task it will grade. In this section, calibration means aligning the judgments with that reference, not assuming the model's numeric scores are calibrated probabilities.
+- **非確定性：** 同一個輸入可能得到不同判定。多次取樣或使用多個評審，可以讓變異顯現出來，但單靠這點無法確定哪個判定才正確。
+- **偏誤：** 答案順序、冗長程度，或與評審自身風格的相似度，都可能影響結果，取代了原本想衡量的品質標準。
+- **校準：** 評估者需要針對它要評分的任務，與人工判斷互相對照。本節所說的校準，是指讓判斷與這個參考標準一致，並不是假設模型給的分數就是校準過的機率。
 
-A model can scale the collection of judgments while also scaling a systematic mistake. Parts 3 and 4 examine how model judges developed and how to make their judgments more trustworthy.
+模型可以大規模產出判斷，同時也會把系統性的錯誤一起放大。第 3 與第 4 部分會探討模型評審的發展，以及如何讓它的判斷更值得信任。
 
-### Combine graders without hiding their responsibilities
+<a id="combine-graders-without-hiding-their-responsibilities"></a>
 
-The [summary on PDF page 23](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=23) recommends code checks where feasible, model judgment where needed, and selective human involvement. It gives three ways to use the results:
+### 結合多種評分器，但別模糊各自的責任
 
-| Approach | How it works | What to keep explicit |
+[PDF 第 23 頁的總結](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=23)建議：可行的地方用程式碼檢查，需要的地方用模型判斷，並選擇性地讓人參與。它列出三種運用結果的方式：
+
+| 做法 | 運作方式 | 要明確寫出的事項 |
 | --- | --- | --- |
-| **All must pass** | Require both executable checks and a rubric judgment to pass. | Which criteria are mandatory, and which grader checks each one. |
-| **Weighted score** | Combine scores and compare the total with a threshold. | Weights, thresholds, and whether a strong score can compensate for another failure. |
-| **Human calibration** | People spot-check model verdicts to assess and maintain agreement. | Which cases were reviewed and what disagreements reveal about the evaluator. |
+| **全部都要通過** | 可執行的檢查與評分標準判斷兩者都要通過。 | 哪些標準是必要的，以及各由哪個評分器檢查。 |
+| **加權分數** | 合併各項分數，再將總分與門檻比較。 | 權重、門檻，以及某項高分能否彌補另一項失敗。 |
+| **人工校準** | 由人抽查模型判定，以評估並維持一致性。 | 審查了哪些案例，以及意見分歧透露出評估者的什麼問題。 |
 
-Human calibration validates the grading mechanism; it does not have to be an extra score added to every task's total.
+人工校準驗證的是評分機制，不一定要變成每個任務總分中額外的一項分數。
 
-**Practical extension:** For an agent that drafts and sends a customer email, code could check the recorded recipient and whether sending occurred after approval, a model could assess the draft's clarity against a rubric, and a person could review ambiguous cases and samples of the model's verdicts. A high clarity score should not compensate for sending to the wrong recipient. This is an illustrative grading design, not a system or experiment reported by the slides.
+**實務延伸：** 假設有個代理人負責草擬並寄出客戶信件。程式碼可以檢查紀錄中的收件人，以及是否在核准之後才寄出；模型可以依評分標準評估草稿是否清楚；人則可以審查模稜兩可的案例，並抽查模型的判定。清晰度再高，也不該抵銷寄錯收件人的錯誤。這是用來說明的評分設計，不是投影片報告的系統或實驗。
 
-**What to carry forward:** Choose the evidence and grading method for each requirement. Deterministic checks, human expertise, and model rubrics provide different kinds of evidence; combining them helps only when their responsibilities, limitations, and aggregation rules remain visible.
+**帶著走的重點：** 為每項需求選擇合適的證據與評分方法。確定性檢查、人類專業與模型評分標準提供的是不同類型的證據；只有在各自的責任、限制與彙總規則都看得見的前提下，把它們結合起來才有幫助。
 
-**Learning check:** A code grader confirms that a file was saved, and an LM judge rates the agent's final message as clear and helpful. What evidence is still missing if the task required the saved file to contain correct calculations? Would averaging the two scores establish success? Where could human review help validate the evaluator?
+**學習檢核：** 程式碼評分器確認檔案已儲存，LLM 評審則認為代理人的最後訊息清楚又有幫助。如果任務要求儲存的檔案必須包含正確的計算，還缺少什麼證據？把兩個分數平均，能證明成功嗎？人工審查可以在哪裡協助驗證這個評估者？
 
-## Part 3: LM-as-a-judge (PDF pages 24-68)
+<a id="part-3-lm-as-a-judge-pdf-pages-24-68"></a>
 
-Reusable reference: [model-based judging](../concepts/model-based-judging.md).
+## 第 3 部分：LLM 評審（PDF 第 24-68 頁）
 
-### Three phases, three evaluation questions
+可重複使用的參考頁：[以模型為評審](../concepts/model-based-judging.md)。
 
-The [overview on PDF page 25](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=25) organizes the development of model-based evaluation into three phases:
+### 三個階段，三個評估問題
 
-| Phase | Main question | What needs to be assessed |
+[PDF 第 25 頁的概觀](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=25)把以模型評估的發展分成三個階段：
+
+| 階段 | 主要問題 | 需要評估什麼 |
 | --- | --- | --- |
-| **NLP metrics** | Can a model evaluate generated text better than traditional text metrics? | Properties such as coherence, consistency, and fluency. |
-| **Human preferences** | Can a model approximate which response a person would prefer? | Comparisons and rubric judgments aligned with human labels. |
-| **Human actions** | Can a model evaluate an agent's actions and their effects? | Trajectories, screenshots, artifacts, and workspace state. |
+| **NLP 指標** | 模型評估生成文字，能否比傳統文字指標更好？ | 連貫性、一致性與流暢度等性質。 |
+| **人類偏好** | 模型能否近似人會偏好哪一個回應？ | 與人工標籤一致的比較與評分標準判斷。 |
+| **人類動作** | 模型能否評估代理人的動作及其影響？ | 軌跡、螢幕截圖、產出物與工作區狀態。 |
 
-These phases are the lecture's organizing framework, not mutually exclusive implementations. Some evaluators are prompted general-purpose models; others are trained specifically to judge. Some produce a rating, while others inspect evidence through tools before deciding.
+這些階段是課堂用來整理內容的架構，並不是互斥的實作方式。有些評估者是以提示詞驅動的通用模型，有些則是專門訓練來評判的模型。有些直接給出評分，有些會先透過工具檢查證據再決定。
 
-### Phase 1: NLP metrics (PDF pages 26-35)
+<a id="phase-1-nlp-metrics-pdf-pages-26-35"></a>
 
-#### G-Eval: generate evaluation steps, then score
+### 階段 1：NLP 指標（PDF 第 26-35 頁）
 
-Traditional metrics such as ROUGE compare text with references using word-sequence overlap. Similar wording is only a proxy for qualities such as whether a summary is coherent or faithful to its source. **G-Eval**, introduced on [PDF pages 27-29](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=27), asks whether a language model can assess these qualities more directly.
+#### G-Eval：先生成評估步驟，再評分
 
-**Spoken analogy: the same weakness as lexical retrieval.** The lecturer compares n-gram overlap grading with BM25 from the course's retrieval material: a query containing "queen" will not match text that says "empress", although the meanings are close. Overlap-based summary grading has the same blind spot for wording that differs while the meaning stays similar ([recording, 33:00](https://youtu.be/J61-q-mk9y0?t=1980); compare [Lecture 3 on BM25](03-rag-and-agents.md#bm25-a-strong-exact-term-baseline)).
+ROUGE 等傳統指標以詞序列的重疊程度，比較文字與參考文字。用字相近，只是摘要是否連貫、是否忠於原文等品質的代理指標。[PDF 第 27-29 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=27)介紹的 **G-Eval**，探討語言模型能否更直接地評估這些品質。
 
-Read the [method diagram on PDF page 28](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=28) in three steps:
+**口頭類比：與詞彙檢索相同的弱點。** 講者把 n-gram 重疊評分比作課程檢索單元中的 BM25：查詢中有「queen」（女王），就無法比對到寫著「empress」（女皇）的文字，儘管兩者意思相近。以重疊程度評分摘要，也有同樣的盲點：用字不同但意思相近時就看不出來（[錄影，33:00](https://youtu.be/J61-q-mk9y0?t=1980)；可對照[第 3 講談 BM25](03-rag-and-agents.md#bm25-a-strong-exact-term-baseline)）。
 
-1. Supply the task description and evaluation criterion, such as summary coherence.
-2. Have the model generate detailed evaluation steps for that criterion. These steps become part of the evaluation prompt.
-3. Supply the relevant source and candidate text, and fill the evaluation form with a rating. Refine the rating using the probabilities assigned to possible score tokens.
+[PDF 第 28 頁的方法圖](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=28)可以分三步來讀：
 
-For a 1-5 criterion, the scoring idea is a probability-weighted sum: `score = sum(s * p_s)` for scores `s` from 1 to 5, with the score probabilities normalized over the supported values. The weights describe the model's distribution over ratings, not the probability that the candidate is correct. The [G-Eval paper](https://aclanthology.org/2023.emnlp-main.153/) describes the evaluation-step generation and probability weighting.
+1. 提供任務描述與評估標準，例如摘要的連貫性。
+2. 讓模型為這項標準生成詳細的評估步驟。這些步驟會成為評估提示詞的一部分。
+3. 提供相關的原文與候選文字，並在評估表單中填入評分。再利用各個可能分數 token 的機率，讓評分更精細。
 
-**Practical extension: illustrative arithmetic.** If the only nonzero normalized rating probabilities were 0.25 for score 3 and 0.75 for score 4, the weighted score would be `3 * 0.25 + 4 * 0.75 = 3.75`. This gives finer resolution than returning only the most likely integer, 4. It does not make 3.75 a verified fact about quality.
+以 1-5 分的標準為例，計分的概念是機率加權總和：`score = sum(s * p_s)`，其中 `s` 是 1 到 5 的分數，分數機率則在支援的數值上做正規化。這些權重描述的是模型在各評分上的分布，不是候選文字正確的機率。評估步驟的生成與機率加權，可參考 [G-Eval 論文](https://aclanthology.org/2023.emnlp-main.153/)的說明。
 
-The slide reports **0.514 Spearman correlation** with human summarization judgments and warns of a possible preference for model-generated text. **Spearman correlation** measures how similarly two sets of scores rank the evaluated items. It is not the fraction of examples graded correctly, so 0.514 does not mean 51.4% accuracy.
+**實務延伸：示範計算。** 假設正規化後，機率不為零的評分只有 3 分的 0.25 與 4 分的 0.75，加權分數就是 `3 * 0.25 + 4 * 0.75 = 3.75`。這比只回傳最可能的整數 4 更精細，但不代表 3.75 是關於品質的已證實事實。
 
-**Spoken explanation: repeated sampling, weighting, and validation by correlation.** The lecturer emphasizes the paper's observation that the model does not give the same score every time it rates the same pair of reference and candidate. In the lecturer's account, the paper does multiple rollouts "to account for that variance" and takes the weighted average of the resulting score distribution, which the lecturer connects to the repeated-attempt questions of Part 5 ([recording, 34:00](https://youtu.be/J61-q-mk9y0?t=2040)). The repeated rollouts and the probability-weighted sum above are two steps of one procedure: because GPT-4 did not output token probabilities, the authors sampled 20 ratings per input (n = 20, temperature 1) to estimate the score-token probabilities, and those estimates are the weights `p_s` in the score ([G-Eval paper, section 3.1](https://aclanthology.org/2023.emnlp-main.153.pdf#page=4)). Variance is the lecturer's framing of the motive; the paper's own stated reason for the weighting (section 2) is that one score digit tends to dominate and integer-only outputs produce many ties. The lecturer also highlights how the result is validated: each metric is judged by how well it correlates with human scores on the same dimension ([recording, 35:30](https://youtu.be/J61-q-mk9y0?t=2130)). Showing alignment with human judgment in order to replace a traditional metric is, in the lecturer's words, a pattern echoed "again and again" through this part ([recording, 36:00](https://youtu.be/J61-q-mk9y0?t=2160)).
+投影片回報它與人工摘要判斷的 **Spearman 相關係數為 0.514**，並提醒它可能偏好模型生成的文字。**Spearman 相關係數**衡量的是兩組分數對受評項目的排名有多相似。它不是評對的例子所占的比例，所以 0.514 並不代表 51.4% 的準確率。
 
-#### GPTScore: score the candidate's likelihood under an instruction
+**口頭說明：重複取樣、加權，以及以相關性驗證。** 講者強調論文的一項觀察：即使是同一組參考文字與候選文字，模型每次給的分數也不一定相同。依講者的說法，論文做多次 rollout 是「為了把這種變異納入考量」，並取所得分數分布的加權平均；講者把這點連結到第 5 部分談的重複嘗試問題（[錄影，34:00](https://youtu.be/J61-q-mk9y0?t=2040)）。重複的 rollout 與上述機率加權總和，其實是同一套程序的兩個步驟：因為 GPT-4 不輸出 token 機率，作者對每個輸入取樣 20 次評分（n = 20，溫度 1），藉此估計分數 token 的機率，而這些估計值就是分數中的權重 `p_s`（[G-Eval 論文，第 3.1 節](https://aclanthology.org/2023.emnlp-main.153.pdf#page=4)）。把動機歸於變異，是講者的詮釋角度；論文自己對加權給出的理由（第 2 節）是：某個分數數字往往占絕對多數，而且只輸出整數會造成許多同分。講者也特別說明結果如何驗證：每個指標的好壞，取決於它與人類在同一面向上的評分有多相關（[錄影，35:30](https://youtu.be/J61-q-mk9y0?t=2130)）。先展示與人工判斷一致，藉此取代傳統指標，用講者的話說，這個模式在本部分「一再」出現（[錄影，36:00](https://youtu.be/J61-q-mk9y0?t=2160)）。
 
-**GPTScore**, on [PDF pages 30-32](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=30), uses a different scoring mechanism. Describe the task and desired quality in natural language, then evaluate how probable the candidate text is as a continuation under that instruction.
+#### GPTScore：以候選文字在指示下的可能性計分
 
-The distinction from G-Eval is what receives a probability:
+[PDF 第 30-32 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=30)的 **GPTScore** 採用不同的計分機制。先以自然語言描述任務與想要的品質，再評估候選文字作為這項指示的後續內容，機率有多高。
 
-| Method | What the scoring mechanism uses |
+它與 G-Eval 的差別，在於是對什麼計算機率：
+
+| 方法 | 計分機制使用什麼 |
 | --- | --- |
-| **G-Eval** | Probabilities of the possible rating tokens after an evaluation prompt. |
-| **GPTScore** | Conditional likelihood of the candidate text under a task-and-quality instruction. |
+| **G-Eval** | 評估提示詞之後，各個可能評分 token 的機率。 |
+| **GPTScore** | 在任務與品質指示下，候選文字的條件概似度（conditional likelihood）。 |
 
-GPTScore therefore does not simply ask the model to write a number from 1 to 5. Its [paper](https://aclanthology.org/2024.naacl-long.365/) studies 19 models, from 80M to 175B parameters, across four generation tasks, 22 evaluation aspects, and 37 datasets. The lecture highlights that specifying the task and aspect improves the usefulness of the scores. A high likelihood under a prompt remains a proxy to validate against the intended quality criterion.
+因此，GPTScore 並不是單純要模型寫出 1 到 5 的數字。其[論文](https://aclanthology.org/2024.naacl-long.365/)研究了 19 個模型，參數量從 80M 到 175B，涵蓋四種生成任務、22 個評估面向與 37 個資料集。課堂特別指出，明確說明任務與面向，會讓分數更有用。在某個提示詞下概似度高，仍只是代理指標，必須對照想衡量的品質標準加以驗證。
 
-#### Give models the same questionnaire as human raters
+#### 讓模型填寫與人工評分者相同的問卷
 
-The study by Chiang and Lee on [PDF pages 33-35](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=33) asks whether a model can follow the same evaluation instructions, inspect the same samples, and answer the same questions as expert human raters.
+[PDF 第 33-35 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=33)介紹 Chiang 與 Lee 的研究，探討模型能否像專家評分者一樣，遵循相同的評估指示、檢視相同的樣本，並回答相同的問題。
 
-The [paper](https://aclanthology.org/2023.acl-long.870/) examines story generation and adversarial attacks. The lecture highlights alignment with expert rankings and stability under the studied instruction and sampling changes, alongside greater leniency toward unnatural text. The result supports studying model judges as human-evaluation proxies in those settings; it does not establish that human review can be removed from every task.
+這篇[論文](https://aclanthology.org/2023.acl-long.870/)檢視了故事生成與對抗式攻擊。課堂強調的結果是：模型與專家的排名一致，在所研究的指示與取樣變化下也保持穩定，但對不自然的文字較為寬容。這項結果支持在這些情境下研究以模型評審代理人工評估，並不表示每個任務都可以拿掉人工審查。
 
-**Spoken aside: self-preference is a separate research line.** The lecturer says the leniency finding hints at a separate line of papers that this lecture does not cover: if several models generate summaries but one of them also does the grading, does the grader favor its own outputs? The lecturer's summary is that models, at least a year or two before the lecture, tended to prefer their own generations ([recording, 41:00](https://youtu.be/J61-q-mk9y0?t=2460)). Part 4's self-preference row names the same concern.
+**口頭附帶一提：自我偏好是另一條研究路線。** 講者表示，上述寬容現象暗示了另一系列論文，本講並未涵蓋：如果由多個模型生成摘要，又由其中一個負責評分，評分器會不會偏袒自己的輸出？講者的總結是，至少在上課前一兩年，模型往往偏好自己生成的內容（[錄影，41:00](https://youtu.be/J61-q-mk9y0?t=2460)）。第 4 部分表格中的自我偏好一列，說的就是同一個疑慮。
 
-**Classroom Q&A.** What might “unnatural text” look like to a grader? The lecturer gives an illustrative summary that repeats the same sentence several times. A judge that favors longer answers could reward the repetition even though the summary conveys the same information. This example also shows how a preference bias can become a training incentive if the judge supplies rewards. [Q&A, 43:35](https://youtu.be/J61-q-mk9y0?t=2615)
+**課堂問答。** 在評分器眼中，「不自然的文字」可能是什麼樣子？講者舉了一個示意的例子：把同一句話重複好幾次的摘要。偏好較長答案的評審，可能會獎勵這種重複，儘管摘要傳達的資訊並沒有增加。這個例子也說明，如果由評審提供獎勵，偏好上的偏誤就可能變成訓練誘因。[問答，43:35](https://youtu.be/J61-q-mk9y0?t=2615)
 
-**Spoken caveat:** The lecturer attaches a condition to this example: the repetition can be rewarded when summary length is unconstrained and the rubric does not account for it ([recording, 44:00](https://youtu.be/J61-q-mk9y0?t=2640)). The lecturer also acknowledges that "unnatural" is a gray term that could mean different things to different people, and reads the paper's usage as text everyone would agree is strange ([recording, 44:30](https://youtu.be/J61-q-mk9y0?t=2670)). This is the lecturer's interpretation given in answer to the question, not a definition quoted from the paper.
+**口頭但書：** 講者為這個例子附上條件：摘要長度沒有限制，而且評分標準沒有考慮到重複時，重複才可能得到獎勵（[錄影，44:00](https://youtu.be/J61-q-mk9y0?t=2640)）。講者也承認「不自然」是個模糊的詞，每個人的理解可能不同；講者把論文的用法解讀為「大家都會覺得奇怪的文字」（[錄影，44:30](https://youtu.be/J61-q-mk9y0?t=2670)）。這是講者回答提問時的詮釋，不是引自論文的定義。
 
-### Phase 2: Human preferences (PDF pages 36-53)
+<a id="phase-2-human-preferences-pdf-pages-36-53"></a>
 
-#### A judge can measure performance or supply a training reward
+### 階段 2：人類偏好（PDF 第 36-53 頁）
 
-The [phase introduction on PDF page 37](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=37) separates three questions: can a judge learn from human preferences, can a prompted model stand in for people, and can we improve its trustworthiness? The [primer on PDF page 38](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=38) connects preference learning to Christiano et al.'s earlier work on reinforcement learning from human feedback.
+#### 評審可以衡量表現，也可以提供訓練獎勵
 
-A **reward model** learns a score intended to predict human preference. Its role differs from the model producing the answer, also called the **policy** in reinforcement learning:
+[PDF 第 37 頁的階段介紹](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=37)區分三個問題：評審能否從人類偏好中學習？以提示詞驅動的模型能否代替人？我們能否提高它的可信度？[PDF 第 38 頁的入門說明](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=38)則把偏好學習連結到 Christiano 等人更早的研究，也就是以人類回饋進行強化學習。
 
-| Use of a judge | What happens to its score |
+**獎勵模型（reward model）** 學習給出一個分數，用來預測人類偏好。它的角色與產生答案的模型不同；後者在強化學習中也稱為**策略（policy）**：
+
+| 評審的用途 | 分數如何使用 |
 | --- | --- |
-| **Evaluation** | The score is used to compare or report system behavior. |
-| **Training** | The score becomes a reward used to update the policy. |
+| **評估** | 用分數比較或回報系統行為。 |
+| **訓練** | 分數成為獎勵，用來更新策略。 |
 
-Training a reward model to judge and training a policy using that reward are two different optimization steps. A reward model also need not generate a natural-language critique. This connects to [Lecture 9's weight optimization section](09-optimization.md#part-3-weight-optimization-pdf-pages-70-104).
+訓練獎勵模型來評判，與利用這個獎勵訓練策略，是兩個不同的最佳化步驟。獎勵模型也不一定要生成自然語言的評論。這與[第 9 講的權重最佳化一節](09-optimization.md#part-3-weight-optimization-pdf-pages-70-104)相關。
 
-#### Learning to summarize from human feedback
+#### 從人類回饋學習摘要
 
-On [PDF pages 39-41](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=39), the lecture introduces a pipeline from Stiennon et al.:
+在 [PDF 第 39-41 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=39)，課堂介紹了 Stiennon 等人的管線：
 
-1. Collect human comparisons between candidate summaries.
-2. Train a reward model to predict which summary people prefer.
-3. Fine-tune the summarization policy with reinforcement learning using that reward.
+1. 蒐集人類對候選摘要的比較結果。
+2. 訓練獎勵模型，預測人們偏好哪一份摘要。
+3. 以這個獎勵做強化學習，微調摘要策略。
 
-The [study](https://arxiv.org/abs/2009.01325) reports summaries preferred over the dataset's human references and larger supervised models in the tested setting, as well as transfer to news summarization. Preference against a particular reference is a comparison under that evaluation, not proof that the generated summary is better than every human-written summary.
+這項[研究](https://arxiv.org/abs/2009.01325)回報，在受測情境中，人們偏好它的摘要勝過資料集的人工參考摘要，也勝過更大的監督式模型；成果也能遷移到新聞摘要。相對於某份參考摘要較受偏好，是該項評估下的比較結果，並不證明生成的摘要比每一份人寫的摘要都好。
 
-The key change is the target: learning to imitate a reference summary and learning to produce summaries that receive high human-preference rewards are different objectives.
+關鍵的改變在於目標：學習模仿參考摘要，與學習產生能獲得高人類偏好獎勵的摘要，是兩個不同的目標。
 
-**Spoken explanation: taking people out of the training loop.** The lecturer points out that in principle the reward could come from people: an imagined army of 10,000 annotators, ready to rate each generation as it arrives and send the reward back. That does not work for reasons of cost and technical feasibility, so the trained reward model stands in for the human and removes people from the training loop ([recording, 49:00](https://youtu.be/J61-q-mk9y0?t=2940); [recording, 49:30](https://youtu.be/J61-q-mk9y0?t=2970)).
+**口頭說明：把人移出訓練迴圈。** 講者指出，原則上獎勵可以由人提供：想像有一支 10,000 名標註者的大軍，隨時準備為剛生成的每一份內容評分，再把獎勵送回去。考量成本與技術可行性，這行不通，所以由訓練好的獎勵模型代替人，把人移出訓練迴圈（[錄影，49:00](https://youtu.be/J61-q-mk9y0?t=2940)；[錄影，49:30](https://youtu.be/J61-q-mk9y0?t=2970)）。
 
-#### InstructGPT: demonstrations, comparisons, then reinforcement learning
+#### InstructGPT：先示範、再比較，然後強化學習
 
-**InstructGPT**, on [PDF pages 42-44](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=42), applies this broad approach beyond summarization. The [diagram on PDF page 43](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=43) distinguishes three training stages:
+[PDF 第 42-44 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=42)的 **InstructGPT**，把這套大方向用在摘要以外的任務。[PDF 第 43 頁的圖](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=43)區分三個訓練階段：
 
-| Stage | Data or signal | What is trained |
+| 階段 | 資料或訊號 | 訓練什麼 |
 | --- | --- | --- |
-| **Supervised fine-tuning** | Human demonstrations of desired responses. | A policy that imitates the demonstrations. |
-| **Reward-model training** | Human rankings of multiple model responses. | A model that predicts preferences. |
-| **Reinforcement learning** | Rewards for responses generated by the policy. | The policy, optimized using PPO in this study. |
+| **監督式微調** | 人類示範的理想回應。 | 模仿這些示範的策略。 |
+| **獎勵模型訓練** | 人類對多個模型回應的排名。 | 預測偏好的模型。 |
+| **強化學習** | 對策略所生成回應給予的獎勵。 | 策略，本研究以 PPO 最佳化。 |
 
-The lecture reports that raters preferred a **1.3B-parameter InstructGPT** over the original **175B-parameter GPT-3** on the evaluated prompts, with improvements in truthfulness and reduced toxicity. The [paper](https://arxiv.org/abs/2203.02155) bounds that claim to its prompt distribution and human evaluation. The lesson is that training objectives and feedback can matter substantially; it is not a universal ranking of small models above large ones.
+課堂提到，在受評估的提示詞上，評分者偏好 **1.3B 參數的 InstructGPT** 勝過原本的 **175B 參數的 GPT-3**，真實性有所改善，毒性也降低。[論文](https://arxiv.org/abs/2203.02155)把這項主張限定在它的提示詞分布與人工評估範圍內。這裡的啟示是，訓練目標與回饋可能有很大的影響；這並不表示小模型普遍優於大模型。
 
-#### MT-Bench and Chatbot Arena: validate a prompted judge
+#### MT-Bench 與 Chatbot Arena：驗證以提示詞驅動的評審
 
-On [PDF pages 45-48](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=45), the question changes from training a preference model to testing whether an existing model can judge chat responses. The study uses MT-Bench's 80 multi-turn questions and human preferences from Chatbot Arena.
+在 [PDF 第 45-48 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=45)，問題從訓練偏好模型，轉為測試現有模型能否評判聊天回應。這項研究使用 MT-Bench 的 80 道多回合問題，以及 Chatbot Arena 的人類偏好資料。
 
-The [three formats on PDF page 46](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=46) are:
+[PDF 第 46 頁的三種格式](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=46)如下：
 
-- **Pairwise comparison:** compare two answers and select a winner or a tie.
-- **Single-answer grading:** assign a score to one answer.
-- **Reference-guided grading:** supply a reference solution when useful, such as for a math question. This can be combined with the other formats.
+- **成對比較：** 比較兩個答案，選出勝者或判為平手。
+- **單一答案評分：** 為一個答案給分。
+- **參考答案引導評分：** 在有幫助時提供參考解答，例如數學題。這可以與其他格式搭配使用。
 
-The [paper](https://arxiv.org/abs/2306.05685) and lecture report over **80% agreement** between strong model judges such as GPT-4 and human preferences, comparable to human-human agreement in the studied comparisons. They also identify position, verbosity, and self-enhancement biases. Agreement is agreement with the reference raters on these judgments, not universal factual accuracy or a guarantee for a different application.
+[論文](https://arxiv.org/abs/2306.05685)與課堂都回報，GPT-4 等較強的模型評審與人類偏好的**一致率超過 80%**，與所研究比較中的人與人一致率相當。它們也指出位置、冗長與自我抬升偏誤。這裡的一致，是指在這些判斷上與參考評分者一致，並不是普遍的事實準確度，也不保證適用於其他應用。
 
-**Spoken explanation: a data fix for position bias.** Discussing the position bias found in this study, the lecturer thinks the intervention to suppress such preferences is, in many cases, "quite simple": build a dataset of questions, present the same question with the answers in a mixed-up order, and use that data to train the behavior out, which the lecturer likens to whack-a-mole ([recording, 55:00](https://youtu.be/J61-q-mk9y0?t=3300)). This is a training-data remedy offered as the lecturer's view; Part 4 covers evaluation-time strategies such as balanced position calibration.
+**口頭說明：以資料修正位置偏誤。** 談到這項研究發現的位置偏誤時，講者認為，在許多情況下，壓抑這類偏好的做法「相當簡單」：建立一個問題資料集，把同一題的答案以打亂的順序呈現，再用這些資料訓練，把這種行為去除；講者把這比喻成打地鼠（[錄影，55:00](https://youtu.be/J61-q-mk9y0?t=3300)）。這是講者個人提出的訓練資料補救方法；第 4 部分則會談評估階段的策略，例如平衡位置校準。
 
-#### Prometheus: train a rubric-following evaluator
+#### Prometheus：訓練能依循評分標準的評估者
 
-**Prometheus**, on [PDF pages 49-51](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=49), asks whether an open model can be trained specifically for detailed rubric-based evaluation.
+[PDF 第 49-51 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=49)的 **Prometheus**，探討能否專門訓練一個開放模型，依詳細的評分標準進行評估。
 
-The lecture describes fine-tuning Llama-2-Chat-13B on the Feedback Collection: approximately 1,000 rubrics, 20,000 instructions, and 100,000 GPT-4 feedback examples. Evaluation inputs include a rubric and reference answer. The system learns to produce feedback and a score, rather than learning to perform every task it grades.
+課堂描述的做法，是以 Feedback Collection 微調 Llama-2-Chat-13B：其中約有 1,000 份評分標準、20,000 則指示，以及 100,000 個 GPT-4 回饋範例。評估輸入包含評分標準與參考答案。系統學的是產生回饋與分數，而不是學會執行它所評分的每一種任務。
 
-[![Prometheus receives an instruction, candidate response, customized rubric, and reference answer, then returns feedback and a score](../resources/lecture-15/prometheus-feedback-collection.png)](../resources/lecture-15/prometheus-feedback-collection.png)
+[![Prometheus 接收指示、候選回應、自訂評分標準與參考答案，然後回傳回饋與分數](../resources/lecture-15/prometheus-feedback-collection.png)](../resources/lecture-15/prometheus-feedback-collection.png)
 
-*Seungone Kim et al., [Prometheus, Figure 2, PDF page 4](https://arxiv.org/pdf/2310.08491v2#page=4), also shown on [Lecture 15 PDF page 50](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=50). Reused under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped and rasterized from the original paper; surrounding text omitted, figure content unchanged.*
+*Seungone Kim et al.，[Prometheus，圖 2，PDF 第 4 頁](https://arxiv.org/pdf/2310.08491v2#page=4)，也出現在[第 15 講 PDF 第 50 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=50)。依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授權重複使用。自原論文裁切並轉為點陣圖；省略周圍文字，圖的內容未變更。*
 
-The slide and [paper](https://openreview.net/pdf/e1025a2fb9ebc79023236cdbf04c36cd0c044184.pdf) report **0.897 Pearson correlation** with human scores on 45 customized rubrics, compared with 0.882 for GPT-4 and 0.392 for GPT-3.5. **Pearson correlation** measures linear association between numeric scores; it is not exact rating agreement. These figures describe the tested evaluation setup, not that Prometheus is correct on 89.7% of all judgments.
+投影片與[論文](https://openreview.net/pdf/e1025a2fb9ebc79023236cdbf04c36cd0c044184.pdf)回報，在 45 份自訂評分標準上，它與人工分數的 **Pearson 相關係數為 0.897**，GPT-4 為 0.882，GPT-3.5 為 0.392。**Pearson 相關係數**衡量數值分數之間的線性關聯，並不是評分完全一致的程度。這些數字描述的是受測的評估設定，並不表示 Prometheus 的所有判斷中有 89.7% 正確。
 
-#### Pointwise versus pairwise: make the criterion explicit
+#### 逐項與成對：把標準寫清楚
 
-The [example on PDF page 52](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=52) asks for an explanation of why the sky is blue **for a ten-year-old**. One response uses technical physics terminology; the other explains the idea in simpler language.
+[PDF 第 52 頁的例子](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=52)要求**向十歲小孩**解釋天空為什麼是藍色的。一個回應使用專業的物理術語，另一個則用較簡單的語言說明。
 
-**Pointwise** evaluation scores each response against a rubric. **Pairwise** evaluation asks which response better satisfies the request. In either case, the intended audience belongs in the criterion: technical detail alone does not establish suitability for a child. A pairwise preference identifies the better of the supplied alternatives, which can both still fall short of the task.
+**逐項（pointwise）** 評估依照評分標準，為每個回應分別計分。**成對（pairwise）** 評估則問哪個回應更能滿足請求。無論哪一種，目標讀者都應該寫進標準裡：光有技術細節，不代表適合小孩。成對偏好只能從提供的選項中挑出較好的一個，而兩個選項仍可能都沒達到任務要求。
 
-**Spoken explanation: neither format is known to be better.** The lecturer has not seen a paper that clearly shows pointwise or pairwise judging to be better than the other. In the lecturer's view, researchers propose these different formats largely to show that the downstream training objective can take in preferences presented in a variety of ways ([recording, 59:00](https://youtu.be/J61-q-mk9y0?t=3540)).
+**口頭說明：目前不知道哪一種格式較好。** 講者沒看過任何論文清楚證明逐項或成對評判比另一種好。在講者看來，研究者提出這些不同格式，主要是為了展示下游的訓練目標可以納入以各種方式呈現的偏好（[錄影，59:00](https://youtu.be/J61-q-mk9y0?t=3540)）。
 
-The [phase recap on PDF page 53](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=53) ties these approaches together: preference-trained reward models, prompted judges validated against people, and specialized rubric-following evaluators are related ways to approximate human judgment.
+[PDF 第 53 頁的階段回顧](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=53)把這些做法串在一起：以偏好訓練的獎勵模型、對照人工驗證過的提示詞式評審，以及專門依循評分標準的評估者，都是近似人類判斷的相關做法。
 
-### Phase 3: Human actions (PDF pages 54-68)
+### 階段 3：人類動作（PDF 第 54-68 頁）
 
-#### From assessing an answer to assessing what happened
+#### 從評估答案，到評估發生了什麼
 
-The [introduction on PDF page 55](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=55) moves beyond dialogue. An agent can claim success while leaving the workspace unchanged or taking an incorrect action. Evaluating its work requires evidence about the environment and trajectory, not just the final message.
+[PDF 第 55 頁的介紹](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=55)把範圍推展到對話之外。代理人可能宣稱成功，工作區卻毫無變化，或者採取了錯誤的動作。要評估它的成果，需要環境與軌跡的證據，不能只看最後一則訊息。
 
-The lecture asks whether a model can recognize success from a recorded trajectory, whether the judge can inspect the environment itself, and how closely these judgments agree with experts. Here, a **vision-language model (VLM)** processes both images and text, enabling it to assess screenshot evidence.
+課堂提出的問題是：模型能否從記錄下來的軌跡看出成功？評審能否自己檢查環境？這些判斷與專家有多一致？這裡的**視覺語言模型（VLM）** 可以同時處理影像與文字，因此能評估螢幕截圖這類證據。
 
-#### WebVoyager: judge a web trajectory using screenshots
+#### WebVoyager：用螢幕截圖評判網頁操作軌跡
 
-**WebVoyager**, on [PDF pages 56-59](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=56), addresses tasks on live websites where a simple answer key or accessible database check may be unavailable. The automatic evaluator receives the task, the agent's response, and screenshots from its navigation; human judgments provide a reference for checking the evaluator.
+[PDF 第 56-59 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=56)的 **WebVoyager** 處理真實線上網站的任務，這類任務可能沒有簡單的標準答案，也沒有可存取的資料庫檢查。自動評估者會收到任務、代理人的回應，以及瀏覽過程的螢幕截圖；人工判斷則作為檢驗評估者的參考。
 
-Keep two measurements separate:
+請把兩項量測分開看：
 
-| Measurement | Reported result | What it measures |
+| 量測 | 回報結果 | 衡量什麼 |
 | --- | --- | --- |
-| **Agent task success** | 59.1% for WebVoyager versus 40.1% for the text-only baseline. | How often the agent completed tasks under human evaluation. |
-| **Evaluator agreement** | 85.3% agreement with humans; kappa of 0.70. | How often the automatic verdict matched the human reference. |
+| **代理人任務成功率** | WebVoyager 為 59.1%，純文字基準線為 40.1%。 | 在人工評估下，代理人完成任務的頻率。 |
+| **評估者一致率** | 與人工的一致率為 85.3%；kappa 為 0.70。 | 自動判定與人工參考相符的頻率。 |
 
-**Kappa** adjusts agreement for the agreement expected from the label frequencies. It is a different statistic from raw percentage agreement. The figures above are reported by the slides; the [paper's results](https://arxiv.org/html/2401.13919v4#S5) distinguish human evaluation from automatic evaluation.
+**Kappa** 會根據標籤頻率所預期的一致程度，調整一致率。它與原始的一致百分比是不同的統計量。以上數字由投影片回報；[論文的結果](https://arxiv.org/html/2401.13919v4#S5)則區分了人工評估與自動評估。
 
-The lecture also reports an automatic aggregate success estimate of about **57.1%**, close to the human-rated 59.1%, while individual websites can differ by over ten percentage points. Similar overall rates do not imply that the graders agreed on every task: false positives and false negatives can offset one another. The practical question is both how well the judge tracks outcomes overall and where its errors concentrate.
+課堂也回報，自動評估得出的整體成功率約為 **57.1%**，接近人工評定的 59.1%；但個別網站的差距可能超過十個百分點。整體比率相近，不代表兩種評分器在每個任務上都一致：偽陽性與偽陰性可能互相抵銷。實務上要問兩件事：評審整體上能否準確反映結果，以及它的錯誤集中在哪裡。
 
-**Spoken explanation.** Treat the evidence supplied to the judge as an evaluation variable. Comparing verdicts on the same runs with and without screenshots can show whether visual evidence helps the judge assess task completion. If the verdicts change, check both against the human reference to see which evidence helps. [Recording, 1:06:06](https://youtu.be/J61-q-mk9y0?t=3966)
+**口頭說明。** 把提供給評審的證據，當成評估中的一個變數。在相同的執行上，比較有螢幕截圖與沒有螢幕截圖時的判定，可以看出視覺證據是否有助於評審判斷任務完成與否。如果判定改變了，就把兩者都與人工參考對照，看哪些證據有幫助。[錄影，1:06:06](https://youtu.be/J61-q-mk9y0?t=3966)
 
-#### Autonomous evaluation and refinement: use verdicts as feedback
+#### 自主評估與改進：把判定當成回饋
 
-On [PDF pages 60-63](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=60), Pan et al. evaluate digital agents from task instructions and screenshots of their trajectories. The evaluator predicts success or failure. An **oracle metric** here is a benchmark-provided reference check, not a claim of an infallible judge for arbitrary tasks.
+在 [PDF 第 60-63 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=60)，Pan 等人根據任務指示與軌跡的螢幕截圖，評估數位代理人。評估者預測成功或失敗。這裡的 **oracle 指標**，是基準測試所提供的參考檢查，並不是宣稱有一個能評判任意任務、絕不出錯的評審。
 
-**Spoken explanation: replacing hand-written checks.** The lecturer notes that in OSWorld all of the verification was written by people, and frames this study as asking whether a model can judge the trajectory directly, skipping human-written checks, and pass its verdict back as a reward to improve the agent ([recording, 1:07:00](https://youtu.be/J61-q-mk9y0?t=4020)). The lecturer describes two ways the study produces that judgment. In *caption then reason*, a weaker VLM describes each screenshot in text, and a language model reasons over those descriptions to decide whether the agent succeeded. In the second, a strong vision model evaluates the trajectory directly ([recording, 1:08:00](https://youtu.be/J61-q-mk9y0?t=4080)).
+**口頭說明：取代人工撰寫的檢查。** 講者指出，OSWorld 的所有驗證都由人撰寫；講者把這項研究的問題理解為：模型能否直接評判軌跡，跳過人工撰寫的檢查，並把判定作為獎勵傳回去改進代理人（[錄影，1:07:00](https://youtu.be/J61-q-mk9y0?t=4020)）。講者描述了該研究產生判斷的兩種方式。第一種是*先描述再推理*（caption then reason）：由較弱的 VLM 以文字描述每張螢幕截圖，再由語言模型根據這些描述推理，決定代理人是否成功。第二種是由強大的視覺模型直接評估軌跡（[錄影，1:08:00](https://youtu.be/J61-q-mk9y0?t=4080)）。
 
-[![WebArena evaluator prompt supplies task-specific success criteria and asks the model to inspect user intent, action history, the final screenshot, and the agent response](../resources/lecture-15/webarena-evaluator-prompt.png)](../resources/lecture-15/webarena-evaluator-prompt.png)
+[![WebArena 評估者提示詞提供任務專屬的成功標準，並要求模型檢視使用者意圖、動作歷程、最終螢幕截圖與代理人回應](../resources/lecture-15/webarena-evaluator-prompt.png)](../resources/lecture-15/webarena-evaluator-prompt.png)
 
-*Jiayi Pan et al., [Autonomous Evaluation and Refinement of Digital Agents, Figure 12, PDF page 22](https://arxiv.org/pdf/2404.06474v3#page=22), also shown on [Lecture 15 PDF page 62](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=62). Reused under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped and rasterized from the original paper; surrounding text and the separate Android prompt omitted, Figure 12 unchanged.*
+*Jiayi Pan et al.，[Autonomous Evaluation and Refinement of Digital Agents，圖 12，PDF 第 22 頁](https://arxiv.org/pdf/2404.06474v3#page=22)，也出現在[第 15 講 PDF 第 62 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=62)。依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授權重複使用。自原論文裁切並轉為點陣圖；省略周圍文字與另一個 Android 提示詞，圖 12 未變更。*
 
-The prompt distinguishes information seeking, navigation, and content modification. For navigation or modification it directs the evaluator toward actions and final state rather than the agent's response. The image is a source example of an evaluator prompt, not an instruction for the reader's assistant to execute.
+這份提示詞區分了資訊查找、導覽與內容修改。對於導覽或修改，它引導評估者去看動作與最終狀態，而不是代理人的回應。這張圖是來源中的評估者提示詞範例，不是要讀者的助理去執行的指示。
 
-The lecture reports **74.4-92.9% agreement** with oracle metrics across the tested settings. It also reports improvement when these evaluators supply feedback for agent refinement: about **29% relative improvement on WebArena** and **75% on an iOS agent**. The [study](https://arxiv.org/abs/2404.06474) examines autonomous evaluation and refinement, including using evaluation feedback to improve behavior. A relative improvement of 29% means multiplying a baseline rate by 1.29; it does not mean adding 29 percentage points.
+課堂回報，在各個受測設定中，與 oracle 指標的**一致率為 74.4-92.9%**。課堂也回報，由這些評估者提供回饋來改進代理人時有所提升：在 **WebArena 上約有 29% 的相對改善**，在 **iOS 代理人上則約為 75%**。這項[研究](https://arxiv.org/abs/2404.06474)檢視自主評估與改進，包括利用評估回饋改善行為。相對改善 29%，是指把基準線的比率乘以 1.29，並不是增加 29 個百分點。
 
-This returns to the evaluation-versus-training distinction: the same kind of verdict can report how an agent performed or become a signal used to improve it. A useful feedback signal can still make individual mistakes. Improving against that signal therefore does not remove the need to validate the evaluator against the intended outcome.
+這又回到評估與訓練的區別：同一種判定，可以用來回報代理人表現如何，也可以成為改進代理人的訊號。有用的回饋訊號，在個別案例上仍可能出錯。因此，即使依據這個訊號做了改進，仍然需要對照真正想要的結果來驗證評估者。
 
-**Spoken explanation.** In the example discussed in class, an agent posts the requested comment and then stops with an exception. The evaluator can still mark the task successful when the trajectory shows the comment was posted. If the task also requires a clean finish, that condition belongs in the grading criteria. [Recording, 1:09:08](https://youtu.be/J61-q-mk9y0?t=4148)
+**口頭說明。** 在課堂討論的例子中，代理人發布了要求的留言，接著因例外而停止。只要軌跡顯示留言已發布，評估者仍可把任務標為成功。如果任務也要求乾淨地結束，這個條件就該寫進評分標準。[錄影，1:09:08](https://youtu.be/J61-q-mk9y0?t=4148)
 
-#### Agent-as-a-Judge: let the evaluator gather evidence
+<a id="agent-as-a-judge-let-the-evaluator-gather-evidence"></a>
 
-**Agent-as-a-Judge**, on [PDF pages 64-66](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=64), adds an active inspection loop. The judge can locate relevant files, read and search the workspace, and consult the agent's trajectory to check requirements. It is an evaluator with tools, not simply a second model reading a success message.
+#### Agent-as-a-Judge：讓評估者自己蒐集證據
 
-[![Three panels compare a language-model judge of responses, an agent judge inspecting workspaces and environments, and a human judging an agent's work](../resources/lecture-15/agent-as-a-judge-overview.png)](../resources/lecture-15/agent-as-a-judge-overview.png)
+[PDF 第 64-66 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=64)的 **Agent-as-a-Judge**（以代理人擔任評審）加入了主動檢查的迴圈。評審可以找出相關檔案、讀取並搜尋工作區，也可以查閱代理人的軌跡來檢查各項需求。它是配備工具的評估者，不只是由第二個模型來讀成功訊息而已。
 
-*Mingchen Zhuge et al., [Agent-as-a-Judge, Figure 1, PDF page 2](https://arxiv.org/pdf/2410.10934v2#page=2), also shown on [Lecture 15 PDF page 64](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=64). Reused under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped and rasterized from the original paper; surrounding text omitted, figure content unchanged.*
+[![三個面板比較：評判回應的語言模型評審、檢查工作區與環境的代理人評審，以及評判代理人成果的人類](../resources/lecture-15/agent-as-a-judge-overview.png)](../resources/lecture-15/agent-as-a-judge-overview.png)
 
-The lecture describes **DevAI**, with 55 AI-development tasks and 365 hierarchical requirements. Requirements break the task into checkable components, allowing the judge to assess more than a single overall impression. The [paper](https://arxiv.org/abs/2410.10934) reports about **90% agreement with human expert consensus**, compared with about 70% for the LLM-as-a-Judge comparison, and roughly 97% less evaluation time and cost than the human panel in the tested setup.
+*Mingchen Zhuge et al.，[Agent-as-a-Judge，圖 1，PDF 第 2 頁](https://arxiv.org/pdf/2410.10934v2#page=2)，也出現在[第 15 講 PDF 第 64 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=64)。依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授權重複使用。自原論文裁切並轉為點陣圖；省略周圍文字，圖的內容未變更。*
 
-These are evaluator-agreement and resource measurements, not a 90% success rate for the agents being evaluated. Nor does giving a judge tools guarantee that it finds every relevant file or verifies every requirement correctly. The change is that it can gather evidence instead of relying only on the material placed in a fixed prompt.
+課堂介紹了 **DevAI**，其中有 55 個 AI 開發任務與 365 項階層式需求。這些需求把任務拆成可檢查的部分，讓評審不只是給出單一的整體印象。[論文](https://arxiv.org/abs/2410.10934)回報，它與**人類專家共識的一致率約為 90%**，作為對照的 LLM-as-a-Judge 則約為 70%；在受測設定中，評估時間與成本比人工評審團少了大約 97%。
 
-The [recap on PDF pages 67-68](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=67) highlights both the promise and the remaining gaps. Screenshot-based evaluation can approximate human judgments; active inspection can improve agreement; and evaluator feedback can support improvement. Aggregate agreement still needs to be read alongside task-specific errors and the evidence available to the judge.
+這些是評估者一致率與資源用量的量測，不是受評代理人有 90% 的成功率。給評審工具，也不保證它能找到每個相關檔案，或正確驗證每項需求。改變之處在於它能自行蒐集證據，不再只依賴放進固定提示詞中的材料。
 
-**Spoken caveat:** The lecturer's assessment is more cautious than page 68's "good enough to train with". The lecturer says the autonomous-evaluation study, and some coding-agent trajectories as well, showed that models are not particularly good out of the box at deciding from a trajectory whether an agent succeeded: judging against trajectories "did not work as well" as first expected ([recording, 1:09:30](https://youtu.be/J61-q-mk9y0?t=4170)). Read the slide's training result alongside this caveat about out-of-the-box judgment.
+[PDF 第 67-68 頁的回顧](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=67)同時點出前景與尚存的不足。以螢幕截圖評估可以近似人工判斷；主動檢查可以提高一致率；評估者的回饋可以協助改進。但整體一致率仍要搭配個別任務的錯誤，以及評審能取得的證據一起解讀。
 
-### Read the reported numbers as different kinds of evidence
+**口頭但書：** 講者的評價比第 68 頁的「好到足以用來訓練」（good enough to train with）更為保守。講者表示，自主評估的研究，以及一些程式開發代理人的軌跡都顯示，模型在未經調整的情況下，並不特別擅長從軌跡判斷代理人是否成功：根據軌跡評判的效果「沒有」一開始預期的「那麼好」（[錄影，1:09:30](https://youtu.be/J61-q-mk9y0?t=4170)）。閱讀投影片的訓練結果時，請一併考量這項關於現成模型判斷能力的但書。
 
-| Statistic | Question it answers | What it does not establish |
+<a id="read-the-reported-numbers-as-different-kinds-of-evidence"></a>
+
+### 把回報的數字當成不同類型的證據來讀
+
+| 統計量 | 回答什麼問題 | 無法證明什麼 |
 | --- | --- | --- |
-| **Spearman correlation** | Do model and human scores rank items similarly? | Exact agreement on each score or verdict. |
-| **Pearson correlation** | Do their numeric scores move together linearly? | Identical scales or correct judgments on every item. |
-| **Verdict agreement** | How often do two evaluators assign the same label? | Whether both evaluators are right about the underlying task. |
-| **Task success rate** | What fraction of agent attempts pass the stated task criteria? | The independent reliability of the grader producing those labels. |
+| **Spearman 相關係數** | 模型與人工分數對項目的排名是否相似？ | 每個分數或判定都完全一致。 |
+| **Pearson 相關係數** | 兩者的數值分數是否呈線性同步變動？ | 量尺相同，或每個項目都判斷正確。 |
+| **判定一致率** | 兩個評估者給出相同標籤的頻率有多高？ | 兩個評估者對實際任務的判斷是否都正確。 |
+| **任務成功率** | 代理人的嘗試中，有多少比例通過所述的任務標準？ | 產生這些標籤的評分器本身是否可靠。 |
 
-The research results in this section come from different tasks, models, reference labels, and protocols. Their numbers should not be read as one leaderboard of interchangeable evaluators.
+本節的研究結果來自不同的任務、模型、參考標籤與協定。不該把這些數字當成同一個排行榜，彷彿各個評估者可以互換。
 
-**Practical extension:** If an agent is asked to update a report, a judge reading only its final response can assess the response's wording. A judge inspecting the report can check the artifact. A judge with access to the source data can additionally compare the report's claims with that data. These are different evidence scopes; none guarantees that the judge interprets the evidence correctly. This is an illustrative application of the lecture's progression, not an additional study.
+**實務延伸：** 假設要求代理人更新一份報告。只讀最終回應的評審，可以評估回應的用字；檢查報告本身的評審，可以查核產出物；能取得原始資料的評審，還可以把報告的說法與資料互相比對。這些是不同的證據範圍，沒有一種能保證評審正確解讀證據。這是用來說明課堂脈絡的應用例子，不是另一項研究。
 
-**What to carry forward:** Model-based evaluation ranges from scoring text to learning preferences and inspecting an agent's environment. Identify what the judge sees, how it produces a score, whether that score is used for evaluation or optimization, and which human or executable reference validates it. Part 4 examines biases and validation in more detail.
+**帶著走的重點：** 以模型評估的範圍很廣，從為文字計分，到學習偏好，再到檢查代理人的環境。要弄清楚評審看到什麼、如何產生分數、分數是用於評估還是最佳化，以及由哪個人工或可執行的參考來驗證它。第 4 部分會更詳細地探討偏誤與驗證。
 
-**Learning check:** How does GPTScore's scoring mechanism differ from G-Eval's? Why does 85.3% evaluator-human agreement not mean that the evaluated agent succeeds 85.3% of the time? If a judge can read workspace files, what further evidence would you want before trusting its verdict that every task requirement was met?
+**學習檢核：** GPTScore 的計分機制與 G-Eval 有何不同？評估者與人工的一致率為 85.3%，為什麼不代表受評代理人有 85.3% 的時候會成功？如果評審可以讀取工作區檔案，在相信它「每項任務需求都已滿足」的判定之前，你還會想要什麼證據？
 
-## Part 4: Biases and validating judgment (PDF pages 69-82)
+<a id="part-4-biases-and-validating-judgment-pdf-pages-69-82"></a>
 
-Reusable reference: [judge biases and validation](../concepts/judge-biases-and-validation.md).
+## 第 4 部分：偏誤與判斷的驗證（PDF 第 69-82 頁）
 
-### Consistent judgment can still be systematically wrong
+可重複使用的參考頁：[評審偏誤與驗證](../concepts/judge-biases-and-validation.md)。
 
-The [introduction on PDF page 70](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=70) asks whether answer order or answer length changes a model judge's verdict, and how to build an evaluator that matches human judgment for a particular task.
+### 一致的判斷仍可能有系統性錯誤
 
-**Bias** here means a systematic influence on judgment that is not justified by the intended criterion. It differs from verdict variation across repeated calls. Repeating a biased evaluation can produce a stable estimate of that evaluator's preferences while leaving the bias intact.
+[PDF 第 70 頁的介紹](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=70)提出兩個問題：答案順序或長度是否會改變模型評審的判定？針對特定任務，如何建立與人工判斷相符的評估者？
 
-The [recap on PDF page 82](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=82) names three concerns:
+這裡的**偏誤（bias）**，是指對判斷產生系統性影響、卻無法以原定標準解釋的因素。它與重複呼叫之間的判定變異不同。重複執行有偏誤的評估，可以對該評估者的偏好得到穩定的估計，偏誤卻原封不動。
 
-| Bias | What can influence the verdict | What should determine it instead |
+[PDF 第 82 頁的回顧](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=82)點出三項疑慮：
+
+| 偏誤 | 什麼可能影響判定 | 應該由什麼決定 |
 | --- | --- | --- |
-| **Position** | Whether an answer is presented first or second. | Its quality under the task's criteria. |
-| **Length or verbosity** | More words can look more thorough even without useful added content. | The detail needed to satisfy the request. |
-| **Self-preference** | The judge favors its own outputs or characteristic style. | The same criteria applied to all candidates. |
+| **位置** | 答案是先呈現還是後呈現。 | 在任務標準下的品質。 |
+| **長度或冗長** | 字數較多可能看起來較周全，即使沒有增加有用內容。 | 滿足請求所需的細節程度。 |
+| **自我偏好** | 評審偏袒自己的輸出或特有風格。 | 對所有候選者套用相同標準。 |
 
-A longer answer can genuinely be better, and a model can genuinely produce the better response. The concern is favoring these properties beyond what the task justifies. Collecting more judgments with the same confound does not automatically remove it.
+較長的答案確實可能比較好，模型自己的回應也確實可能比較好。要擔心的是，對這些特性的偏袒超出了任務所能支持的程度。以同樣的干擾因素蒐集更多判斷，並不會自動消除它。
 
-### Position bias: swap the answers without changing their content
+<a id="position-bias-swap-the-answers-without-changing-their-content"></a>
 
-**Large Language Models are not Fair Evaluators**, introduced on [PDF page 71](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=71), investigates whether changing presentation order changes the ranking of the same responses.
+### 位置偏誤：交換答案順序，但不改內容
 
-**Source clarification:** The prose on PDF pages 72-74 repeats the DevAI method and Agent-as-a-Judge results from Part 3. Those statements do not describe the position-bias paper. The figure on page 72 does show its calibration framework and order-swap results. The explanation below follows that figure and the [cited Wang et al. paper](https://aclanthology.org/2024.acl-long.511/), rather than attributing the repeated DevAI claims to it. The lecturer notices the slide aloud ("repeating the text from before") and summarizes the paper only briefly: swap the order of the responses, check whether the judge stays consistent, and calibrate it to be more consistent ([recording, 1:11:30](https://youtu.be/J61-q-mk9y0?t=4290)).
+[PDF 第 71 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=71)介紹的 **Large Language Models are not Fair Evaluators**，探討改變呈現順序是否會改變相同回應的排名。
 
-In the page 72 table, GPT-4 judging Vicuna-13B against ChatGPT gives Vicuna a 51.3% win rate when placed first and 23.8% when placed second; 37 of 80 comparisons conflict across the two orders. These figures concern the tested models and prompts, not every judge.
+**來源釐清：** PDF 第 72-74 頁的內文，重複了第 3 部分的 DevAI 方法與 Agent-as-a-Judge 結果。這些敘述講的並不是位置偏誤這篇論文。不過，第 72 頁的圖確實呈現了它的校準框架與交換順序的結果。以下說明依據這張圖與[所引用的 Wang 等人論文](https://aclanthology.org/2024.acl-long.511/)，不會把重複出現的 DevAI 說法算到它頭上。講者當場也注意到這張投影片（「重複了前面的文字」），只簡短總結這篇論文：交換回應順序，檢查評審是否保持一致，再加以校準，讓它更一致（[錄影，1:11:30](https://youtu.be/J61-q-mk9y0?t=4290)）。
 
-**Practical extension: read an order swap correctly.** Suppose response A is initially shown first and wins. After swapping presentation positions, response B is shown first and wins. The selected content changed even though both responses stayed the same. If A still wins when shown second, that pair is order-consistent. Tracking the response identity matters more than comparing labels such as "Assistant 1."
+在第 72 頁的表格中，由 GPT-4 評判 Vicuna-13B 與 ChatGPT，Vicuna 排在前面時勝率為 51.3%，排在後面時為 23.8%；80 次比較中，有 37 次在兩種順序下結果互相矛盾。這些數字只涉及受測的模型與提示詞，並不適用於每個評審。
 
-The paper's three calibration strategies, also shown on page 72, address different parts of the problem:
+**實務延伸：正確解讀順序交換。** 假設一開始回應 A 排在前面並獲勝。交換呈現位置後，回應 B 排在前面並獲勝。兩個回應本身都沒變，選中的內容卻變了。如果 A 排在後面時仍然獲勝，這一對的判定就不受順序影響。重點是追蹤回應的身分，而不是比較「Assistant 1」這類標籤。
 
-| Strategy | What it changes |
+論文提出的三種校準策略也列在第 72 頁，分別處理問題的不同部分：
+
+| 策略 | 改變了什麼 |
 | --- | --- |
-| **Multiple evidence calibration** | Ask the evaluator to produce evaluation evidence before assigning ratings. |
-| **Balanced position calibration** | Evaluate responses in different presentation orders and aggregate the results. |
-| **Human-in-the-loop calibration** | Use disagreement across balanced-position judgments to identify difficult cases for human assistance. |
+| **多重證據校準** | 要求評估者先產生評估證據，再給出評分。 |
+| **平衡位置校準** | 以不同的呈現順序評估回應，再彙總結果。 |
+| **人在迴圈中的校準** | 利用平衡位置判斷之間的分歧，找出需要人協助的困難案例。 |
 
-These reduce dependence on one presentation order; they do not prove that every remaining judgment is correct. A rationale can still be mistaken, and consistent verdicts can still disagree with the task's criteria.
+這些策略降低了對單一呈現順序的依賴，但不能證明剩下的每個判斷都正確。評審給的理由仍可能有誤，一致的判定也仍可能不符合任務標準。
 
-### Length-controlled AlpacaEval: adjust the preference estimate
+<a id="length-controlled-alpacaeval-adjust-the-preference-estimate"></a>
 
-On [PDF pages 75-78](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=75), **Length-Controlled AlpacaEval** addresses evaluators that reward verbosity. The question is counterfactual: what preference would the evaluator predict if the candidate and baseline responses had equal length?
+### 控制長度的 AlpacaEval：調整偏好估計
 
-The [method on PDF page 76](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=76) and the [paper](https://arxiv.org/abs/2404.04475) describe two steps:
+[PDF 第 75-78 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=75)的 **Length-Controlled AlpacaEval**，處理的是評估者獎勵冗長答案的問題。它問的是反事實問題：如果候選回應與基準線回應長度相同，預測評估者會有什麼偏好？
 
-1. Fit a regression model that predicts the judge's preference using factors including model identity, the instruction, and response-length difference.
-2. Predict preferences with the length difference set to zero, then aggregate those predictions into a length-controlled win rate.
+[PDF 第 76 頁的方法](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=76)與[論文](https://arxiv.org/abs/2404.04475)描述兩個步驟：
 
-**Regression** learns how the supplied factors relate to observed judgments. Setting one factor to a chosen value produces an adjusted estimate under that fitted model. The method does not literally shorten the answers or ask the generator to rewrite them to identical lengths.
+1. 擬合一個迴歸模型，用模型身分、指示與回應長度差等因素，預測評審的偏好。
+2. 把長度差設為零來預測偏好，再把這些預測彙總成控制長度後的勝率。
 
-The lecture reports greater resistance to verbosity manipulation and an increase in **Spearman correlation with Chatbot Arena from 0.94 to 0.98**. This compares system rankings in that study; it is not a 98% per-answer accuracy claim. Controlling one known influence also does not remove all possible judge biases or establish that brevity is always better.
+**迴歸（regression）** 學習的是所提供的因素與觀察到的判斷之間有何關係。把其中一個因素設成選定的值，就能在這個擬合模型下得到調整後的估計。這個方法並沒有真的縮短答案，也沒有要求生成者把答案改寫成相同長度。
 
-[![Win rates under concise, standard, and verbose prompting vary more in AlpacaEval than in length-controlled AlpacaEval](../resources/lecture-15/alpacaeval-length-control.png)](../resources/lecture-15/alpacaeval-length-control.png)
+課堂回報，這個方法更能抵抗以冗長內容操弄結果，並讓它**與 Chatbot Arena 的 Spearman 相關係數從 0.94 提高到 0.98**。這比較的是該研究中的系統排名，不是宣稱每個答案有 98% 的準確率。控制了一項已知影響，也不代表消除了評審所有可能的偏誤，更不代表越短就越好。
 
-*Yann Dubois et al., [Length-Controlled AlpacaEval, Figure 3, PDF page 6](https://arxiv.org/pdf/2404.04475v2#page=6), also shown on [Lecture 15 PDF page 77](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=77). Reused under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped and rasterized from the original paper; surrounding text omitted, figure content unchanged.*
+[![在精簡、標準與冗長提示下，AlpacaEval 的勝率變動比控制長度的 AlpacaEval 更大](../resources/lecture-15/alpacaeval-length-control.png)](../resources/lecture-15/alpacaeval-length-control.png)
 
-Read across each row before and after length control. For example, the first model's reported win rates range from 22.9 to 64.3 under ordinary AlpacaEval and from 41.9 to 51.6 after control. The reduced spread illustrates lower sensitivity to the verbosity instruction, not identical scores or the elimination of all bias.
+*Yann Dubois et al.，[Length-Controlled AlpacaEval，圖 3，PDF 第 6 頁](https://arxiv.org/pdf/2404.04475v2#page=6)，也出現在[第 15 講 PDF 第 77 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=77)。依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授權重複使用。自原論文裁切並轉為點陣圖；省略周圍文字，圖的內容未變更。*
 
-### AutoMetrics: learn an evaluator from a small human-labeled set
+請橫向閱讀每一列，比較控制長度前後的數字。例如，第一個模型回報的勝率，在一般 AlpacaEval 下介於 22.9 到 64.3 之間，控制後則介於 41.9 到 51.6 之間。範圍縮小，說明它對冗長指示的敏感度降低了，並不代表分數完全相同，也不代表偏誤全部消失。
 
-**AutoMetrics**, on [PDF pages 79-81](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=79), starts from a different problem: human feedback is valuable, but a new application may have only a small labeled sample. How can that sample inform an automatic evaluator?
+<a id="autometrics-learn-an-evaluator-from-a-small-human-labeled-set"></a>
 
-The slide's core pipeline combines candidate metrics and learns how to weight them:
+### AutoMetrics：從少量人工標註資料學出評估者
 
-1. Generate task-specific model-judge criteria.
-2. Retrieve relevant existing metrics from **MetricBank**, a collection of 48 metrics.
-3. Fit a regression against human labels to select and combine useful signals.
+[PDF 第 79-81 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=79)的 **AutoMetrics** 從另一個問題出發：人類回饋很有價值，但新的應用可能只有少量標註樣本。這些樣本要如何用來打造自動評估者？
 
-In plain language, instead of assuming one generic judge captures quality, the system builds an evaluator whose component scores predict the available human feedback. A **metric** is a computable measure; the learned combination is itself the resulting evaluation metric.
+投影片描述的核心管線，會結合多個候選指標，並學習如何為它們加權：
 
-**Spoken explanation: why bootstrap a judge from a few labels.** The lecturer motivates AutoMetrics with cost. Some open-ended tasks are easy enough to grade without an expert, but for new tasks, collecting many human preference votes is expensive, so the question is whether a handful of human labels can bootstrap a judge that mimics them; the lecturer compares this to few-shot learning ([recording, 1:13:30](https://youtu.be/J61-q-mk9y0?t=4410)).
+1. 生成任務專屬的模型評審標準。
+2. 從 **MetricBank** 檢索相關的現有指標；這是收錄 48 個指標的集合。
+3. 對照人工標籤擬合迴歸，選出並結合有用的訊號。
 
-[![AutoMetrics generates candidate metrics, retrieves candidates from those and MetricBank, fits weights to human data, and reports a combined metric](../resources/lecture-15/autometrics-pipeline.png)](../resources/lecture-15/autometrics-pipeline.png)
+用白話說，這套系統不假設某個通用評審就能掌握品質，而是建立一個評估者，讓它各個組成分數能預測現有的人類回饋。**指標（metric）** 是可以計算的量測；學出來的組合本身，就是最後得到的評估指標。
 
-*Michael J. Ryan et al., [AutoMetrics, Figure 2, PDF page 3](https://arxiv.org/pdf/2512.17267v1#page=3), also shown on [Lecture 15 PDF page 80](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=80). Reused under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped and rasterized from the original paper; surrounding text omitted, figure content unchanged.*
+**口頭說明：為什麼要用少量標籤帶出一個評審。** 講者以成本說明 AutoMetrics 的動機。有些開放式任務不需要專家也容易評分，但對新任務來說，蒐集大量人類偏好票數很昂貴，所以問題就成了：少少幾個人工標籤，能否帶出一個能模仿這些標籤的評審；講者把這比作少樣本學習（[錄影，1:13:30](https://youtu.be/J61-q-mk9y0?t=4410)）。
 
-**Source detail:** The [authors' project page](https://auto-metrics.tech/) expands this into Generate, Retrieve, Regress, and Report stages, using partial least squares regression and producing a report of the resulting metrics and weights. These are implementation details from the source, beyond the slide's short description.
+[![AutoMetrics 生成候選指標，從這些指標與 MetricBank 中檢索候選，以人工資料擬合權重，並回報組合後的指標](../resources/lecture-15/autometrics-pipeline.png)](../resources/lecture-15/autometrics-pipeline.png)
 
-The [paper](https://arxiv.org/abs/2512.17267) reports **up to 33.4% improvement in Kendall correlation** with human ratings over LLM-as-a-Judge across five studied tasks, using fewer than 100 feedback points. The slide's shorthand omits "up to"; the reported gain is not uniform across tasks. **Kendall correlation** measures agreement in the relative ordering of items. A relative improvement in correlation is neither 33.4 percentage points of accuracy nor a guarantee for a new application.
+*Michael J. Ryan et al.，[AutoMetrics，圖 2，PDF 第 3 頁](https://arxiv.org/pdf/2512.17267v1#page=3)，也出現在[第 15 講 PDF 第 80 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=80)。依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授權重複使用。自原論文裁切並轉為點陣圖；省略周圍文字，圖的內容未變更。*
 
-The lecture also highlights using the learned metric as a proxy reward during optimization. That is evidence about the reported experiment, not that human-aligned metrics and executable outcome checks are interchangeable for every task. See [reward hacking and proxy objectives](../concepts/reward-hacking-and-proxy-objectives.md) for why optimizing a signal requires checking what it actually rewards.
+**來源細節：** [作者的專案頁面](https://auto-metrics.tech/)把它展開為生成（Generate）、檢索（Retrieve）、迴歸（Regress）與報告（Report）四個階段，使用偏最小平方迴歸，並產出一份報告，列出得到的指標與權重。這些是來源提供的實作細節，超出投影片的簡短描述。
 
-**Spoken explanation.** Think of AutoMetrics as a bank of candidate measures. A small labeled set helps identify which measures track the judgments of a particular group of raters for a particular task. When the task or rater population changes, the selected measures may need to change too. [Recording, 1:15:06](https://youtu.be/J61-q-mk9y0?t=4506)
+[論文](https://arxiv.org/abs/2512.17267)回報，在所研究的五個任務上，使用不到 100 個回饋資料點，與人工評分的 **Kendall 相關係數最多比 LLM-as-a-Judge 改善 33.4%**。投影片的簡寫漏掉了「最多」；所回報的提升在各任務間並不一致。**Kendall 相關係數**衡量的是項目相對順序的一致程度。相關係數的相對改善，既不是準確率增加 33.4 個百分點，也不保證適用於新的應用。
 
-### Practical extension: validate a judge before using it as a gate
+課堂也特別提到，可以在最佳化時用學出來的指標作為代理獎勵。這是關於該實驗的證據，並不表示在每個任務上，與人類一致的指標和可執行的結果檢查都能互換。最佳化某個訊號時，為什麼必須檢查它實際獎勵了什麼，請見[獎勵作弊與代理目標](../concepts/reward-hacking-and-proxy-objectives.md)。
 
-The following checklist applies the lecture's ideas; it is a proposed engineering workflow, not another experiment from the slides:
+**口頭說明。** 可以把 AutoMetrics 想成一座候選量測的資料庫。少量標註資料可以協助找出，對特定任務而言，哪些量測能反映特定一群評分者的判斷。任務或評分者群體改變時，選用的量測可能也要跟著改變。[錄影，1:15:06](https://youtu.be/J61-q-mk9y0?t=4506)
 
-1. **Define the criterion and evidence.** State what the judge should assess and what artifact, source, state, or trajectory it can inspect.
-2. **Create human reference judgments.** Include representative successes, failures, and ambiguous cases; record disagreements and how they were resolved.
-3. **Probe known influences.** Swap answer order and inspect verbosity or style effects without treating every difference as proof of bias.
-4. **Separate fitting from validation.** If labels tune a prompt, choose metrics, or fit weights, evaluate the result on held-out judgments rather than reporting only fit to those labels.
-5. **Inspect errors, not only a summary score.** Review false positives, false negatives, and important task slices. Decide which uncertain cases should go to a person.
+<a id="practical-extension-validate-a-judge-before-using-it-as-a-gate"></a>
 
-A small human-labeled set can make evaluator design more informed. Its size, coverage, and independence still limit the conclusions. Consistent agreement with a narrow sample does not establish reliability on cases absent from it.
+### 實務延伸：先驗證評審，再把它當成關卡
 
-**What to carry forward:** Repetition measures variation, while controlled comparisons and human reference labels help expose systematic bias. Order balancing, length control, and learned metric combinations address different problems. Validate the resulting judge against the task and evidence it will actually encounter.
+以下檢查清單應用了課堂的概念。這是提議的工程工作流程，不是投影片中的另一項實驗：
 
-**Learning check:** A judge picks whichever answer is shown first, even after the answers are swapped. What would repeating the original order 100 times tell you, and what would it fail to fix? Does length-controlled evaluation require truncating both answers? If human labels were used to choose and weight metrics, why should final agreement be measured on separate examples?
+1. **定義標準與證據。** 說明評審應該評估什麼，以及它可以檢查哪些產出物、來源、狀態或軌跡。
+2. **建立人工參考判斷。** 納入具代表性的成功、失敗與模稜兩可案例；記錄意見分歧，以及如何解決。
+3. **探測已知的影響因素。** 交換答案順序，並檢視冗長或風格造成的影響，但不要把每個差異都當成偏誤的證據。
+4. **把擬合與驗證分開。** 如果標籤曾用來調整提示詞、挑選指標或擬合權重，就要在保留的判斷資料上評估結果，不要只回報與那些標籤的擬合程度。
+5. **檢查錯誤，不要只看摘要分數。** 審查偽陽性、偽陰性與重要的任務分群，並決定哪些不確定的案例應該交給人。
 
-## Part 5: Handling nondeterminism (PDF pages 83-88)
+少量人工標註資料，可以讓評估者的設計更有依據，但其規模、涵蓋範圍與獨立性，仍會限制能得出的結論。與範圍狹窄的樣本始終一致，並不代表在樣本沒有涵蓋的案例上也可靠。
 
-Reusable reference: [repeated-trial success and consistency](../concepts/repeated-trial-success-and-consistency.md).
+**帶著走的重點：** 重複執行可以衡量變異；受控比較與人工參考標籤，則有助於揭露系統性偏誤。平衡順序、控制長度與學習指標組合，處理的是不同的問題。得到的評審，要針對它實際會遇到的任務與證據加以驗證。
 
-### Capability under retries and consistency across attempts
+**學習檢核：** 某個評審總是選先呈現的答案，即使交換順序後也一樣。以原本的順序重複 100 次，能告訴你什麼？又有什麼問題無法解決？控制長度的評估，需要截短兩個答案嗎？如果人工標籤曾用來挑選指標並設定權重，為什麼最後的一致率應該在另外的例子上量測？
 
-The [recap on PDF page 84](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=84) returns to five attempts with two successes. The average, success at least once, and success every time summarize different properties. The final section formalizes the last two:
+<a id="part-5-handling-nondeterminism-pdf-pages-83-88"></a>
 
-| Metric | Question for one task |
+## 第 5 部分：處理非確定性（PDF 第 83-88 頁）
+
+可重複使用的參考頁：[重複試驗的成功與一致性](../concepts/repeated-trial-success-and-consistency.md)。
+
+### 可重試時的能力，與每次嘗試間的一致性
+
+[PDF 第 84 頁的回顧](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=84)回到五次嘗試、兩次成功的例子。平均值、至少成功一次與每次都成功，摘要的是不同性質。最後一節把後兩者寫成正式定義：
+
+| 指標 | 對單一任務提出的問題 |
 | --- | --- |
-| **`pass@k`** | What is the probability that at least one of `k` attempts succeeds? |
-| **`pass^k`** | What is the probability that all `k` attempts succeed? |
+| **`pass@k`** | 在 `k` 次嘗試中，至少一次成功的機率是多少？ |
+| **`pass^k`** | `k` 次嘗試全部成功的機率是多少？ |
 
-The caret in `pass^k` means the all-success consistency metric; it does not mean raising the benchmark's overall average success rate to a power. The formulas below are computed per task and then averaged across tasks under the evaluation's aggregation rule.
+`pass^k` 中的插入號（^）代表「全部成功」的一致性指標，並不是把基準測試的整體平均成功率做次方運算。下面的公式先逐任務計算，再依評估的彙總規則對各任務取平均。
 
-### The three quantities in the slide formulas
+### 投影片公式中的三個量
 
-The [formulas on PDF pages 85-86](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=85) use:
+[PDF 第 85-86 頁的公式](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=85)使用：
 
-- **`n`:** how many trials were actually run for a task.
-- **`c`:** how many of those trials passed the grader.
-- **`k`:** the number of attempts whose at-least-one or all-success probability we want to estimate, with `1 <= k <= n`.
+- **`n`：** 某個任務實際執行了幾次試驗。
+- **`c`：** 其中有幾次試驗通過評分器。
+- **`k`：** 要估計「至少成功一次」或「全部成功」機率時所考慮的嘗試次數，且 `1 <= k <= n`。
 
-`C(a, b)`, read "a choose b," counts the ways to select `b` distinct items from `a` items without regard to order. For these formulas, it is zero when `b > a`. The combinations are subsets of recorded trials, not additional agent executions.
+`C(a, b)` 讀作「a 取 b」，計算從 `a` 個項目中選出 `b` 個不同項目、不計順序的方法數。在這些公式中，`b > a` 時其值為零。這些組合是已記錄試驗的子集合，不是額外執行代理人。
 
-**Source clarification:** Page 85 cites the HumanEval work as Chen et al. (2023); the linked [Evaluating Large Language Models Trained on Code](https://arxiv.org/abs/2107.03374) was initially released in 2021. Page 86's heading and formula describe `pass^k`, although its introductory sentence says `pass@k`. The notes use the heading and formula, consistent with the [tau-bench paper](https://arxiv.org/abs/2406.12045).
+**來源釐清：** 第 85 頁把 HumanEval 的研究引用為 Chen et al. (2023)；所連結的 [Evaluating Large Language Models Trained on Code](https://arxiv.org/abs/2107.03374) 最初發布於 2021 年。第 86 頁的標題與公式描述的是 `pass^k`，但開頭那句寫的是 `pass@k`。本筆記採用標題與公式的說法，與 [tau-bench 論文](https://arxiv.org/abs/2406.12045)一致。
 
-**Spoken clarification:** The lecturer qualifies page 85's "Introduced in HumanEval" aloud: earlier coding work already looked at `pass@k`, and HumanEval is where it was made explicit ([recording, 1:16:00](https://youtu.be/J61-q-mk9y0?t=4560)).
+**口頭釐清：** 對於第 85 頁的「由 HumanEval 提出」，講者口頭說明：更早的程式碼研究就已經看過 `pass@k`，HumanEval 則是把它明確定義出來（[錄影，1:16:00](https://youtu.be/J61-q-mk9y0?t=4560)）。
 
-### pass@k: count groups with at least one success
+<a id="passk-count-groups-with-at-least-one-success"></a>
 
-The per-task estimator on [PDF page 85](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=85) is:
+### pass@k：計算至少有一次成功的組合
+
+[PDF 第 85 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=85)的單一任務估計式為：
 
 ```text
-estimated pass@k = 1 - C(n - c, k) / C(n, k)
+估計 pass@k = 1 - C(n - c, k) / C(n, k)
 ```
 
-There are `C(n, k)` possible groups of `k` trials. A group fails the at-least-one criterion only when all its trials come from the `n - c` failures. Count those groups, divide by all groups, and subtract from one.
+`k` 次試驗共有 `C(n, k)` 種可能的組合。只有當組合中的試驗全都來自 `n - c` 次失敗時，才不符合「至少成功一次」的標準。算出這種組合的數量，除以全部組合數，再用一減去它。
 
-The slide uses `n = 5`, `c = 2`, and `k = 3`:
+投影片使用 `n = 5`、`c = 2` 與 `k = 3`：
 
 ```text
-All groups of three:       C(5, 3) = 10
-Groups with no successes:  C(3, 3) = 1
-Estimated pass@3:          1 - 1/10 = 90%
+所有三次一組的組合：  C(5, 3) = 10
+沒有任何成功的組合：  C(3, 3) = 1
+估計 pass@3：         1 - 1/10 = 90%
 ```
 
-Nine of the ten three-trial groups contain a success. This is an estimate based on the five observed trials; it does not establish a guaranteed 90% future success rate.
+十種三次試驗的組合中，有九種包含成功。這是根據觀察到的五次試驗所做的估計，並不保證未來有 90% 的成功率。
 
-`pass@k` counts whether a successful candidate exists among the attempts. It does not measure whether a deployed system can identify and select that candidate. The lecture's coding example assumes a check can pick a passing solution; a flawed selector or grader can make the usable result worse than the at-least-one-success figure suggests.
+`pass@k` 計算的是嘗試中是否存在成功的候選，並不衡量部署後的系統能否辨認並選出那個候選。課堂的程式碼例子假設有檢查可以挑出通過的解法；如果選擇器或評分器有缺陷，實際可用的結果就可能比「至少成功一次」的數字所暗示的更差。
 
-### pass^k: count groups where every trial passes
+### pass^k：計算每次試驗都通過的組合
 
-The per-task estimator on [PDF page 86](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=86) is:
+[PDF 第 86 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=86)的單一任務估計式為：
 
 ```text
-estimated pass^k = C(c, k) / C(n, k)
+估計 pass^k = C(c, k) / C(n, k)
 ```
 
-A group meets this criterion only if all `k` trials come from the `c` successes. The page uses a different example from page 85: `n = 5`, **`c = 3`**, and `k = 2`:
+只有當 `k` 次試驗全都來自 `c` 次成功時，組合才符合這個標準。這一頁用的例子與第 85 頁不同：`n = 5`、**`c = 3`** 與 `k = 2`：
 
 ```text
-All groups of two:         C(5, 2) = 10
-Groups with all successes: C(3, 2) = 3
-Estimated pass^2:          3/10 = 30%
+所有兩次一組的組合：  C(5, 2) = 10
+全部成功的組合：      C(3, 2) = 3
+估計 pass^2：         3/10 = 30%
 ```
 
-This is not the probability of finding one successful attempt in a batch. It asks for consistent success across the selected attempts. At `k = 1`, both estimators reduce to the ordinary observed pass rate, `c/n`.
+這不是在一批嘗試中找到一次成功的機率，而是要求選出的各次嘗試都成功。`k = 1` 時，兩個估計式都會簡化為一般的觀察通過率 `c/n`。
 
-### Why the slide's two agents have the same average
+<a id="why-the-slides-two-agents-have-the-same-average"></a>
 
-The [example on PDF page 87](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=87) shows four tasks with four trials each:
+### 投影片中的兩個代理人為什麼平均相同
 
-| Agent | Recorded outcomes | Average | Estimated `pass@2` | Estimated `pass^2` |
+[PDF 第 87 頁的例子](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=87)有四個任務，每個任務四次試驗：
+
+| 代理人 | 記錄的結果 | 平均 | 估計 `pass@2` | 估計 `pass^2` |
 | --- | --- | --- | --- | --- |
-| **A** | Two passes and two failures on every task. | 50% | About 83%. | About 17%. |
-| **B** | All four trials pass on two tasks; all fail on the other two. | 50% | 50%. | 50%. |
+| **A** | 每個任務都是兩次通過、兩次失敗。 | 50% | 約 83%。 | 約 17%。 |
+| **B** | 兩個任務的四次試驗全部通過；另外兩個全部失敗。 | 50% | 50%。 | 50%。 |
 
-For A, each task has six possible pairs. Only one pair contains two failures, so `pass@2 = 1 - 1/6 = 5/6`. Only one pair contains two successes, so `pass^2 = 1/6`. Averaging across the four identical count patterns preserves those values.
+對 A 而言，每個任務有六種可能的兩次組合。其中只有一種包含兩次失敗，所以 `pass@2 = 1 - 1/6 = 5/6`。也只有一種包含兩次成功，所以 `pass^2 = 1/6`。四個任務的次數分布都相同，取平均後數值不變。
 
-For B, both metrics are 100% on its two fully solved tasks and 0% on its two unsolved tasks. Their averages are therefore 50%. The recorded patterns suggest different engineering questions: can A be made more consistent, and what prevents B from solving the other tasks? They do not prove that either agent will keep exactly the same pattern forever.
+對 B 而言，兩個指標在完全解決的兩個任務上都是 100%，在未解決的兩個任務上都是 0%，因此平均都是 50%。這些紀錄指向不同的工程問題：能否讓 A 更穩定？是什麼讓 B 解不了其他任務？它們並不證明任一代理人會永遠維持完全相同的模式。
 
-**Why not 75% and 25% for A?** The slide calls A a coin flip, but its numbers come from the finite-sample estimators above. If a task's true per-attempt success probability were known to be `p = 0.5`, with independent attempts under fixed conditions, the population probabilities would be:
+**為什麼 A 不是 75% 與 25%？** 投影片把 A 稱為擲硬幣，但它的數字來自上述的有限樣本估計式。如果已知某任務每次嘗試的真實成功機率為 `p = 0.5`，且各次嘗試在固定條件下互相獨立，母體機率就會是：
 
 ```text
 pass@2 = 1 - (1 - p)^2 = 75%
 pass^2 = p^2           = 25%
 ```
 
-The four-trial sample with exactly two successes produces estimates of 83% and 17%; it does not change those hypothetical population probabilities. Likewise, substituting the sample fraction `c/n` into the power formulas is not the same estimator as counting combinations. The HumanEval formulation uses the combination-based estimator to avoid the bias of the simple plug-in estimate.
+四次試驗中剛好兩次成功的樣本，得到的估計是 83% 與 17%；這並不會改變上述假設的母體機率。同樣地，把樣本比例 `c/n` 代入次方公式，與計算組合數並不是同一個估計式。HumanEval 的寫法採用以組合為基礎的估計式，以避免簡單代入估計所產生的偏誤。
 
-The population formulas also apply per task. A benchmark average of 50% does not mean every task has success probability 0.5, as B illustrates. Raising that overall average to `k` loses the task-level differences.
+母體公式也是逐任務適用。基準測試平均為 50%，不代表每個任務的成功機率都是 0.5，B 就是例子。把整體平均直接取 `k` 次方，會遺失任務層級的差異。
 
-### Match the metric to how attempts reach the world
+### 依照嘗試如何影響現實世界來選指標
 
-The [closing slide on PDF page 88](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=88) gives deployment-oriented examples:
+[PDF 第 88 頁的結尾投影片](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=88)提供以部署為導向的例子：
 
-| Situation | Useful emphasis | What must remain visible |
+| 情境 | 適合強調的指標 | 必須保持可見的資訊 |
 | --- | --- | --- |
-| Generate several patches, then select one that passes checks. | `pass@k`: at least one candidate works. | Generation and checking cost, and the selector's reliability. |
-| Search or research where one verified finding is sufficient. | `pass@k`: one successful discovery may satisfy the task. | How the finding is verified and the attempt budget. |
-| Customer-service attempts delivered directly to users. | `pass^k`: consistency across attempts matters. | Per-attempt success, failure types, and which cases the evaluation covers. |
-| Actions such as purchases or outgoing emails. | `pass^k`: failures cannot simply be discarded after execution. | Consequences of a failure and controls before the action. |
+| 生成多個修補程式，再選出通過檢查的那個。 | `pass@k`：至少有一個候選可行。 | 生成與檢查的成本，以及選擇器的可靠性。 |
+| 搜尋或研究，只要一項經驗證的發現就足夠。 | `pass@k`：一次成功的發現可能就滿足任務。 | 這項發現如何驗證，以及嘗試次數的額度。 |
+| 直接交付給使用者的客服嘗試。 | `pass^k`：各次嘗試間的一致性很重要。 | 每次嘗試的成功率、失敗類型，以及評估涵蓋哪些案例。 |
+| 購買或寄出電子郵件等動作。 | `pass^k`：執行後的失敗無法直接丟棄。 | 失敗的後果，以及動作之前的控管。 |
 
-These are reasons to emphasize one metric, not a prohibition on reporting both. Neither metric measures the severity of a failure, and a consistency score alone does not authorize an irreversible action.
+這些是強調某個指標的理由，並不是禁止同時回報兩者。兩個指標都不衡量失敗的嚴重程度，光有一致性分數，也不足以授權執行不可逆的動作。
 
-**Spoken example: when one success is enough.** The lecturer's example for `pass@k` is a very hard problem such as the Navier-Stokes Millennium problem: whether it is solved 40% of the time hardly matters, because solving it once would already be remarkable ([recording, 12:30](https://youtu.be/J61-q-mk9y0?t=750)). The lecturer returns to the same contrast at the end: for a very hard math problem you may be willing to spend a lot of compute and care only that it is solved once, while `pass^k` is for when reliability matters ([recording, 1:19:00](https://youtu.be/J61-q-mk9y0?t=4740)).
+**口頭舉例：一次成功就夠的時候。** 講者為 `pass@k` 舉的例子是極困難的問題，例如 Navier-Stokes 千禧年大獎難題：有沒有 40% 的時候能解出來幾乎不重要，因為只要解出一次就已經非常了不起（[錄影，12:30](https://youtu.be/J61-q-mk9y0?t=750)）。講者在最後又回到同樣的對比：面對非常困難的數學問題，你可能願意投入大量運算資源，只在乎能解出一次；`pass^k` 則適用於可靠性重要的時候（[錄影，1:19:00](https://youtu.be/J61-q-mk9y0?t=4740)）。
 
-Report **both `k` and `n`**, along with task coverage, success criteria, and the conditions for each trial. More allowed attempts generally raise the at-least-one probability and lower the all-success probability for a task with a nontrivial failure chance, so changing `k` changes the question being asked.
+請**同時回報 `k` 與 `n`**，並附上任務涵蓋範圍、成功標準與每次試驗的條件。對失敗機率並非微不足道的任務，允許的嘗試次數越多，「至少成功一次」的機率通常越高，「全部成功」的機率則越低，因此改變 `k`，就是改變所問的問題。
 
-**Practical extension: make trials comparable.** The estimators target repeated attempts drawn under the stated task conditions. Resetting the environment, fixing the harness and grader versions, and recording infrastructure errors separately help interpret them. An adaptive repair loop that gives later attempts earlier failures is a different protocol from independent trials; describe and evaluate that loop explicitly rather than silently treating its steps as independent samples. Correlated failures, shared mutable state, and grader mistakes remain possible even when the formulas are calculated correctly.
+**實務延伸：讓試驗可以互相比較。** 這些估計式針對的是在所述任務條件下抽取的重複嘗試。重設環境、固定 harness 與評分器版本，並分開記錄基礎設施錯誤，都有助於解讀結果。如果是自適應的修復迴圈，把先前的失敗交給後面的嘗試，就和獨立試驗是不同的協定；請明確描述並評估這個迴圈，不要不加說明就把其中的步驟當成獨立樣本。即使公式計算正確，仍可能出現互相關聯的失敗、共用的可變狀態與評分器錯誤。
 
-**What to carry forward:** `pass@k` describes capability under an attempt budget, while `pass^k` emphasizes consistency. Calculate them per task, distinguish estimates from population probabilities, and report the grader, trial count, and retry or selection protocol that give the numbers meaning.
+**帶著走的重點：** `pass@k` 描述在嘗試次數額度內的能力，`pass^k` 則強調一致性。請逐任務計算，區分估計值與母體機率，並回報評分器、試驗次數，以及重試或選擇的協定，這樣數字才有意義。
 
-**Learning check:** With five recorded trials and two successes, what are estimated `pass@2` and `pass^2`? Why is finding one correct patch among five candidates different from executing five customer actions and having only one succeed? If later attempts receive feedback from earlier ones, what must change in how you describe the evaluation?
+**學習檢核：** 記錄了五次試驗，其中兩次成功，估計的 `pass@2` 與 `pass^2` 各是多少？從五個候選中找到一個正確的修補程式，與執行五個客戶動作卻只有一個成功，有什麼不同？如果後面的嘗試會收到先前嘗試的回饋，你描述這項評估的方式必須如何改變？
 
-### Connect the five parts
+### 串起五個部分
 
-The lecture moves from defining the verification problem to selecting graders, building model-based judges, validating their biases, and summarizing repeated trials. Each step constrains what a reported score establishes: the criteria define success, the evidence determines what the judge can inspect, the judge can make mistakes, and the aggregation determines which reliability question the final number answers.
+本講先定義驗證問題，再談如何選擇評分器、建立以模型為基礎的評審、驗證其偏誤，最後摘要重複試驗。每一步都限定了回報的分數能證明什麼：標準定義成功，證據決定評審能檢查什麼，評審可能犯錯，而彙總方式決定最後的數字回答的是哪個可靠性問題。
 
-## Practice connections
+## 實務連結
 
-**Practical extension:** These contributor cases illustrate grading and reliability choices. They are not experiments reported by the course or a comparison of evaluator models.
+**實務延伸：** 這些貢獻者案例說明評分與可靠性方面的選擇。它們不是課程報告的實驗，也不是評估者模型之間的比較。
 
-| Course idea | Case and evidence | Question to carry into your own system |
+| 課程概念 | 案例與證據 | 帶回自己系統的問題 |
 | --- | --- | --- |
-| Give each grader a requirement it can assess. | [HTML slide layout checks](../field-notes/html-slide-layout-checks.md) describes a firsthand workflow where code checks slide boundaries and a model reviews readability and design intent. The worked slide is a simplified example. | When text overlaps an image, what can geometry establish, and what still needs visual judgment? |
-| Compare each rubric mark with its reference. | [Checking a model grader's marks](../field-notes/model-grader-verification.md#3-look-at-each-item-not-just-the-total) illustrates a firsthand observation with a fictional answer. The grader withholds one earned mark and awards one unearned mark, giving the expected total of 2/3. | If a test checks only the total, which two mistakes would it miss? |
-| Separate an evaluator's verdict from its availability and the gate's policy. | [Fail-closed memory critic](../field-notes/fail-closed-memory-critic.md): a firsthand incident and a small local 7B experiment with simulated failures separate default approvals from incorrect parsed verdicts. No downstream memory retrieval was run in the experiment. | When a judge times out or returns unusable output, is the result unknown, and what may the system do next? |
-| Match repeated-run aggregation to the deployment question. | [Testing a nondeterministic agent](../field-notes/testing-non-deterministic-agents.md): a builder describes integration graders and an average-pass-rate promotion gate, explicitly distinguishing it from `pass^k`; final-state comparison is planned. | Does your gate measure average success, at least one success, or all-attempt consistency, and what evidence does each passing trial require? |
+| 為每個評分器指派它有能力評估的需求。 | [HTML 投影片版面檢查](../field-notes/html-slide-layout-checks.md)描述一套親身實作的工作流程：由程式碼檢查投影片邊界，由模型審查可讀性與設計意圖。其中示範的投影片是簡化範例。 | 文字與圖片重疊時，幾何計算能確定什麼？又有什麼仍需要視覺判斷？ |
+| 把評分標準的每個給分與參考答案逐一比較。 | [檢查模型評分器的給分](../field-notes/model-grader-verification.md#3-look-at-each-item-not-just-the-total)以虛構的答案說明親身觀察到的現象。評分器扣住一分該給的分數，又多給一分不該給的分數，總分卻仍是預期的 2/3。 | 如果測試只檢查總分，會漏掉哪兩個錯誤？ |
+| 把評估者的判定，與它是否可用、關卡的政策分開。 | [失效關閉的記憶批評者](../field-notes/fail-closed-memory-critic.md)：一次親身經歷的事故，加上使用本機 7B 模型並模擬失敗的小型實驗，區分了預設核准與解析成功但錯誤的判定。實驗沒有執行下游的記憶檢索。 | 評審逾時或回傳無法使用的輸出時，結果算是未知嗎？系統接下來可以做什麼？ |
+| 讓重複執行的彙總方式符合部署問題。 | [測試非確定性代理人](../field-notes/testing-non-deterministic-agents.md)：一位開發者描述整合評分器與以平均通過率為準的升級關卡，並明確區分它與 `pass^k`；最終狀態比較仍在規劃中。 | 你的關卡衡量的是平均成功率、至少成功一次，還是所有嘗試的一致性？每次通過的試驗又需要什麼證據？ |
 
-Continue with [Checks and outcomes](../STUDY_GUIDE.md#checks-and-outcomes).
+繼續閱讀[檢查與結果](../STUDY_GUIDE.md#checks-and-outcomes)。
 
 [lecture-slides]: https://web.stanford.edu/class/cs329z/slides/lecture15.pdf
 [lecture-video]: https://www.youtube.com/watch?v=J61-q-mk9y0

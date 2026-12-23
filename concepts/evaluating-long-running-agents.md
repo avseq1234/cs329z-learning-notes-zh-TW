@@ -1,56 +1,60 @@
-# Evaluating long-running agent tasks
+# 評估長時間執行的代理人任務
 
-**Course source:** [Lecture 4: Why repeat the same task?](../lectures/04-tool-use.md#why-repeat-the-same-task-passk) | [Lecture 5: Orchestration and telemetry](../lectures/05-frameworks-and-orchestration.md#part-5-orchestration-and-telemetry-pdf-pages-90-122) | [Lecture 5: Best practices and challenges](../lectures/05-frameworks-and-orchestration.md#part-6-best-practices-and-challenges-pdf-pages-123-132)
+**課程來源：** [第 4 講：為什麼要重複同一個任務？](../lectures/04-tool-use.md#why-repeat-the-same-task-passk) | [第 5 講：編排與遙測](../lectures/05-frameworks-and-orchestration.md#part-5-orchestration-and-telemetry-pdf-pages-90-122) | [第 5 講：最佳實務與挑戰](../lectures/05-frameworks-and-orchestration.md#part-6-best-practices-and-challenges-pdf-pages-123-132)
 
-## The question
+## 核心問題
 
-When an agent task retries, waits, or runs for hours, what should an evaluation count beyond whether the last attempt succeeded?
+代理人任務會重試、等待，或執行好幾個小時。除了最後一次嘗試是否成功之外，評估還應該計算什麼？
 
-## Count attempts, not only outcomes
+<a id="count-attempts-not-only-outcomes"></a>
 
-Two different things get repeated in a long-running task, and an evaluation should say which one it counts.
+## 計算嘗試，而不只是結果
 
-- An **activity retry** happens inside one run. The Lecture 5 demo makes an activity fail twice and succeed on its third attempt, after which the workflow completes ([PDF pages 107-111](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=107)). The retry policy sets a budget; the backup demo allows at most five attempts ([PDF pages 101-104](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=101)). A retry helps with transient failures but does not make an incorrect model interpretation correct.
-- A **trial** is one complete run of the task from the start, as the evaluation sees it. [Lecture 10's shared vocabulary](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#a-shared-vocabulary) defines a trial as an "attempt at a task", so the same task can have several trials ([PDF page 42](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=42)). Lecture 4's `pass@k` and `pass^k` are defined over `k` such trials ([PDF pages 64-65](https://web.stanford.edu/class/cs329z/slides/lecture04.pdf#page=64)): `pass@k` asks whether at least one trial succeeded, and `pass^k` asks whether all of them did. A trial whose activity needed three attempts is still one successful trial, provided the run finished within its retry budget.
+長時間執行的任務中，有兩種不同的東西會重複，評估應該說明計算的是哪一種。
 
-A long-running task therefore has three separate success measures: whether each activity succeeded on its first attempt, whether the run succeeded eventually within its retry budget, and whether complete runs succeed repeatably across trials. Eventual success in one run says nothing about the third measure until the task is run again from the start.
+- **活動重試**（activity retry）發生在單次執行之內。第 5 講的示範讓一個活動失敗兩次，在第三次嘗試時成功，之後工作流程就完成了（[PDF 第 107-111 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=107)）。重試政策會設定預算；備份示範最多允許五次嘗試（[PDF 第 101-104 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=101)）。重試對暫時性失敗有幫助，但不會讓模型錯誤的解讀變正確。
+- **試驗**（trial）是從評估的角度來看，從頭完整執行任務一次。[第 10 講的共通詞彙](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#a-shared-vocabulary)把試驗定義為「對任務的一次嘗試」，因此同一個任務可以有好幾次試驗（[PDF 第 42 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=42)）。第 4 講的 `pass@k` 與 `pass^k` 就是針對 `k` 次這樣的試驗定義的（[PDF 第 64-65 頁](https://web.stanford.edu/class/cs329z/slides/lecture04.pdf#page=64)）：`pass@k` 問是否至少有一次試驗成功，`pass^k` 問是否全部成功。某次試驗中的活動即使需要三次嘗試，只要該次執行在重試預算內完成，仍算一次成功的試驗。
 
-[Lecture 15's repeated-trial section](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#part-5-handling-nondeterminism-pdf-pages-83-88) formalizes `pass@k` and `pass^k` using per-task counts before aggregation. [Repeated-trial success and consistency](repeated-trial-success-and-consistency.md) supplies the formulas and the distinction between finite-sample estimates and hypothetical population probabilities. An adaptive repair loop that feeds failures into the next attempt is a different protocol from independent whole-task trials. Report what context or state carries forward, how environments reset, and the cost of the complete retry-and-selection procedure.
+因此，長時間執行的任務有三種不同的成功衡量方式：每個活動是否第一次嘗試就成功、該次執行最終是否在重試預算內成功，以及多次試驗的完整執行是否能重複成功。單次執行最終成功，並不能說明第三項；必須從頭再執行任務，才能知道。
 
-Retries also change what a run costs and what it may do twice. For writes to external systems, a retry can repeat a side effect unless the write is idempotent; see [durable execution and retries](durable-execution-and-retries.md). The failure slide lists timeouts, retry limits, and execution budgets alongside traces and monitoring ([PDF page 125](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=125)), and the evaluation slides name accuracy, cost, and latency as metrics to choose for your own tasks ([PDF pages 127-128](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=127)).
+[第 15 講的重複試驗一節](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#part-5-handling-nondeterminism-pdf-pages-83-88)以彙整之前的各任務計數，正式定義 `pass@k` 與 `pass^k`。[重複試驗的成功與一致性](repeated-trial-success-and-consistency.md)提供公式，並說明有限樣本估計與假想母體機率之間的差別。把失敗送進下一次嘗試的自適應修復迴圈，與彼此獨立的完整任務試驗，是不同的協定。請回報哪些上下文或狀態會延續、環境如何重設，以及整個「重試加挑選」程序的成本。
 
-**Practical extension:** the course does not define a metric set for long-running tasks. One way to apply the slides is to record, for each task:
+重試也會改變一次執行的成本，以及它可能重複做的事。寫入外部系統時，除非寫入是冪等的，否則重試可能重複產生副作用；請見[持久化執行與重試](durable-execution-and-retries.md)。談失敗的投影片把逾時、重試上限與執行預算，和執行紀錄、監控並列（[PDF 第 125 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=125)）；談評估的投影片則把準確率、成本與延遲列為要依自己任務選擇的指標（[PDF 第 127-128 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=127)）。
 
-| Measure | Question it answers | Course basis |
+**實務延伸：** 課程並沒有為長時間執行的任務定義一組指標。應用這些投影片的一種方式，是為每個任務記錄：
+
+| 衡量項目 | 回答的問題 | 課程依據 |
 | --- | --- | --- |
-| Final outcome | Did the task end in the right state? | Outcome checks in [evaluating tool use](evaluating-tool-use.md) |
-| Activity retries within a run | How many attempts did each activity need, and did any exhaust its retry budget? | Retry policy and the flaky-activity demo (Lecture 5, PDF pages 101-111) |
-| Repeatability across trials | Of `k` complete runs from the start, how many succeeded? | `pass@k` versus `pass^k` (Lecture 4, PDF pages 64-65) |
-| Elapsed time, including waits | Could a person act on the result when they needed it? | Latency (Lecture 5, PDF pages 127-128) |
-| Cost across all attempts | What did one successful outcome cost? | Cost and execution budgets (PDF pages 125, 127-128) |
-| Escalations, with their reason | How often was the task handed to a person, and why? | Practical extension: the authority check in [structured output and validation](structured-output-and-validation.md); retry limits and execution budgets (PDF page 125) |
-| Repeated side effects | Did a retry write the same thing twice? | Idempotency in [durable execution and retries](durable-execution-and-retries.md) |
+| 最終結果 | 任務結束時的狀態正確嗎？ | [評估工具使用](evaluating-tool-use.md)中的結果檢查 |
+| 單次執行內的活動重試 | 每個活動需要幾次嘗試？有沒有活動用盡重試預算？ | 重試政策與不穩定活動的示範（第 5 講，PDF 第 101-111 頁） |
+| 跨試驗的可重複性 | 從頭完整執行 `k` 次，有幾次成功？ | `pass@k` 與 `pass^k` 的比較（第 4 講，PDF 第 64-65 頁） |
+| 經過時間，包括等待 | 有人需要結果時，能及時據以行動嗎？ | 延遲（第 5 講，PDF 第 127-128 頁） |
+| 所有嘗試的總成本 | 一次成功的結果花了多少成本？ | 成本與執行預算（PDF 第 125、127-128 頁） |
+| 升級給人處理的次數與原因 | 任務多常交給人？為什麼？ | 實務延伸：[結構化輸出與驗證](structured-output-and-validation.md)中的權限檢查；重試上限與執行預算（PDF 第 125 頁） |
+| 重複的副作用 | 重試是否把同樣的內容寫了兩次？ | [持久化執行與重試](durable-execution-and-retries.md)中的冪等性 |
 
-## Telemetry is not evaluation
+<a id="telemetry-is-not-evaluation"></a>
 
-Execution timelines and tracing tools show the activity sequence, retries, waits, latency, and cost ([PDF pages 106-121](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=106)). The closing recap ([PDF page 122](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=122)) covers orchestration, observability, software-engineering practices, and setting up evaluations; it does not state a conclusion about what telemetry cannot do. The [lecture note's reading of this part](../lectures/05-frameworks-and-orchestration.md#what-telemetry-shows) draws one: durable orchestration and telemetry do not replace domain-specific validation, human approval, or evaluation of answer quality. This page adopts that reading as practical synthesis, not as a claim on the slide. A trace explains what happened; an evaluation decides whether the result was good.
+## 遙測不等於評估
 
-The example receipt on [Lecture 10's results slide](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#results-with-receipts), which asks for "FULL RECEIPTS FOR EVERY ROW" of a leaderboard, keeps a trial's status and reward in separate fields ([PDF page 62](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=62)). That trial, whose timing totals 1h 21m 21s, has the status Completed but a reward of 0.00. [Benchmark tasks and evaluation protocols](benchmark-tasks-and-evaluation-protocols.md#a-stopping-rule-is-not-a-success-rule) separates the conditions that end a run from the verifier that scores its work.
+執行時間軸與追蹤工具會顯示活動順序、重試、等待、延遲與成本（[PDF 第 106-121 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=106)）。結尾的回顧（[PDF 第 122 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=122)）涵蓋編排、可觀測性、軟體工程實務與建立評估，但沒有對遙測做不到什麼下結論。[課堂筆記對這部分的解讀](../lectures/05-frameworks-and-orchestration.md#what-telemetry-shows)則得出一個結論：持久化的編排與遙測，無法取代領域專屬的驗證、人工核准或答案品質評估。本頁採用這項解讀作為實務整理，並不是投影片上的主張。執行紀錄說明發生了什麼，評估則判斷結果好不好。
 
-**Practical extension:** for jobs that run unattended, a run can report success by its own status while producing nothing useful. Checking when a job last produced output, and alerting on every fallback path, catches failures that a run-success rate does not.
+[第 10 講結果投影片](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#results-with-receipts)上的範例憑證，要求排行榜「每一列都要有完整憑證」（FULL RECEIPTS FOR EVERY ROW），並把一次試驗的狀態與獎勵放在不同欄位（[PDF 第 62 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=62)）。那次試驗的總時間為 1h 21m 21s，狀態是 Completed，獎勵卻是 0.00。[基準測試任務與評估協定](benchmark-tasks-and-evaluation-protocols.md#a-stopping-rule-is-not-a-success-rule)把結束執行的條件，與為成果評分的驗證器分開。
 
-## Connection to practice
+**實務延伸：** 對於無人看管的工作，一次執行可能依自身狀態回報成功，卻沒有產生任何有用的東西。檢查工作上次產生輸出的時間，並對每條後備路徑發出警示，能抓到執行成功率抓不到的失敗。
 
-These are contributors' experiences with specific systems, not results from the course:
+## 與實務的連結
 
-- The [non-deterministic agent testing](../field-notes/testing-non-deterministic-agents.md#handling-non-determinism-repeated-runs--a-pass-rate-gate) note repeats each case 5 times after deploying to dev and 10 times after deploying to prod, and gates on an average pass rate, with stricter thresholds for cases that write to external systems. Its author notes that an average pass rate is not the same metric as `pass^k`.
-- The [bug-fixing agent](../field-notes/bug-fixing-agent.md#tiered-confidence-and-handoff) submits a fix on its own only when a deployment check passes, and hands weaker evidence back to a person. An escalation there is a designed outcome, and each tier's condition states which evidence was missing.
-- The [verification-gates](../field-notes/agent-pipeline-verification-gates.md#layer-3-authority--who-is-allowed-to-say-done) note reports every claim as verified, done but unverified, or blocked, so an unfinished claim cannot be reported as done.
-- The [personal agent OS](../field-notes/personal-agent-os-memory.md#lessons-and-trade-offs) note describes scheduled jobs that stayed loaded for six months with no output, and a notification job that ran in a degraded mode for about two months because its fallback raised no alert.
-- The [ambiguous dispatch timeout](../field-notes/ambiguous-agent-dispatch-timeout.md#lessons-and-trade-offs) note reconstructs an incident in which the caller reported a timeout while the same task prompt ran in two overlapping agent sessions, both with tool activity; what started the second session was not verified. Its author separates four states that each need their own evidence: the request was sent, the executor accepted it, the run progressed or terminated, and the result reached its destination. In the author's words, "a successful send does not certify execution; a failed wait does not certify non-acceptance". The note also does not count two sessions with tool calls as two side effects; the external outcome remains unverified.
+以下是貢獻者使用特定系統的經驗，不是課程的研究結果：
 
-## Check your understanding
+- [非確定性代理人測試](../field-notes/testing-non-deterministic-agents.md#handling-non-determinism-repeated-runs--a-pass-rate-gate)筆記在部署到開發環境後，每個案例重複 5 次，部署到正式環境後重複 10 次，並以平均通過率作為關卡；對會寫入外部系統的案例，門檻更嚴格。作者指出，平均通過率與 `pass^k` 不是同一個指標。
+- [修 bug 代理人](../field-notes/bug-fixing-agent.md#tiered-confidence-and-handoff)只有在部署檢查通過時才自行提交修正，證據較弱時則交回給人。在那裡，升級給人處理是設計好的結果，每一級的條件也都說明缺少哪種證據。
+- [驗證關卡](../field-notes/agent-pipeline-verification-gates.md#layer-3-authority--who-is-allowed-to-say-done)筆記把每項主張回報為已驗證、已完成但未驗證，或受阻，因此未完成的主張不會回報為完成。
+- [個人代理人作業系統](../field-notes/personal-agent-os-memory.md#lessons-and-trade-offs)筆記描述有些排程工作維持載入六個月卻沒有任何輸出，還有一個通知工作因為後備機制沒有發出警示，以降級模式執行了約兩個月。
+- [語意不明的派送逾時](../field-notes/ambiguous-agent-dispatch-timeout.md#lessons-and-trade-offs)筆記重建了一起事件：呼叫方回報逾時，同一個任務提示詞卻在兩個時間重疊的代理人工作階段中執行，兩者都有工具活動；第二個工作階段是由什麼啟動的，並未經過驗證。作者把四種各自需要證據的狀態分開：請求已送出、執行者已接受、執行正在進行或已終止，以及結果已抵達目的地。用作者的話說，「成功送出並不能證明已執行；等待失敗也不能證明未被接受」。筆記也沒有把兩個有工具呼叫的工作階段算成兩次副作用；外部結果仍未驗證。
 
-1. A workflow's activity fails twice and succeeds on its third attempt, and the run completes. Does that run count as one passing trial? What would `pass@k` and `pass^k` need before they can say anything about this task, and what would you record about the run besides "succeeded"?
-2. An agent hands a task to a person instead of finishing it. When is that a failure, and when is it the system working as designed? What would you need to record to tell the difference?
-3. A scheduled job reports a successful run every day, but its output stopped changing a week ago. Which measure would have caught this, and which would not?
+## 檢查你的理解
+
+1. 某個工作流程的活動失敗兩次，第三次嘗試成功，執行也完成了。這次執行算一次通過的試驗嗎？要讓 `pass@k` 與 `pass^k` 對這個任務有任何說明力，還需要什麼？除了「成功」之外，關於這次執行，你會記錄什麼？
+2. 某個代理人沒有完成任務，而是把它交給人。什麼情況算失敗？什麼情況是系統依設計運作？要分辨兩者，你需要記錄什麼？
+3. 某個排程工作每天都回報執行成功，但它的輸出一週前就不再改變。哪項衡量會抓到這個問題？哪些不會？

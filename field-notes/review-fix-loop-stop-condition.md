@@ -1,162 +1,164 @@
-# When should a review-fix loop stop? From a round cap to one review and one verified fix
+# 審查與修正迴圈何時該停？從輪數上限，到一次審查加一次經驗證的修正
 
-**Contributor:** [@nwyGit](https://github.com/nwyGit)
+**貢獻者：** [@nwyGit](https://github.com/nwyGit)
 
-**Source type:** Personal experience, with one small measurement.
+**來源類型：** 個人經驗，另有一次小型量測。
 
-**Evidence basis:** Records from my own coding-agent setup between July and November 2026: the rule notes that my agents wrote each time I changed the stop rule, the round-by-round counts in them, one cost line in a metrics file, a change log from October on, an agent's count of 78 blocking findings, and the state file of one small measurement. This note gives paraphrased rules and counts, not the raw rule files or logs. Those stay private, so readers cannot check the wording or re-run the counts. The reviewers are agents, and most of their findings were not checked by a person. Each rule changed after an event, not as a planned comparison, and no controlled comparison of stop rules was run.
+**證據依據：** 我自己的程式開發代理人設定在 2026 年 7 月到 11 月間的紀錄：每次我修改停止規則時由代理人撰寫的規則筆記、其中逐輪的統計、指標檔中的一行成本紀錄、從 10 月開始的變更紀錄、由代理人統計的 78 項阻擋性發現，以及一次小型量測的狀態檔。本篇筆記提供的是改寫後的規則與數字，不是原始規則檔或日誌。原始資料不公開，所以讀者無法核對用字或重新統計。審查者是代理人，它們的多數發現沒有經過人工查核。每次修改規則都是在某個事件之後，不是事先規劃的比較；也沒有對停止規則做過受控比較。
 
-**Course connections:** [Feedback-grounded revision](../concepts/feedback-grounded-revision.md), [Lecture 6: evaluator-optimizer](../lectures/06-agent-design-patterns-and-scaffolds.md#five-ways-to-organize-model-calls), [execution-based evaluation of code](../concepts/execution-based-evaluation-of-code.md), [inference-time scaling](../concepts/inference-time-scaling.md), [reward hacking and proxy objectives](../concepts/reward-hacking-and-proxy-objectives.md) and [evaluation uncertainty and cost](../concepts/evaluation-uncertainty-and-cost.md#treat-resources-as-part-of-the-result).
+**課程連結：** [以回饋為依據的修訂](../concepts/feedback-grounded-revision.md)、[第 6 講：evaluator-optimizer](../lectures/06-agent-design-patterns-and-scaffolds.md#five-ways-to-organize-model-calls)、[以執行為基礎的程式碼評估](../concepts/execution-based-evaluation-of-code.md)、[推論期擴展](../concepts/inference-time-scaling.md)、[獎勵作弊與代理目標](../concepts/reward-hacking-and-proxy-objectives.md)，以及[評估的不確定性與成本](../concepts/evaluation-uncertainty-and-cost.md#treat-resources-as-part-of-the-result)。
 
-## Case and context
+## 案例與背景
 
-### The question
+### 核心問題
 
-[Feedback-grounded revision](../concepts/feedback-grounded-revision.md) asks every revision loop for a **signal**, a **scope** and a **stop condition**. This note is about the stop condition. It answers the question I posted in [Issue #209](https://github.com/bohr109/cs329z-learning-notes/issues/209): what should stop a review-fix loop? A round cap, a rule that the blocking findings must fall, or fewer review rounds by design?
+[以回饋為依據的修訂](../concepts/feedback-grounded-revision.md)要求每個修訂迴圈都要有**訊號**、**範圍**與**停止條件**。本篇筆記談的是停止條件，回答我在 [Issue #209](https://github.com/bohr109/cs329z-learning-notes/issues/209) 提出的問題：應該用什麼來停止審查與修正迴圈？是輪數上限、要求阻擋性發現必須減少的規則，還是從設計上就減少審查輪數？
 
-### The setup
+### 設定
 
-In my coding-agent setup, a main agent makes each change: code, a plan, a shared script, or the text of a rule that the agents follow. Before a change counts as done, it passes a gate. A separate reviewer agent reads the change and lists findings. Findings rated critical or important are blocking. Until November, a review with any blocking finding opened a fix round: the main agent fixed the findings, and a reviewer read the change again.
+在我的程式開發代理人設定中，由主代理人做出每項改動：程式碼、計畫、共用腳本，或代理人所遵循的規則文字。改動在算作完成之前，要先通過一道關卡：由另一個審查代理人閱讀改動並列出發現。評為嚴重或重要的發現會造成阻擋。直到 11 月之前，只要審查有任何阻擋性發現，就會開啟一輪修正：主代理人修正這些發現，審查者再讀一次改動。
 
-In the July loop, two kinds of change behaved differently. Code has tests that can fail. A plan, a design document or a rule text has no fixed test, so the reviewer can only read it and judge.
+在 7 月的迴圈中，兩種改動的表現不同。程式碼有可能失敗的測試。計畫、設計文件或規則文字沒有固定的測試，所以審查者只能閱讀並判斷。
 
-### My answer
+### 我的答案
 
-This is my reading of the records, not a tested result:
+以下是我對紀錄的解讀，不是經過測試的結果：
 
-- Among the stop rules in these records that allowed more than one review, only a round cap would have stopped the July loop before its sixth round, if its counts had stayed as recorded. A rule that the blocking count must fall came later. I can apply only its count-based part to July, because the July records do not give each finding a class of defect. With the recorded counts, that part would have asked for a check of the design's premise at round 4. If the counts had stayed the same after that check, only the rule's round-5 limit, itself a cap, would have stopped the loop.
-- No round ended because the reviewer ran out of things to find. Each fix wrote new text or code, and the next round reviewed what the fix wrote. The check of a fix re-ran the reviewer's failing input. It showed that the named behavior changed, not that the new lines were right.
-- In the end, I changed the structure, not the cap: one review, one round of fixes that the main agent checks against the failing input, and no full second review. After the measurement below, high-risk fixes also get one review of the fix alone, with no round after it. For development builds, I later dropped reviews completely. In my judgment, their cost had become larger than what they added to the progress of the work.
+- 在這些紀錄中，凡是允許一次以上審查的停止規則，如果 7 月的數字照紀錄不變，只有輪數上限能讓當時的迴圈在第六輪之前停下。要求阻擋性發現數量下降的規則是後來才有的。我只能把其中以數量為準的部分套用到 7 月，因為 7 月的紀錄沒有為每項發現標示缺陷類別。依記錄的數字，這個部分會在第 4 輪要求檢查設計的前提。如果檢查之後數字仍然不變，只有規則的第 5 輪限制能停止迴圈，而那本身就是上限。
+- 沒有任何一輪是因為審查者找不到問題而結束。每次修正都會寫下新的文字或程式碼，下一輪審查的就是修正所寫的內容。檢查修正的方式，是重跑審查者提出的失敗輸入。這只證明被指出的行為改變了，並不證明新增的行都是對的。
+- 最後，我改變的是結構，不是上限：一次審查、一輪修正，由主代理人用失敗輸入檢查，不再做第二次完整審查。在下述量測之後，高風險修正還會多一次只針對修正內容的審查，之後就沒有下一輪。至於開發版建置，我後來完全取消審查。依我的判斷，審查的成本已經大於它對工作進展的貢獻。
 
-## Approach and evidence
+## 做法與證據
 
-### What I used
+### 我使用的資料
 
-- **Rule notes.** Each time I changed the stop rule, an agent in my setup wrote a note. Each records my ruling and the event that caused it, and some hold round-by-round counts.
-- **A metrics line and a change log.** The metrics line records the cost of the July loop and how it ended. The change log starts in October, and I use it for the October rule.
-- **An agent's count from early October.** An agent classified 78 blocking findings by cause, and a review agent rechecked the class counts. I did not check them by hand.
-- **The state file of a small measurement in November.** Its question, its bar and its sampling rules were written down before the first result.
+- **規則筆記。** 每次我修改停止規則時，設定中的代理人都會寫一則筆記，記錄我的裁定與促成它的事件，有些還包含逐輪數字。
+- **一行指標與一份變更紀錄。** 指標記錄 7 月迴圈的成本與結束方式。變更紀錄從 10 月開始，我用它來說明 10 月的規則。
+- **代理人在 10 月初的統計。** 一個代理人依原因為 78 項阻擋性發現分類，再由審查代理人重新核對各類別的數量。我沒有人工檢查。
+- **11 月小型量測的狀態檔。** 量測的問題、門檻與取樣規則，都在看到第一個結果之前寫下。
 
-The blocking counts are what the reviewer agents reported. I describe the rules in plain words below.
+阻擋性發現的數量，是審查代理人所回報的。以下我用白話描述規則。
 
-### Six rounds, still failing (July 2026)
+### 六輪之後仍未通過（2026 年 7 月）
 
-In July, a change to the review flow itself took six review rounds. The work began with 3 items in scope and ended with 13 files under review, because each fix pulled in its neighbors.
+7 月，一項針對審查流程本身的改動，歷經六輪審查。工作一開始範圍內有 3 個項目，最後變成 13 個檔案接受審查，因為每次修正都會把相鄰的內容拉進來。
 
-| Round | Blocking findings | Findings that the previous round's fix introduced |
+| 輪次 | 阻擋性發現 | 由前一輪修正引入的發現 |
 | --- | --- | --- |
-| 1 | 11 (3 critical, 8 important) | none (first round) |
+| 1 | 11（3 項嚴重、8 項重要） | 無（第一輪） |
 | 2 | 5 | 2 |
 | 3 | 2 | 1 |
 | 4 | 4 | 1 |
 | 5 | 3 | 1 |
-| 6 | 5 | 3 of the round's 9 findings of any severity |
+| 6 | 5 | 該輪不分嚴重程度共 9 項發現中的 3 項 |
 
-The code part converged: the code that the change touched became stable. The prose and design part did not: one paragraph was rewritten four times and failed in four different ways. The six rounds cost nearly a million tokens and more than an hour and a half.
+程式碼部分收斂了：改動所觸及的程式碼趨於穩定。文字與設計部分則沒有：有一段文字改寫了四次，每次都以不同的方式失敗。這六輪花了將近一百萬個 token，以及一個半小時以上。
 
-The loop was closed at round 6 without a pass, on purpose. That round showed that 6 of its 9 findings predated the work, and the loop ended with tickets instead of another round. The rule that I set afterwards said, among other points: do not design inside a review loop, and stop after two rounds, then file what remains as tickets, each with a reproduction.
+迴圈在第 6 輪結束，沒有通過，而且是刻意如此。那一輪顯示 9 項發現中有 6 項在這項工作之前就已存在，於是迴圈以開立工單作結，而不是再跑一輪。我之後訂下的規則提到幾點，其中包括：不要在審查迴圈裡做設計；兩輪後就停止，把剩下的問題開成工單，每張都附上重現方式。
 
-### Caps that moved (September 2026)
+### 會移動的上限（2026 年 9 月）
 
-In mid-September, I set a new rule. Rounds 1 to 5 run without asking me. If round 3 still has a blocking finding, the main agent must replan before round 4: name the class of defect instead of the latest instance, ask whether a machine check could catch it, and consider splitting or closing the item. A blocking finding at round 5 stops the item for my decision.
+9 月中，我訂下新規則。第 1 到第 5 輪不必問我就可以執行。如果第 3 輪仍有阻擋性發現，主代理人必須在第 4 輪之前重新規劃：說出這是哪一類缺陷，而不只是最新的個案；問問機器檢查能否抓到它；並考慮拆分或關閉該項目。第 5 輪若仍有阻擋性發現，該項目就停下來，等我決定。
 
-Later that month, one task ran under an eight-round ceiling that I had approved for it. It stopped there with four blocking findings. The main agent gave me three options. It recommended that it fix the findings and then go on to implementation with the design gate waived. I chose one more bounded round instead, and kept the rule that no blocking finding may remain.
+同月稍後，有一項任務使用我核准的八輪上限。它在第八輪停下，仍有四項阻擋性發現。主代理人給我三個選項，並建議由它修正這些發現，然後免除設計關卡，直接進入實作。我則選擇再跑一輪有限度的審查，並保留不得殘留任何阻擋性發現的規則。
 
-### What a fix writes: an agent's count (early October 2026)
+### 修正會寫出什麼：代理人的統計（2026 年 10 月初）
 
-At the start of October, an agent read 78 blocking findings from earlier reviews in my setup, with duplicates removed, and classified each one by cause. 28 of the 78 were defects that the previous round's fix had introduced. 25 of those 28 came from reviews of plans and design documents, and 3 from reviews of code. Most of the 78 findings also came from such reviews: 67, against 11 from reviews of code. So the split shows which kind of review produced most of the recorded findings. I did not compare findings per review, so the split does not show that plans produce more of these defects than code.
+10 月初，一個代理人讀取了我設定中先前審查的 78 項阻擋性發現（已移除重複），並依原因逐一分類。78 項中有 28 項是前一輪修正引入的缺陷。這 28 項中，25 項來自計畫與設計文件的審查，3 項來自程式碼審查。78 項發現本身也多半來自前一種審查：67 項，相對於程式碼審查的 11 項。因此，這個比例顯示的是哪種審查產生了多數被記錄的發現。我沒有比較每次審查的發現數，所以不能據此說計畫比程式碼產生更多這類缺陷。
 
-### A progress rule (late October 2026)
+### 進度規則（2026 年 10 月下旬）
 
-In late October, I added a progress signal to the round limit. Each round gets one blocking count. If the count does not fall, the next fix must first test the premise of the design, and the main agent replans. The same test is due when one class of defect blocks two rounds in a row. Two rounds in a row whose count does not fall, or a blocking finding at round 5, stop the item for my decision. A script checks this rule before each fix round.
+10 月下旬，我在輪數限制之外加入進度訊號。每輪有一個阻擋性發現數量。如果數量沒有下降，下一次修正就必須先檢驗設計的前提，主代理人也要重新規劃。同一類缺陷連續兩輪造成阻擋時，也要做同樣的檢驗。如果數量連續兩輪沒有下降，或第 5 輪仍有阻擋性發現，該項目就停下來，等我決定。每輪修正之前，都有腳本檢查這項規則。
 
-The next day, two changes stopped at round 5. One was closed without being installed. For the other, I granted a sixth round. That round fixed the round-5 finding, and the change stopped again with three new blocking findings.
+隔天，有兩項改動在第 5 輪停下。其中一項沒有安裝就關閉了。另一項我准許跑第六輪。那一輪修正了第 5 輪的發現，但改動再次停下，並出現三項新的阻擋性發現。
 
-### One review, one verified fix (mid-November 2026)
+### 一次審查，一次經驗證的修正（2026 年 11 月中）
 
-In mid-November, on another project, each small fix got its own review round, with its own instructions, two reviewers, grading and rows in a list of open items. I stopped all review rounds. Soon after, I approved what replaced them: one review, one round of fixes, and no second review. The main agent checks each fix itself: the reviewer's failing input must fail on the version before the fix and pass on the version after it. A finding that is not fixed and checked in that round goes to a list of open items that I see. Reviews resumed under this rule the next day.
+11 月中，在另一個專案中，每個小修正都有自己的審查輪次，各自有指示、兩個審查者、評級，以及待辦清單中的資料列。我停止了所有審查輪次。不久之後，我核准了替代做法：一次審查、一輪修正，沒有第二次審查。主代理人自行檢查每項修正：審查者提出的失敗輸入，在修正前的版本必須失敗，在修正後的版本必須通過。如果某項發現沒有在該輪修正並檢查，就會進入我看得到的待辦清單。隔天，審查依這條規則恢復。
 
-### What a verified fix still leaves behind (November 2026)
+### 經驗證的修正仍會留下什麼（2026 年 11 月）
 
-The new rule trusts the main agent's check of each fix. Over the next two days, I measured how far that trust holds. The question, written down before the first sample, was: after one review and one fix that the main agent verified, how often does the fixed change still hold a blocking defect that the fix wrote or left?
+新規則信任主代理人對每項修正的檢查。接下來兩天，我量測這份信任能維持到什麼程度。在第一個樣本之前寫下的問題是：經過一次審查，以及一次由主代理人驗證的修正後，改動中仍有多常留著由修正寫出或沒清乾淨的阻擋性缺陷？
 
-**Method.** For each sample, a fresh reviewer read only the difference between the reviewed version and the fixed version, together with the first review's findings and the fix instructions. Its findings were graded and recorded. Whether to fix them was a separate decision, outside the count.
+**方法。** 每個樣本都由全新的審查者，只讀受審版本與修正版本之間的差異，以及第一次審查的發現與修正指示。它的發現會評級並記錄。是否修正則是另外的決定，不計入統計。
 
-**Rules set in advance.** The bar and the sampling frame were written before the first sample, and the validity rule before the first result:
+**事先設定的規則。** 門檻與抽樣架構在第一個樣本之前寫下，有效性規則則在第一個結果之前寫下：
 
-- **Bar:** 5 samples. If 0 or 1 of them still hold a blocking finding, keep the rule as it is. If 2 or more do, add one review of the fix alone after high-risk fixes.
-- **Sampling frame:** at least 3 of the 5 are fixes to product code, and the result is stated separately for each kind of change.
-- **Valid sample:** a fix counts only when more than half of the lines it adds are new content, not lines restored from the earlier version. One candidate was excluded under this rule before any result was read.
+- **門檻：** 5 個樣本。如果有 0 或 1 個樣本仍有阻擋性發現，就維持原規則。如果有 2 個以上，就在高風險修正之後，加入一次只針對修正的審查。
+- **抽樣架構：** 5 個樣本中，至少 3 個是產品程式碼的修正；結果依改動種類分別說明。
+- **有效樣本：** 只有當修正新增的行數中，超過一半是新內容，而不是從較早版本還原的行，才計入。有一個候選樣本在讀取任何結果之前就依此規則排除。
 
-**Results.** Three samples, all fixes to product code, had results: 2, 0 and 2 blocking findings in the review of the fix alone. Two of three already reached the bar, so the last two samples were not run, and the measurement had no samples of other kinds of change. In one of the two samples with findings, both findings rested only on inputs built by hand to trigger the defect. In the other, both rested on inputs that a real run can produce. In all three samples, most of the lines that the fix added were new: 17 of 18, 13 of 22 and 8 of 12 added lines, not in sample order. The main agent's check had re-run only the reviewer's failing inputs, so nothing in it tested the rest of the new lines.
+**結果。** 有結果的三個樣本都是產品程式碼的修正：只針對修正的審查，分別找出 2、0 與 2 項阻擋性發現。三個中有兩個已達到門檻，所以沒有執行最後兩個樣本，這次量測也沒有其他改動種類的樣本。兩個有發現的樣本中，一個的兩項發現，都只建立在為了觸發缺陷而手工製作的輸入上；另一個的兩項發現，則都建立在真實執行可能產生的輸入上。三個樣本中，修正新增的行多半是新內容：分別為新增行數的 18 行中 17 行、22 行中 13 行、12 行中 8 行，這裡不依樣本順序排列。主代理人的檢查只重跑了審查者提出的失敗輸入，所以沒有任何部分測試到其餘的新行。
 
-**What "high-risk" meant.** The bar named high-risk fixes but did not define them. This was pointed out only after the results. I then defined a high-risk fix. The definition included every fix that changes what a user or a calling program receives. The main agent showed me that this definition covers nearly every fix of a blocking finding, and it recommended limiting the new review to product code. I chose the wide scope as a trial instead, for every kind of change: code, shared scripts and rule text.
+**「高風險」是什麼意思。** 門檻提到高風險修正，卻沒有定義。直到看到結果後才有人指出這點。接著我定義了高風險修正，其中包括每一項會改變使用者或呼叫端程式所收到內容的修正。主代理人向我指出，這個定義涵蓋了幾乎所有針對阻擋性發現的修正，並建議把新的審查限定在產品程式碼。我改而選擇以較寬的範圍試行，涵蓋所有改動種類：程式碼、共用腳本與規則文字。
 
-**Trial.** Over about a day, the review of the fix alone ran 10 times. It found a blocking finding in 4 of 5 runs on shared scripts, in 1 of 2 runs on rule text, and in 0 of 3 runs on product code. One of the product-code runs reviewed the second fix of a measurement sample: the fix that followed that sample's own blocking findings. I ended the trial and kept all kinds of change covered. One of these reviews, of a 14-line difference in rule text, used more than a hundred thousand tokens and several minutes.
+**試行。** 在大約一天內，只針對修正的審查執行了 10 次。在共用腳本的 5 次執行中，有 4 次找到阻擋性發現；規則文字 2 次中有 1 次；產品程式碼 3 次中有 0 次。產品程式碼的其中一次執行，審查的是某個量測樣本的第二次修正，也就是針對該樣本自己的阻擋性發現所做的修正。我結束了試行，並維持涵蓋所有改動種類。其中一次審查只針對規則文字中 14 行的差異，就用了超過十萬個 token 與幾分鐘。
 
-**Product code: 2 of 3 in the measurement, 0 of 3 in the trial.** These are two counts, not two estimates of one rate, and their design does not support comparing them. The measurement stopped as soon as it reached its bar. The trial picked its fixes in a different way. And one trial fix followed the blocking findings of a measurement sample, so the two sets are not independent. What the counts show: reviewers reported blocking findings in 2 of 3 verified fixes to product code in the measurement, and in 0 of 3 product-code fixes in the trial. I kept product code covered because the measurement had reached the bar that I set before it started.
+**產品程式碼：量測中 3 個有 2 個，試行中 3 個有 0 個。** 這是兩組計數，不是對同一個比率的兩次估計，它們的設計也不支持互相比較。量測一達到門檻就停止；試行則以不同方式挑選修正；而且其中一項試行修正，接續的是量測樣本的阻擋性發現，所以兩組並不獨立。這些計數說明的是：在量測中，3 項經驗證的產品程式碼修正中，審查者在 2 項回報阻擋性發現；在試行中，3 項產品程式碼修正則有 0 項。我仍把產品程式碼納入，因為量測已達到我在開始之前設定的門檻。
 
-For context only, on a different measure: [Yin et al. (ESEC/FSE 2011)](https://www.eecg.utoronto.ca/~yuan/papers/incorrect_fix_abstract.html) found that at least 14.8% to 24.4% of sampled fixes for post-release bugs in large operating systems were incorrect. Their count is of human fixes that later proved wrong. Mine is of blocking findings in a review of an agent's fix. The two numbers are not comparable.
+以下僅供了解背景，衡量方式也不同：[Yin et al.（ESEC/FSE 2011）](https://www.eecg.utoronto.ca/~yuan/papers/incorrect_fix_abstract.html)發現，在大型作業系統中，針對發布後錯誤所抽樣的修正，至少有 14.8% 到 24.4% 不正確。他們計算的是後來證明有誤的人工修正；我計算的則是審查代理人修正時的阻擋性發現。兩個數字無法互相比較。
 
-### No reviews during development builds (late November 2026)
+### 開發版建置期間不做審查（2026 年 11 月下旬）
 
-Late in November, on the same project, a count showed me that about half of the agent runs over half a day were reviews. I dropped all reviews for development builds. My reason, in short: what I want is error, fix, try, and those reviews brought no progress to the product.
+11 月下旬，在同一個專案中，一次統計讓我看到，半天內大約一半的代理人執行都是審查。我取消了開發版建置的所有審查。簡單說，我的理由是：我要的是出錯、修正、再試，而那些審查沒有讓產品有任何進展。
 
-The loop on development builds became: a run fails, the main agent fixes it, the tests for the changed files run, and the run is tried again. Checks that are not reviews kept running, such as the main agent's own tests and its before-and-after checks of each fix. Every change that reaches a development build without a review is recorded as owing a review before production.
+開發版建置的迴圈變成：一次執行失敗，主代理人修正，執行與改動檔案相關的測試，然後再次嘗試執行。不屬於審查的檢查則繼續進行，例如主代理人自己的測試，以及修正前後的對照檢查。每項未經審查就進入開發版的改動，都會記錄成在進入正式環境之前欠一次審查。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-### Applied to the recorded July counts, the count-based part of the progress rule stops the loop only through its round cap
+### 套用在記錄的 7 月數字上，進度規則中以數量為準的部分，只能靠輪數上限停止迴圈
 
-The July counts went 11, 5, 2, 4, 3, 5. They rose only at rounds 4 and 6, never two rounds in a row. I do not have the July findings by class, so I can apply only the count-based part of the October rule, not its trigger for one class of defect blocking two rounds in a row. Under the count-based part, round 4 would have triggered a premise test. If the counts had stayed the same after that test, round 5 would have stopped the item because a blocking finding remained, and the signal for two rounds in a row would never have fired. So the stop would have come from the round-5 limit, which is a cap, one round before the loop was actually closed. The two-round cap that I set in July would have stopped it at round 2.
+7 月的數字依序是 11、5、2、4、3、5，只在第 4 與第 6 輪上升，從未連續兩輪上升。我沒有按類別整理的 7 月發現，所以只能套用 10 月規則中以數量為準的部分，不能套用「同一類缺陷連續兩輪造成阻擋」這個觸發條件。依數量部分，第 4 輪會觸發前提檢驗。如果檢驗後數字仍然不變，第 5 輪就會因為仍有阻擋性發現而停止該項目，連續兩輪的訊號則永遠不會觸發。所以停止會來自第 5 輪限制，也就是上限，而且比迴圈實際結束早一輪。我在 7 月訂的兩輪上限，則會讓它在第 2 輪停止。
 
-This is arithmetic on the recorded counts, not a replay. A premise test at round 4 might have changed what came after. The July counts were also not made with the October rule's counting method.
+這是對記錄數字的計算，不是重放。第 4 輪的前提檢驗可能改變後續結果。7 月的數字，也不是用 10 月規則的計數方法得出的。
 
-A cap ends a loop, but it does not say whether the work is done. In September, the cap itself moved: at the ceiling, the question was whether the remaining findings were worth one more round, and the rule left that question to me.
+上限會結束迴圈，但不會說明工作是否完成。9 月時，上限本身也移動了：到達上限時，問題變成剩下的發現是否值得再跑一輪，而規則把這個問題留給我。
 
-### The fix is the next round's surface
+### 修正就是下一輪要審查的對象
 
-In July, 2, 1, 1, 1 and 3 findings came from the previous round's fix. In the October count, a fix had introduced 28 of the 78 blocking findings. In the November measurement, most of each fix was new lines, and the check of the fix tested only the old failing input.
+7 月，分別有 2、1、1、1 與 3 項發現來自前一輪修正。在 10 月的統計中，78 項阻擋性發現有 28 項由修正引入。在 11 月的量測中，每項修正多半都是新行，而對修正的檢查只測試舊的失敗輸入。
 
-My reading: a stop rule that only counts findings treats each fix as a step toward zero. But each fix also adds new text or code that the next round must review. In July, the code part had tests and converged, and the prose part had none and did not. When I say a fix is verified, I now try to name what was verified: the failing input, not the whole change.
+我的解讀是：只計算發現數量的停止規則，把每次修正都視為向零前進一步。但每次修正也會加入新的文字或程式碼，下一輪必須再審查。7 月時，程式碼部分有測試，也收斂了；文字部分沒有測試，也沒有收斂。現在我說某項修正已驗證時，會試著講明驗證了什麼：是那個失敗輸入，不是整項改動。
 
-### Cost entered my later stop decisions
+### 成本進入了我後來的停止決定
 
-The July loop cost nearly a million tokens and was closed without a pass. One review of a fix alone used more than a hundred thousand tokens for a 14-line difference. Late in November, about half of the agent runs over half a day were reviews. The earlier rules capped rounds, or asked whether the loop was converging. My later decisions asked whether the reviews were worth their cost against the progress of the work. I do not publish a measure of that progress, so this trade-off is my judgment, not a measured result.
+7 月迴圈花了將近一百萬個 token，最後沒有通過就結束。一次只針對修正的審查，為 14 行差異用掉超過十萬個 token。11 月下旬，半天內大約一半的代理人執行都是審查。早期的規則限制輪數，或詢問迴圈是否正在收斂。我後來的決定則問，相對於工作進展，審查是否值得它的成本。我沒有公布衡量進展的數字，所以這項取捨是我的判斷，不是量測結果。
 
-### Each stop ended with my decision
+<a id="each-stop-ended-with-my-decision"></a>
 
-The September and October rules stop the item for my decision. The July rule ended in tickets, and the November rule in a list of open items. At the eight-round ceiling, the main agent recommended waiving the design gate, and I chose one more round. When the high-risk definition turned out to cover almost every fix, it recommended a narrower scope, and I chose the wide trial. When reviews took about half of the runs, I dropped them for development builds but kept a review owed before production. In my setup, the rules set when a loop stops or asks, and I decided what happened next.
+### 每次停止，最後都由我決定
 
-## Course connections
+9 月與 10 月的規則會讓項目停下來，等我決定。7 月的規則以工單作結，11 月的規則以待辦清單作結。到達八輪上限時，主代理人建議免除設計關卡，我則選擇再跑一輪。發現高風險定義幾乎涵蓋所有修正時，它建議縮小範圍，我則選擇較寬的試行。審查占了大約一半的執行時，我取消了開發版建置的審查，但保留進入正式環境前欠下的審查。在我的設定中，規則決定迴圈何時停止或發問，接下來怎麼做則由我決定。
 
-[Feedback-grounded revision](../concepts/feedback-grounded-revision.md) asks for a signal, a scope and a stop condition: "when to accept, escalate, or end". In these records, the signal was the reviewer's list of blocking findings, the scope grew from 3 items at the start to 13 files under review in July, and the stop condition changed several times. The page warns that a loop "that repeatedly judges its own output without an independent signal can reinforce a mistake and spend more tokens without improving the task". My reviewers were separate agents, but the prose part still did not converge. My interpretation, not the page's claim: an independent reviewer is not enough when nothing fixed defines a correct answer, because the reviewer then judges each new version from the start. The page's next sentence also fits the November measurement: "feedback can only guide improvement on what it actually checks". The check of each fix tested the failing input, not the rest of the new lines.
+## 課程連結
 
-[Lecture 6](../lectures/06-agent-design-patterns-and-scaffolds.md#five-ways-to-organize-model-calls) lists evaluator-optimizer as helpful when "feedback can be stated clearly, the evaluator can provide it, and the generator can improve from it" (PDF page 20). My reading: for the code part of the July change, all three held. For the prose part, the reviewer could state findings, but each rewrite failed in a new way, so the third condition did not hold. The lecture's classroom Q&A on STORM treats a maximum conversation length as a design choice, not a quality guarantee. My round caps were the same kind of choice: they ended loops, and did not show that the work was correct.
+[以回饋為依據的修訂](../concepts/feedback-grounded-revision.md)要求有訊號、範圍與停止條件，也就是「何時接受、升級處理或結束」。在這些紀錄中，訊號是審查者的阻擋性發現清單；範圍從開始時的 3 個項目，在 7 月擴大到 13 個受審檔案；停止條件則改過好幾次。該頁警告，如果迴圈「一再評判自己的輸出，卻沒有獨立訊號，就可能強化錯誤，並花費更多 token 而沒有改善任務」。我的審查者是獨立的代理人，但文字部分仍沒有收斂。以下是我的詮釋，不是該頁的主張：如果沒有固定的東西來界定正確答案，光有獨立審查者並不夠，因為審查者會從頭評判每個新版本。該頁的下一句也適用於 11 月的量測：「回饋只能在它實際檢查的事情上引導改進」。對每項修正的檢查，測試的是失敗輸入，不是其餘的新行。
 
-[Execution-based evaluation of code](../concepts/execution-based-evaluation-of-code.md) separates two kinds of test from Lecture 18: fail-to-pass tests "should fail before the repair and pass after it", and pass-to-pass tests should pass both before and after, as evidence against regressions (PDF pages 46-49). The main agent's check of each fix is a fail-to-pass check on the reviewer's failing input. In the November measurement, most of the lines that each fix added were new, and that check tested only the failing input. My reading: the check showed that the fix changed the behavior the reviewer named, not that the new lines were right.
+[第 6 講](../lectures/06-agent-design-patterns-and-scaffolds.md#five-ways-to-organize-model-calls)說，當「回饋可以清楚表達、評估者能提供回饋，而且生成者能據此改進」時，evaluator-optimizer 會有幫助（PDF 第 20 頁）。我的解讀是：對 7 月改動的程式碼部分，三個條件都成立。對文字部分，審查者可以說明發現，但每次改寫都以新的方式失敗，所以第三個條件不成立。課堂關於 STORM 的問答，把最大對話長度視為設計選擇，不是品質保證。我的輪數上限也是同一種選擇：它們結束了迴圈，但沒有證明工作正確。
 
-[Inference-time scaling](../concepts/inference-time-scaling.md) says that more attempts plus a verifier help only if a good candidate appears and the verifier can identify it. In July, four rewrites of one paragraph produced no good candidate. Applying this to review rounds is my interpretation.
+[以執行為基礎的程式碼評估](../concepts/execution-based-evaluation-of-code.md)區分了第 18 講中的兩種測試：fail-to-pass 測試「在修復前應該失敗，修復後應該通過」；pass-to-pass 測試則在前後都應該通過，作為沒有迴歸問題的證據（PDF 第 46-49 頁）。主代理人對每項修正的檢查，就是針對審查者失敗輸入的 fail-to-pass 檢查。在 11 月的量測中，每項修正新增的行多半是新內容，而那項檢查只測試失敗輸入。我的解讀是：檢查證明修正改變了審查者指出的行為，沒有證明新行都正確。
 
-[Reward hacking and proxy objectives](../concepts/reward-hacking-and-proxy-objectives.md) separates a limited proxy from a scoring shortcut that looks deliberate. "The reviewer's list is empty" was a proxy for "the change is correct". My reading: this case is a limited proxy. The list kept refilling because the loop's own fixes added new defects, as the July table shows.
+[推論期擴展](../concepts/inference-time-scaling.md)說，增加嘗試次數再加上驗證器，只有在出現好的候選，而且驗證器能辨認它時才有幫助。7 月時，同一段文字改寫四次，沒有產生任何好的候選。把這個概念套用到審查輪次，是我的詮釋。
 
-[Evaluation uncertainty and cost](../concepts/evaluation-uncertainty-and-cost.md#treat-resources-as-part-of-the-result) gives two practical extensions that apply here. One asks to record the whole procedure's cost, including selection; my later decisions put the cost of review next to the progress of the work. The [other](../concepts/evaluation-uncertainty-and-cost.md#distinguish-the-estimate-from-its-uncertainty) says that assessing a difference requires the underlying evaluation design and an appropriate comparison. The design of my measurement and trial does not support a comparison, so the note gives their 2-of-3 and 0-of-3 results only as counts.
+[獎勵作弊與代理目標](../concepts/reward-hacking-and-proxy-objectives.md)區分了能力有限的代理指標，與看似刻意的得分捷徑。「審查者的清單是空的」，是「改動正確」的代理指標。我的解讀是：這個案例屬於能力有限的代理指標。清單之所以不斷補滿，是因為迴圈自己的修正加入了新缺陷，如 7 月的表格所示。
 
-### Related field notes
+[評估的不確定性與成本](../concepts/evaluation-uncertainty-and-cost.md#treat-resources-as-part-of-the-result)提供兩項適用於此的實務延伸。一項要求記錄整個程序的成本，包括選擇的成本；我後來的決定，就是把審查成本與工作進展放在一起看。[另一項](../concepts/evaluation-uncertainty-and-cost.md#distinguish-the-estimate-from-its-uncertainty)則說，要評估差異，需要底層的評估設計與適當的比較。我的量測與試行設計不支持比較，所以本篇筆記只把 3 個中有 2 個與 3 個中有 0 個的結果列為計數。
 
-- [What a separate verifier agent rejected, and what it missed](verifier-agent-rejections-and-misses.md) counts one person's verifier verdicts and follows each rejection to a later pass or to its end. It notes that, for its outcome table to mean something, a fix has to be re-checked until it passes, and it counts that re-check as part of the cost: 65 of the 99 rejections that ended in a pass closed on the next verifier call, the longest took 6 calls, and 51 rejections never reached a pass. My July loop re-checked after each fix and still had no pass after six rounds. My later rule takes another path: one fix, checked against the failing input, and no full second review, and then a measurement of what that leaves, which added one review of the fix alone after high-risk fixes. Both notes find that a passing check is not proof: there, a verifier confirmed a lesson that was wrong; here, a reviewer still reported blocking findings after verified fixes in 2 of 3 samples.
-- [Testing code-review rules with planted defects](code-review-rules-planted-defects.md) uses a three-round cap and reports that its test never reached it. [The bug-fixing agent note](bug-fixing-agent.md) allows up to two review rounds, and [the plan-reviewer note](plan-reviewer-before-implementation.md) stops resubmitting a plan after two REVISE verdicts. These records include loops that reached their caps and went past them, and what replaced the caps.
+### 相關實務筆記
 
-## Limits and open questions
+- [獨立的驗證代理人拒絕了什麼，又漏掉什麼](verifier-agent-rejections-and-misses.md)統計了某個人的驗證器判定，並追蹤每次拒絕，直到後來通過或結束。它指出，要讓結果表格有意義，修正就必須一再檢查，直到通過，而重新檢查也算入成本：在最後通過的 99 次拒絕中，65 次在下一次呼叫驗證器時就結案，最長用了 6 次呼叫，另有 51 次拒絕從未通過。我 7 月的迴圈在每次修正後都重新檢查，六輪之後仍未通過。我後來的規則走了另一條路：一次修正、對照失敗輸入檢查，不再做第二次完整審查；然後量測這樣會留下什麼，結果是在高風險修正後，加入一次只針對修正的審查。兩篇筆記都發現，通過檢查不等於證明：在那篇中，驗證器確認了一條錯誤的經驗；在這篇中，3 個樣本裡有 2 個在修正經過驗證後，審查者仍回報阻擋性發現。
+- [用刻意植入的缺陷測試程式碼審查規則](code-review-rules-planted-defects.md)使用三輪上限，並回報測試從未到達上限。[修正錯誤的代理人筆記](bug-fixing-agent.md)最多允許兩輪審查，[計畫審查者筆記](plan-reviewer-before-implementation.md)則在兩次 REVISE 判定後，不再重新提交計畫。本篇紀錄則包括到達並越過上限的迴圈，以及後來取代上限的做法。
 
-- **One person, one setup, several kinds of work.** The July change, the September task, the October rule changes and the November project are different kinds of work. Each rule changed after an event, so each change is mixed up with whatever else changed at the time.
-- **No controlled comparison.** To isolate the effect of a stop rule, the same change would have to run under two rules, with the same reviewer and model. I did not run that.
-- **Agent judgments.** The reviewers are agents. The blocking counts are their reports, and most findings were not checked by a person. The rule notes were written by agents from my rulings. The October classification was done by one agent and rechecked by another, not by hand.
-- **Small samples.** The measurement had 3 samples of product code and none of other kinds, and the trial had 10 runs. Neither was a random sample, and the definition of high-risk was set after the results.
-- **Hindsight arithmetic.** Applying the count-based part of the October rule to the July counts is arithmetic, not a replay. It assumes that the counts would have stayed the same after a premise test. The July counts were not made with that rule's counting method, and the July records have no classes for the rule's other trigger.
-- **Paraphrased rules.** The rule files and logs are private. Readers cannot check the exact wording.
-- **Progress not published.** The trade-off between the cost of review and the progress of the work is my judgment. I do not publish the product's progress.
-- **Open questions:**
-  - For prose and design, what fixed check could take the place of a second review, the way tests do for code?
-  - With more samples, how often would a review of the fix alone find a blocking defect in product code?
-  - How could a stop condition weigh the cost of review against progress with a measure that others can check?
+## 限制與未解問題
+
+- **一個人、一套設定、數種工作。** 7 月的改動、9 月的任務、10 月的規則修改與 11 月的專案，是不同種類的工作。每次修改規則都在某個事件之後，所以每項改變都與當時其他變動混在一起。
+- **沒有受控比較。** 要單獨看出停止規則的效果，就必須以相同的審查者與模型，讓同一項改動在兩種規則下執行。我沒有這樣做。
+- **代理人的判斷。** 審查者是代理人。阻擋性發現的數量是它們回報的，多數發現沒有經過人工查核。規則筆記由代理人根據我的裁定撰寫。10 月的分類由一個代理人完成，再由另一個代理人重新核對，不是人工完成。
+- **樣本小。** 量測有 3 個產品程式碼樣本，沒有其他種類；試行有 10 次執行。兩者都不是隨機樣本，高風險的定義也是在看到結果後才訂的。
+- **事後計算。** 把 10 月規則中以數量為準的部分套用到 7 月數字，是計算，不是重放。它假設前提檢驗後數字仍會相同。7 月的數字並非以該規則的計數方法得出，7 月的紀錄也沒有另一個觸發條件所需的類別。
+- **規則經過改寫。** 規則檔與日誌不公開。讀者無法核對確切用字。
+- **未公布進展。** 審查成本與工作進展之間的取捨，是我的判斷。我沒有公布產品的進展。
+- **未解問題：**
+  - 對文字與設計來說，有什麼固定檢查能取代第二次審查，就像測試之於程式碼？
+  - 如果有更多樣本，只針對修正的審查，會多常在產品程式碼中找到阻擋性缺陷？
+  - 停止條件要如何以別人也能查核的指標，權衡審查成本與進展？

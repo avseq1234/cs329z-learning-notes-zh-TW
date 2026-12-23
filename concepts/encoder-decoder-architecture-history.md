@@ -1,111 +1,111 @@
-# From n-gram lookup to decoder-only Transformers
+# 從 n-gram 查表到僅含解碼器的 Transformer
 
-**Course source:** [Lecture 2: Decoding is a design choice](../lectures/02-llms-for-builders.md#decoding-is-a-design-choice)
+**課程來源：** [第 2 講：解碼是一項設計選擇](../lectures/02-llms-for-builders.md#decoding-is-a-design-choice)
 
-Most of the content below is external research tracing the architecture's history, not a summary of course material. Citations are given throughout; see References for full details.
+以下大部分內容是追溯架構歷史的外部研究，不是課程教材的摘要。文中都附有引用；完整資訊見參考文獻。
 
-## The deepest root: a communication engineering problem
+## 最深的根源：一個通訊工程問題
 
-Shannon was trying to solve a communication engineering problem: how to transmit a message accurately from one point to another over a limited-bandwidth, noisy channel such as a telephone line or telegraph. The problem involved coding, bandwidth, and signal quality — it had nothing to do with "language" at first.
+Shannon 想解決的是一個通訊工程問題：如何在頻寬有限又有雜訊的通道上，例如電話線或電報，把訊息準確地從一點傳到另一點。這個問題涉及編碼、頻寬和訊號品質，一開始和「語言」毫無關係。
 
-Efficient, accurate transmission turns out to rest on a mathematical question: an efficient coding scheme must first know how much information a message actually carries. If every letter in a text were equally likely and unrelated to the others (pure randomness), each letter would carry the same amount of information and could not be compressed. Real language is not like that — "Q" is overwhelmingly likely to be followed by "U". This statistical regularity means English text is less random than it looks, not because the number of possible combinations is small, but because those combinations are not equally probable.
+要做到高效又準確的傳輸，結果取決於一個數學問題：高效的編碼方案必須先知道一則訊息實際上帶有多少資訊。如果文字中的每個字母出現機率都相同，而且彼此無關（純隨機），每個字母帶有的資訊量就會相同，也就無法壓縮。真實語言並非如此，例如「Q」後面極有可能接著「U」。這種統計規律表示英文文字不如看起來那麼隨機；原因不是可能的組合很少，而是這些組合出現的機率並不相同。
 
-**Motivation:** Shannon needed a way to concretely demonstrate how much statistical regularity real language has, in order to answer how few bits a message would theoretically need to be encoded with.
+**動機：** Shannon 需要一種具體展示真實語言有多少統計規律的方法，才能回答理論上最少需要多少位元來為一則訊息編碼。
 
-**Method:** He constructed a series of successive approximations to English — from random letters, to letters weighted by frequency, to digram structure, to trigram structure — showing that the more preceding context is considered, the closer the generated text gets to real English. This demonstrated that English's statistical structure is real and quantifiable; that quantity later became **entropy**, which is what Shannon actually needed to answer the compression/transmission-efficiency question. *(Author's interpretation, not Shannon's own claim: this "predict the next symbol from preceding context" framework is also the core mechanism of what is now called generative AI.)*
+**方法：** 他建構了一系列逐步逼近英文的近似：從隨機字母，到依頻率加權的字母，到雙字母結構（digram），再到三字母結構（trigram）。結果顯示，考慮的前文越多，產生的文字就越接近真正的英文。這證明英文的統計結構真實存在，而且可以量化；這個量後來稱為**熵**（entropy），正是 Shannon 回答壓縮與傳輸效率問題真正需要的東西。*（這是作者的解讀，不是 Shannon 自己的主張：這種「根據前文預測下一個符號」的架構，也是現在所謂生成式 AI 的核心機制。）*
 
-**In one sentence:** To solve the engineering problem of efficient transmission, Shannon needed to quantify the statistical regularity of language, and his method — approximating real language with progressively longer context — accidentally became the common ancestor of every generative language model that followed.
+**一句話總結：** 為了解決高效傳輸的工程問題，Shannon 需要量化語言的統計規律；而他的方法，也就是用越來越長的上下文逼近真實語言，無意間成為後來所有生成式語言模型的共同祖先。
 
-## 2003 — Bengio et al., *A Neural Probabilistic Language Model* [1]
-1. **Prior approach:** n-gram lookup tables — record every word combination seen in training data and the probabilities of what follows it.
-2. **Problem:** word combinations grow combinatorially; no training corpus, however large, can cover them all, so lookup fails on unseen combinations.
-3. **Proposed solution:** replace the lookup table with a neural network. Represent each word as a vector, and predict the next word's probability distribution from the vectors of a fixed window of preceding words.
-4. **Why it works:** semantically similar words have similar vectors, so the model can generalize to unseen combinations by vector similarity instead of exact lookup.
-5. **Remaining limitation:** still restricted to a fixed-length context window — fine for next-word prediction, but not for tasks like translation, where input and output are sequences of different, unaligned lengths.
+## 2003 年：Bengio et al., *A Neural Probabilistic Language Model* [1]
+1. **先前的做法：** n-gram 查找表，記錄訓練資料中看過的每個詞組合，以及後面接什麼詞的機率。
+2. **問題：** 詞的組合數量呈組合式爆炸；再大的訓練語料庫也無法涵蓋全部，所以遇到沒看過的組合，查表就會失敗。
+3. **提出的解法：** 用神經網路取代查找表。把每個詞表示為向量，再根據前面固定視窗內各詞的向量，預測下一個詞的機率分布。
+4. **為什麼有效：** 語意相近的詞有相近的向量，所以模型可以靠向量相似度泛化到沒看過的組合，不必精確查表。
+5. **仍有的限制：** 仍受限於固定長度的上下文視窗。這對預測下一個詞沒問題，但不適合翻譯這類任務，因為其輸入和輸出是長度不同、沒有對齊的序列。
 
-**n-gram vs. neural network — both estimate the same thing, just differently:**
+**n-gram 與神經網路：兩者估計的是同一件事，只是方式不同：**
 
-| | n-gram lookup | Neural network |
+| | n-gram 查表 | 神經網路 |
 |---|---|---|
-| What is being estimated | Probability of the next word given its context | Same |
-| How it is estimated | Discrete counting: occurrences ÷ total | Continuous vectors + a trainable function |
-| Unseen combinations | No table entry; lookup fails | A probability can still be assigned if the combination is close, in vector space, to something seen |
-| What it fundamentally is | Statistical estimation | Statistical estimation (a different implementation) |
+| 估計的是什麼 | 給定上下文時，下一個詞的機率 | 相同 |
+| 如何估計 | 離散計數：出現次數 ÷ 總數 | 連續向量 + 可訓練的函式 |
+| 沒看過的組合 | 表中沒有項目；查表失敗 | 只要該組合在向量空間中接近看過的內容，仍可給出機率 |
+| 本質上是什麼 | 統計估計 | 統計估計（不同的實作） |
 
-## 2013–2015 — Fixed length to variable length: several groups converge on encode/decode
+## 2013–2015 年：從固定長度到可變長度，數個研究團隊不約而同走向編碼／解碼
 
-Bengio-style fixed windows cannot handle tasks where input and output are sequences of different, unknown-in-advance lengths. Sutskever et al. name three such tasks directly: **machine translation** (a sentence and its translation rarely align in length), **speech recognition** (an audio stream maps to a transcript with no fixed length relationship), and **question answering** (a question can be short while its answer is long, or vice versa). Two other commonly cited examples, not named in this paper, are **summarization** and **dialogue**.
+Bengio 式的固定視窗，無法處理輸入和輸出序列長度不同、又無法事先得知的任務。Sutskever et al. 直接點名三項這類任務：**機器翻譯**（句子和譯文的長度很少一致）、**語音辨識**（音訊串流對應到逐字稿，兩者沒有固定的長度關係），以及**問答**（問題可能很短而答案很長，反之亦然）。另外兩個常被引用、但這篇論文沒有提到的例子，是**摘要**和**對話**。
 
-The papers below are presented in chronological order. They describe several research groups working on closely related ideas within about two years of each other, not a single line of direct inheritance — Sutskever et al.'s own wording for the relationship to the other papers is "closely related to" and "related to," not "based on."
+以下論文依時間順序介紹。它們描述的是數個研究團隊在大約兩年之內，各自探索密切相關的想法，而不是一脈相承的直接傳承。Sutskever et al. 自己描述與其他論文的關係時，用的是「密切相關」（closely related to）和「相關」（related to），而不是「以此為基礎」（based on）。
 
-**2013 (October) — Kalchbrenner & Blunsom, *Recurrent Continuous Translation Models* [2]**
-A convolutional network represents the source sentence; a recurrent language model generates the translation. The authors report a perplexity, relative to gold translations, more than 43% lower than state-of-the-art alignment-based translation models, and performance matching a state-of-the-art system when rescoring n-best translation lists. Sutskever et al. later describe this paper as the first to map an entire input sentence to a vector.
+**2013 年（10 月）：Kalchbrenner & Blunsom, *Recurrent Continuous Translation Models* [2]**
+以卷積網路表示來源句子，再由循環語言模型產生譯文。作者回報，相對於標準譯文的困惑度（perplexity），比當時最先進的對齊式翻譯模型低了超過 43%；為 n-best 翻譯清單重新評分時，表現則與最先進的系統相當。Sutskever et al. 後來描述這篇論文是第一個把整個輸入句子映射成向量的研究。
 
-**2014 (June) — Cho et al., *Learning Phrase Representations using RNN Encoder–Decoder* [3]**
-Proposes the RNN Encoder–Decoder: one RNN encodes a variable-length source sequence into a fixed-length vector; another RNN decodes that vector back into a variable-length target sequence. In this paper, the model's output is used only as an additional feature in an existing phrase-based statistical machine translation (SMT) system's scoring function — not as a standalone translator. The paper also introduces a new gated hidden unit with two gates (reset and update), explicitly described as motivated by the LSTM unit but simpler to compute (the LSTM unit has four gating units).
+**2014 年（6 月）：Cho et al., *Learning Phrase Representations using RNN Encoder–Decoder* [3]**
+提出 RNN 編碼器–解碼器（RNN Encoder–Decoder）：一個 RNN 把可變長度的來源序列編碼成固定長度的向量，另一個 RNN 再把該向量解碼回可變長度的目標序列。在這篇論文中，模型的輸出只作為既有片語式統計機器翻譯（SMT）系統評分函式的一項額外特徵，不是獨立的翻譯器。論文也引入新的門控隱藏單元，有兩個閘門（重設和更新），並明確說明其靈感來自 LSTM 單元，但計算更簡單（LSTM 單元有四個門控單元）。
 
-**2014 (September) — Sutskever, Vinyals & Le, *Sequence to Sequence Learning with Neural Networks* [4]**
-Uses the same encoder/decoder idea, with deep LSTMs, to generate translations directly, without involving an SMT system. On the WMT'14 English-to-French task, the resulting BLEU score (34.8) exceeds a phrase-based SMT baseline evaluated on the same test set (33.3).
+**2014 年（9 月）：Sutskever, Vinyals & Le, *Sequence to Sequence Learning with Neural Networks* [4]**
+採用同樣的編碼器／解碼器想法，以深層 LSTM 直接產生譯文，不經過 SMT 系統。在 WMT'14 英譯法任務上，得到的 BLEU 分數（34.8）高於在同一測試集上評估的片語式 SMT 基準線（33.3）。
 
-**2014 (September) — Cho et al. (second paper), *On the Properties of Neural Machine Translation: Encoder–Decoder Approaches* [5]**
-Tests the encoder-decoder approach from the papers above and finds that translation quality degrades rapidly as sentence length and the number of unknown words increase.
+**2014 年（9 月）：Cho et al.（第二篇論文）, *On the Properties of Neural Machine Translation: Encoder–Decoder Approaches* [5]**
+測試上述論文的編碼器–解碼器方法，發現隨著句子長度和未知詞數量增加，翻譯品質會迅速下降。
 
-**2015 — Bahdanau, Cho & Bengio, *Neural Machine Translation by Jointly Learning to Align and Translate* [6]**
-Cites the finding above directly as motivation: "Cho et al. (2014b) showed that indeed the performance of a basic encoder–decoder deteriorates rapidly as the length of an input sentence increases." Proposes the **attention mechanism**: at each decoding step, the decoder performs a soft search over every position in the source sentence and (soft-)selects the relevant parts, instead of relying on a single fixed vector.
+**2015 年：Bahdanau, Cho & Bengio, *Neural Machine Translation by Jointly Learning to Align and Translate* [6]**
+直接引用上述發現作為動機：「Cho et al. (2014b) 顯示，隨著輸入句子的長度增加，基本編碼器–解碼器的表現確實會迅速惡化。」論文提出**注意力機制**（attention mechanism）：在每個解碼步驟，解碼器會對來源句子的每個位置做軟性搜尋，並（軟性地）選出相關部分，而不是只靠單一的固定向量。
 
-## 2017 — Vaswani et al., *Attention Is All You Need* [7]
-1. **Prior approach:** RNN-based encoder-decoder with attention.
-2. **Problem:** RNNs compute hidden states sequentially (h_t depends on h_{t-1}), which inherently precludes parallelization within a training example.
-3. **Proposed solution:** drop recurrence entirely and build the model solely on attention — the **Transformer**.
-4. **Why it works:** without recurrence, an entire sequence can be processed in parallel; attention still captures dependencies regardless of distance.
-5. **Remaining limitation:** still a full encoder-decoder architecture, suited to tasks like translation where input and output are genuinely different things.
+## 2017 年：Vaswani et al., *Attention Is All You Need* [7]
+1. **先前的做法：** 以 RNN 為基礎、加上注意力的編碼器–解碼器。
+2. **問題：** RNN 依序計算隱藏狀態（h_t 取決於 h_{t-1}），因此先天上無法在單一訓練範例內平行化。
+3. **提出的解法：** 完全捨棄循環結構，只用注意力建構模型，也就是 **Transformer**。
+4. **為什麼有效：** 沒有循環結構，就能平行處理整個序列；而且不論距離多遠，注意力仍能捕捉相依關係。
+5. **仍有的限制：** 仍是完整的編碼器–解碼器架構，適合翻譯這類輸入和輸出確實是不同東西的任務。
 
-## 2018 — Radford et al. (GPT-1), *Improving Language Understanding by Generative Pre-Training* [8]
-1. **Prior approach:** Most NLP tasks relied on supervised learning, training each task from scratch on labeled data; the most compelling existing attempt to leverage unlabeled text was limited to word-level pretrained word embeddings.
-2. **Problem:** Labeled data for most NLP tasks is scarce, and manual annotation is slow and expensive.
-3. **Proposed solution:** A two-stage approach — unsupervised generative pre-training (a language-modeling objective) followed by supervised fine-tuning. The architecture is a Transformer, specifically the decoder-only variant — an existing design choice paired with the language-modeling objective. The model itself stays the same across tasks (task-agnostic); fine-tuning pairs it with task-aware input transformations that convert each task's structured input into a single token sequence, requiring only minimal changes to the architecture.
-4. **Why it works:** Pre-training already captures broad linguistic knowledge, so fine-tuning needs only a small amount of labeled data to adapt; compared to the prior approach of designing a task-specific architecture for every task, this lets the same model architecture generalize across tasks, changing only the input format rather than the architecture itself.
+## 2018 年：Radford et al. (GPT-1), *Improving Language Understanding by Generative Pre-Training* [8]
+1. **先前的做法：** 大多數 NLP 任務依賴監督式學習，每項任務都用標註資料從頭訓練；當時利用未標註文字最有說服力的嘗試，僅限於詞層級的預訓練詞嵌入。
+2. **問題：** 大多數 NLP 任務的標註資料稀少，而人工標註又慢又貴。
+3. **提出的解法：** 兩階段做法：先做非監督式的生成式預訓練（以語言建模為目標），再做監督式微調。架構是 Transformer，具體來說是僅含解碼器的變體，這是與語言建模目標搭配的既有設計選擇。模型本身在各任務之間保持不變（與任務無關）；微調時搭配因任務而異的輸入轉換，把各任務的結構化輸入轉成單一 token 序列，只需要對架構做最少的更動。
+4. **為什麼有效：** 預訓練已經捕捉到廣泛的語言知識，所以微調只需少量標註資料就能適應；先前的做法要為每項任務設計專屬架構，相較之下，這讓同一個模型架構能泛化到不同任務，只改變輸入格式，而不改變架構本身。
 
-**What labeled-data scarcity looks like, and how this contrasts with the prior approach:**
+**標註資料稀少是什麼情況，又與先前的做法有何不同：**
 
-For example, an e-commerce company building customer-service automation might need three capabilities: (1) classifying customer messages as positive or negative, (2) classifying whether a message is about returns, shipping, or product specs, and (3) answering customer questions based on product descriptions. Each of these tasks needs its own hand-labeled examples, and the more tasks there are, the more labeling effort is required. Under the prior approach, each of these three tasks would typically need its own labeled dataset and its own individually trained model — while vast amounts of unlabeled text (product reviews, forum posts, news articles) go unused. The question becomes: can this unlabeled text reduce how much labeled data each task needs?
+舉例來說，一家電商公司要打造客服自動化，可能需要三項能力：(1) 把顧客訊息分類為正面或負面；(2) 判斷訊息是關於退貨、出貨還是產品規格；(3) 根據產品說明回答顧客的問題。每項任務都需要自己的人工標註範例，任務越多，標註工作就越多。依先前的做法，這三項任務通常各需要自己的標註資料集，以及各自訓練的模型，而大量未標註的文字（產品評論、論壇貼文、新聞報導）卻無人使用。於是問題變成：這些未標註的文字，能不能減少每項任務所需的標註資料？
 
-**What generative pre-training and fine-tuning each do:**
+**生成式預訓練和微調各自做什麼：**
 
-1. **Generative pre-training:** The model is first trained on a large amount of unlabeled text to do something simple — predict the next word. For example, given "The weather today is very," the model learns to predict that the next word might be "good," "sunny," "cold," and so on. This stage needs no manual labels at all, because the text itself already contains the answer to "what's the next word." In this stage the model learns broad linguistic knowledge.
-2. **Fine-tuning:** After pre-training, only a small amount of labeled data is needed to adapt the model to each specific task. The key point is that **the model architecture itself does not change** (the same model can be applied to sentiment classification, intent classification, or question answering) — what changes is the **input format**, which is converted into a token sequence specific to each task (this is the "task-aware input transformation").
+1. **生成式預訓練：** 模型先用大量未標註文字訓練，學著做一件簡單的事：預測下一個詞。例如，給定「今天的天氣非常」，模型會學到下一個詞可能是「好」、「晴朗」、「冷」等等。這個階段完全不需要人工標註，因為文字本身就已經包含「下一個詞是什麼」的答案。模型在這個階段學到廣泛的語言知識。
+2. **微調：** 預訓練之後，只需少量標註資料，就能讓模型適應各項特定任務。關鍵在於**模型架構本身不變**（同一個模型可以用於情感分類、意圖分類或問答）；改變的是**輸入格式**，它會轉換成各任務專屬的 token 序列（這就是「因任務而異的輸入轉換」）。
 
-**How different input formats get converted into a single token sequence:**
+**不同的輸入格式如何轉換成單一 token 序列：**
 
-Compared to the prior approach — adding a task-specific architecture on top of transferred representations (the kind of approach the paper cites as [43][44]) — GPT-1 replaces that step with a pure input-format conversion, leaving the model architecture almost untouched. The paper gives a concrete transformation for four task types, each using special tokens (start ⟨s⟩, end ⟨e⟩, delimiter $) to turn the input into a single contiguous sequence:
+先前的做法是在轉移來的表示上，加上任務專屬的架構（也就是論文引用為 [43][44] 的那類做法）。相較之下，GPT-1 以純粹的輸入格式轉換取代了這個步驟，模型架構幾乎保持不動。論文為四種任務各給出具體的轉換方式，都使用特殊 token（起始 ⟨s⟩、結尾 ⟨e⟩、分隔符號 $）把輸入變成單一的連續序列：
 
-- **Classification:** the input is already a contiguous piece of text, so no transformation is needed.
-- **Textual entailment:** concatenate the premise p and hypothesis h with a delimiter in between: `⟨s⟩ p $ h ⟨e⟩`.
-- **Similarity:** since "A is similar to B" is equivalent to "B is similar to A," the order shouldn't affect the answer, so both orderings are run (`⟨s⟩ A $ B ⟨e⟩` and `⟨s⟩ B $ A ⟨e⟩`), and the two resulting representations are added together before being passed to the output layer.
-- **Question answering / commonsense reasoning:** given a document z, question q, and each candidate answer a_k, each is formed into its own sequence `⟨s⟩ z q $ a_k ⟨e⟩`, and each candidate is run through the model independently.
+- **分類：** 輸入本來就是一段連續的文字，所以不需要轉換。
+- **文字蘊涵：** 把前提 p 和假設 h 串接起來，中間加上分隔符號：`⟨s⟩ p $ h ⟨e⟩`。
+- **相似度：** 「A 與 B 相似」等同於「B 與 A 相似」，順序不應影響答案，所以兩種順序都執行（`⟨s⟩ A $ B ⟨e⟩` 和 `⟨s⟩ B $ A ⟨e⟩`），再把得到的兩個表示相加，然後送入輸出層。
+- **問答／常識推理：** 給定文件 z、問題 q 和每個候選答案 a_k，各自組成一個序列 `⟨s⟩ z q $ a_k ⟨e⟩`，每個候選答案都獨立通過模型。
 
-**How the final prediction is decoded:**
+**最終預測如何解碼：**
 
-After a sequence passes through the model, the hidden state at the final position is taken and passed through a linear layer, interpreted according to the task:
+序列通過模型之後，取最後一個位置的隱藏狀態，送入線性層，再依任務解讀：
 
-- Classification / entailment: the linear layer outputs a score per class, passed through softmax to get a probability distribution; the highest-probability class is the prediction.
-- Similarity: the two directional representations are summed first, then passed through the linear layer and softmax.
-- Question answering / commonsense reasoning: each candidate answer gets its own score, and all candidates' scores are jointly passed through softmax; the highest-probability candidate is the model's chosen answer.
+- 分類／蘊涵：線性層為每個類別輸出一個分數，經過 softmax 得到機率分布；機率最高的類別就是預測結果。
+- 相似度：先把兩個方向的表示相加，再送入線性層和 softmax。
+- 問答／常識推理：每個候選答案各得一個分數，所有候選的分數一起經過 softmax；機率最高的候選就是模型選擇的答案。
 
-## Not yet covered (known to exist, not verified for this page)
+## 尚未涵蓋的內容（已知存在，但未為本頁查證）
 
-- **The origin of LSTM** (Elman 1990 → Hochreiter & Schmidhuber 1997) — why RNNs evolved a gated design like LSTM in the first place; this is the technical ancestor of the LSTM that Sutskever et al. and Cho et al. used as their encoder/decoder.
-- **The n-gram sparse-data smoothing side-thread** (Good 1953 → Jelinek & Mercer 1980 → Katz 1987 → Kneser-Ney 1995) — how the n-gram lookup-table approach patched its own sparse-data problem before neural networks took over; a separate lineage from Bengio (2003).
-- **Architectural branches after GPT-1** (GPT-2/GPT-3, BERT, T5) — how the field diverged once decoder-only was established, including encoder-only (BERT) and full encoder-decoder (T5) alternatives.
-- **The original argument for decoder-only generation that GPT-1 itself cites** (reference [34] in that paper) — the earlier paper GPT-1 actually draws its decoder-only choice from, and how that paper justifies it.
-- **Hermann and Blunsom (2014)** — a parallel, non-generative line of work from the same period that compares sentence representations across languages rather than encoding and decoding a sequence.
-- **Pouget-Abadie et al. (2014)** — by largely the same authors as Cho et al. (2014b), a different fix to the same long-sentence degradation problem, using automatic sentence segmentation instead of attention.
+- **LSTM 的起源**（Elman 1990 → Hochreiter & Schmidhuber 1997）：RNN 當初為什麼會演變出 LSTM 這類門控設計；這是 Sutskever et al. 用作編碼器／解碼器的 LSTM，以及 Cho et al. 所用設計的技術祖先。
+- **n-gram 稀疏資料平滑化的支線**（Good 1953 → Jelinek & Mercer 1980 → Katz 1987 → Kneser-Ney 1995）：在神經網路接手之前，n-gram 查表法如何修補自身的稀疏資料問題；這與 Bengio (2003) 是不同的脈絡。
+- **GPT-1 之後的架構分支**（GPT-2/GPT-3、BERT、T5）：確立僅含解碼器的架構之後，這個領域如何分化，包括僅含編碼器（BERT）和完整編碼器–解碼器（T5）等替代方案。
+- **GPT-1 自己引用的、支持以僅含解碼器的架構做生成的原始論點**（該論文的參考文獻 [34]）：GPT-1 選用僅含解碼器的架構，實際上取自哪篇更早的論文，以及那篇論文如何論證這項選擇。
+- **Hermann and Blunsom (2014)**：同一時期平行發展的非生成式研究，比較不同語言之間的句子表示，而不是對序列編碼和解碼。
+- **Pouget-Abadie et al. (2014)**：作者大多與 Cho et al. (2014b) 相同，針對同樣的長句品質下降問題提出不同的修正方式，使用自動句子切分而不是注意力。
 
-## Check your understanding
+## 檢查你的理解
 
-Bengio's 2003 model and GPT-1 both predict a probability distribution over the next word. What specifically changed between them that let GPT-1 handle tasks Bengio's model couldn't — and what did *not* change?
+Bengio 2003 年的模型和 GPT-1，都預測下一個詞的機率分布。兩者之間具體改變了什麼，讓 GPT-1 能處理 Bengio 的模型做不到的任務？又有什麼*沒有*改變？
 
-## References
+## 參考文獻
 
 1. Bengio, Y., Ducharme, R., Vincent, P., & Jauvin, C. (2003). A Neural Probabilistic Language Model. *Journal of Machine Learning Research*, 3, 1137–1155.
 2. Kalchbrenner, N., & Blunsom, P. (2013). Recurrent Continuous Translation Models. In *Proceedings of EMNLP 2013*, pages 1700–1709.

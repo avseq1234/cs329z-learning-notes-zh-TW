@@ -1,99 +1,99 @@
-# After compaction, don't assume the rules survived: verifying rule delivery fail-closed in an agent harness
+# 壓縮之後，別假設規則還在：在代理人 harness 中以失效關閉方式驗證規則送達
 
-**Contributor:** [@yichieh-lu](https://github.com/yichieh-lu)
+**貢獻者：** [@yichieh-lu](https://github.com/yichieh-lu)
 
-**Source type:** Personal experience building the harness of a production data-analysis agent.
+**來源類型：** 建置正式環境資料分析代理人 harness（代理人執行框架）的個人經驗。
 
-**Evidence basis:** My account of a harness I work on, which runs in production. Mechanisms are described in general terms; no code, prompts, transcripts, customer data, or system identifiers are included, so readers cannot verify these details. The one count (13 of 103 compacted threads in one week) was taken when we fixed the problem; it is not a rate measured for this note. The other observations are qualitative, and no controlled comparison was run.
+**證據依據：** 我對自己參與開發的 harness 所做的說明，它在正式環境中執行。機制只以概括方式描述；不包含程式碼、提示詞、對話紀錄、客戶資料或系統識別碼，因此讀者無法查證這些細節。唯一的計數（一週內 103 個經過壓縮的對話串中有 13 個）是在我們修正問題時統計的，並不是為這篇筆記測量的比率。其他觀察都是定性的，也沒有做對照比較。
 
-**Course connections:** [Lecture 1: Agent memory](../lectures/01-introduction-to-agentic-systems.md#agent-memory) (the compression failure the lecturer describes); [Lecture 1: Challenges previewed by the course](../lectures/01-introduction-to-agentic-systems.md#challenges-previewed-by-the-course) (predictable failure modes, slide 62); [Lecture 6: Context management patterns](../lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75) (compaction, PDF page 65); [Agent harness design](../concepts/agent-harness-design.md); [Compaction](../GLOSSARY.md#compaction)
+**課程連結：** [第 1 講：代理人記憶](../lectures/01-introduction-to-agentic-systems.md#agent-memory)（講者描述的壓縮失敗）；[第 1 講：課程預告的挑戰](../lectures/01-introduction-to-agentic-systems.md#challenges-previewed-by-the-course)（可預測的失敗模式，第 62 張投影片）；[第 6 講：上下文管理模式](../lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75)（壓縮，PDF 第 65 頁）；[代理人 harness 設計](../concepts/agent-harness-design.md)；[壓縮（Compaction）](../GLOSSARY.md#compaction)
 
-## Case and context
+## 案例與背景
 
-### The setup
+### 系統設定
 
-I work on the harness for an agent that answers data questions by writing and running SQL against a customer's database. Each project has two kinds of instructions the agent must not lose:
+我參與開發的 harness 服務於一個代理人，它透過撰寫 SQL 並在客戶資料庫上執行，來回答資料問題。每個專案都有兩種代理人絕不能遺失的指示：
 
-- **Rules that must apply on every turn.** Project-specific rules written by the customer, such as how a metric is defined or which table to use for a concept. A query that ignores one of them can still run and return numbers that look plausible.
-- **A reference document for writing queries.** Dialect notes and correction rules. The agent must read it before its first query in a conversation.
+- **每回合都必須套用的規則。** 客戶為專案撰寫的專屬規則，例如某個指標如何定義，或某個概念該用哪張資料表。忽略其中一條的查詢仍可能順利執行，並回傳看似合理的數字。
+- **撰寫查詢的參考文件。** 方言說明與修正規則。代理人必須在對話中的第一次查詢之前讀過。
 
-Long conversations are compacted: older history is replaced with a summary so the conversation can continue. Nothing guarantees that a rule present before compaction is still in the model's input after it.
+長對話會經過壓縮（compaction）：以摘要取代較早的歷史，讓對話能繼續。沒有任何機制保證，壓縮前存在的規則，壓縮後仍在模型的輸入中。
 
-### The question
+### 核心問題
 
-Lecture 1 includes an example of exactly this failure: an email agent dropped "confirm before you act" while compressing its memory and kept deleting messages. Two ways to respond are to remind the agent to re-read its rules after compaction, or to have the harness check that the rules actually reached the model before letting a tool call run. We moved from the first to the second. This note describes what the check looks like, what it caught, and what it costs.
+第 1 講正好有一個這種失敗的例子：某個電子郵件代理人在壓縮記憶時，丟掉了「執行動作前先確認」，結果不斷刪除郵件。有兩種應對方式：在壓縮後提醒代理人重讀規則，或由 harness 在允許工具呼叫執行前，檢查規則是否真的送達模型。我們從第一種改為第二種。這篇筆記描述這項檢查長什麼樣子、抓到了什麼，以及代價是什麼。
 
-## Approach and evidence
+## 做法與證據
 
-### How the delivery check works
+### 送達檢查如何運作
 
-The harness can see each request it sends to the model. For each request, it records which of the required rules appear in it, and links that record to the tool calls in the model's response. Before a query or shell command runs, a gate looks up the record for that tool call:
+harness 看得到它送給模型的每個請求。對每個請求，它會記錄其中出現了哪些必要規則，並把這份紀錄與模型回應中的工具呼叫連結起來。在查詢或 shell 指令執行之前，一道關卡會查出該工具呼叫的紀錄：
 
-- **All required rules were in the request:** the call runs.
-- **Some rules were missing:** the call does not run. The denial says how many rules were missing and contains their full text, then tells the model to check the call against them and make it again.
-- **No record is available** (for example, the rule files cannot be read): every query and shell command is blocked. The denial says this is a fault the session cannot fix, tells the model not to retry, and asks it to tell the user why it cannot run queries. The denial does not end the turn; it only asks the model to stop. Whether the turn ends with that report depends on the model and on the end-of-turn checks described below. There is no exemption for this case, but each of those checks can block a stop only once or a few times per turn, so they can delay the report but cannot keep the turn open.
+- **請求中有全部必要規則：** 呼叫會執行。
+- **缺少部分規則：** 呼叫不會執行。拒絕訊息會說明缺少幾條規則，並附上它們的完整文字，再要求模型依規則檢查這次呼叫，然後重新呼叫。
+- **沒有紀錄可用**（例如無法讀取規則檔案）：擋下所有查詢與 shell 指令。拒絕訊息會說明這是工作階段無法修復的故障，告訴模型不要重試，並請它告知使用者為什麼無法執行查詢。拒絕並不會結束該回合，只是要求模型停下。回合最後會不會以這份回報結束，取決於模型，以及下面說明的回合結束檢查。這種情況沒有豁免，但那些檢查每回合只能阻擋停止一次或幾次，所以它們可能延後回報，卻無法讓回合一直持續。
 
-A rule counts only when its complete current text is in the request: in the system prompt, in the result of reading the rule's file, or in a denial. Text the model wrote itself does not count, and neither does a compaction summary that restates a rule.
+只有當請求中包含某條規則目前的完整文字時，該規則才算數：可以在系統提示詞中、在讀取規則檔案的結果中，或在拒絕訊息中。模型自己寫的文字不算，壓縮摘要中重述的規則也不算。
 
-The check is on the request that produced the tool call, so it does not depend on knowing what compaction kept or dropped.
+檢查的對象是產生該工具呼叫的請求，所以不需要知道壓縮保留或丟掉了什麼。
 
-The reference document has a separate, softer gate: queries are blocked until the document has been read in the conversation, and again after compaction. Unlike the rule check, it gives up after a few denials in one turn and lets the query run with a warning.
+參考文件則有另一道較寬鬆的關卡：在對話中讀過該文件之前，查詢會被擋下，壓縮之後也要再讀一次。與規則檢查不同，它在同一回合中拒絕幾次之後就會放棄，讓查詢執行並附上警告。
 
-### An illustrative retry trace
+### 示意的重試紀錄
 
-This trace is constructed to show how the check behaves; it is not copied from a log. Suppose a project has three required rules. R1 and R2 are in the system prompt, which compaction does not change. R3 reached the model only because the agent read its file earlier in the conversation.
+這份紀錄是為了說明檢查的行為而編寫，不是從日誌複製而來。假設某個專案有三條必要規則。R1 與 R2 在系統提示詞中，壓縮不會改變它們。R3 之所以送達模型，只是因為代理人在對話較早時讀過它的檔案。
 
 ```text
-1. Compaction runs; the summary does not keep R3's text.
-2. Model calls query Q.  Request carries R1, R2      -> denied; the denial carries R3's full text
-3. Model calls Q again.  Request carries R1, R2, R3  -> passes the rule check
+1. 執行壓縮；摘要沒有保留 R3 的文字。
+2. 模型呼叫查詢 Q。    請求帶有 R1、R2      -> 拒絕；拒絕訊息附上 R3 的完整文字
+3. 模型再次呼叫 Q。    請求帶有 R1、R2、R3  -> 通過規則檢查
 
-If compaction runs again between steps 2 and 3 and the summary drops the denial:
-3'. Model calls Q again. Request carries R1, R2      -> denied again; the denial carries R3 again
-4'. Model calls Q again. Request carries R1, R2, R3  -> passes the rule check
+如果在步驟 2 與 3 之間再次執行壓縮，而摘要丟掉了拒絕訊息：
+3'. 模型再次呼叫 Q。   請求帶有 R1、R2      -> 再次拒絕；拒絕訊息再次附上 R3
+4'. 模型再次呼叫 Q。   請求帶有 R1、R2、R3  -> 通過規則檢查
 ```
 
-Passing the rule check does not by itself mean Q runs: the separate reference-document gate also applies, and compaction resets it. The trace shows only the rule check.
+通過規則檢查並不代表 Q 就會執行：另一道參考文件關卡同樣適用，而且壓縮會把它重設。這份紀錄只顯示規則檢查。
 
-The rule check itself has no retry limit: a call passes only when the request behind it carries every required rule. What keeps step 3' from repeating is that compaction runs only when the context is nearly full. Right after a compaction there is room again, so the next denial normally stays in the conversation and the retry after it passes.
+規則檢查本身沒有重試上限：只有當背後的請求帶有每一條必要規則時，呼叫才會通過。步驟 3' 之所以不會一直重複，是因為只有在上下文快滿時才會執行壓縮。剛壓縮完時又有了空間，所以下一次拒絕通常會留在對話中，之後的重試就會通過。
 
-### What we observed
+### 我們觀察到什麼
 
-- **An unclear denial caused a retry loop.** An earlier version of the "no record" denial said only that delivery was unavailable. Nothing the model could do would fix that, so it kept retrying until the turn ran out and then failed with a generic error. The user could not tell an outage from an answer. The current wording names the cause and the one useful next step. After the change, we saw sessions that hit this fault end with the model telling the user that queries were unavailable and why.
-- **Asking the model to re-read made things worse.** An earlier version of the "rules missing" denial told the model to re-read the missing rules itself. The model then re-read rules whose text it already had, and that extra reading could fill enough of the context to trigger compaction, which is the event the check exists to survive. The denial now carries the full text of the missing rules instead.
-- **Compaction broke our own guards.** Other checks run when the agent tries to end its turn; for example, an analysis turn must not end in plain text before it has produced its result. These checks look back through the conversation for the start of the current turn. The compaction summary is stored as a user message, and the checks read it as a new human turn. This reset their per-turn state in the middle of a turn, so they forgot the analysis the turn had started and let it end in plain text. This happened in 13 of 103 compacted threads in one week. The fix was to skip messages marked as generated by the system when looking for the last human turn.
+- **不清楚的拒絕訊息造成重試迴圈。** 較早版本的「沒有紀錄」拒絕訊息只說送達檢查無法使用。模型做什麼都修不好，所以它不斷重試，直到回合耗盡，然後以籠統的錯誤失敗。使用者無法分辨這是服務中斷，還是一個答案。目前的措辭會指出原因，以及唯一有用的下一步。改動之後，我們看到遇到這種故障的工作階段，最後都由模型告訴使用者無法查詢以及原因。
+- **要求模型重讀讓情況更糟。** 較早版本的「缺少規則」拒絕訊息，要求模型自己重讀缺少的規則。結果模型重讀了已經有文字的規則，而額外的閱讀可能占滿足夠多的上下文，進而觸發壓縮，也就是這項檢查原本要應付的事件。現在，拒絕訊息改為直接附上缺少規則的完整文字。
+- **壓縮破壞了我們自己的防護。** 代理人試圖結束回合時，會執行其他檢查；例如，分析回合在產出結果之前，不能以純文字結束。這些檢查會往回查看對話，找出目前回合的起點。壓縮摘要是以使用者訊息的形式儲存，檢查便把它當成新的人類回合。這在回合中途重設了它們的每回合狀態，讓它們忘記該回合已經開始分析，並允許它以純文字結束。一週內，103 個經過壓縮的對話串中有 13 個發生這種情況。修正方式是在尋找最後一個人類回合時，略過標記為系統產生的訊息。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-**1. Check what the model received, not what the conversation should contain.** After compaction, the harness cannot easily tell which rules the summary kept. The delivery check avoids that question: it inspects the request behind each tool call. In the terms of [written-rules-broken-again](written-rules-broken-again.md), this moves the rule from "the program reminds" to "the program blocks until evidence exists." That note describes a compaction reminder that listed less than the rule asked for, and an agent that did what the reminder listed and stopped. A check on the actual request does not depend on the reminder's wording being complete.
+**1. 檢查模型收到了什麼，而不是對話應該包含什麼。** 壓縮之後，harness 很難判斷摘要保留了哪些規則。送達檢查避開了這個問題：它檢視每個工具呼叫背後的請求。用[書面規則再次被違反](written-rules-broken-again.md)的說法，這是把規則從「由程式提醒」改為「程式先擋下，直到有證據存在」。該筆記描述了一則壓縮提醒，它列出的內容少於規則的要求，代理人做完提醒列出的事就停了。檢查實際的請求，就不必依靠提醒的措辭是否完整。
 
-**2. A denial should contain the fix, or say that there is none.** The two failure messages above go in opposite directions. When the model can fix the problem (rules missing), the denial gives it the rules directly; asking it to re-read them led to extra reading that could itself trigger compaction. When the model cannot fix the problem (no record), the denial tells it to stop and tell the user. The bare "unavailable" message did neither, and the model's reasonable response, retrying, spent the turn. My reading is that the wording of a fail-closed denial decides whether the failure is legible and recoverable, the two properties in Lecture 1's "predictable failure modes."
+**2. 拒絕訊息應該包含解法，或說明沒有解法。** 上面兩種失敗訊息的方向相反。模型能修復問題時（缺少規則），拒絕訊息會直接給它規則；要求它重讀，則會造成額外閱讀，反而可能觸發壓縮。模型無法修復問題時（沒有紀錄），拒絕訊息會要求它停下並告知使用者。只說「無法使用」的訊息兩者都沒做到，而模型的合理反應，也就是重試，耗盡了整個回合。我的解讀是，失效關閉（fail closed）時拒絕訊息的措辭，決定了失敗是否清楚易懂且可以復原，這正是第 1 講「可預測的失敗模式」中的兩項性質。
 
-**3. Compaction can break the guards, not only the rules.** I expected compaction to drop rules. I did not expect it to change how the harness read its own conversation history. The checks that end a turn depended on finding the turn's start, and compaction added an entry that looked like one. This matches lesson 3 of [written-rules-broken-again](written-rules-broken-again.md): moving a rule into a guard adds a second thing that can be wrong. Here the second thing was the guard's assumption about the transcript's shape.
+**3. 壓縮可能破壞防護，不只是規則。** 我預期壓縮會丟掉規則，卻沒有預期它會改變 harness 讀取自身對話歷史的方式。結束回合的檢查，依靠的是找到回合的起點，而壓縮加入了一筆看起來像起點的紀錄。這與[書面規則再次被違反](written-rules-broken-again.md)的第 3 項經驗相符：把規則移進防護機制，會多出第二個可能出錯的東西。在這裡，第二個東西就是防護機制對對話紀錄形狀的假設。
 
-**4. The design rule is "no query without the required rules," and failing closed is its cost.** The gate was first built because rules could be dropped silently by size limits on the prompt; compaction is another way to lose them, and the same check covers both. The principle behind it has two parts: a query must not run unless the required rules reached the model, and "a rule is missing" must never look the same as "we could not check." The second part is why a missing record blocks everything instead of counting as "no rules." From the user's side, a silently dropped rule looks as if they saved a definition and the answer ignored it: a plausible answer with no warning. [fail-closed-memory-critic](fail-closed-memory-critic.md) makes a similar argument for memory writes; that note gates what is written into memory, and this one gates whether the agent may act on what it was given. The cost is real: when no record can be built, every query fails even if the rules are in the model's input, and no number of retries lets a call through. I have not measured how often the gate blocks a query that would have been correct.
+**4. 設計規則是「沒有必要規則，就不准查詢」，代價就是失效關閉。** 最初建立這道關卡，是因為提示詞的大小限制可能讓規則無聲無息地消失；壓縮是另一種失去規則的途徑，而同一項檢查涵蓋兩者。背後的原則有兩部分：除非必要規則送達模型，否則不得執行查詢；而且「缺少規則」絕不能看起來和「我們無法檢查」一樣。第二部分說明了為什麼沒有紀錄時會擋下一切，而不是視為「沒有規則」。從使用者的角度看，規則無聲無息地消失，就像他們儲存了定義，答案卻忽略了它：答案看似合理，又沒有任何警告。[失效關閉的記憶批評者](fail-closed-memory-critic.md)對記憶寫入提出類似的論點；該筆記管控的是寫入記憶的內容，這篇則管控代理人能不能根據收到的內容採取動作。代價是真實的：無法建立紀錄時，即使規則就在模型的輸入中，每個查詢都會失敗，重試多少次也不會放行。我沒有測量過這道關卡有多常擋下原本會正確的查詢。
 
-## Course connections
+## 課程連結
 
-These connections are my reading, not claims the course makes.
+這些連結是我的解讀，不是課程的主張。
 
-- **Memory faithfulness.** In Lecture 1 the lecturer attributes the email-deletion incident to the compression stage: the model kept what it judged important, and "confirm before you do action" was not kept ([lecture video, 52:30](https://youtu.be/DGI4vucR71w?t=3150)). Her conclusion is that a critical design question is how to make sure memory is faithful. This case is one answer for one kind of content: for rules that must not be lost, do not rely on compression to keep them, and check their presence before each action that depends on them.
-- **Predictable failure modes.** Lecture 1 lists consistency, robustness, and predictable failure modes as parts of reliability ([slide 62](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=62)). Lesson 2 is about the third: the same fault, a missing delivery record, was an unpredictable retry loop with one denial message and a reported, recoverable stop with another.
-- **Compaction as a context pattern.** Lecture 6 notes that compaction depends on the summary retaining the facts and constraints needed for future decisions ([PDF page 65](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=65)). This case adds that a harness which reads the conversation history also depends on what the summary looks like, not only on what it says.
-- **Who decides.** [Agent harness design](../concepts/agent-harness-design.md) lists permissions, "which requested actions may actually execute," as one of the harness's choices. This gate is such a choice: whether a query may run is decided by the harness, not by the model. The model still decides what to query and how to use the rules.
+- **記憶的忠實性。** 在第 1 講中，講者把刪除電子郵件的事件歸因於壓縮階段：模型保留了它判斷為重要的內容，而「執行動作前先確認」沒有保留下來（[課堂影片，52:30](https://youtu.be/DGI4vucR71w?t=3150)）。她的結論是，如何確保記憶忠實，是關鍵的設計問題。這個案例針對其中一種內容提出了一個答案：對於絕不能遺失的規則，不要依靠壓縮來保留；在每個依賴它們的動作之前，都要檢查它們是否存在。
+- **可預測的失敗模式。** 第 1 講把一致性、穩健性與可預測的失敗模式列為可靠性的組成（[第 62 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=62)）。第 2 項經驗談的就是第三點：同樣是缺少送達紀錄這種故障，一種拒絕訊息造成無法預測的重試迴圈，另一種則是有回報、可復原的停止。
+- **壓縮作為上下文模式。** 第 6 講指出，壓縮的成效取決於摘要是否保留了未來決策所需的事實與限制（[PDF 第 65 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=65)）。這個案例補充了一點：會讀取對話歷史的 harness，也取決於摘要長什麼樣子，而不只是它說了什麼。
+- **由誰決定。** [代理人 harness 設計](../concepts/agent-harness-design.md)把權限，也就是「哪些要求的動作實際上可以執行」，列為 harness 的選擇之一。這道關卡就是這種選擇：查詢能不能執行，由 harness 決定，不是由模型決定。要查詢什麼，以及如何運用規則，仍由模型決定。
 
-## Limits and open questions
+## 限制與未解問題
 
-### Evidence boundary
+### 證據範圍
 
-- One harness and one product, described by someone who works on it. No experiment was run for this note.
-- The 13-of-103 count covers one week. I have no count for how often rules were missing before the delivery check existed, or how often the check denies a call today.
-- The retry loop and the re-reading behavior are qualitative observations, not measurements.
-- The code, transcripts, and logs are private.
+- 這只是一個 harness、一項產品，由參與開發的人描述。這篇筆記沒有做任何實驗。
+- 103 個中有 13 個的計數只涵蓋一週。在送達檢查出現之前，規則有多常遺失，以及現在這項檢查有多常拒絕呼叫，我都沒有統計。
+- 重試迴圈與重讀行為是定性觀察，不是測量結果。
+- 程式碼、對話紀錄與日誌都沒有公開。
 
-### Open questions
+### 未解問題
 
-- How often does the gate block a query that would have been correct? The cost of failing closed is not measured.
-- How often would compaction alone have dropped a rule without the gate? I have no control.
-- Does this transfer to harnesses that cannot see the model request, for example when the model is called by a service the harness does not control? A check on the conversation history would then have to infer what the model received.
-- The gate verifies delivery, not compliance. What would a per-call check for "the query followed the rule" look like, given that many rules need judgment rather than a pattern match?
+- 這道關卡有多常擋下原本會正確的查詢？失效關閉的代價尚未測量。
+- 如果沒有這道關卡，單是壓縮會有多常丟掉規則？我沒有對照組。
+- 這能否套用到看不到模型請求的 harness，例如由 harness 無法控制的服務來呼叫模型？那樣的話，對對話歷史的檢查就必須推測模型收到了什麼。
+- 這道關卡驗證的是送達，不是遵循。許多規則需要判斷，而不只是模式比對；既然如此，針對每次呼叫檢查「查詢是否遵循規則」，又會是什麼樣子？

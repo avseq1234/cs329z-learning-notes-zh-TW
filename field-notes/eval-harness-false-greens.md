@@ -1,134 +1,134 @@
-# False greens in an eval harness: four ways tests misreport an AI agent rollout
+# 評估 harness 中的假綠燈：測試誤報 AI 代理人上線狀況的四種方式
 
-**Contributor:** [@philipuchen](https://github.com/philipuchen)
+**貢獻者：** [@philipuchen](https://github.com/philipuchen)
 
-**Source type:** Personal experience.
+**來源類型：** 個人經驗。
 
-**Evidence basis:** My observations from enterprise AI agent rollouts. No customer data, conversation records, internal metrics, or system identifiers are included. Except for the address example in section 3, every example is a rewritten illustration and does not correspond to a single real incident. No controlled comparison was run; the conclusions are qualitative. Items marked as proposals have not been fully validated.
+**證據依據：** 我在企業 AI 代理人導入過程中的觀察。本文不含任何客戶資料、對話紀錄、內部指標或系統識別資訊。除了第 3 節的地址例子之外，所有例子都是改寫過的示意，不對應任何單一真實事件。沒有做對照比較；結論都是質性的。標示為提議的項目尚未經過完整驗證。
 
-**Course connections:** [Reproducible and honest evaluation](../concepts/reproducible-and-honest-evaluation.md); [Evaluating tool use](../concepts/evaluating-tool-use.md); [User and environment simulation](../concepts/user-and-environment-simulation.md); [A voice agent's one-second budget](voice-agent-latency-budget.md).
+**課程連結：** [可重現且誠實的評估](../concepts/reproducible-and-honest-evaluation.md)；[評估工具使用](../concepts/evaluating-tool-use.md)；[使用者與環境模擬](../concepts/user-and-environment-simulation.md)；[語音代理人的一秒預算](voice-agent-latency-budget.md)。
 
-## Case and context
+## 案例與背景
 
-The setting is a customer-service AI agent with both voice and text channels. Before launch, an eval harness runs regression suites: it simulates multi-turn conversations, checks tool calls, and uses an LLM judge to score response quality.
+場景是一個客服 AI 代理人，同時有語音和文字管道。上線之前，由評估 harness 執行回歸測試套件：模擬多回合對話、檢查工具呼叫，並用 LLM 評審（LLM judge）為回應品質評分。
 
-The problem: the harness reported a high pass rate, yet errors the harness should in principle have caught still appeared after launch. When we traced them back, most of the problems were not in the agent but in the harness. What it actually tested differed from what the team believed it tested.
+問題在於：harness 回報了很高的通過率，但照理應該由 harness 抓到的錯誤，上線後仍然出現。我們回頭追查，發現大多數問題不在代理人，而在 harness。它實際測試的東西，和團隊以為它在測試的東西並不一樣。
 
-## Approach and evidence
+## 做法與證據
 
-For each issue found only after launch, I asked the reverse question: why did the harness miss it? Grouping the answers produced the four kinds of test distortion below, plus two groups of process problems.
+對於每個上線後才發現的問題，我都反過來問：為什麼 harness 漏掉了？把答案歸類之後，得到以下四種測試失真，外加兩組流程問題。
 
-**Evidence boundary:** these are mechanisms I saw directly, not statistics. Each category occurred in at least one real case, but every example here except the address example in section 3 has been rewritten, so the details should not be cited as facts.
+**證據範圍：** 這些是我親眼看到的機制，不是統計數字。每一類都至少在一個真實案例中發生過，但除了第 3 節的地址例子，這裡的每個例子都經過改寫，所以細節不應當成事實引用。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-### 1. False greens: the harness manufactured the pass
+### 1. 假綠燈：通過是 harness 自己製造的
 
-This is the most expensive category, because it undermines every past passing result.
+這是代價最高的一類，因為它動搖了過去每一次通過的結果。
 
-**The harness injected the signal under test.** To move the conversation forward, the test driver fed the agent's own lines directly into the input of a downstream logic component. In tests, that component could therefore always "see" what the agent said; in production, it never received that signal.
+**Harness 注入了待測的訊號。** 為了推動對話，測試驅動程式把代理人自己的台詞直接餵進下游邏輯元件的輸入。因此在測試中，該元件總是「看得到」代理人說了什麼；在正式環境中，它卻從未收到那個訊號。
 
-*Illustration:* a check that "the agent may only proceed after reading the confirmation sentence" always held in tests and failed on the first day in production.
+*示意：* 有一項檢查是「代理人唸完確認句之後才能繼續」，在測試中永遠成立，在正式環境的第一天就失敗。
 
-*Principle:* label every input the harness supplies as a mock and exclude it from assertions about production behavior. At least one lane must use the real input path.
+*原則：* 把 harness 提供的每個輸入都標示為 mock，並排除在關於正式環境行為的斷言之外。至少要有一條測試線使用真實的輸入路徑。
 
-**The verdict came from the wrong source.** A pass/fail flag in the test tooling sometimes meant only "the run completed", not "the assertions passed". What I saw: nearly every test case passed overall while the individual checks inside those cases showed clear failures, and the totals at different aggregation points disagreed with each other.
+**判定取自錯誤的來源。** 測試工具中的通過／失敗旗標，有時只表示「執行完成」，而不是「斷言通過」。我看到的情況是：幾乎每個測試案例整體都通過，案例裡的個別檢查卻有明顯的失敗，而且不同彙總點的總數彼此不一致。
 
-*Principle:* take verdicts only from the most raw run-level artifact. Report whole-case results and individual-check results separately, and put the individual-check numbers on the first page of the report.
+*原則：* 判定只能取自最原始的執行層級產物。整個案例的結果和個別檢查的結果要分開回報，並把個別檢查的數字放在報告第一頁。
 
-**A green case does not mean correct behavior.** A failed check on a single reply does not necessarily fail the whole case. If you only watch the case pass rate, these failures disappear.
+**案例亮綠燈，不代表行為正確。** 單一回覆的檢查失敗，不一定會讓整個案例失敗。如果只看案例通過率，這些失敗就消失了。
 
-### 2. The LLM judge decays
+### 2. LLM 評審會衰退
 
-To improve precision, the judge's reference passages were pinned to knowledge-base document IDs. After the knowledge base was revised, those IDs went stale, and the judge scored new answers against old passages. It then marked rules that did exist in the new knowledge base as "fabricated".
+為了提高精確度，評審的參考段落綁定了知識庫的文件 ID。知識庫修訂之後，那些 ID 就過時了，評審拿舊段落來為新答案評分。於是，新知識庫中確實存在的規則，也被它標成「捏造」。
 
-The judge is a second source of truth, and it goes stale silently.
+評審是第二個事實來源，而且會無聲無息地過時。
 
-*Principles:*
+*原則：*
 
-- Split the judge into two labeled tiers. The tier pinned to reference passages is more precise but goes stale with the knowledge base; the rubric-only tier is less precise but does not depend on the knowledge-base version.
-- When the knowledge base is revised, checking that the judge's reference passages still exist should be a standard CI step. Existence alone is not enough, though: an outdated passage can remain reachable under its original ID, so the check can pass while the judge still scores against obsolete rules. Record a version or content hash for each reference against the knowledge-base snapshot the suite targets, and flag every reference whose hash changes for review when the snapshot changes. *(Proposal; the existence check is what I observed in practice.)*
+- 把評審分成兩個明確標示的層級。綁定參考段落的層級比較精確，但會隨知識庫過時；只用評分標準（rubric）的層級沒那麼精確，但不依賴知識庫版本。
+- 知識庫修訂時，確認評審的參考段落是否仍然存在，應該是標準的 CI 步驟。不過，光是存在還不夠：過時的段落可能仍能以原本的 ID 取得，所以檢查可以通過，評審卻仍依據已廢止的規則評分。要以測試套件所針對的知識庫快照為準，為每項參考記錄版本或內容雜湊；快照改變時，凡是雜湊有變的參考都要標示出來送審。*（提議；存在性檢查才是我在實務中觀察到的做法。）*
 
-### 3. Assert on deterministic facts, not proxy signals
+### 3. 對確定性的事實做斷言，而不是對代理訊號
 
-*Illustration:* a guard used a closed list of affirmative words to decide whether the user agreed. It produced two opposite errors. A user who answered correctly with a phrase outside the list was treated as not having answered and had to repeat themselves. A lone "OK", meanwhile, caused a read-back that had actually been interrupted to count as confirmed.
+*示意：* 有個防護機制用一份封閉的肯定詞清單，判斷使用者是否同意。它造成兩種相反的錯誤。使用者用清單以外的說法正確回答，系統卻當成沒有回答，要求他再說一次。另一方面，光是一句「OK」，就讓實際上已中斷的覆誦算成已確認。
 
-The system already recorded the deterministic state internally; the assertion simply did not read it.
+系統內部其實已經記錄了確定性的狀態；只是斷言沒有去讀它。
 
-Two related observations:
+兩項相關的觀察：
 
-- **Not found is not "no".** "No record found" is a distinct third outcome. It needs its own result code and must not be folded into success or failure.
-- **A positive tool assertion cannot prove absence.** An assertion that a tool was called proves only that it was called, not that no forbidden tool was called. Negative assertions have to read the full trace.
+- **「找不到」不等於「沒有」。** 「查無紀錄」是獨立的第三種結果。它需要自己的結果代碼，不能併入成功或失敗。
+- **正向的工具斷言無法證明「沒有發生」。** 斷言某個工具有呼叫，只能證明它呼叫過，不能證明沒有呼叫禁用的工具。負向斷言必須讀取完整的執行紀錄（trace）。
 
-*Principle:* evaluators should first assert on engine state, tool calls, filled slots, and the current state-machine stage. In open-language domains, do not use word lists as the criterion.
+*原則：* 評估器應該先對引擎狀態、工具呼叫、已填入的欄位（slot），以及狀態機目前的階段做斷言。在開放語言的領域，不要用詞彙清單當標準。
 
-**How precise an expected value should be is local knowledge.** Deterministic does not mean maximally detailed: an assertion can also fail by demanding more structure than anyone downstream uses. In a Japanese e-commerce deployment, callers often read addresses aloud as a run of numbers, such as "ichi no ichi no ichi" (1の1の1). Written down, the same address can appear as 1丁目1番1号, as 1-1-1, or with full-width digits. As non-native engineers, we spent effort deciding which number was the *chōme* and which the *banchi*, so the agent and the harness could capture the full structure. A Japanese PM on the team pointed out that this was unnecessary: a local mail carrier resolves "1-1-1" without the labels. We stored the address as 1-1-1 and wrote the expected values in that form.
+**期望值該多精確，是在地知識。** 確定性不等於越細越好：斷言要求的結構如果超過下游任何人會用到的程度，也會因此失敗。在一次日本電商的導入中，來電者常把地址唸成一串數字，例如「ichi no ichi no ichi」（1の1の1）。寫下來時，同一個地址可能是 1丁目1番1号、1-1-1，或使用全形數字。我們這些非母語的工程師花了不少力氣判斷哪個數字是 *chōme*（丁目）、哪個是 *banchi*（番地），好讓代理人和 harness 記錄完整的結構。團隊裡一位日本 PM 指出這沒有必要：當地的郵差不需要這些標示，也能看懂「1-1-1」。我們於是把地址存成 1-1-1，並以這種形式撰寫期望值。
 
-Nothing had failed here. What changed was what we asserted; we did not fix a bug.
+這裡沒有任何東西出錯。改變的是我們斷言的內容；我們並沒有修正錯誤。
 
-*Principle:* make an expected value as precise as its downstream consumer needs, not as precise as an outsider thinks is safe. Which differences matter is domain knowledge, and it often sits with people who know the locale rather than with the engineers writing the harness. Involve them when you define expected values and equivalence rules.
+*原則：* 期望值的精確程度，應以下游使用者的需要為準，而不是以外人覺得安全的程度為準。哪些差異重要是領域知識，而知道答案的往往是熟悉當地的人，不是撰寫 harness 的工程師。定義期望值和等價規則時，要讓他們參與。
 
-### 4. The transcript is not the truth
+### 4. 對話紀錄不等於事實
 
-In a voice system, "sent" and "heard" are different events, and the transcript usually records only the first.
+在語音系統中，「已送出」和「已聽到」是不同的事件，而對話紀錄通常只記錄前者。
 
-- An agent line interrupted by the user can appear in the record as fully delivered.
-- Speech recognition can transcribe a nearly silent segment as a short filler word.
-- The agent's own audio output can echo back and be recognized as user speech.
+- 被使用者打斷的代理人台詞，在紀錄中可能顯示為完整送達。
+- 語音辨識可能把幾乎無聲的片段轉寫成簡短的語助詞。
+- 代理人自己的音訊輸出可能形成回音，又被辨識成使用者的話。
 
-Any of this noise can become a "user turn" that downstream logic treats as agreement.
+任何一種雜訊都可能變成「使用者回合」，並被下游邏輯當成同意。
 
-A debugging technique: when several processing components share the same error message, the transcript cannot tell you which one fired. Temporarily give each component's message a unique diagnostic marker; one run then identifies the source.
+一個除錯技巧：多個處理元件共用同一則錯誤訊息時，從對話紀錄看不出是哪一個觸發的。暫時為每個元件的訊息加上獨特的診斷標記，執行一次就能找出來源。
 
-*Principles:*
+*原則：*
 
-- A suite that scores only from transcripts will systematically miss the class of errors where the question was never heard.
-- You need a lane that compares what was actually sent against where the trace shows it was cut off. *(Proposal; not fully validated.)*
-- Behavior added by the underlying platform, such as built-in safety filters, also belongs in the eval scope.
+- 只依對話紀錄評分的測試套件，會系統性地漏掉「問題根本沒被聽到」這一類錯誤。
+- 你需要一條測試線，拿實際送出的內容，與執行紀錄顯示的中斷位置相比。*（提議；尚未完整驗證。）*
+- 底層平台加上的行為，例如內建的安全過濾器，也應納入評估範圍。
 
-### 5. Process discipline: what tooling cannot fix
+### 5. 流程紀律：工具解決不了的事
 
-- **Three-way failure triage.** Attach evidence to every failure and classify it as a system defect, an error in the case itself, or a fixture that needs maintenance. Never weaken a case to turn it green. The only legitimate case change is fixing an assertion whose scope was written wrong; the change must target the fact and be signed off by the case owner.
-- **Parallel sweeps find candidates; a focused run shows a concrete failure.** Parallel runs quickly surface suspicious cases and wash out some flakiness. A focused single run can then produce a trace that demonstrates a specific failure, but it cannot by itself establish a regression in stochastic behavior or attribute a difference to a version change: even one run per version can differ because of sampling or environment variation. When comparing versions, use matched conditions and repeated trials, and keep every outcome rather than selecting a favorable one.
-- **Do not re-run until green.** A red case that passes on a re-run may still be a real regression that shows up only some of the time. Re-running or adjusting until every case passes also overfits the agent to the suite.
-- **Do not pipe test CLI output directly into `head` or `tail`.** Some CLIs exit silently on a broken pipe, leaving a truncated result that looks like a partial pass.
-- **Gate on latency too.** Latency thresholds are part of the suite, not a separate concern; open a dedicated performance lane when needed.
-- **Make the launch bar explicit, and tier it.** A small set of critical assertions must pass every time (grounding, escalation to a human, privacy, prompt injection, and so on). Other failures can be accepted as long as they stay within an agreed pass rate.
-- **Put the lock at the layer where the bug lives.** A probe added at a higher layer cannot see a problem caused by an override at a lower layer. This has the same structure as "a positive assertion cannot prove absence" in section 3.
-- **Fixture hygiene (preventive rules).** Never copy production personal data into regression fixtures, and never put documents deliberately corrupted for testing into the production knowledge base.
+- **失敗的三向分類。** 為每項失敗附上證據，並歸類為系統缺陷、案例本身的錯誤，或需要維護的 fixture。絕不能為了亮綠燈而放寬案例。唯一正當的案例變更，是修正範圍寫錯的斷言；這項變更必須針對事實，並由案例負責人簽核。
+- **平行掃描找出候選；聚焦的單次執行展示具體失敗。** 平行執行能快速找出可疑案例，並沖淡部分的不穩定。接著，聚焦的單次執行可以產生展示特定失敗的執行紀錄，但它本身無法證明隨機性行為出現退步，也無法把差異歸因於版本變更：即使每個版本各執行一次，也可能因取樣或環境變異而不同。比較版本時，要使用對等的條件和重複試驗，並保留每次結果，而不是挑出有利的那一次。
+- **不要一直重跑到亮綠燈。** 紅燈案例重跑後通過，仍可能是只有部分時候才出現的真實退步。一直重跑或調整到每個案例都通過，也會讓代理人過度貼合測試套件。
+- **不要把測試 CLI 的輸出直接用管線接到 `head` 或 `tail`。** 有些 CLI 在管線中斷時會無聲結束，留下截斷的結果，看起來就像部分通過。
+- **延遲也要設關卡。** 延遲門檻是測試套件的一部分，不是另外一件事；必要時開一條專門的效能測試線。
+- **明訂上線標準，並分級。** 少數關鍵斷言必須每次都通過（有依據、轉接真人、隱私、提示詞注入等等）。其他失敗只要維持在議定的通過率之內，就可以接受。
+- **鎖要加在錯誤所在的那一層。** 在較高層加上的探測，看不到由較低層覆寫造成的問題。這和第 3 節「正向斷言無法證明沒有發生」有相同的結構。
+- **Fixture 衛生（預防規則）。** 絕不要把正式環境的個人資料複製到回歸測試的 fixture，也絕不要把為了測試而刻意損壞的文件放進正式環境的知識庫。
 
-### 6. The suite's lifecycle
+### 6. 測試套件的生命週期
 
-- **Migrations silently swallow suites.** When an agent was moved to a new setup, its test suite did not move with it, but the test runner kept running other cases, so the total looked normal and nobody noticed. *Principle:* keep each agent's expected test count under version control, and include checking it in the migration checklist.
-- **Format conversion loses information.** For example, round-tripping YAML can drop comments, including provenance markers. Every case must keep an ID that traces it to its source, and that ID must not be lost in conversion; keep it in a data field rather than only in a comment.
-- **Reference other people's cases by ID; do not copy them.** Forks create multiple sources of truth. When a fix lands, add an acceptance case whose name includes the issue ID.
+- **遷移會無聲無息地吞掉測試套件。** 有個代理人移到新的設定時，它的測試套件沒有跟著移過去，但測試執行器仍繼續執行其他案例，所以總數看起來正常，沒有人注意到。*原則：* 把每個代理人的預期測試數量納入版本控制，並把核對這個數量列入遷移檢查清單。
+- **格式轉換會遺失資訊。** 例如，YAML 來回轉換可能丟掉註解，包括來源標記。每個案例都必須保留能追溯到來源的 ID，而且轉換時不能遺失；請把它放在資料欄位中，而不是只寫在註解裡。
+- **用 ID 引用別人的案例，不要複製。** 分叉會造成多個事實來源。修正落地時，加上一個驗收案例，名稱中要包含 issue ID。
 
-### Trade-offs
+### 取捨
 
-- **Deterministic assertions couple tests to the implementation.** Reading internal state is more accurate than reading the transcript, but tests break more easily during refactoring. Prefer stable interfaces, such as tool calls and state-machine stages, over internal variable names.
-- **Two judge tiers add cost and maintenance.** With only one tier, however, you cannot tell "the answer is wrong" from "the judge is stale".
-- **A real-input lane is slower and flakier than a mock.** Not everything needs the real path, but at least one lane should use it.
-- **Strict process slows iteration.** Triage and sign-off take time; my judgment is that this costs less than discovering later that past pass rates cannot be trusted.
+- **確定性斷言會讓測試與實作耦合。** 讀取內部狀態比讀取對話紀錄更準確，但重構時測試更容易壞掉。優先選擇穩定的介面，例如工具呼叫和狀態機階段，而不是內部變數名稱。
+- **兩層評審會增加成本和維護負擔。** 但如果只有一層，就無法分辨是「答案錯了」還是「評審過時了」。
+- **使用真實輸入的測試線比 mock 更慢、更不穩定。** 不是每件事都需要真實路徑，但至少要有一條測試線使用它。
+- **嚴格的流程會拖慢迭代。** 分類和簽核都要時間；我的判斷是，這比日後才發現過去的通過率不可信來得便宜。
 
-### If you can do only three things first (my recommendation)
+### 如果只能先做三件事（我的建議）
 
-1. **Audit verdict sources and false greens.** Confirm that verdicts come from raw artifacts, and find every case where the harness injects the signal under test.
-2. **Rewrite assertions.** Replace assertions that depend on word lists or transcripts with assertions on deterministic state.
-3. **Add a sent-versus-heard comparison lane.** Voice agents need this most.
+1. **稽核判定來源和假綠燈。** 確認判定取自原始產物，並找出每個由 harness 注入待測訊號的案例。
+2. **改寫斷言。** 把依賴詞彙清單或對話紀錄的斷言，換成對確定性狀態的斷言。
+3. **加上「已送出與已聽到」的比較測試線。** 語音代理人最需要這一項。
 
-## Course connections
+## 課程連結
 
-These connections are my interpretation and are not claims made by the course pages.
+這些連結是我的解讀，不是課程頁面提出的主張。
 
-- [Reproducible and honest evaluation](../concepts/reproducible-and-honest-evaluation.md): sections 1 and 5. A false green is fundamentally an honesty problem in evaluation: the reported numbers become detached from actual behavior.
-- [Evaluating tool use](../concepts/evaluating-tool-use.md): section 3. A positive tool-match assertion cannot show that no unwanted call happened.
-- [User and environment simulation](../concepts/user-and-environment-simulation.md): section 1. If the simulated environment hands the signal under test directly to the component under test, the simulation itself becomes the reason the test passes.
-- Contrast with the field note [A voice agent's one-second budget](voice-agent-latency-budget.md): section 4 and the latency gate in section 5. Voice-channel distortion and the latency budget are two sides of the same set of constraints.
+- [可重現且誠實的評估](../concepts/reproducible-and-honest-evaluation.md)：第 1 和第 5 節。假綠燈在根本上是評估的誠實問題：回報的數字與實際行為脫節。
+- [評估工具使用](../concepts/evaluating-tool-use.md)：第 3 節。正向的工具比對斷言，無法顯示沒有發生不該有的呼叫。
+- [使用者與環境模擬](../concepts/user-and-environment-simulation.md)：第 1 節。如果模擬環境把待測訊號直接交給待測元件，模擬本身就成了測試通過的原因。
+- 與實務筆記[語音代理人的一秒預算](voice-agent-latency-budget.md)對照：第 4 節，以及第 5 節的延遲關卡。語音管道的失真和延遲預算，是同一組限制的兩面。
 
-## Limits and open questions
+## 限制與未解問題
 
-- These are personal observations without a comparison group, and no data can be published. Apart from the address example in section 3, the examples are illustrations.
-- Some recommendations are proposals that have not been fully validated: the division of labor between the two judge tiers, content-hash checks for judge references, and the sent-versus-heard comparison lane.
-- Section 4 comes mainly from the voice channel. I have not observed whether text-only agents have matching distortions, such as interrupted streaming or front-end truncation.
-- The address example in section 3 rests on a teammate's judgment about how addresses are used locally. I did not check whether any downstream system needed the labeled form.
-- Open questions: can judge staleness be detected automatically, rather than relying on a check when the knowledge base is revised? Is there a better balance between deterministic assertions and implementation coupling than "assert on stable interfaces"?
+- 這些是沒有對照組的個人觀察，也無法公開任何資料。除了第 3 節的地址例子，其餘例子都是示意。
+- 有些建議是尚未完整驗證的提議：兩層評審之間的分工、評審參考的內容雜湊檢查，以及「已送出與已聽到」的比較測試線。
+- 第 4 節主要來自語音管道。純文字代理人是否有對應的失真，例如串流中斷或前端截斷，我沒有觀察過。
+- 第 3 節的地址例子，依據的是一位隊友對當地地址使用方式的判斷。我沒有查證是否有任何下游系統需要帶標示的形式。
+- 未解問題：能否自動偵測評審過時，而不是靠知識庫修訂時的檢查？在確定性斷言和實作耦合之間，有沒有比「對穩定介面做斷言」更好的平衡？

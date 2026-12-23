@@ -1,61 +1,61 @@
-# The judge never assessed one item, but the ticket passed
+# 評審從未評估某個項目，工單卻通過了
 
-**Contributor:** [@minanyang](https://github.com/minanyang)
+**貢獻者：** [@minanyang](https://github.com/minanyang)
 
-**Source type:** Personal experience — an incident and repair in a batch QA workflow.
+**來源類型：** 個人經驗，內容是批次 QA 工作流程中的一次事故與修復。
 
-**Evidence basis:** A private incident review from November 5, 2026; the decision code before and after the repair; and behavioral tests for missing verdicts, carryover, and retry. The original QA records are private. The simplified example below comes from a test, not a verbatim incident transcript.
+**證據依據：** 2026 年 11 月 5 日一份未公開的事故檢討；修復前後的決策程式碼；以及針對缺少判定、沿用與重試的行為測試。原始 QA 紀錄未公開。下文的簡化例子來自一項測試，不是事故的逐字紀錄。
 
-**Course connections:** [Lecture 15: what a grader leaves unchecked](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#part-2-grader-types-pdf-pages-12-23); [Lecture 10: mapping verifier checks to requirements](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#verifiers).
+**課程連結：** [第 15 講：評分器沒有檢查到什麼](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#part-2-grader-types-pdf-pages-12-23)；[第 10 講：把驗證器檢查對應到需求](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#verifiers)。
 
-## Case and context
+## 案例與背景
 
-My batch QA workflow has two roles. A worker runs checks and writes a report. A judge does not run the tests; it reads the specification, test plan, and the worker's evidence, then gives an item-by-item verdict. A coordinator uses both reports to decide whether a ticket can be marked verified. If the first round is disputed, it can run a second round. Numbered specification items for which both sides agreed on PASS or SKIP can be carried forward.
+我的批次 QA 工作流程有兩個角色。工作者執行檢查並撰寫報告。評審不執行測試；它閱讀規格、測試計畫與工作者的證據，再逐項給出判定。協調者使用兩份報告，決定工單能否標為已驗證。如果第一輪有爭議，可以執行第二輪。對於編號的規格項目，如果雙方都同意 PASS 或 SKIP，就可以沿用到下一輪。
 
-In a November 5, 2026 incident review, I found a check that the worker had reported but the judge had not assessed in either round. The ticket was nevertheless marked verified. The findings also mixed two kinds of missing current-round verdict: an item legitimately carried from the prior round, and an item never judged at all. A blank judge field alone could not distinguish them.
+在 2026 年 11 月 5 日的一次事故檢討中，我發現有一項檢查，工作者回報過，評審在兩輪中卻都沒有評估。儘管如此，工單仍被標為已驗證。檢查結果也把兩種「本輪缺少判定」混在一起：一種是從前一輪正當沿用的項目，另一種是從未評判過的項目。光看評審欄位空白，無法區分兩者。
 
-The question is: **when the judge returns an overall PASS, how does the coordinator know that every item due for judgment was actually judged?**
+這個問題是：**評審傳回整體 PASS 時，協調者如何知道每個該評判的項目都真的評判過？**
 
-## Approach and evidence
+## 做法與證據
 
-### Where the check was missing
+### 檢查缺在哪裡
 
-The old decision code checked every numbered acceptance item in the specification. In the first round, it also compared the worker's and judge's overall verdicts and rejected a judge report that said PASS while listing a non-passing item.
+舊的決策程式碼會檢查規格中每個有編號的驗收項目。在第一輪，它也比較工作者與評審的整體判定；如果評審報告說 PASS，卻列出未通過的項目，就會拒絕該報告。
 
-It did not check the reverse case: the worker could report another item, and the judge could omit it. This minimal example is based on the repair test, not the original conversation:
+它沒有檢查相反的情況：工作者可能回報了另一個項目，而評審漏掉它。以下這個最小範例根據修復測試，而不是原始對話：
 
-| Item | Worker | Judge |
+| 項目 | 工作者 | 評審 |
 | --- | --- | --- |
-| Specification items 1 and 2 | PASS | PASS |
-| Additional check A | PASS | Omitted |
-| Overall verdict | PASS | PASS |
+| 規格項目 1 與 2 | PASS | PASS |
+| 額外檢查 A | PASS | 遺漏 |
+| 整體判定 | PASS | PASS |
 
-The old code could pass this input because the numbered items and overall verdicts agreed. It did not notice that the judge had never assessed additional check A.
+舊程式碼可能讓這項輸入通過，因為編號項目與整體判定都一致。它沒有注意到評審從未評估額外檢查 A。
 
-### What changed
+### 改了什麼
 
-The repair presents both the numbered items due in this round and the worker's additional items to the judge. If an item is omitted, the coordinator names it and asks again once. If the second answer still omits it, the ticket is blocked with the missing item in its note. Additional check A in the example now follows this path.
+修復後，會把本輪該評判的編號項目與工作者的額外項目，都呈現給評審。如果漏掉某個項目，協調者會指名該項目，再問一次。如果第二次回答仍然遺漏，工單就會擋下，並在備註中寫明缺少的項目。範例中的額外檢查 A 現在就會走這條路徑。
 
-The second round needs a different rule. If the worker and judge agreed on PASS or SKIP for a numbered item in the first round, the coordinator carries that verdict instead of asking the judge again, and labels the item *carried* in the findings, so a missing verdict in the current round can be distinguished from an item that has never had a verdict. A carried verdict is valid only for the code it was given on: any fix to the ticket (a rework or a merged fix ticket) discards it and starts a fresh round. That is the only invalidation the repair performs. The carried record stores the verdict but not the build, item wording, or test plan it was judged against, so a newer deployment from other tickets, a reworded item that keeps its number, or a revised test plan can leave a stale verdict carried.
+第二輪需要不同的規則。如果工作者與評審在第一輪都同意某個編號項目為 PASS 或 SKIP，協調者就沿用該判定，不再詢問評審，並在檢查結果中把項目標為*沿用（carried）*。這樣就能區分「本輪缺少判定」與「從未有過判定」的項目。沿用的判定，只對當時作出判定的那份程式碼有效：工單的任何修正（返工或已合併的修正工單）都會捨棄它，並開始新的一輪。這是修復所執行的唯一一種失效處理。沿用紀錄會儲存判定，但不儲存當時據以評判的建置版本、項目措辭或測試計畫，所以來自其他工單的較新部署、改寫措辭但保留編號的項目，或修訂過的測試計畫，都可能讓過時的判定繼續沿用。
 
-Behavioral tests cover a never-judged item blocking a pass, an earlier judgment counting in the next round, and one named retry followed by a block if the item is still omitted. These tests exercise the repaired decision paths; they do not recount how often the historical incident occurred.
+行為測試涵蓋幾種情況：從未評判的項目會阻止通過；較早的評判在下一輪仍算數；指名重試一次之後，如果仍漏掉該項目就擋下。這些測試驗證的是修復後的決策路徑，並未重新計算歷史上這類事故發生過多少次。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-An overall PASS tells us what the judge returned, but not what it left out. The coordinator needs an explicit set of items due for judgment and a judge verdict for each one, either from this round or from an eligible earlier round. Without that coverage check, one omitted item can pass unnoticed.
+整體 PASS 告訴我們評審傳回了什麼，但沒有說它漏了什麼。協調者需要一組明確的待評判項目，而且每個項目都要有評審判定，不論來自本輪，或符合資格的先前輪次。如果沒有這項涵蓋檢查，漏掉的項目就可能在沒有人注意的情況下通過。
 
-Carrying an earlier result avoids repeating a settled judgment, but the earlier verdict must remain traceable. In this repair, *carried* identifies a legitimate omission from the current round; the coordinator blocks an item that was never judged instead of treating the worker's PASS as the judge's answer.
+沿用先前結果可以避免重複已有定論的評判，但先前的判定必須仍可追溯。在這項修復中，*沿用*（carried）標示了本輪正當省略的項目；協調者會擋下從未評判的項目，而不是把工作者的 PASS 當成評審的答案。
 
-The stricter check can also block a ticket that could have passed. For example, the worker might include an item outside this round's scope, or the two sides might name the same item differently. The workflow therefore needs clear rules for which items are due and how their names are matched.
+更嚴格的檢查，也可能擋下原本可以通過的工單。例如，工作者可能納入本輪範圍以外的項目，或雙方對同一個項目使用不同名稱。因此，工作流程需要明確規定哪些項目該評判，以及如何比對名稱。
 
-## Course connections
+## 課程連結
 
-[Lecture 15, PDF page 16](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=16) says that code-based grading captures only the conditions encoded in the check; an uncovered requirement may still be registered as passing. [Lecture 10, PDF page 49](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=49) calls for verifier checks to map to task requirements.
+[第 15 講，PDF 第 16 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=16)說，以程式碼為基礎的評分，只能捕捉寫進檢查裡的條件；沒有涵蓋到的需求，仍可能登記為通過。[第 10 講，PDF 第 49 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=49)要求驗證器的檢查要對應到任務需求。
 
-Here the judge was a model, but the final gate was code. That code checked the numbered specification items without checking whether the judge had answered an additional item from the worker. Applying the course's verifier framing to this QA workflow is my interpretation. The lectures do not prescribe how to preserve judgments across rounds, how many times to retry an omitted answer, or a *carried* record format.
+在這裡，評審是模型，最後的關卡則是程式碼。那段程式碼檢查了編號的規格項目，卻沒有檢查評審是否回答了工作者提出的額外項目。把課程的驗證器框架套用到這個 QA 工作流程，是我的解讀。課堂沒有規定如何跨輪次保留評判、該為遺漏的回答重試幾次，或*沿用*（carried）紀錄的格式。
 
-## Limits and open questions
+## 限制與未解問題
 
-The original ticket, two-round conversation, and item-level findings contain private project information, so readers cannot independently audit the incident review. The before-and-after code and behavioral tests explain how the omission could pass and how the new check blocks it. They do not show that the omitted check would have failed, or measure a post-repair omission rate. The observed problem is a verified status without a supporting item-level judgment, not a measured rate of functional failures.
+原始工單、兩輪對話與逐項檢查結果都含有私人專案資訊，所以讀者無法獨立稽核這份事故檢討。修復前後的程式碼與行為測試，說明了遺漏如何通過，以及新檢查如何擋下它。它們並未顯示遭遺漏的檢查原本會失敗，也沒有量測修復後的遺漏率。觀察到的問題是：已驗證狀態缺少逐項評判的支持，而不是量測得到的功能失敗率。
 
-One boundary remains: if the worker never reports a required check, comparing the worker and judge item lists will not find it. This repair covers **an item the worker reported but the judge did not assess**. A complete acceptance process also needs to compare the reports with the checks required by the specification and test plan.
+還有一個邊界存在：如果工作者從未回報某項必要的檢查，比較工作者與評審的項目清單也找不到它。這項修復涵蓋的是**工作者有回報、評審卻沒有評估的項目**。完整的驗收流程，還需要把報告與規格及測試計畫要求的檢查互相比對。

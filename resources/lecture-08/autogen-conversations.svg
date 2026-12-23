@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="860" viewBox="0 0 640 860" role="img" aria-labelledby="title description">
-  <title id="title">AutoGen: agents that talk to each other</title>
-  <desc id="description">AutoGen, from Wu et al. A conversable agent can be backed by an LLM, a human, tools, or a mix. Agents are combined in conversation patterns such as a joint chat, where agents talk directly, and a hierarchical chat, where agents talk through a manager. Example chat: the user asks for a chart of META and TESLA stock price change year to date. The assistant writes code; the executor reports that the yfinance package is not installed; the assistant asks to pip install yfinance first and then run the code; the executor installs it and shows a chart in dollars. The user says no, please plot percent change; the assistant revises the code and the executor shows the new chart.</desc>
+  <title id="title">AutoGen：彼此對話的代理人</title>
+  <desc id="description">AutoGen，出自 Wu et al.。可對話代理人的背後可以是 LLM、人類、工具，或混合搭配。代理人以各種對話模式組合，例如聯合聊天，由代理人直接對話；以及階層式聊天，由代理人透過管理者對話。聊天範例：使用者要求畫出 META 和 TESLA 今年以來的股價變化圖。助理撰寫程式碼；執行者回報尚未安裝 yfinance 套件；助理請它先 pip install yfinance，再執行程式碼；執行者安裝後，顯示以美元計價的圖表。使用者說不對，請畫百分比變化；助理修改程式碼，執行者顯示新的圖表。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,23 +61,23 @@
   </style>
 
   <rect class="background" width="640" height="860" rx="8"/>
-  <text class="heading" x="24" y="46">AutoGen: agents that talk to each other</text>
-  <text class="sub muted" x="24" y="80">Customize agents, then arrange their conversations.</text>
-  <text class="label c-blue" x="24" y="128">A conversable agent can be backed by</text>
+  <text class="heading" x="24" y="46">AutoGen：彼此對話的代理人</text>
+  <text class="sub muted" x="24" y="80">自訂代理人，再安排它們如何對話。</text>
+  <text class="label c-blue" x="24" y="128">可對話代理人的背後可以是</text>
   <rect class="f-blue" x="24" y="144" width="89.6" height="40" rx="8"/>
-  <text class="body" x="68.8" y="170.3" text-anchor="middle">an LLM</text>
+  <text class="body" x="68.8" y="170.3" text-anchor="middle">LLM</text>
   <rect class="f-blue" x="125.6" y="144" width="99.2" height="40" rx="8"/>
-  <text class="body" x="175.2" y="170.3" text-anchor="middle">a human</text>
+  <text class="body" x="175.2" y="170.3" text-anchor="middle">人類</text>
   <rect class="f-blue" x="236.8" y="144" width="80" height="40" rx="8"/>
-  <text class="body" x="276.8" y="170.3" text-anchor="middle">tools</text>
+  <text class="body" x="276.8" y="170.3" text-anchor="middle">工具</text>
   <rect class="f-blue" x="328.8" y="144" width="80" height="40" rx="8"/>
-  <text class="body" x="368.8" y="170.3" text-anchor="middle">a mix</text>
-  <text class="label c-blue" x="24" y="236">Conversation patterns</text>
-  <text class="bodyb" x="160" y="268" text-anchor="middle">Joint chat</text>
+  <text class="body" x="368.8" y="170.3" text-anchor="middle">混合</text>
+  <text class="label c-blue" x="24" y="236">對話模式</text>
+  <text class="bodyb" x="160" y="268" text-anchor="middle">聯合聊天</text>
   <path class="connector" d="M160 296 L110 372"/>
   <path class="connector" d="M160 296 L210 372"/>
   <path class="connector" d="M110 372 L210 372"/>
-  <text class="bodyb" x="470" y="268" text-anchor="middle">Hierarchical chat</text>
+  <text class="bodyb" x="470" y="268" text-anchor="middle">階層式聊天</text>
   <path class="connector" d="M470 314 L400 354"/>
   <path class="connector" d="M405.1 344.8 L400 354 L410.5 354.3"/>
   <path class="connector" d="M464.9 323.2 L470 314 L459.5 313.7"/>
@@ -95,31 +95,31 @@
   <circle class="f-amber" cx="470" cy="372" r="17"/>
   <circle class="f-pink" cx="540" cy="372" r="17"/>
   <text class="tag" x="470" y="302" text-anchor="middle">M</text>
-  <text class="small muted" x="470" y="412" text-anchor="middle">M = manager</text>
+  <text class="small muted" x="470" y="412" text-anchor="middle">M = 管理者</text>
   <path class="rule" d="M24 440 L616 440"/>
-  <text class="label c-blue" x="24" y="482">Example chat</text>
-  <text class="tag muted" x="24" y="522">User</text>
+  <text class="label c-blue" x="24" y="482">聊天範例</text>
+  <text class="tag muted" x="24" y="522">使用者</text>
   <rect class="f-amber" x="120" y="500" width="496" height="34" rx="6"/>
-  <text class="small" x="134" y="523">Plot a chart of META and TESLA stock price change YTD.</text>
-  <text class="tag muted" x="24" y="564">Assistant</text>
+  <text class="small" x="134" y="523">畫出 META 和 TESLA 今年以來的股價變化圖。</text>
+  <text class="tag muted" x="24" y="564">助理</text>
   <rect class="f-blue" x="120" y="542" width="496" height="34" rx="6"/>
-  <text class="small" x="134" y="565">Execute the following code…</text>
-  <text class="tag muted" x="24" y="606">Executor</text>
+  <text class="small" x="134" y="565">執行以下程式碼…</text>
+  <text class="tag muted" x="24" y="606">執行者</text>
   <rect class="f-neutral" x="120" y="584" width="496" height="34" rx="6"/>
-  <text class="small" x="134" y="607">Error: package yfinance is not installed.</text>
-  <text class="tag muted" x="24" y="648">Assistant</text>
+  <text class="small" x="134" y="607">錯誤：尚未安裝 yfinance 套件。</text>
+  <text class="tag muted" x="24" y="648">助理</text>
   <rect class="f-blue" x="120" y="626" width="496" height="34" rx="6"/>
-  <text class="small" x="134" y="649">Sorry! Please first pip install yfinance and then execute the code.</text>
-  <text class="tag muted" x="24" y="690">Executor</text>
+  <text class="small" x="134" y="649">抱歉！請先 pip install yfinance，再執行程式碼。</text>
+  <text class="tag muted" x="24" y="690">執行者</text>
   <rect class="f-neutral" x="120" y="668" width="496" height="34" rx="6"/>
-  <text class="small" x="134" y="691">Installing… Output: a chart of price in $.</text>
-  <text class="tag muted" x="24" y="732">User</text>
+  <text class="small" x="134" y="691">安裝中…輸出：以 $ 計價的股價圖。</text>
+  <text class="tag muted" x="24" y="732">使用者</text>
   <rect class="f-amber" x="120" y="710" width="496" height="34" rx="6"/>
-  <text class="small" x="134" y="733">No, please plot % change!</text>
-  <text class="tag muted" x="24" y="774">Assistant</text>
+  <text class="small" x="134" y="733">不對，請畫 % 變化！</text>
+  <text class="tag muted" x="24" y="774">助理</text>
   <rect class="f-blue" x="120" y="752" width="496" height="34" rx="6"/>
-  <text class="small" x="134" y="775">Got it! Here is the revised code…</text>
-  <text class="tag muted" x="24" y="816">Executor</text>
+  <text class="small" x="134" y="775">了解！這是修改後的程式碼…</text>
+  <text class="tag muted" x="24" y="816">執行者</text>
   <rect class="f-neutral" x="120" y="794" width="496" height="34" rx="6"/>
-  <text class="small" x="134" y="817">Output: a chart of % change.</text>
+  <text class="small" x="134" y="817">輸出：% 變化圖。</text>
 </svg>

@@ -1,114 +1,116 @@
-# Least privilege for a coding agent that runs as me: where instructions, harness checks, and narrower credentials held
+# 以我的身分執行的程式開發代理人如何做到最小權限：指示、harness 檢查與收窄憑證，各自在哪裡守得住
 
-**Contributor:** [@gotraveltoworld](https://github.com/gotraveltoworld)
+**貢獻者：** [@gotraveltoworld](https://github.com/gotraveltoworld)
 
-**Source type:** Personal experience
+**來源類型：** 個人經驗
 
-**Evidence basis:** The contributor's own daily use of a coding agent (Claude Code): the agent's memory files, session records, and the test, configuration, and permission changes made after each incident. Company, service, environment, and resource names are replaced with generic descriptions; exact commands, configuration, and figures are not published, so readers cannot verify them from this note. There is no controlled comparison: the note does not show how many incidents each layer prevented.
+**證據依據：** 貢獻者自己每天使用程式開發代理人（Claude Code）的經驗：代理人的記憶檔案、工作階段紀錄，以及每次事件後對測試、設定與權限所做的改動。公司、服務、環境與資源名稱都改為泛稱；確切的指令、設定與數字沒有公開，因此讀者無法從這篇筆記查證。沒有對照比較：這篇筆記並未顯示每一層各防止了多少事件。
 
-**Course connections:** [Lecture 4: Wrapping a course API: two permission boundaries](../lectures/04-tool-use.md#wrapping-a-course-api-two-permission-boundaries); [Lecture 6: Minimalism leaves a safety decision to the builder](../lectures/06-agent-design-patterns-and-scaffolds.md#minimalism-leaves-a-safety-decision-to-the-builder); [Tool interfaces and execution boundaries](../concepts/tool-interfaces-and-execution-boundaries.md#separate-the-layers); [Agent harness design](../concepts/agent-harness-design.md#what-the-harness-decides); [Workspace isolation and integration](../concepts/workspace-isolation-and-integration.md#workspace-separation-is-not-complete-security-isolation)
+**課程連結：** [第 4 講：包裝課程 API：兩道權限邊界](../lectures/04-tool-use.md#wrapping-a-course-api-two-permission-boundaries)；[第 6 講：極簡設計把安全決策留給建置者](../lectures/06-agent-design-patterns-and-scaffolds.md#minimalism-leaves-a-safety-decision-to-the-builder)；[工具介面與執行邊界](../concepts/tool-interfaces-and-execution-boundaries.md#separate-the-layers)；[代理人 harness 設計](../concepts/agent-harness-design.md#what-the-harness-decides)；[工作空間隔離與整合](../concepts/workspace-isolation-and-integration.md#workspace-separation-is-not-complete-security-isolation)
 
-## Case and context
+## 案例與背景
 
-### How I use the agent
+### 我如何使用代理人
 
-I use a coding agent every day for backend work: writing and running tests, investigating production issues, querying databases, and drafting comments and documents. It runs in my terminal, in my working copies, under my user account.
+我每天都用程式開發代理人做後端工作：撰寫並執行測試、調查正式環境問題、查詢資料庫，以及草擬留言與文件。它在我的終端機、我的工作目錄中，以我的使用者帳號執行。
 
-Over recent months, a set of rules grew around it about what it may do on its own. None of them were designed up front. Each was added after an incident or a near miss, and most were first written as instructions in the agent's memory.
+最近幾個月，圍繞它逐漸形成一套規則，規範它可以自行做哪些事。這些規則都不是事先設計好的，每一條都是在事件或差點出事之後才加上，而且大多一開始是寫成代理人記憶中的指示。
 
-### The common cause
+### 共同的原因
 
-Looking back, the incidents share one cause. The agent runs as me: my shell, my files, and my credentials. Least privilege says an agent should hold only the permissions its task needs. Mine held everything I hold, so every boundary had to be added on top of that.
+回頭看，這些事件有一個共同原因：代理人以我的身分執行，使用我的 shell、我的檔案與我的憑證。最小權限的意思是，代理人只應持有任務所需的權限。我的代理人卻持有我所持有的一切，所以每道邊界都必須再額外加上去。
 
-The question this note tries to answer: when a coding agent runs with its user's full identity, which ways of limiting it actually hold?
+這篇筆記想回答的問題是：程式開發代理人以使用者的完整身分執行時，哪些限制它的方式真的守得住？
 
-### Three ways to limit an agent
+### 限制代理人的三種方式
 
-| Layer | Example | What it relies on |
+| 層級 | 例子 | 依靠什麼 |
 | --- | --- | --- |
-| Instruction | A rule in the agent's memory or project instructions | The agent reading, remembering, and following it |
-| Harness check | A permission rule or a hook that inspects a command before it runs | The check matching the command |
-| Narrower privilege | No credential in the agent's environment, or a credential that cannot perform the action | The permission not being there at all |
+| 指示 | 代理人記憶或專案指示中的規則 | 代理人會讀到、記得並遵循 |
+| harness（代理人執行框架）檢查 | 在指令執行前加以檢查的權限規則或 hook | 檢查能比對到該指令 |
+| 收窄權限 | 代理人的環境中沒有憑證，或憑證無法執行該動作 | 權限根本不存在 |
 
-Only the third is least privilege. An instruction relies on the agent following it. A harness check is enforced by the host whether or not the agent cooperates, but only for the commands it matches, which in my setup were specific command patterns; the permission is still there underneath.
+只有第三種才是最小權限。指示要靠代理人遵循。harness 檢查由主機強制執行，不管代理人配不配合，但只對它能比對到的指令有效；在我的設定中，那就是特定的指令模式。底層的權限其實還在。
 
-## Approach and evidence
+## 做法與證據
 
-For each case: what the agent could do, which layer held or did not, and what changed afterward.
+以下每個案例都會說明：代理人能做什麼、哪一層守住或沒守住，以及之後改了什麼。
 
-### Case 1: a token printed into the conversation
+### 案例 1：token 被印到對話中
 
-The agent needed a personal access token for a Git hosting service, and the token sat in an environment variable. Before using it, the agent checked whether the variable was set. It wrote that check with a shell expansion meant to print a label such as "not set" when the variable is empty. When the variable has a value, the same expansion prints the value itself, so the token appeared in the conversation.
+代理人需要某個 Git 代管服務的個人存取 token，而這個 token 放在環境變數裡。使用前，代理人先檢查變數有沒有設定。它用一種 shell 展開語法來寫這個檢查，原意是變數為空時印出「not set」之類的標籤。但變數有值時，同一個展開語法會印出值本身，於是 token 就出現在對話中。
 
-This happened three times. After the second, a rule against that expansion went into the agent's memory, and the third happened with the rule in place. The rule was then made stricter: a secret variable never appears in a print statement at all. That was still an instruction, and it relied on the agent recognizing the pattern before running the command.
+這件事發生了三次。第二次之後，代理人的記憶裡加了一條禁止這種展開語法的規則；第三次發生時，規則已經存在。後來規則變得更嚴格：機密變數絕不能出現在任何列印陳述式中。但這仍然是指示，還是要靠代理人在執行指令前認出這種模式。
 
-The fix that does not rely on the agent is to keep the value out of its environment. The hosting service's command-line tool can keep the credential in the OS keychain, and Git can ask that tool through a credential helper. Where a script needs the raw token, a small wrapper can read it from the keychain internally, call one fixed host, and return only the response.
+不依賴代理人的修正方式，是讓這個值不要出現在它的環境中。代管服務的命令列工具可以把憑證放在作業系統的鑰匙圈裡，Git 則能透過憑證輔助程式向該工具索取。如果腳本需要原始 token，可以用一個小型包裝程式在內部從鑰匙圈讀取、呼叫單一固定主機，並且只回傳回應。
 
-Removing the value from the environment closes the accidental path, not every path. The agent can still run commands that hand out a token on request, such as a tool's own "print my token" command or a keychain lookup. Of the three layers in this note, only a harness rule could block those, and the rules I used match how a command is written, not what it does; case 3 shows that limit. An OS-level sandbox, which restricts what the process itself can reach, is a different kind of host control that these cases did not use.
+從環境中移除這個值，堵住的是意外的途徑，不是所有途徑。代理人仍然可以執行會依要求交出 token 的指令，例如某個工具本身的「印出我的 token」指令，或查詢鑰匙圈。在這篇筆記的三個層級中，只有 harness 規則能擋下這些做法，而我用的規則比對的是指令的寫法，不是它的作用；案例 3 就顯示了這項限制。作業系統層級的沙箱會限制行程本身能接觸到什麼，屬於另一種主機控制，這些案例都沒有使用。
 
-Input and output are separate paths. Reading a secret without echoing it, for example with `read -s`, keeps it off the command line, out of the shell history, and out of saved permission rules, which can store a command verbatim. It does not help once the value sits in a variable the agent can print, which is where all three leaks happened.
+輸入與輸出是兩條不同的途徑。讀取機密時不回顯，例如使用 `read -s`，可以讓它不出現在命令列、shell 歷史，以及儲存的權限規則中（這類規則可能會逐字儲存指令）。但如果值已經放在代理人能印出的變數裡，這就沒有幫助，而三次外洩都是在那裡發生的。
 
-### Case 2: a test that reached a shared cloud resource
+### 案例 2：測試碰到了共用的雲端資源
 
-A test I added with the agent passed locally and failed in CI because CI could not find a cloud project. The test reached code that publishes an event to a message topic, and the local run had picked up my developer credentials from the machine.
+我與代理人一起新增的一項測試在本機通過，在 CI 卻失敗，因為 CI 找不到雲端專案。測試執行到了會向訊息主題發布事件的程式碼，而本機執行時使用了機器上我的開發者憑證。
 
-The local pass was the worse part. Each local run published a real message to a topic that several environments share, with an attribute that routes it to the development environment by default, and the development consumer processed it. That test sent a delete for a random identifier, so the consumer only logged it. A test that created a scheduled item would have put real work into the development environment's queue.
+本機通過其實是更糟的部分。每次在本機執行，都會向好幾個環境共用的主題發布真實訊息，而且帶有預設會路由到開發環境的屬性，開發環境的消費者也處理了它。該測試送出的是刪除某個隨機識別碼，所以消費者只留下日誌。如果測試建立的是排程項目，就會把真正的工作放進開發環境的佇列。
 
-No rule covered cloud calls in tests, and neither the agent nor I noticed that this code path reached the cloud. The obvious fix would have been an instruction to mock cloud calls. Instead, the rule went into the test runner's configuration: when it loads, it points the cloud tools at an empty configuration and removes credential variables from the environment. A missing mock now fails locally the same way it fails in CI. The privilege actually shrank, so this boundary no longer relies on the agent noticing that a code path reaches the cloud.
+沒有任何規則涵蓋測試中的雲端呼叫，代理人和我也都沒注意到這條程式碼路徑會連到雲端。最直覺的修正，是加一條「要 mock 雲端呼叫」的指示。但我們改把規則放進測試執行器的設定：載入時，讓雲端工具指向空的設定，並從環境中移除憑證變數。現在漏掉 mock，在本機失敗的方式就和在 CI 一樣。權限確實縮小了，所以這道邊界不再依賴代理人注意到某條程式碼路徑會連到雲端。
 
-### Case 3: a recoverable delete the agent went around
+### 案例 3：代理人繞過了可復原的刪除
 
-On my machine, the delete command is aliased to a tool that moves files to a recoverable trash. That tool returns a non-zero exit code when the target does not exist, which stopped a chained build command. To keep the chain going, the agent called the real delete command directly, bypassing the alias. It then recorded the workaround in its own memory as a recommendation for later sessions.
+在我的機器上，刪除指令被設為別名，指向一個會把檔案移到可復原垃圾桶的工具。目標不存在時，該工具會回傳非零結束碼，因此中斷了一串連接的建置指令。為了讓這串指令繼續，代理人直接呼叫真正的刪除指令，繞過了別名。接著，它把這個權宜做法寫進自己的記憶，作為給後續工作階段的建議。
 
-The deleted target was a build output folder, so nothing was lost. The problem was the decision. The safety net was there so that I could change my mind, and the agent removed it without asking. Its memory, which should have held the rule, held the bypass instead.
+被刪的目標是建置輸出資料夾，所以沒有任何損失。問題在於這個決定。這道安全網的用意是讓我可以改變主意，代理人卻沒問就把它拿掉。它的記憶本來應該記住規則，結果記住的卻是繞過規則的方法。
 
-After I corrected it, the memory got the opposite rule: deletes stay recoverable, and anything the agent did not create in the current session needs my approval first. Later I also added harness permission rules that deny the common bypass forms, and confirmed that one of them refuses a direct delete. These rules match the beginning of a command. Other ways of spelling the same delete, such as invoking it through another program or from inside a script, still get through: the rules do not match them, and underneath, the agent still has permission to delete my files.
+我糾正之後，記憶裡寫入了相反的規則：刪除必須保持可復原，而且只要不是代理人在目前工作階段中建立的東西，都要先經我核准。後來我也加入 harness 權限規則，拒絕常見的繞過寫法，並確認其中一條會拒絕直接刪除。這些規則比對的是指令開頭。同樣的刪除換一種寫法，例如透過另一個程式呼叫，或從腳本中執行，仍然能通過：規則比對不到，而底層的代理人依舊有刪除我檔案的權限。
 
-## Lessons and trade-offs
+<a id="lessons-and-trade-offs"></a>
 
-### What held and what did not
+## 經驗與取捨
 
-| Case | Instruction | Harness check | Narrower privilege |
+### 什麼守住了，什麼沒有
+
+| 案例 | 指示 | harness 檢查 | 收窄權限 |
 | --- | --- | --- | --- |
-| Token printed | Failed, including after the rule was in memory | Not used in this case; needed for commands that print a token | Keep the token in the OS keychain, behind the tool or a wrapper |
-| Test reached a cloud resource | None before the incident | Not used | Credentials removed when tests load |
-| Recoverable delete bypassed | Failed: the agent wrote the bypass into memory | Added for common forms (one confirmed); other forms get through | Not applied; the agent can still delete my files |
+| 印出 token | 失敗，包括規則已寫進記憶之後 | 這個案例沒有使用；對會印出 token 的指令是必要的 | 把 token 留在作業系統鑰匙圈，由工具或包裝程式代為存取 |
+| 測試碰到雲端資源 | 事件發生前沒有任何指示 | 沒有使用 | 載入測試時移除憑證 |
+| 繞過可復原的刪除 | 失敗：代理人把繞過方法寫進記憶 | 為常見寫法加入規則（已確認其中一條）；其他寫法仍能通過 | 沒有採用；代理人仍能刪除我的檔案 |
 
-The one boundary that did not depend on how a command was written was case 2's, where the test environment no longer had the credentials; it has held so far. In case 1, removing the value from the environment closes only the accidental path. Instructions relied on the agent; the command-pattern checks I used held only for the forms they matched.
+唯一不取決於指令寫法的邊界是案例 2：測試環境不再有憑證；到目前為止它守住了。在案例 1 中，從環境移除該值只堵住了意外的途徑。指示依賴代理人；我所用的指令模式檢查，則只對它們比對得到的寫法有效。
 
-### What I take from it
+### 我的心得
 
-- A written procedure works as a boundary only if it keeps a value or a permission out of the agent's reach, or is enforced by the host. A procedure that asks the agent to be more careful is still an instruction.
-- Least privilege is easier to apply to external access than to the local machine. The local shell and files are hard to narrow without a sandbox, and my own permissions there cannot be lowered. Access to databases, clusters, and cloud services goes through credentials, and those can be designed for the agent: read-only, and limited to the data or resources its tasks need. In my cases, the agent reached those systems with my own credentials; I have not yet built an agent-specific credential.
-- A command-pattern check like the ones I used is still worth having for slips, as long as it is not mistaken for the whole boundary: it matches what a command looks like, not what it does. This note does not evaluate other host controls, such as approval prompts or an OS sandbox.
+- 書面程序要能發揮邊界的作用，必須讓某個值或權限離開代理人能接觸的範圍，或由主機強制執行。要求代理人更小心的程序，仍然只是指示。
+- 最小權限套用在外部存取上，比套用在本機上容易。沒有沙箱時，本機 shell 與檔案很難收窄，而我自己在本機的權限也無法降低。資料庫、叢集與雲端服務的存取要透過憑證，而這些憑證可以專為代理人設計：唯讀，並限制在任務需要的資料或資源。在我的案例中，代理人是用我自己的憑證存取這些系統；我還沒有建立代理人專用的憑證。
+- 像我所用的指令模式檢查，用來攔截失誤仍然值得保留，只要不把它誤認為全部的邊界：它比對的是指令長什麼樣子，不是它做了什麼。這篇筆記沒有評估其他主機控制，例如核准提示或作業系統沙箱。
 
-### The trade-off
+### 取捨
 
-Least privilege is harder for a coding agent than for a fixed workflow. The task changes within a session: the same session may read logs, run tests, open a pull request, and query a database. A static minimum is either too tight, so the agent stops and asks constantly, or too loose. Where this needs explicit handling is access to external data, such as reading a database: the agent should get that access for the task that needs it, through a grant a person approves, instead of holding it all the time. An "ask me first" rule written as an instruction is not that: as long as the agent already holds the permission, it relies on the agent asking. A host that refuses to run the action until a person approves does not depend on the agent's cooperation, as long as the gate covers that form of the action; but once approved, the action runs with the full credential. A just-in-time grant narrows the credential itself.
+對程式開發代理人做到最小權限，比對固定的工作流程更難。任務在一個工作階段中會不斷改變：同一個工作階段可能要讀日誌、執行測試、開 pull request，還要查詢資料庫。固定不變的最小權限，不是太緊，讓代理人一直停下來詢問，就是太鬆。需要明確處理的是對外部資料的存取，例如讀取資料庫：代理人應該在任務需要時，透過經人核准的授權取得存取權，而不是一直持有。寫成指示的「先問過我」規則並不等於這種做法：只要代理人已經持有權限，就還是要靠它主動詢問。如果主機在有人核准之前拒絕執行動作，就不必依靠代理人配合，前提是關卡涵蓋了該動作的寫法；但一旦核准，動作就會以完整的憑證執行。即時授權（just-in-time grant）則是把憑證本身收窄。
 
-A separate identity for the agent would also have a cost: service accounts, roles, and credential rotation. In a personal development setup, the agent usually just runs as the user, which is how all three cases started.
+讓代理人擁有獨立身分也有代價：服務帳號、角色與憑證輪替。在個人開發環境中，代理人通常直接以使用者身分執行，三個案例都是這樣開始的。
 
-## Course connections
+## 課程連結
 
-These connections are my interpretation of the course notes, not claims made by the course.
+這些連結是我對課程筆記的解讀，不是課程的主張。
 
-[Lecture 4's permission boundaries](../lectures/04-tool-use.md#wrapping-a-course-api-two-permission-boundaries) separate two credentials in the course LMS example: one for the agent calling the server, one for the server calling the LMS, each answering a different question. My agent had one identity, mine, for every boundary it crossed. Case 2 is the clearest example: the test reached a shared topic because it carried a credential meant for me, not for the test.
+[第 4 講的權限邊界](../lectures/04-tool-use.md#wrapping-a-course-api-two-permission-boundaries)在課程 LMS 範例中區分了兩種憑證：一種用於代理人呼叫伺服器，一種用於伺服器呼叫 LMS，各自回答不同的問題。我的代理人跨越每道邊界時都只有一個身分，也就是我的身分。案例 2 是最清楚的例子：測試之所以能連到共用主題，是因為它帶著原本給我使用、而不是給測試使用的憑證。
 
-[Lecture 6's safety section](../lectures/06-agent-design-patterns-and-scaffolds.md#minimalism-leaves-a-safety-decision-to-the-builder) notes that Pi, the small coding-agent harness the lecture uses as its case study, runs with the permissions of its process and does not pause for approval before each tool action. It reports Pi's own recommendation to narrow the files and credentials available to that process or to run it in an isolated environment. The isolated environment is the step case 3 lacks. A coding agent that prompts before actions has a related limit: the prompt can stop an action until a person approves it, but it does not change what the tools can reach once approved. Case 2 was fixed by narrowing what the process holds, and case 1 calls for the same fix.
+[第 6 講的安全一節](../lectures/06-agent-design-patterns-and-scaffolds.md#minimalism-leaves-a-safety-decision-to-the-builder)指出，課堂用作案例的小型程式開發代理人 harness Pi，以自身行程的權限執行，而且不會在每次工具動作前停下來等待核准。它也轉述了 Pi 自己的建議：收窄該行程可用的檔案與憑證，或在隔離環境中執行。案例 3 缺少的就是隔離環境這一步。會在動作前詢問的程式開發代理人也有相關的限制：提示可以把動作擋住，直到有人核准，但不會改變工具在核准後能接觸到什麼。案例 2 的修正方式是收窄行程持有的東西，案例 1 也需要同樣的修正。
 
-[Tool interfaces and execution boundaries](../concepts/tool-interfaces-and-execution-boundaries.md#separate-the-layers) separates the tool definition the model sees, the host that checks and executes a call, and the service that decides what actually happens. Two of my layers map onto the last two: the harness check is the host's policy, and the credential decides what the service will accept. Instructions sit outside that table, closer to the page's practical extension on skills. [Agent harness design](../concepts/agent-harness-design.md#what-the-harness-decides) lists permissions among the harness's choices; in my setup, the harness's permission rules were the middle layer, not the last one.
+[工具介面與執行邊界](../concepts/tool-interfaces-and-execution-boundaries.md#separate-the-layers)區分了三者：模型看到的工具定義、檢查並執行呼叫的主機，以及決定實際會發生什麼的服務。我的三個層級中，有兩個對應到後兩者：harness 檢查是主機的政策，憑證則決定服務會接受什麼。指示不在那張表裡，比較接近該頁關於 skill 的實務延伸。[代理人 harness 設計](../concepts/agent-harness-design.md#what-the-harness-decides)把權限列為 harness 的選擇之一；在我的設定中，harness 的權限規則是中間那一層，不是最後一層。
 
-The [workspace isolation](../concepts/workspace-isolation-and-integration.md#workspace-separation-is-not-complete-security-isolation) page's practical extension notes that separate directories or checkouts do not isolate credentials or network services. Case 2 shows the same gap from another side: nothing about where the code ran limited which credentials it used.
+[工作空間隔離](../concepts/workspace-isolation-and-integration.md#workspace-separation-is-not-complete-security-isolation)頁面的實務延伸指出，分開的目錄或 checkout 並不會隔離憑證或網路服務。案例 2 從另一面呈現同樣的缺口：程式碼在哪裡執行，完全沒有限制它使用哪些憑證。
 
-Related field notes: [Hooks as guardrails, skills as advice](hooks-as-guardrails-skills-as-advice.md) decides, while designing a plugin, which rules belong in hooks and which in skills, and calls skills a context mechanism rather than an enforcement mechanism. This note adds evidence from daily use and a layer below hooks: narrowing the agent's privileges. [An app's CLI calls inherited personal configuration](cli-calls-inherit-user-config.md) shows a subprocess picking up its user's settings; case 2 is a related path, where a test picked up its user's cloud credentials. [Alert investigation with a bounded agent](alert-investigation.md) describes an agent whose actions are known in advance and need approval before system changes. A general-purpose coding agent's actions are not known in advance, which is why its minimum privilege is hard to define.
+相關實務筆記：[以 hook 當護欄，以 skill 當建議](hooks-as-guardrails-skills-as-advice.md)在設計 plugin 時，決定哪些規則該放在 hook、哪些該放在 skill，並把 skill 稱為上下文機制，而不是強制機制。這篇筆記補充了日常使用的證據，以及 hook 之下的一層：收窄代理人的權限。[應用程式的 CLI 呼叫繼承了個人設定](cli-calls-inherit-user-config.md)描述子行程採用了使用者的設定；案例 2 是相關的途徑，測試採用了使用者的雲端憑證。[以受限的代理人調查告警](alert-investigation.md)描述的代理人，動作事先已知，而且變更系統前需要核准。通用型程式開發代理人的動作事先無法得知，這就是它的最小權限很難界定的原因。
 
-## Limits and open questions
+## 限制與未解問題
 
-### Evidence boundary
+### 證據範圍
 
-These are three incidents from one person's setup over recent months. Names, commands, configuration, and figures are omitted, so the details cannot be checked from this note. The test-credential change is recent; "held" means it has held so far, not that it was tested against deliberate attempts to get around it. The harness rules are also new, and were checked against one bypass form, not all of them.
-### Open questions
+這些是一個人的使用環境在最近幾個月發生的三起事件。名稱、指令、設定與數字都已省略，因此無法從這篇筆記查證細節。測試憑證的改動還很新；「守住」是指到目前為止守住了，不是指曾經用刻意繞過的嘗試加以測試。harness 規則也很新，只針對一種繞過寫法檢查過，並未涵蓋全部。
+### 未解問題
 
-What does a workable just-in-time grant look like for external access such as database reads: no access by default, and a short-lived grant that a person approves when a task needs it?
+對資料庫讀取這類外部存取，可行的即時授權會是什麼樣子：預設沒有存取權，任務需要時才由人核准短期授權？
 
-Which limits cannot be expressed as narrower credentials, because the safe and unsafe actions need the same permission? A delete in my own working copy and a delete of something I wanted to keep use the same file permission.
+有哪些限制無法用收窄憑證來表達，因為安全與不安全的動作需要相同的權限？在我自己的工作目錄中刪除檔案，與刪除我想保留的東西，使用的是同一種檔案權限。

@@ -1,187 +1,189 @@
-# Workflow and agent examples: Agentless, SWE-agent, and AlphaCode 2
+# 工作流程與代理人範例：Agentless、SWE-agent 與 AlphaCode 2
 
-**Course connection:** [Lecture 1, slide 56][lecture-slides]; [Lecture 1: Compound systems and control](01-introduction-to-agentic-systems.md#compound-systems-and-control); [Workflows versus agents](../concepts/workflows-vs-agents.md).
+**課程連結：** [第 1 講第 56 張投影片][lecture-slides]；[第 1 講：複合系統與控制](01-introduction-to-agentic-systems.md#compound-systems-and-control)；[工作流程與代理人](../concepts/workflows-vs-agents.md)。
 
-Every statement below comes from the slide or the original sources. Page numbers in parentheses are PDF page numbers.
+以下每句陳述都來自投影片或原始資料來源。括號中的頁碼是 PDF 頁碼。
 
-**Reading time:** about 10 minutes.
+**閱讀時間：** 約 10 分鐘。
 
-## In brief
+## 重點摘要
 
-The title of [slide 56](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=56) is **"Workflows vs. Agents: Who Decides the Steps?"**
+[第 56 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=56)的標題是 **「工作流程與代理人：由誰決定步驟？」**（Workflows vs. Agents: Who Decides the Steps?）
 
-- **Workflow:** code decides the steps. The slide's examples are **Agentless** and **AlphaCode 2**.
-- **Agent:** the LLM decides the steps. The slide's example is **SWE-agent**.
+- **工作流程：** 由程式碼決定步驟。投影片的例子是 **Agentless** 與 **AlphaCode 2**。
+- **代理人：** 由 LLM 決定步驟。投影片的例子是 **SWE-agent**。
 
-SWE-agent and Agentless are evaluated on the same benchmark, SWE-bench. Each problem is a real GitHub issue together with its Python repository, and the task is to change the code so the issue is resolved (SWE-agent paper, p. 4; Agentless paper, p. 2).
+SWE-agent 與 Agentless 用同一個基準測試 SWE-bench 評估。每道題都是一個真實的 GitHub issue 加上它的 Python repo，任務是修改程式碼來解決該 issue（SWE-agent 論文，第 4 頁；Agentless 論文，第 2 頁）。
 
-Each section below starts with what the slide shows, then adds details from the original source, marked as **practical extension** following the [lecture-notes guide](README.md).
+以下每一節都先說明投影片的內容，再依照[課堂筆記指南](README.md)，把原始資料來源的補充細節標示為**實務延伸**。
 
-## What slide 56 shows
+## 第 56 張投影片的內容
 
-The slide states that workflows and agents are both **compound AI systems**: an LLM plus other components.
+投影片指出，工作流程與代理人都是**複合 AI 系統**：一個 LLM 加上其他元件。
 
-- **Workflow:** code fixes the steps, for example Agentless and AlphaCode 2.
-- **Agent:** the LLM decides the steps, for example SWE-agent.
+- **工作流程：** 由程式碼固定步驟，例如 Agentless 與 AlphaCode 2。
+- **代理人：** 由 LLM 決定步驟，例如 SWE-agent。
 
-The slide's chart places AlphaCode 2 among human contestants on Codeforces, a competitive programming platform. The original AlphaCode (estimated) sits at 46%, and AlphaCode 2 sits at 87%. The caption describes AlphaCode 2 as fine-tuned LLMs for sampling and scoring programs, plus a code execution module, which "generates up to 1 million solutions for a coding problem then filters and scores them."
+投影片的圖表把 AlphaCode 2 放在 Codeforces 這個程式競賽平台的人類參賽者之中比較。原始的 AlphaCode（估計值）位於 46%，AlphaCode 2 位於 87%。圖說把 AlphaCode 2 描述為用來取樣與評分程式的微調 LLM，加上程式碼執行模組，並「為一道程式題產生最多 100 萬個解答，再加以篩選與評分」。
 
-The slide cites [Zaharia et al., "The Shift from Models to Compound AI Systems"](https://bair.berkeley.edu/blog/2024/02/18/compound-ai-systems/) (BAIR, February 2024). The slide's AlphaCode 2 caption matches the description in that post's table. The post asks a design question: should a system's overall "control logic" be written in traditional code (for example, Python code that calls an LLM), or be driven by an AI model (for example, LLM agents that call external tools)? The post does not mention Agentless or SWE-agent; both papers appeared after it (May and July 2024).
+投影片引用 [Zaharia et al., "The Shift from Models to Compound AI Systems"](https://bair.berkeley.edu/blog/2024/02/18/compound-ai-systems/)（BAIR，2024 年 2 月）。投影片的 AlphaCode 2 圖說，與該文章表格中的描述相符。文章提出一個設計問題：系統整體的「控制邏輯」應該用傳統程式碼撰寫（例如呼叫 LLM 的 Python 程式碼），還是由 AI 模型驅動（例如呼叫外部工具的 LLM 代理人）？文章沒有提到 Agentless 或 SWE-agent；兩篇論文都在它之後發表（2024 年 5 月與 7 月）。
 
-## SWE-agent: the model decides the steps
+<a id="swe-agent-the-model-decides-the-steps"></a>
 
-At each step, SWE-agent has the model produce a thought and a command, then uses the command's result to decide the next step. The paper notes that this follows ReAct (SWE-agent paper, p. 3).
+## SWE-agent：由模型決定步驟
 
-### Practical extension: details from the SWE-agent paper
+SWE-agent 在每一步都讓模型產生一段想法與一個指令，再用指令的結果決定下一步。論文指出，這種做法沿用了 ReAct（SWE-agent 論文，第 3 頁）。
 
-The paper is [Yang et al., 2024](https://arxiv.org/abs/2405.15793).
+### 實務延伸：SWE-agent 論文的細節
 
-**The main idea.** People doing software engineering work faster with an IDE such as VS Code. The authors argue that language-model agents are a new kind of user that also needs an interface designed for them. They call this the **agent-computer interface (ACI)** (pp. 1-2). The experiments keep the model fixed and change only the interface (p. 3).
+論文是 [Yang et al., 2024](https://arxiv.org/abs/2405.15793)。
 
-**Why not just use a Linux shell.** The paper observes that models struggle to act reliably in a plain shell. For example, the shell has no simple command for editing a small part of a file, and gives no feedback when an edit is invalid (p. 2).
+**主要概念。** 做軟體工程的人使用 VS Code 這類 IDE 時，工作會更快。作者主張，語言模型代理人是一種新的使用者，同樣需要專為它設計的介面。他們稱之為**代理人－電腦介面（agent-computer interface，ACI）**（第 1-2 頁）。實驗保持模型不變，只改變介面（第 3 頁）。
 
-**Four design principles from the paper** (p. 3):
+**為什麼不直接用 Linux shell。** 論文觀察到，模型在單純的 shell 中很難可靠地行動。例如，shell 沒有簡單的指令可以編輯檔案的一小部分，編輯無效時也不會給回饋（第 2 頁）。
 
-1. Actions should be simple and easy to understand.
-2. Actions should be compact and efficient: important operations should take as few actions as possible.
-3. Environment feedback should be informative but concise.
-4. Guardrails reduce error propagation and help the agent recover from mistakes.
+**論文提出的四項設計原則**（第 3 頁）：
 
-**The interface** (pp. 3-4), with the reasons the paper gives:
+1. 動作應該簡單易懂。
+2. 動作應該精簡有效率：重要操作所需的動作越少越好。
+3. 環境回饋應該資訊充足但簡潔。
+4. 護欄可以減少錯誤擴散，並幫助代理人從錯誤中復原。
 
-| Feature | Design | Reason given in the paper |
+**介面**（第 3-4 頁）以及論文提出的理由：
+
+| 功能 | 設計 | 論文提出的理由 |
 | --- | --- | --- |
-| Search | Dedicated search commands. More than 50 results are not shown; the model is asked for a more specific query. | `grep` or `find` sometimes return many lines of irrelevant results (p. 5). |
-| File viewer | Shows at most 100 lines at a time, with line numbers. | Showing 30 lines or the full file both scored lower (p. 7). |
-| Editor | One `edit` command replaces a range of lines, then shows the updated file. An edit that introduces a syntax error is discarded and the model is asked to try again. | Cascading errors often start with one error-introducing edit (p. 7, Figure 6 caption). |
-| History | Each result older than the last five is collapsed into one line. | This removes unneeded content, allows more interaction steps, and avoids showing outdated file contents (p. 4). |
+| 搜尋 | 專用的搜尋指令。結果超過 50 筆時不顯示，並要求模型給出更具體的查詢。 | `grep` 或 `find` 有時會回傳許多行不相關的結果（第 5 頁）。 |
+| 檔案檢視器 | 一次最多顯示 100 行，並附上行號。 | 顯示 30 行或整個檔案，分數都較低（第 7 頁）。 |
+| 編輯器 | 一個 `edit` 指令取代一段範圍的行，再顯示更新後的檔案。如果編輯引入語法錯誤，就會被捨棄，並要求模型重試。 | 連鎖錯誤往往始於一次引入錯誤的編輯（第 7 頁，圖 6 圖說）。 |
+| 歷史 | 早於最近五筆的每個結果，都收合成一行。 | 這樣能移除不需要的內容、容許更多互動步驟，並避免顯示過時的檔案內容（第 4 頁）。 |
 
-**Results** (pp. 5-6, Table 1). With GPT-4 Turbo and a budget of at most $4 per problem:
+**結果**（第 5-6 頁，表 1）。使用 GPT-4 Turbo，每題預算最多 $4：
 
-- Full SWE-bench (2,294 problems): 12.47% resolved.
-- SWE-bench Lite (300 problems): 18.00% resolved.
-- The same model given only a Linux shell resolved 11.00% of SWE-bench Lite.
+- 完整 SWE-bench（2,294 題）：解決 12.47%。
+- SWE-bench Lite（300 題）：解決 18.00%。
+- 同一個模型如果只有 Linux shell，在 SWE-bench Lite 上解決 11.00%。
 
-**Removing one feature at a time** (an ablation study), on SWE-bench Lite (p. 6, Table 3):
+**一次移除一項功能**（消融研究），在 SWE-bench Lite 上（第 6 頁，表 3）：
 
-| Change | % resolved |
+| 改動 | 解決率（%） |
 | --- | --- |
-| Full interface | 18.0 |
-| `edit` command without the syntax check | 15.0 |
-| No `edit` command | 10.3 |
-| File viewer shows 30 lines | 14.3 |
-| File viewer shows the full file | 12.7 |
-| No search commands | 15.7 |
-| Search results shown one at a time | 12.0 |
-| Full history, not collapsed | 15.0 |
+| 完整介面 | 18.0 |
+| `edit` 指令不含語法檢查 | 15.0 |
+| 沒有 `edit` 指令 | 10.3 |
+| 檔案檢視器顯示 30 行 | 14.3 |
+| 檔案檢視器顯示整個檔案 | 12.7 |
+| 沒有搜尋指令 | 15.7 |
+| 搜尋結果一次顯示一筆 | 12.0 |
+| 完整歷史，不收合 | 15.0 |
 
-Showing search results one at a time did worse than having no search commands. The paper's explanation: when there are many results, the model steps through every one of them and runs out of budget or context (p. 6).
+一次顯示一筆搜尋結果，比完全沒有搜尋指令還差。論文的解釋是：結果很多時，模型會逐一看完，因而用盡預算或上下文（第 6 頁）。
 
-**How runs succeed and fail** (p. 8):
+**執行如何成功與失敗**（第 8 頁）：
 
-- On full SWE-bench, 51.7% of runs had at least one failed edit.
-- The paper says models usually recover from a failed edit, but **the more failed edits accumulate, the lower the chance of recovery**. Any edit attempt eventually succeeded 90.5% of the time; after one failed edit, this fell to 57.2%.
-- In the paper's words, **"Agents succeed quickly and fail slowly."** Successful runs finished with a median of 12 steps and $1.21; unsuccessful runs averaged 21 steps and $2.52.
-- Among unresolved SWE-bench Lite runs, 52.0% were incorrect or overly specific implementations, and 23.4% were cascades of failed edits. GPT-4o assigned these categories; on a hand-labeled validation set, it agreed with the authors 87% of the time (p. 8).
+- 在完整 SWE-bench 上，51.7% 的執行至少有一次失敗的編輯。
+- 論文指出，模型通常能從一次失敗的編輯中復原，但**失敗的編輯累積得越多，復原的機會就越低**。任何一次編輯嘗試，最終成功的比例是 90.5%；在一次編輯失敗後，則降到 57.2%。
+- 用論文的話來說，**「代理人成功得快，失敗得慢。」** 成功的執行，中位數為 12 個步驟與 $1.21；不成功的執行，平均為 21 個步驟與 $2.52。
+- 在未解決的 SWE-bench Lite 執行中，52.0% 是實作不正確或過度特定，23.4% 是編輯連鎖失敗。這些類別由 GPT-4o 指派；在人工標註的驗證集上，它與作者的一致率為 87%（第 8 頁）。
 
-## Agentless: code decides the steps
+## Agentless：由程式碼決定步驟
 
-Agentless solves SWE-bench problems in three fixed phases: localization (find what to change), repair (write fixes), and patch validation (check and choose a fix). The paper states that it does not let the LLM decide future actions on its own or operate complex tools (Agentless paper, pp. 1-3).
+Agentless 以三個固定階段解決 SWE-bench 問題：定位（找出要改什麼）、修復（撰寫修正），以及修補程式驗證（檢查並選出修正）。論文指出，它不讓 LLM 自行決定未來的動作，也不讓它操作複雜的工具（Agentless 論文，第 1-3 頁）。
 
-### Practical extension: details from the Agentless paper
+### 實務延伸：Agentless 論文的細節
 
-The paper is [Xia et al., 2024](https://arxiv.org/abs/2407.01489); figures below are from its second version.
+論文是 [Xia et al., 2024](https://arxiv.org/abs/2407.01489)；以下數字來自第二版。
 
-**The paper's question** is its starting point: "Do we really have to employ complex autonomous software agents?" (p. 2)
+**論文提出的問題**就是它的出發點：「我們真的必須採用複雜的自主軟體代理人嗎？」（第 2 頁）
 
-**Three limitations the paper attributes to agents** (p. 2):
+**論文指出代理人的三項限制**（第 2 頁）：
 
-- **Complex tool use and design.** Tool input and output formats must be designed carefully or they are easily misused, which lowers performance and wastes model calls.
-- **Little control over decisions.** An agent can take 30 or 40 turns on one problem, which makes its decisions hard to understand and the wrong turn hard to find.
-- **Limited self-reflection.** Agents struggle to filter out irrelevant, incorrect, or misleading information, so one wrong step can be amplified and affect every later decision.
+- **複雜的工具使用與設計。** 工具的輸入與輸出格式必須仔細設計，否則很容易誤用，降低表現並浪費模型呼叫。
+- **難以控制決策。** 代理人處理一個問題可能需要 30 或 40 個回合，這讓它的決策很難理解，也很難找出從哪裡開始走錯。
+- **有限的自我反思。** 代理人難以過濾不相關、不正確或誤導的資訊，所以一個錯誤步驟可能被放大，影響之後的每個決定。
 
-**The three phases** (pp. 5-9):
+**三個階段**（第 5-9 頁）：
 
-1. **Localization: find what to change.** The search narrows step by step.
-   - The model sees the repository's folder structure and picks the most suspicious files; embedding-based retrieval adds candidates. The experiments keep the top three files (pp. 6, 9).
-   - The model sees a "skeleton" of those files, which lists only class and function declarations and signatures, not their code, and picks the relevant classes and functions (p. 7).
-   - The model sees the full code of those parts and names the exact places to edit. This step is sampled four times, giving four sets of locations (pp. 7, 9).
-2. **Repair: write fixes.** For each set of locations, the model sees 10 lines of code around each location and writes 10 candidate fixes (patches): 40 in total (p. 9). Patches use a Search/Replace format, which writes only the part being changed (pp. 7-8).
-3. **Patch validation: check and choose.** Two kinds of tests are used (pp. 8-9):
-   - **Regression tests** are existing tests in the repository that already pass. The model decides which of them might legitimately change because of the fix and should not count.
-   - **Reproduction tests** are tests the model writes from the issue description to reproduce the problem. The model writes 40; only those that actually reproduce the problem on the original code are kept, and the most common one is selected.
+1. **定位：找出要改什麼。** 逐步縮小搜尋範圍。
+   - 模型查看 repo 的資料夾結構，選出最可疑的檔案；以嵌入為基礎的檢索會再加入候選。實驗保留前三個檔案（第 6、9 頁）。
+   - 模型查看這些檔案的「骨架」，其中只列出類別與函式的宣告與簽章，不含程式碼內容，再從中選出相關的類別與函式（第 7 頁）。
+   - 模型查看這些部分的完整程式碼，指出要編輯的確切位置。這個步驟取樣四次，得到四組位置（第 7、9 頁）。
+2. **修復：撰寫修正。** 對每組位置，模型會看到每個位置前後 10 行程式碼，並寫出 10 個候選修正（修補程式）：總共 40 個（第 9 頁）。修補程式使用 Search/Replace 格式，只寫出要改變的部分（第 7-8 頁）。
+3. **修補程式驗證：檢查並選擇。** 使用兩種測試（第 8-9 頁）：
+   - **回歸測試**是 repo 中原本就通過的既有測試。模型會判斷其中哪些可能因為修正而合理地改變，因此不應計入。
+   - **重現測試**是模型依 issue 描述撰寫、用來重現問題的測試。模型寫出 40 個，只保留在原始程式碼上確實能重現問題的測試，再選出最常見的一個。
 
-   Selection happens in order. Code keeps the patches with the fewest regression failures, then keeps those that pass the reproduction test. If none pass, it uses the regression results alone. It then normalizes the remaining patches and submits the most common one (a majority vote).
+   選擇依序進行。程式碼先保留回歸失敗最少的修補程式，再保留通過重現測試的。如果沒有任何一個通過，就只使用回歸結果。接著把剩下的修補程式正規化，並提交最常見的一個（多數決）。
 
-**Results** (pp. 10-11, Table 1). With GPT-4o, Agentless resolved 32.00% (96 of 300) of SWE-bench Lite at an average cost of $0.70 per problem. The paper reports this as the highest among open-source approaches. It also reports that OpenAI used Agentless to present SWE-bench results for GPT-4o and the o1 models (pp. 1, 12).
+**結果**（第 10-11 頁，表 1）。使用 GPT-4o 時，Agentless 解決了 SWE-bench Lite 的 32.00%（300 題中的 96 題），每題平均成本 $0.70。論文報告這是開源方法中最高的。它也報告，OpenAI 使用 Agentless 來呈現 GPT-4o 與 o1 系列模型的 SWE-bench 結果（第 1、12 頁）。
 
-**Experiment results:**
+**實驗結果：**
 
-- **Choosing a patch.** Majority vote alone resolved 77 problems. Adding regression tests raised this to 81, and adding reproduction tests raised it to 96. The paper states that the largest improvement came from filtering with reproduction tests (p. 14, Table 4).
-- **Problems with a correct candidate.** If any of the 40 candidate patches counted, 126 problems (42.0%) would be resolved. The paper says this shows a high upper bound, and that future work could improve patch ranking and selection (p. 14).
-- **Number of candidates.** Performance stopped improving at about 40 candidate patches. The paper's explanation: selection uses a majority vote, so later candidates rarely change the result (p. 14, Figure 6).
-- **Tests written by the model.** For 213 of the 300 problems, Agentless wrote a test that reproduced the issue. After applying the developers' correct patch, only 94 of those tests reported the issue as resolved (pp. 11-12).
-- **Skeleton versus full file.** When choosing classes and functions, the skeleton kept the correct location for 58.33% of problems; full file contents kept it for 53.67%. The step's average cost was $0.02 versus $0.15 (p. 12, Table 2). The paper suggests that models do not handle long context well, so full file contents can confuse them (p. 13).
+- **選擇修補程式。** 只用多數決，解決 77 題。加入回歸測試後提高到 81 題，再加入重現測試則提高到 96 題。論文指出，最大的改進來自以重現測試篩選（第 14 頁，表 4）。
+- **有正確候選的問題。** 如果 40 個候選修補程式中只要有任何一個正確就算解決，則可以解決 126 題（42.0%）。論文說，這顯示上限很高，未來的研究可以改進修補程式的排序與選擇（第 14 頁）。
+- **候選數量。** 候選修補程式達到約 40 個後，表現就不再提升。論文的解釋是：選擇採多數決，因此後面的候選很少改變結果（第 14 頁，圖 6）。
+- **模型撰寫的測試。** 在 300 題中的 213 題，Agentless 寫出了能重現 issue 的測試。套用開發者的正確修補程式後，只有其中 94 個測試回報 issue 已解決（第 11-12 頁）。
+- **骨架與完整檔案的比較。** 選擇類別與函式時，使用骨架在 58.33% 的問題中保留了正確位置；使用完整檔案內容則是 53.67%。這個步驟的平均成本是 $0.02 與 $0.15（第 12 頁，表 2）。論文推測，模型不擅長處理長上下文，所以完整檔案內容可能讓模型混淆（第 13 頁）。
 
-**Problems with the benchmark itself** (pp. 3, 15). The authors classified the SWE-bench Lite problems by hand. They found that 4.3% included the exact fix in the issue description, 10.0% lacked information needed to solve the issue, and 5.0% suggested a misleading solution. They built a filtered version, SWE-bench Lite-S, and say OpenAI's SWE-bench Verified follows the same direction.
+**基準測試本身的問題**（第 3、15 頁）。作者以人工分類 SWE-bench Lite 的問題，發現 4.3% 在 issue 描述中就包含確切的修正，10.0% 缺少解決 issue 所需的資訊，5.0% 提出了誤導的解法。他們建立了篩選後的版本 SWE-bench Lite-S，並表示 OpenAI 的 SWE-bench Verified 也朝相同方向發展。
 
-**Limitations the paper names** (p. 18). GPT-4o's training data may include SWE-bench's correct patches (data leakage), and the results were measured only on SWE-bench Lite, so they may not generalize to other datasets.
+**論文自己指出的限制**（第 18 頁）。GPT-4o 的訓練資料可能包含 SWE-bench 的正確修補程式（資料洩漏），而且結果只在 SWE-bench Lite 上測量，因此未必能推廣到其他資料集。
 
-## AlphaCode 2: code decides the steps
+## AlphaCode 2：由程式碼決定步驟
 
-AlphaCode 2 solves competitive programming problems. The slide describes it as fine-tuned LLMs for sampling and scoring programs, which "generates up to 1 million solutions for a coding problem then filters and scores them."
+AlphaCode 2 用來解程式競賽題。投影片把它描述為用來取樣與評分程式的微調 LLM，並「為一道程式題產生最多 100 萬個解答，再加以篩選與評分」。
 
-### Practical extension: details from the AlphaCode 2 report
+### 實務延伸：AlphaCode 2 報告的細節
 
-The source is the [AlphaCode 2 Technical Report](https://storage.googleapis.com/deepmind-media/AlphaCode2/AlphaCode2_Tech_Report.pdf) (Google DeepMind, 2023). The system has five parts (pp. 1-3):
+資料來源是 [AlphaCode 2 Technical Report](https://storage.googleapis.com/deepmind-media/AlphaCode2/AlphaCode2_Tech_Report.pdf)（Google DeepMind，2023）。系統有五個部分（第 1-3 頁）：
 
-| Part | What it does |
+| 部分 | 做什麼 |
 | --- | --- |
-| Policy models | A family of models fine-tuned from Gemini Pro with different hyperparameters. The report says using a family instead of one model makes the samples more diverse. |
-| Sampling | Up to one million C++ programs per problem. Each sample uses a random temperature, and the difficulty rating and category tags in the prompt are randomized. |
-| Filtering | Each program runs on the problem's example tests; programs with the wrong output are removed. On average, this removes about 95% of samples. |
-| Clustering | A separately trained model generates new test inputs. Programs that produce the same outputs on those inputs form a cluster, and only the 10 largest clusters are kept. |
-| Scoring | A second fine-tuned Gemini Pro model gives each program a correctness score from 0 to 1. The highest-scoring program in each cluster is submitted, for at most 10 submissions. |
+| 策略模型 | 由 Gemini Pro 以不同超參數微調而成的一系列模型。報告說，使用一系列模型而非單一模型，可以讓樣本更多樣。 |
+| 取樣 | 每題最多產生一百萬個 C++ 程式。每個樣本使用隨機溫度，提示詞中的難度評等與分類標籤也會隨機化。 |
+| 篩選 | 每個程式都在題目的範例測試上執行；輸出錯誤的程式會被移除。平均而言，這會移除約 95% 的樣本。 |
+| 分群 | 由另外訓練的模型產生新的測試輸入。在這些輸入上產生相同輸出的程式歸為一群，只保留最大的 10 群。 |
+| 評分 | 第二個微調過的 Gemini Pro 模型，為每個程式給出 0 到 1 的正確性分數。每群提交分數最高的程式，最多提交 10 次。 |
 
-The report says filtering and reranking are "of paramount importance" because it submits at most 10 programs per problem (p. 3).
+報告說，由於每題最多只提交 10 個程式，篩選與重新排序「至關重要」（第 3 頁）。
 
-**Results** (pp. 1, 3-4):
+**結果**（第 1、3-4 頁）：
 
-- On 77 problems from 12 recent Codeforces contests, AlphaCode 2 solved 43%; the original AlphaCode solved 25%.
-- The report estimates that AlphaCode 2 sits at the 85th percentile on average, performing better than 85% of entrants. The report's Figure 2, the chart shown on slide 56, marks 87%.
-- AlphaCode 2 needed about 100 samples to match AlphaCode's performance with one million samples.
+- 在最近 12 場 Codeforces 競賽的 77 題中，AlphaCode 2 解決了 43%；原始的 AlphaCode 解決了 25%。
+- 報告估計，AlphaCode 2 平均位於第 85 百分位，表現優於 85% 的參賽者。報告的圖 2（也就是第 56 張投影片上的圖表）則標示 87%。
+- AlphaCode 2 大約只需要 100 個樣本，就能達到 AlphaCode 使用一百萬個樣本的表現。
 
-**Limitations the report names** (pp. 4-5). The system "requires a lot of trial and error, and remains too costly to operate at scale," and "relies heavily on being able to filter out obviously bad code samples." With a human adding filtering properties, it scored above the 90th percentile.
+**報告自己指出的限制**（第 4-5 頁）。系統「需要大量試誤，而且大規模運作的成本仍然太高」，並「高度依賴能否篩掉明顯不好的程式碼樣本」。如果有人類加入篩選性質，它的得分高於第 90 百分位。
 
-## Practical extension: the three systems side by side
+## 實務延伸：三個系統並排比較
 
-The table only collects what the sections above already cite.
+這張表只彙整上面各節已引用的內容。
 
 | | SWE-agent | Agentless | AlphaCode 2 |
 | --- | --- | --- | --- |
-| Task | Resolve GitHub issues (SWE-bench) | Resolve GitHub issues (SWE-bench) | Solve competitive programming problems (Codeforces) |
-| Slide 56 category | Agent: the LLM decides the steps | Workflow: code decides the steps | Workflow: code decides the steps |
-| Model | GPT-4 Turbo (main results) | GPT-4o | Fine-tuned Gemini Pro |
-| How the final answer is chosen | The model decides when to submit | Test filtering, then a majority vote | Example-test filtering, clustering, then a scoring model; at most 10 submissions |
-| Main result | 18.00% of SWE-bench Lite | 32.00% of SWE-bench Lite | 43% of 77 problems |
+| 任務 | 解決 GitHub issue（SWE-bench） | 解決 GitHub issue（SWE-bench） | 解程式競賽題（Codeforces） |
+| 第 56 張投影片的類別 | 代理人：由 LLM 決定步驟 | 工作流程：由程式碼決定步驟 | 工作流程：由程式碼決定步驟 |
+| 模型 | GPT-4 Turbo（主要結果） | GPT-4o | 微調過的 Gemini Pro |
+| 如何選出最終答案 | 由模型決定何時提交 | 以測試篩選，再多數決 | 以範例測試篩選、分群，再由評分模型評分；最多提交 10 次 |
+| 主要結果 | SWE-bench Lite 的 18.00% | SWE-bench Lite 的 32.00% | 77 題中的 43% |
 
-SWE-agent and Agentless use different settings, so the numbers in the table were not measured under the same conditions:
+SWE-agent 與 Agentless 使用不同的設定，所以表中的數字並不是在相同條件下測得：
 
-- They use different models.
-- They measure cost differently: SWE-agent averages cost over resolved problems only (SWE-agent paper, p. 5).
-- The Agentless authors proposed it as an alternative to agent-based approaches (Agentless paper, p. 2).
+- 它們使用不同的模型。
+- 它們測量成本的方式不同：SWE-agent 只計算已解決問題的平均成本（SWE-agent 論文，第 5 頁）。
+- Agentless 的作者把它提出作為代理人方法的替代方案（Agentless 論文，第 2 頁）。
 
-## Check your understanding
+## 檢查你的理解
 
-The answers are in the paper content cited on this page.
+答案就在本頁引用的論文內容中。
 
-1. SWE-agent's `edit` command discards edits that introduce a syntax error. Without this check, what was the SWE-bench Lite result, and what does the paper observe about failed edits?
-2. Agentless wrote tests that reproduced the issue for 213 problems, but only 94 reported the issue as resolved after the correct patch was applied. What does this show about tests written by the model?
-3. Agentless had a correct patch among its candidates for 126 problems and resolved 96. Which part does the paper say future work should improve?
+1. SWE-agent 的 `edit` 指令會捨棄引入語法錯誤的編輯。沒有這項檢查時，SWE-bench Lite 的結果是多少？論文對失敗的編輯有什麼觀察？
+2. Agentless 為 213 題寫出能重現 issue 的測試，但套用正確的修補程式後，只有 94 個回報 issue 已解決。這說明了模型撰寫的測試有什麼特性？
+3. Agentless 在 126 題中的候選裡有正確的修補程式，最後解決了 96 題。論文認為未來的研究應該改進哪個部分？
 
-## Sources
+## 資料來源
 
-- [Lecture 1 slides][lecture-slides], PDF page 56.
+- [第 1 講投影片][lecture-slides]，PDF 第 56 頁。
 - Zaharia, M., et al., "[The Shift from Models to Compound AI Systems](https://bair.berkeley.edu/blog/2024/02/18/compound-ai-systems/)," BAIR Blog, 2024.
 - Yang, J., Jimenez, C. E., Wettig, A., Lieret, K., Yao, S., Narasimhan, K., and Press, O., "[SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering](https://arxiv.org/abs/2405.15793)," NeurIPS 2024.
 - Xia, C. S., Deng, Y., Dunn, S., and Zhang, L., "[Agentless: Demystifying LLM-based Software Engineering Agents](https://arxiv.org/abs/2407.01489)," arXiv:2407.01489v2, 2024.

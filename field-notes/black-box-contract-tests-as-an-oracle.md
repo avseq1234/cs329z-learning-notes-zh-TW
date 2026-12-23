@@ -1,107 +1,107 @@
-# Black-box contract tests as an oracle when an agent rewrites a service without source code
+# 代理人在沒有原始碼的情況下重寫服務時，用黑箱契約測試當判準
 
-**Contributor:** [@gotraveltoworld](https://github.com/gotraveltoworld)
+**貢獻者：** [@gotraveltoworld](https://github.com/gotraveltoworld)
 
-**Source type:** Personal experience
+**來源類型：** 個人經驗
 
-**Evidence basis:** The contributor's own service rewrite with a coding agent (Claude Code), grounded in the repository's inspection wrapper scripts, isolated container test environment, observation notes, contract specification, and recorded test runs against both the legacy container images and the rewritten service. Company, service, partner, and protocol names are replaced with generic descriptions. Exact image digests, commands, and test counts are omitted so readers cannot verify those figures from this note.
+**證據依據：** 貢獻者自己用程式開發代理人（Claude Code）重寫服務的經驗，依據是 repo 中的檢視包裝腳本、隔離的容器測試環境、觀察筆記、契約規格，以及分別對舊版容器映像檔與重寫後服務執行測試的紀錄。公司、服務、合作夥伴與協定名稱都換成籠統的描述。確切的映像檔摘要值、命令與測試數量已省略，所以讀者無法從這篇筆記驗證那些數字。
 
-**Course connections:** [Verifiable tasks and environment synthesis](../concepts/verifiable-tasks-and-environment-synthesis.md#three-components-make-an-executable-exercise); [Grader design and evidence](../concepts/grader-design-and-evidence.md#separate-criteria-evidence-and-the-grader); [Tool interfaces and execution boundaries](../concepts/tool-interfaces-and-execution-boundaries.md#separate-the-layers); [Lecture 10: Anatomy of an example task](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#anatomy-of-an-example-task); [Lecture 12: Task validity](../lectures/12-data-selection-and-quality.md#part-2-which-tasks-are-worth-training-on-pdf-pages-13-34)
+**課程連結：** [可驗證任務與環境合成](../concepts/verifiable-tasks-and-environment-synthesis.md#three-components-make-an-executable-exercise)；[評分器設計與證據](../concepts/grader-design-and-evidence.md#separate-criteria-evidence-and-the-grader)；[工具介面與執行邊界](../concepts/tool-interfaces-and-execution-boundaries.md#separate-the-layers)；[第 10 講：範例任務的構成](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#anatomy-of-an-example-task)；[第 12 講：任務效度](../lectures/12-data-selection-and-quality.md#part-2-which-tasks-are-worth-training-on-pdf-pages-13-34)
 
-## Case and context
+## 案例與背景
 
-### A rewrite with no source code
+### 沒有原始碼的重寫
 
-I needed to rewrite a legacy backend service whose source repository had been lost. All that remained in the artifact registry were compiled container images from the service's staging and production builds, along with a companion outbound relay image and partial operational docs that did not always match what the running service actually did.
+我需要重寫一個舊版後端服務，但它的原始碼 repo 已經遺失。產物登錄庫（artifact registry）裡只剩下該服務預備環境與正式環境組建的編譯後容器映像檔，還有一個搭配使用的對外中繼映像檔，以及不完整、且不一定符合實際執行行為的維運文件。
 
-Handing that task straight to a coding agent leaves no independent ground truth. If the agent infers requirements from incomplete docs and writes both the implementation and the tests, passing tests only show that the new code matches the agent's own assumptions.
+如果把這項任務直接交給程式開發代理人，就沒有獨立的標準答案。要是代理人從不完整的文件推斷需求，又同時撰寫實作與測試，那麼測試通過只能證明新程式碼符合代理人自己的假設。
 
-The question this note answers is how to use a compiled container image as a behavioral oracle and turn its observable responses into a black-box verifier before letting a coding agent rewrite the service.
+這篇筆記要回答的問題是：如何把編譯過的容器映像檔當成行為判準（oracle），先把它可觀察的回應變成黑箱驗證器，再讓程式開發代理人重寫服務。
 
-### Why docs and source-free guessing fail
+### 為什麼只靠文件或憑空猜測會失敗
 
-The legacy service sat between an internal HTTP API, an external partner endpoint, and a message broker. Sending real traffic to the external partner during exploration would trigger live writes, and the legacy container images could also hold hardcoded endpoints or credentials inside startup scripts or linker flags.
+舊版服務位於內部 HTTP API、外部合作夥伴端點與訊息代理（message broker）之間。探索期間若把真實流量送到外部合作夥伴，會觸發真正的寫入；舊版容器映像檔的啟動腳本或連結器旗標中，也可能寫死了端點或憑證。
 
-To let the agent explore safely without inventing requirements, I split the work into two phases. The first phase used the legacy container images as a behavioral oracle and captured the observable behavior exercised by an isolated container test harness in a black-box contract test suite. The second phase used that frozen suite as the verifier while the agent rewrote the service.
+為了讓代理人安全地探索，又不憑空編造需求，我把工作分成兩個階段。第一階段以舊版容器映像檔作為行為判準，用隔離的容器測試 harness 觸發行為，並把觀察到的行為記錄成黑箱契約測試套件。第二階段則在代理人重寫服務時，把這套凍結的測試當成驗證器。
 
 ```mermaid
 flowchart LR
-  IMG["Legacy container images"] --> EXT["Bounded static wrappers (secret scan, masked metadata, symbols)"]
-  IMG --> HAR["Controlled container test environment (fake HTTP, broker emulator, deny proxy)"]
-  EXT --> EV["Observation notes"]
+  IMG["舊版容器映像檔"] --> EXT["受限的靜態包裝腳本（機密掃描、遮罩後的中繼資料、符號）"]
+  IMG --> HAR["受控的容器測試環境（假 HTTP、訊息代理模擬器、拒絕代理）"]
+  EXT --> EV["觀察筆記"]
   HAR --> EV
-  EV --> SPEC["Contract spec (low-confidence claims split to open questions)"]
-  SPEC --> SUITE["Contract test suite (target switched via CONTRACT_IMAGE)"]
-  SUITE -->|"Phase 1 baseline check"| IMG
-  SUITE -->|"Phase 2 acceptance gate"| NEW["Rewritten service image"]
+  EV --> SPEC["契約規格（低信心主張另列為未解問題）"]
+  SPEC --> SUITE["契約測試套件（以 CONTRACT_IMAGE 切換目標）"]
+  SUITE -->|"第 1 階段：基準線檢查"| IMG
+  SUITE -->|"第 2 階段：驗收關卡"| NEW["重寫後的服務映像檔"]
 ```
 
-## Approach and evidence
+## 做法與證據
 
-### Step 1, bounded static inspection for interface discovery
+### 步驟 1：以受限的靜態檢視找出介面
 
-Before running any legacy container, wrapper scripts extracted the compiled service binary from each image and surfaced structural clues for black-box probing. Comparing the staging and production builds confirmed that both images carried the exact same service binary.
+在執行任何舊版容器之前，包裝腳本先從每個映像檔取出編譯後的服務二進位檔，並找出供黑箱探測使用的結構線索。比對預備環境與正式環境的組建後，確認兩個映像檔內的服務二進位檔完全相同。
 
-A secret scanner ran on the extracted binary first and printed only match counts and rule names, never matched strings. A build-metadata wrapper redacted values from embedded linker flags, printing only variable names so baked-in credentials would not enter the agent's context.
+首先，機密掃描器會對取出的二進位檔執行，只印出符合的數量與規則名稱，絕不印出符合的字串。建置中繼資料的包裝腳本會遮蔽內嵌連結器旗標中的值，只印出變數名稱，避免寫死在裡面的憑證進入代理人的上下文。
 
-A symbol-listing script then extracted package and function names from the non-stripped binary, giving the agent a concrete map of web frameworks, broker libraries, and handler names to probe in the next step. Because this repository did not install host-level permission hooks to block direct file or image-inspect commands, keeping secrets out of the model's context relied on the wrappers masking sensitive values in their stdout and on project instructions directing the agent to inspect images only through those scripts.
+接著，符號列表腳本從未移除符號的二進位檔中取出套件與函式名稱，讓代理人有一張具體的地圖，知道下一步該探測哪些網頁框架、訊息代理函式庫與處理器名稱。這個 repo 沒有安裝主機層級的權限 hook，無法阻擋直接存取檔案或檢視映像檔的命令，所以要讓機密不進入模型的上下文，靠的是包裝腳本在 stdout 遮蔽敏感值，以及專案指示要求代理人只能透過這些腳本檢視映像檔。
 
-### Step 2, a controlled container test environment with a deny proxy
+### 步驟 2：附拒絕代理的受控容器測試環境
 
-To observe runtime behavior safely, every known external dependency was replaced inside a local container test environment controlled by the test runner.
+為了安全地觀察執行期行為，所有已知的外部相依，都在由測試執行器控制的本機容器測試環境中換成替代品。
 
-- Configurable HTTP dependencies pointed to local recording fake servers that logged method, path, headers, query strings, and request bodies.
-- The message broker pointed to a local emulator instead of cloud infrastructure.
-- Container startup overrode the entrypoint directly to the binary, so legacy startup scripts could not dial external endpoints with baked-in parameters.
-- Outbound network guards combined two layers. Both `HTTP_PROXY` and `HTTPS_PROXY` pointed to a recording deny proxy that returned 403 for every proxied outbound request, while container host overrides (`--add-host`) mapped known third-party hostnames to loopback so direct connections that ignored proxy variables would still fail locally instead of reaching the internet.
+- 可設定的 HTTP 相依指向本機的錄製用假伺服器，由它記錄方法、路徑、標頭、查詢字串與請求本文。
+- 訊息代理指向本機模擬器，而不是雲端基礎設施。
+- 容器啟動時把進入點直接改成二進位檔，讓舊版啟動腳本無法用寫死的參數連到外部端點。
+- 對外網路防護結合兩層。`HTTP_PROXY` 與 `HTTPS_PROXY` 都指向一個會記錄的拒絕代理（deny proxy），它對每個經由代理的對外請求都回傳 403；容器主機覆寫（`--add-host`）則把已知的第三方主機名稱對應到回送位址，讓忽略代理變數的直接連線也只會在本機失敗，而不會連上網際網路。
 
-Together, these guards intercepted the traffic paths covered by the setup (the skipped startup script, configurable endpoints, proxy-aware HTTP and HTTPS clients, and mapped hostnames) without blocking container network egress as a whole. For HTTP and HTTPS clients that respect proxy settings, the deny proxy turned silent outbound assumptions into explicit 403 failures and logged every requested host.
+這些防護合起來，攔截了這套設定所涵蓋的流量路徑（略過的啟動腳本、可設定的端點、會遵守代理設定的 HTTP 與 HTTPS 用戶端，以及已對應的主機名稱），但並沒有封鎖容器的所有對外網路。對於遵守代理設定的 HTTP 與 HTTPS 用戶端，拒絕代理把無聲的對外假設變成明確的 403 失敗，並記錄每個請求的主機。
 
-Contract tests asserted that the proxy's recorded target list contained only the expected external destinations confirmed from docs and phase-one observation notes. If the legacy binary called an undocumented host over proxy-aware HTTP, the test surfaced that hostname right away.
+契約測試會斷言，代理記錄下來的目標清單只包含預期的外部目的地，這些目的地都已由文件與第一階段的觀察筆記確認。如果舊版二進位檔透過遵守代理設定的 HTTP 呼叫了未記載的主機，測試就會立刻讓那個主機名稱浮現。
 
-### Step 3, observation notes, then specification, then contract tests
+### 步驟 3：先寫觀察筆記，再寫規格，最後寫契約測試
 
-Every observed behavior moved through three separate artifacts before becoming a requirement for the rewrite.
+每項觀察到的行為，都要經過三份獨立的產物，才會成為重寫的需求。
 
-First, raw findings from static wrappers and container test runs went into numbered observation notes. Second, those facts were promoted into a contract specification that linked each behavior ID to its supporting observation notes and marked its confidence level. Third, only verified behaviors became black-box assertions in the contract test suite.
+首先，靜態包裝腳本與容器測試執行得到的原始發現，會寫進編號的觀察筆記。其次，這些事實提升到契約規格中，每個行為 ID 都連結到支持它的觀察筆記，並標示信心程度。最後，只有經過驗證的行為，才會成為契約測試套件中的黑箱斷言。
 
-Claims with low confidence, such as behaviors that could not be triggered in the test environment or paths inferred only from symbol names, went into an open-questions document. They were never encoded as test assertions, so early guesses could not harden into false requirements.
+信心低的主張，例如在測試環境中無法觸發的行為，或只從符號名稱推斷出的路徑，則放進未解問題文件。它們從未寫成測試斷言，所以早期的猜測不會固化成錯誤的需求。
 
-### Step 4, one verifier suite switched by `CONTRACT_IMAGE`
+### 步驟 4：同一套驗證器，用 `CONTRACT_IMAGE` 切換目標
 
-The contract test suite took its target container image from an environment variable (`CONTRACT_IMAGE`, with a companion variable for the relay image). In phase one, the suite ran against the legacy images until every pinned behavior passed, covering HTTP probes, payload shapes, error status codes, timeout handling, and proxy isolation.
+契約測試套件從環境變數取得目標容器映像檔（`CONTRACT_IMAGE`，另有一個對應中繼映像檔的變數）。在第一階段，套件針對舊版映像檔執行，直到每項釘住的行為都通過，涵蓋 HTTP 探測、承載資料的形狀、錯誤狀態碼、逾時處理與代理隔離。
 
-In phase two, the agent implemented the rewritten service using Test-Driven Development and pointed `CONTRACT_IMAGE` at the newly built image. Completion required passing the frozen contract suite, new unit tests for internal modules, and byte-level comparisons between the HTTP payloads and broker messages recorded by the fake servers during legacy and rewritten runs.
+在第二階段，代理人以測試驅動開發（Test-Driven Development）實作重寫後的服務，並把 `CONTRACT_IMAGE` 指向新組建的映像檔。要算完成，必須通過凍結的契約套件、內部模組的新單元測試，以及位元組層級的比對：比較舊版與重寫版執行期間，假伺服器記錄到的 HTTP 承載資料與訊息代理訊息。
 
-Where product requirements intentionally added or changed behavior, such as request deduplication, those checks lived in a separate test group enabled by `CONTRACT_NEW=1` and were documented as explicit specification decisions. Retired integrations outside the rewrite scope were omitted from the frozen baseline from the start.
+如果產品需求刻意新增或改變了行為，例如請求去重，這些檢查會放在另一個測試群組，以 `CONTRACT_NEW=1` 啟用，並記載為明確的規格決策。不在重寫範圍內的已退役整合，從一開始就沒有納入凍結的基準線。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-### What held
+### 哪些做法站得住腳
 
-- **Compiled binaries beat stale docs as a behavioral oracle.** Running the legacy binary inside a controlled test environment surfaced real timeout behavior, header handling, and routing details that partial operational docs missed or got wrong.
-- **Deny proxies and loopback host overrides catch hidden outbound dependencies.** Pointing proxy environment variables at a recording 403 proxy deterministically captures hardcoded HTTP and HTTPS calls from proxy-aware clients, while loopback host overrides block direct calls to known external domains. Clients that ignore proxy variables and dial arbitrary external IPs or unmapped domains over raw sockets would still require container network egress blocking.
-- **Masking wrappers protect context when combined with workflow discipline.** Separating binary inspection behind masked wrappers let the agent discover libraries and handler maps without risking leaked secrets through normal inspection, though enforcing non-access to raw files would still require host-level file permissions or hooks.
-- **Separating observations from guesses prevents fake certainty.** Putting unverified inferences into an open-questions file kept the contract test suite honest about what the legacy binary actually proved.
+- **編譯後的二進位檔是比過時文件更好的行為判準。** 在受控的測試環境中執行舊版二進位檔，揭露了不完整的維運文件遺漏或寫錯的真實逾時行為、標頭處理與路由細節。
+- **拒絕代理與回送主機覆寫，能抓到隱藏的對外相依。** 把代理環境變數指向會記錄的 403 代理，可以確定性地抓到遵守代理設定的用戶端所寫死的 HTTP 與 HTTPS 呼叫；回送主機覆寫則能擋下對已知外部網域的直接呼叫。至於忽略代理變數，並透過原始 socket 直接連到任意外部 IP 或未對應網域的用戶端，仍需要封鎖容器的對外網路。
+- **遮罩包裝腳本搭配工作流程紀律，才能保護上下文。** 把二進位檔檢視隔在遮罩包裝腳本之後，讓代理人能找出函式庫與處理器對照，又不會在正常檢視時冒著洩漏機密的風險；不過，要強制禁止存取原始檔案，仍需要主機層級的檔案權限或 hook。
+- **把觀察與猜測分開，可以避免虛假的確定感。** 把未驗證的推論放進未解問題檔案，讓契約測試套件誠實反映舊版二進位檔實際證明了什麼。
 
-### The trade-off
+### 取捨
 
-This pattern verifies external observable contracts, not internal architecture or code quality. Because it only exercises paths that the black-box probes know how to trigger, dead code or rare branches inside the legacy binary remain outside the contract test suite unless static clues motivate dedicated probes.
+這種模式驗證的是外部可觀察的契約，不是內部架構或程式碼品質。它只會走到黑箱探測知道如何觸發的路徑，所以除非靜態線索促使我們撰寫專門的探測，舊版二進位檔中的死碼或罕見分支，仍在契約測試套件之外。
 
-Building the fake servers, broker emulator wiring, and deny proxy also adds upfront setup cost before any rewrite code is written. For a trivial script, that setup would outweigh the benefit. For a service with lost source code and real external side effects, freezing the verifier against the legacy binary first kept the agent's rewrite grounded from the start.
+打造假伺服器、接上訊息代理模擬器與設置拒絕代理，也讓還沒開始寫任何重寫程式碼之前，就先多出一筆建置成本。對簡單的腳本來說，這樣的建置得不償失。但對原始碼已遺失、又有真實外部副作用的服務，先針對舊版二進位檔凍結驗證器，讓代理人的重寫從一開始就有依據。
 
-## Course connections
+## 課程連結
 
-These connections are my interpretation of the course notes, not claims made by the course.
+這些連結是我對課程筆記的解讀，不是課程提出的主張。
 
-- **Environment and verifier synthesis before execution.** [Verifiable tasks and environment synthesis](../concepts/verifiable-tasks-and-environment-synthesis.md#three-components-make-an-executable-exercise) describes a runnable exercise as task instruction, environment, and verifier, notes in Lecture 10 that tests should check resulting behavior rather than how the agent produced it, and shows in Lecture 10 and Lecture 12 how a reference solution validates the environment and verifier before agent trials run. Here, phase one synthesized the containerized environment and the contract test verifier against the legacy binary as a reference artifact before phase two's rewrite task began.
-- **Separating criteria, evidence, and grader.** [Grader design and evidence](../concepts/grader-design-and-evidence.md#separate-criteria-evidence-and-the-grader) distinguishes the criterion defining success from the evidence inspected during evaluation and the grader that checks it. Here, the contract specification defined the criteria, grounded in numbered phase-one observation notes while unverified guesses were isolated in an open-questions file. During test runs, the code grader (`CONTRACT_IMAGE` test suite) inspected only runtime evidence collected by the container test environment, including HTTP responses, fake-server request logs, broker emulator messages, and deny-proxy records.
-- **Task validity and fair requirements.** [Lecture 12](../lectures/12-data-selection-and-quality.md#part-2-which-tasks-are-worth-training-on-pdf-pages-13-34) warns against tests that enforce unstated details. Keeping the contract suite strictly black-box over HTTP, broker messages, and proxy targets allowed the rewritten service to change internal structure while preserving external compatibility.
-- **Execution boundaries across the agent host and the test container.** [Tool interfaces and execution boundaries](../concepts/tool-interfaces-and-execution-boundaries.md#separate-the-layers) separates what the model requests from what the host application permits and executes. In this workflow, the static wrapper scripts gave the coding agent a masked inspection interface, while reliance on project instructions rather than host permission hooks meant the agent harness did not forcibly block direct file reads. Once the agent triggered a test run, the container entrypoint override, loopback host mappings, and deny proxy enforced runtime controls on the covered traffic paths, skipping the legacy startup script, redirecting listed domain names to loopback, and catching outbound HTTP and HTTPS calls from proxy-aware clients, though the default Docker bridge network still did not block direct connections to unmapped hosts or raw IPs.
-- **Contrast with verification gates.** [Agent pipeline verification gates](agent-pipeline-verification-gates.md) prevents a coding agent from grading its own work when a source codebase exists and separate roles write and gate the tests. This case handles the step before that, when no source codebase remains and the verifier must first be extracted from a legacy artifact.
+- **執行之前先合成環境與驗證器。** [可驗證任務與環境合成](../concepts/verifiable-tasks-and-environment-synthesis.md#three-components-make-an-executable-exercise)把可執行的練習描述為任務指示、環境與驗證器，指出第 10 講提到測試應該檢查產生的行為，而不是代理人如何做到，並說明第 10 講與第 12 講如何在代理人試驗之前，用參考解法驗證環境與驗證器。在這裡，第一階段以舊版二進位檔作為參考產物，合成了容器化環境與契約測試驗證器，之後才開始第二階段的重寫任務。
+- **把條件、證據與評分器分開。** [評分器設計與證據](../concepts/grader-design-and-evidence.md#separate-criteria-evidence-and-the-grader)區分了定義成功的條件、評估時檢視的證據，以及執行檢查的評分器。在這裡，契約規格定義了條件，依據是第一階段的編號觀察筆記，未驗證的猜測則隔離在未解問題檔案中。執行測試時，程式碼評分器（`CONTRACT_IMAGE` 測試套件）只檢視容器測試環境蒐集到的執行期證據，包括 HTTP 回應、假伺服器的請求日誌、訊息代理模擬器的訊息，以及拒絕代理的紀錄。
+- **任務效度與公平的需求。** [第 12 講](../lectures/12-data-selection-and-quality.md#part-2-which-tasks-are-worth-training-on-pdf-pages-13-34)提醒，不要用測試強制要求沒有說明的細節。契約套件嚴格維持黑箱，只看 HTTP、訊息代理訊息與代理目標，讓重寫後的服務可以改變內部結構，同時保持對外相容。
+- **橫跨代理人主機與測試容器的執行邊界。** [工具介面與執行邊界](../concepts/tool-interfaces-and-execution-boundaries.md#separate-the-layers)把模型的請求，與宿主應用程式允許並執行的內容分開。在這套工作流程中，靜態包裝腳本給了程式開發代理人一個經過遮罩的檢視介面；但因為靠的是專案指示而不是主機的權限 hook，代理人 harness 並沒有強制阻擋直接讀取檔案。代理人觸發測試執行之後，容器進入點覆寫、回送主機對應與拒絕代理，則在所涵蓋的流量路徑上強制執行期控制：略過舊版啟動腳本、把列出的網域名稱導向回送位址，並攔下遵守代理設定的用戶端發出的對外 HTTP 與 HTTPS 呼叫。不過，預設的 Docker 橋接網路仍未阻擋連到未對應主機或原始 IP 的直接連線。
+- **與驗證關卡的對比。** [代理人管線的驗證關卡](agent-pipeline-verification-gates.md)談的是原始碼庫存在、由不同角色撰寫測試並把關時，如何避免程式開發代理人替自己的工作打分數。這個案例處理的是更早的一步：已經沒有原始碼庫，必須先從舊版產物中萃取出驗證器。
 
-## Limits and open questions
+## 限制與未解問題
 
-- **Single-case personal experience.** This note reflects one service rewrite in one stack, without a controlled comparison against rewriting directly from docs or static analysis alone.
-- **Coverage depends on probe reach.** Unreached branches in the legacy binary cannot be verified by black-box contract tests alone; any behavior discovered only after deployment would require adding a regression case to the contract suite.
-- **Scaling intentional divergences.** This project handled a handful of intentional changes by omitting retired integrations from the baseline suite and gating new behaviors behind `CONTRACT_NEW=1`. Across larger migrations with many evolving endpoints, what suite structure keeps intentional breaks auditable without turning the compatibility baseline into a patchwork of feature flags?
+- **單一案例的個人經驗。** 這篇筆記反映的是在一種技術堆疊中重寫一個服務，沒有與「直接依文件重寫」或「只靠靜態分析」做對照比較。
+- **涵蓋範圍取決於探測能觸及多遠。** 舊版二進位檔中沒有走到的分支，單靠黑箱契約測試無法驗證；任何部署後才發現的行為，都需要在契約套件中加入迴歸案例。
+- **刻意的差異如何擴大規模。** 這個專案只有少數幾項刻意的改變，處理方式是把已退役的整合排除在基準線套件之外，並把新行為放在 `CONTRACT_NEW=1` 之後。如果是更大的遷移，有許多持續演變的端點，什麼樣的套件結構能讓刻意的不相容保持可稽核，又不會讓相容性基準線變成一堆功能旗標拼湊起來的東西？

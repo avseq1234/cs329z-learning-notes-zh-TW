@@ -1,108 +1,108 @@
-# Tuning chatbot retrieval against logged visitor turns: what moved the metric, what did not, and a gain that shrank under review
+# 對照記錄下來的訪客回合調校聊天機器人檢索：哪些改動了指標、哪些沒有，以及一項審查後縮水的增益
 
-**Contributor:** [@danielbas](https://github.com/danielbas)
+**貢獻者：** [@danielbas](https://github.com/danielbas)
 
-**Source type:** Personal experience building and operating a production website chatbot; offline experiment replaying logged conversations.
+**來源類型：** 打造並營運正式環境網站聊天機器人的個人經驗；重播已記錄對話的離線實驗。
 
-**Evidence basis:** Offline replays of logged production turns against production chunks and embeddings, run during AI-assisted development. The numbers come from the project's commit messages and working notes; the eval sets, logs, and private issue discussion are not published, so readers cannot rerun them. The metric is a proxy described below, with a known bias. Customer names, domains, and the product name are omitted. Calendar dates and the measurement windows are also omitted to avoid identifying the deployment; the order of events is preserved, for example that the cost cut came before the measurements.
+**證據依據：** 在 AI 輔助開發期間，用正式環境的文件區塊與嵌入，離線重播正式環境記錄下來的回合。數字來自專案的 commit 訊息與工作筆記；評估集、日誌與私下的 issue 討論並未公開，所以讀者無法重跑。所用指標是下文描述的替代指標，帶有已知的偏差。客戶名稱、網域與產品名稱均已省略。為避免讓人認出這個部署，日曆日期與測量期間也一併省略；事件的先後順序則予以保留，例如降低成本的改動發生在測量之前。
 
-**Course connections:** [Lecture 3: Hybrid search and reranking](../lectures/03-rag-and-agents.md#hybrid-search-and-reranking); [Lecture 3: What does a better retriever mean?](../lectures/03-rag-and-agents.md#what-does-a-better-retriever-mean); [Lexical, dense, and hybrid retrieval](../concepts/lexical-dense-and-hybrid-retrieval.md); [Retrieval evaluation and answer grounding](../concepts/retrieval-evaluation-and-grounding.md); [Reproducible and honest evaluation](../concepts/reproducible-and-honest-evaluation.md); [Evaluation uncertainty and cost](../concepts/evaluation-uncertainty-and-cost.md).
+**課程連結：** [第 3 講：混合搜尋與重新排序](../lectures/03-rag-and-agents.md#hybrid-search-and-reranking)；[第 3 講：「更好的檢索器」是什麼意思？](../lectures/03-rag-and-agents.md#what-does-a-better-retriever-mean)；[詞彙、密集與混合檢索](../concepts/lexical-dense-and-hybrid-retrieval.md)；[檢索評估與答案依據](../concepts/retrieval-evaluation-and-grounding.md)；[可重現且誠實的評估](../concepts/reproducible-and-honest-evaluation.md)；[評估的不確定性與成本](../concepts/evaluation-uncertainty-and-cost.md)。
 
-## Case and context
+## 案例與背景
 
-### The system
+### 系統
 
-I build a chat widget that customers can embed on their websites. Each customer's site is crawled into a knowledge base of page-level chunks, mostly in Traditional Chinese. When a visitor types a free-form question, the server retrieves a handful of chunks, places them in the prompt, and calls a small, low-cost hosted language model that answers and cites the page it used. If the right page is not in the prompt, the model usually answers honestly that the knowledge base does not cover the topic, even when the site does.
+我打造了一個聊天小工具，客戶可以嵌入自己的網站。每個客戶的網站都會經過爬取，變成以頁面層級文件區塊（chunk）組成的知識庫，內容大多是繁體中文。訪客輸入自由形式的問題時，伺服器會檢索少量文件區塊，放進提示詞，再呼叫一個小型、低成本的託管語言模型，由它回答並引用所用的頁面。如果正確的頁面不在提示詞裡，模型通常會誠實地回答知識庫沒有涵蓋這個主題，即使網站上其實有。
 
-Retrieval is hybrid:
+檢索採用混合式：
 
-- **Keyword half:** a character-bigram overlap score, with extra weight for page-title matches. Chinese has no spaces, so bigrams stand in for words.
-- **Vector half:** bge-m3 embeddings of each chunk, and of the query at request time.
-- **Merge:** reciprocal rank fusion (RRF), keeping the top `K` chunks.
+- **關鍵字這一半**：以字元二元組（bigram）重疊計分，符合頁面標題的部分有額外權重。中文沒有空格，所以用二元組代替單字。
+- **向量這一半**：每個文件區塊的 bge-m3 嵌入，以及在請求當下計算的查詢嵌入。
+- **合併**：倒數排名融合（reciprocal rank fusion，RRF），保留前 `K` 個文件區塊。
 
-Two further mechanisms matter for this note. A **sticky chunk** carries the page from the previous exchange into a follow-up turn, because follow-ups such as "What does it include?" name no topic. Later, a **page router** was added; it is described below.
+這篇筆記還涉及另外兩個機制。**黏著區塊**（sticky chunk）會把前一次交流用到的頁面帶進後續回合，因為「裡面包含什麼？」這類追問並沒有指明主題。後來又加入了**頁面路由器（page router）**，說明見下文。
 
-### The constraint that started it
+### 起因：一項限制
 
-Earlier, I had cut `K` from 5 to 3 to reduce cost. Token logging showed that input made up roughly 85-90% of a turn's cost, almost all of it retrieved chunk text; on sites with long pages, the fourth and fifth chunks rarely seemed to add anything. That decision was based on cost estimates, not on a retrieval measurement. Later, the chat logs pointed the other way: on a customer's site, visitors asked about something that existed and were told it did not exist.
+更早之前，為了降低成本，我把 `K` 從 5 減到 3。token 日誌顯示，輸入大約占一個回合成本的 85-90%，而且幾乎全是檢索到的文件區塊文字；在頁面較長的網站上，第四與第五個區塊似乎很少有額外幫助。那個決定根據的是成本估計，而不是對檢索的測量。後來，聊天日誌指向相反的方向：在某個客戶的網站上，訪客詢問某項確實存在的東西，卻被告知不存在。
 
-## Approach and evidence
+## 做法與證據
 
-### The metric: was the cited page in the prompt?
+### 指標：被引用的頁面在不在提示詞裡？
 
-There were no relevance labels. The replay used a proxy built from logs:
+我沒有相關性標籤。重播採用從日誌建立的替代指標：
 
-1. Take logged production turns in which the model's answer cited a knowledge-base page.
-2. Treat that cited page as the target for the visitor's message.
-3. Rerun the retrieval configuration under test on the same message, the same production chunks, and production embeddings. Locally computed bge-m3 query vectors stand in for the runtime embedding call.
-4. Score whether the cited page appears among the chunks placed in the prompt.
+1. 取出記錄下來的正式環境回合中，模型答案引用了知識庫頁面的那些回合。
+2. 把被引用的頁面當成該訪客訊息的目標。
+3. 對同一則訊息、同一批正式環境文件區塊與正式環境嵌入，重新執行受測的檢索設定。以本機計算的 bge-m3 查詢向量，代替執行期的嵌入呼叫。
+4. 看被引用的頁面是否出現在放進提示詞的文件區塊中，據此計分。
 
-The eval set was about 750-910 turns, depending on the run and on which turns a given question could use. Rows from different runs below therefore have slightly different baselines; compare a change only with the baseline from the same run.
+評估集大約有 750-910 個回合，依各次執行，以及某個問題能使用哪些回合而定。因此，下面來自不同執行的各列，基準線會略有不同；請只拿改動與同一次執行的基準線比較。
 
-**The bias is built in.** Most logged answers were produced when retrieval was keyword-only or keyword-heavy. A page the model cited had to have been retrieved under that older configuration. The metric therefore favors configurations that resemble keyword retrieval and undercounts pages that only vector search would find. Changes that help the vector half are probably understated. Turns where the model said "not covered" have no citation and cannot enter the set at all, even though they are the failure the work was trying to fix.
+**偏差是內建的。** 大多數記錄下來的答案，是在檢索只用關鍵字或以關鍵字為主的時期產生的。模型引用過的頁面，必然是在那套較舊設定下檢索到的。因此，這項指標偏袒類似關鍵字檢索的設定，並低估了只有向量搜尋才找得到的頁面。對向量這一半有幫助的改動，效果很可能被低估。模型說「沒有涵蓋」的回合沒有引用，根本不可能進入這個集合，然而那正是這項工作想修正的失敗。
 
-### Changes that moved the metric
+### 有改變指標的改動
 
-| Change | Result in that run | Cost |
+| 改動 | 該次執行的結果 | 代價 |
 | --- | --- | --- |
-| Raise `K` from 3 to 5 | 66.7% (K=3), 68.4% (K=4), 72.6% (K=5) on 753 turns | About 6,600 more input tokens per turn on average; one long-page customer rose from about 23k to 37k |
-| Strip generic question framing before embedding the query (vector half only) | 72.9% to 73.3% on 753 turns: 5 turns rescued, 2 broken | One string transformation |
-| Let a cheap model pick up to 2 pages from a numbered title list and pin them ahead of the ranker output | 75.1% to 77.1% on 764 turns (follow-up turns: 75.3% to 78.2%); 31 rescued, 16 broken; McNemar chi-squared = 4.17 | Median 891 ms, run in parallel with the query embedding; median 1,983 input tokens |
+| 把 `K` 從 3 提高到 5 | 753 個回合：66.7%（K=3）、68.4%（K=4）、72.6%（K=5） | 平均每回合多約 6,600 個輸入 token；一個頁面較長的客戶從約 23k 升到 37k |
+| 嵌入查詢之前，先去掉通用的問句框架（只用於向量這一半） | 753 個回合：72.9% 升到 73.3%：救回 5 個回合，弄壞 2 個 | 一次字串轉換 |
+| 讓便宜的模型從編號的標題清單中最多挑 2 頁，固定在排序器輸出之前 | 764 個回合：75.1% 升到 77.1%（後續回合：75.3% 升到 78.2%）；救回 31 個，弄壞 16 個；McNemar 卡方 = 4.17 | 中位數 891 ms，與查詢嵌入平行執行；輸入 token 中位數 1,983 |
 
-Each row came from a specific failure:
+每一列都來自一個具體的失敗：
 
-- **Why `K` mattered more than expected.** In this deployment, each ranker's list was cut to `K` before fusion. RRF scores rank `r` in each list as 1/(60 + r), so a chunk that appears in both lists receives two contributions and moves ahead of chunks that appear in only one. Chunks found by only one ranker are ordered by their rank in their own list, and the stable sort lets the keyword list win ties. Only when the two lists share no chunks does this produce strict alternation (keyword 1, vector 1, keyword 2, and so on); in that case `K=3` leaves the vector half one slot, and a page that only semantic search can find must be vector rank 1. Overlap breaks the alternation as well as the split. With keyword ranks `[A, B, C, D, E]` and vector ranks `[F, A, G, H, I]`, the fused top 5 is `[A, F, B, C, G]`: the shared chunk `A` comes first, and the keyword-only chunks `B` and `C` are adjacent. RRF guarantees no fixed split, and I did not record how often the top-`K` lists overlapped. The triggering case was a page whose title shared no words with the visitor's question; it ranked 24th in the keyword list, so it could reach the prompt only through the vector list. It needed `K=5`, because at `K=4` the sticky chunk could take the extra slot.
-- **Why question framing hurt vector search.** A query vector represents the whole sentence. With the same production vectors and the same model, the target page ranked first when the query was only the topic word and fourth for the visitor's actual sentence, which wrapped the same word in "What ... do you have?" (你們有哪些…). Most of the bigrams in the longer sentence ask for "a list," so list-like pages won. Stripping a closed list of purely grammatical frames fixed that case. Words that carry intent, such as "how much" or "why," are protected from stripping. Stripping the keyword half as well gained nothing.
-- **Why a page router.** Some questions use words the site never uses. A visitor asked using a general category word, while the relevant page described its offering only in specific terms. The category word appeared zero times in the knowledge base. The page ranked 45th by keywords and only 3rd-4th by vectors, while at `K=5`, with no overlap between the lists, the vector half had two slots. No ranking change can fix a page that neither list ranks highly. Asking a model which pages to read, by number, can.
+- **為什麼 `K` 的影響比預期大。** 在這個部署中，每個排序器的清單會先截斷到 `K`，再做融合。RRF 對每份清單中排名 `r` 的項目給 1/(60 + r) 分，所以同時出現在兩份清單的區塊會得到兩份貢獻，排到只出現在一份清單的區塊之前。只由一個排序器找到的區塊，依它在自己清單中的排名排序；穩定排序則讓關鍵字清單在平手時勝出。只有兩份清單完全沒有共同區塊時，才會產生嚴格的交替（關鍵字 1、向量 1、關鍵字 2，依此類推）；這種情況下，`K=3` 只留給向量這一半一個名額，只有語意搜尋找得到的頁面，就必須是向量排名第 1。重疊既會打破交替，也會打破這種分配。假設關鍵字排名是 `[A, B, C, D, E]`，向量排名是 `[F, A, G, H, I]`，融合後的前 5 名就是 `[A, F, B, C, G]`：共同的區塊 `A` 排第一，只在關鍵字清單中的 `B` 與 `C` 相鄰。RRF 不保證任何固定的分配，而我沒有記錄前 `K` 名清單有多常重疊。觸發這件事的案例，是一個標題與訪客問題沒有任何共同字詞的頁面；它在關鍵字清單排第 24，所以只能經由向量清單進入提示詞。它需要 `K=5`，因為 `K=4` 時，黏著區塊可能占掉多出來的名額。
+- **為什麼問句框架會傷害向量搜尋。** 查詢向量代表整個句子。使用同樣的正式環境向量與同一個模型，查詢只有主題詞時，目標頁面排第一；換成訪客實際輸入的句子，也就是把同一個詞包在「你們有哪些…」裡，就變成第四。較長句子的二元組大多是在要「一份清單」，所以類似清單的頁面勝出。去掉一組封閉的純語法框架，就修好了這個案例。帶有意圖的字詞，例如「多少錢」或「為什麼」，則受到保護，不會去掉。對關鍵字這一半也做同樣處理，則沒有任何增益。
+- **為什麼需要頁面路由器。** 有些問題會用到網站上從不使用的字詞。有位訪客用了籠統的類別詞提問，而相關頁面只用具體的名稱描述所提供的東西。那個類別詞在知識庫中出現零次。該頁面的關鍵字排名是第 45，向量排名也只有第 3-4，而在 `K=5` 且兩份清單沒有重疊的情況下，向量這一半只有兩個名額。兩份清單都排不高的頁面，再怎麼改排序也救不了。請模型依編號指出該讀哪些頁面，則可以。
 
-### Directions the measurement rejected
+### 測量結果否決的方向
 
-| Idea | What was measured | Result |
+| 構想 | 測量了什麼 | 結果 |
 | --- | --- | --- |
-| IDF weighting in keyword scoring (seven variants) | Agreement between the rankers: whether the vector ranker's top-1 chunk appeared in the keyword top 3, on 912 real questions | Every variant agreed less often than no IDF (best 39.5% vs 39.9%). Hard-cutting frequent bigrams raised "no chunk retrieved" turns from 5.6% to 14.9% |
-| Reallocating hybrid slots (three strategies, such as vector-first or yielding when keyword rank 1 has no title match) | Cited-page metric at each `K` | None beat plain RRF at any `K`. On the 234 turns the yielding strategy targeted, it scored 69.7% vs 73.1% |
-| Having a model rewrite the query, then rerunning the ranker | Cited-page metric, 779 turns | 73.3% (both halves) and 73.0% (keyword only), both below baseline. Vector-only reached 76.6% but was not significant (chi-squared = 2.42) and broke answers that had been right |
-| Router pin depth | Cited-page metric | Pin 1: 75.4%. Pin 3: 75.4%. Router replacing the whole list: 73.8%. Only 2 pins won |
-| Giving each picked page one chunk before any page gets a second | Cited-page metric | 77.1% to 76.3%, net -6 turns |
+| 在關鍵字計分中加入 IDF 權重（七種變體） | 排序器之間的一致程度：在 912 個真實問題上，向量排序器的第 1 名區塊是否出現在關鍵字前 3 名 | 每種變體的一致率都低於不用 IDF（最好的是 39.5% 對 39.9%）。直接砍掉高頻二元組，使「沒有檢索到任何區塊」的回合從 5.6% 升到 14.9% |
+| 重新分配混合檢索的名額（三種策略，例如向量優先，或在關鍵字第 1 名沒有標題符合時讓位） | 各個 `K` 下的被引用頁面指標 | 不論 `K` 是多少，都沒有勝過單純的 RRF。在讓位策略所針對的 234 個回合上，它的得分是 69.7%，對 73.1% |
+| 讓模型改寫查詢，再重新執行排序器 | 被引用頁面指標，779 個回合 | 73.3%（兩半都用）與 73.0%（只用於關鍵字），都低於基準線。只用於向量達到 76.6%，但不顯著（卡方 = 2.42），而且弄壞了原本正確的答案 |
+| 路由器固定的頁數 | 被引用頁面指標 | 固定 1 頁：75.4%。固定 3 頁：75.4%。路由器取代整份清單：73.8%。只有固定 2 頁勝出 |
+| 先讓每個選中的頁面各得一個區塊，再給任何頁面第二個 | 被引用頁面指標 | 77.1% 降到 76.3%，淨減 6 個回合 |
 
-The IDF result needs a narrower reading than "IDF hurts." The measurement compared two rankers. It shows that, in this setup, IDF made the keyword ranking agree less often with the vector ranker's top result. It does not show that IDF lowered relevance, because the vector ranker's top result is not a relevance label. My hypothesis for the lower agreement is that the assumption "rare means informative" fits Chinese character bigrams poorly: fragments that cross a word boundary, such as 到一, formed from the end of one word and the start of the next, are rare and therefore receive high IDF. The knowledge bases are also small and homogeneous; a word that appears on 90% of one site's pages still distinguishes the remaining 10%. Whether word segmentation would change the result is untested. The hard-cut variant's effect is more direct: it left more turns with no chunk at all.
+IDF 的結果，需要比「IDF 有害」更狹義的解讀。這項測量比較的是兩個排序器。它顯示的是，在這個設定下，IDF 讓關鍵字排名與向量排序器的第一名更少一致。它並未顯示 IDF 降低了相關性，因為向量排序器的第一名並不是相關性標籤。對於一致率較低，我的假設是「罕見就代表有資訊量」這項前提不太適合中文字元二元組：跨越詞界的片段，例如由前一個詞的詞尾與後一個詞的詞首組成的「到一」，十分罕見，因此得到很高的 IDF。而且這些知識庫規模小又同質；在某個網站 90% 的頁面上都出現的字詞，仍能區分出其餘的 10%。斷詞是否會改變結果，則沒有測試過。直接砍掉的變體，影響更為直接：它讓更多回合完全沒有任何區塊。
 
-The query-rewrite failure was instructive in a different way. The rewrites themselves were reasonable. Feeding them back into the ranker gave an already-correct ranking another roll of the dice. A question that named both a place and a category was rewritten into keywords. The rewritten query pulled in a page about a different place whose title literally contained the category word, displacing the correct page. Pinning the pages the model named, instead of rewriting the query, kept that judgment without re-ranking.
+查詢改寫的失敗，則以另一種方式帶來啟發。改寫本身是合理的。但把改寫後的查詢餵回排序器，等於讓原本已經正確的排名再擲一次骰子。有個同時提到地點與類別的問題，改寫成關鍵字後，拉進了一個介紹另一個地點的頁面，只因為它的標題正好含有那個類別詞，結果擠掉了正確的頁面。改成把模型指名的頁面固定住，而不改寫查詢，就能保留那份判斷，又不必重新排序。
 
-### A gain that shrank after code review
+### 程式碼審查後縮水的增益
 
-The first measurement of the page router reported 78.8% (40 turns rescued, 12 broken, chi-squared = 14.0). Code review then found two problems in the implementation that had been measured:
+頁面路由器的第一次測量回報 78.8%（救回 40 個回合，弄壞 12 個，卡方 = 14.0）。接著，程式碼審查在受測的實作中發現兩個問題：
 
-1. When the router pinned pages, the sticky chunk landed at position 19 of a deeper candidate list and was never reached by the fill loop. Follow-up turns with router picks, the feature's main use, silently lost the previous-topic page.
-2. Passing deeper candidate lists into RRF changed the ranking even when nothing was pinned. A chunk at keyword rank 8 and vector rank 8 (1/68 + 1/68) beat a chunk ranked first in only one list (1/61). The supposedly unchanged no-pin path dropped from 75.1% to 73.3%.
+1. 路由器固定頁面時，黏著區塊會落在較深候選清單的第 19 位，填充迴圈根本走不到那裡。有路由器選頁的後續回合，也就是這項功能的主要用途，就無聲地失去了前一個主題的頁面。
+2. 把較深的候選清單傳入 RRF，即使沒有固定任何頁面，也會改變排名。關鍵字與向量都排第 8 的區塊（1/68 + 1/68），會勝過只在一份清單中排第一的區塊（1/61）。照理說沒有變動的「不固定頁面」路徑，從 75.1% 降到 73.3%。
 
-After both were fixed, the remeasured result was 77.1%: 31 rescued, 16 broken, chi-squared = 4.17. The honest gain was about 2.0 points, not 3.7. A test now asserts that the output does not depend on how deep the caller retrieves.
+兩者都修好之後，重新測量的結果是 77.1%：救回 31 個，弄壞 16 個，卡方 = 4.17。誠實的增益約為 2.0 個百分點，而不是 3.7。現在有一項測試會斷言，輸出不取決於呼叫端檢索得多深。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-- **A cost cut is also a retrieval change.** Reducing `K` from 5 to 3 looked like a pure cost saving. With each list cut to `K` before fusion, it left a page found only by vector search one slot whenever the two lists did not overlap. The cost was measured carefully; the retrieval consequence was not measured at all.
-- **Know how the merge allocates slots before tuning `K`.** RRF does not give each ranker a fixed share: candidates found by both rankers move up, and the rest are ordered by their rank in their own list. Only in the no-overlap case does that become strict alternation, where "top 5" from a fused list is two or three slots per ranker, not five chances for each.
-- **Log-derived proxies make measurement possible, but they inherit the old system's choices.** Without relevance labels, "was the previously cited page retrieved?" was the cheapest available signal. Its direction of bias should be stated next to every result.
-- **Report rescued and broken turns, not just the net rate.** Every change that helped also broke some turns: 5 vs 2, and 31 vs 16. The paired counts and the McNemar test showed which net gains could be noise.
-- **Re-measure after review changes the code.** The number in the first commit described an implementation that review later changed. Keeping the corrected number, rather than the first one, mattered more than the feature.
-- **Record rejected ideas with their numbers.** Several rejected directions, especially IDF and query rewriting, are common recommendations. Writing down what was measured, how each idea did on that measure, and which explanations are still hypotheses helps the next person decide whether a retest is worth running, rather than relying on intuition either way.
+- **降低成本，也是在改變檢索。** 把 `K` 從 5 減到 3，看起來純粹是節省成本。但因為每份清單在融合前就截斷到 `K`，只要兩份清單沒有重疊，只有向量搜尋找得到的頁面就只剩一個名額。成本經過仔細測量；對檢索的影響則完全沒有測量。
+- **調整 `K` 之前，先弄清楚合併如何分配名額。** RRF 不會給每個排序器固定的份額：兩個排序器都找到的候選會往前移，其餘則依在自己清單中的排名排序。只有在沒有重疊時，才會變成嚴格的交替；這時融合清單的「前 5 名」代表每個排序器有兩到三個名額，而不是各有五次機會。
+- **從日誌推導的替代指標讓測量成為可能，但也承襲了舊系統的選擇。** 沒有相關性標籤時，「先前引用的頁面有沒有檢索到？」是手邊成本最低的訊號。它的偏差方向應該寫在每項結果旁邊。
+- **回報救回與弄壞的回合數，而不只是淨比率。** 每項有幫助的改動也都弄壞了一些回合：5 對 2，以及 31 對 16。成對的計數與 McNemar 檢定，顯示出哪些淨增益可能只是雜訊。
+- **審查改了程式碼之後，要重新測量。** 第一個 commit 中的數字，描述的是後來經審查改掉的實作。保留修正後的數字而不是第一個數字，比功能本身更重要。
+- **把否決的構想連同數字一起記錄下來。** 好幾個遭否決的方向，尤其是 IDF 與查詢改寫，都是常見的建議。寫下測量了什麼、每個構想在該項測量上的表現，以及哪些解釋仍是假設，可以幫助下一個人判斷值不值得重新測試，而不是單憑直覺贊成或反對。
 
-## Course connections
+## 課程連結
 
-[Lecture 3](../lectures/03-rag-and-agents.md#hybrid-search-and-reranking) presents hybrid search as combining exact-term and semantic signals. This case adds an operational detail the slides do not address: with RRF and a small `K`, the overlap between the two lists and the tie-breaking order determine how many slots a page found by only one signal can receive. My interpretation is that fusion parameters belong in the retrieval evaluation, not only in the cost budget.
+[第 3 講](../lectures/03-rag-and-agents.md#hybrid-search-and-reranking)把混合搜尋描述為結合精確詞彙與語意訊號。這個案例補充了投影片沒有談到的一個運作細節：使用 RRF 且 `K` 很小時，兩份清單的重疊程度與平手時的排序規則，會決定只由一種訊號找到的頁面能得到多少名額。我的解讀是，融合參數應該納入檢索評估，而不只是成本預算。
 
-The lecture's question of [what a better retriever means](../lectures/03-rag-and-agents.md#what-does-a-better-retriever-mean) appears here as a choice of proxy. The cited-page metric measures whether a page appears in the prompt, not whether the final answer is correct. [Retrieval evaluation and answer grounding](../concepts/retrieval-evaluation-and-grounding.md) separates those levels. This case measured only the first level.
+課堂提出的問題「[更好的檢索器是什麼意思](../lectures/03-rag-and-agents.md#what-does-a-better-retriever-mean)」，在這裡變成了替代指標的選擇。被引用頁面指標衡量的是頁面有沒有出現在提示詞中，而不是最終答案是否正確。[檢索評估與答案依據](../concepts/retrieval-evaluation-and-grounding.md)把這些層級分開。這個案例只測量了第一個層級。
 
-[Lecture 3's BM25 baseline](../lectures/03-rag-and-agents.md#bm25-a-strong-exact-term-baseline) relies on IDF. The IDF variants here do not contradict the course: they measured agreement with the vector ranker, not relevance. My hypothesis is that the term unit matters, because character bigrams in unsegmented Chinese may not satisfy the assumption that rare terms are informative. That remains untested.
+[第 3 講的 BM25 基準線](../lectures/03-rag-and-agents.md#bm25-a-strong-exact-term-baseline)依賴 IDF。這裡的 IDF 變體與課程並不矛盾：它們測量的是與向量排序器的一致程度，而不是相關性。我的假設是詞彙單位很重要，因為未斷詞中文的字元二元組，可能不符合「罕見詞有資訊量」的前提。這一點仍未測試。
 
-The shrinking router gain connects to [reproducible and honest evaluation](../concepts/reproducible-and-honest-evaluation.md) and to [Lecture 13's call to keep testing distinct from optimization](../lectures/13-evaluation-fundamentals-and-benchmark-design.md#honest-keep-testing-distinct-from-optimization). The same eval set was used to choose among variants, such as the pin depth, and to report the winner. This is the overfitting risk the course describes, and the limits below acknowledge it.
+路由器增益縮水這件事，連結到[可重現且誠實的評估](../concepts/reproducible-and-honest-evaluation.md)，以及[第 13 講要求把測試與最佳化分開](../lectures/13-evaluation-fundamentals-and-benchmark-design.md#honest-keep-testing-distinct-from-optimization)。同一個評估集既用來在各種變體之間選擇，例如固定頁數，又用來報告勝出者。這正是課程描述的過度擬合風險，下方的限制也承認了這一點。
 
-## Limits and open questions
+## 限制與未解問題
 
-- **No held-out set.** Variants such as the pin depth were selected on the same turns used to report them. A fresh window of logs would give a less biased estimate.
-- **The proxy is not answer quality.** A cited page in the prompt does not guarantee a correct answer, and the logged model may have cited a plausible but wrong page. Turns with no citation, including "not covered" failures, are excluded by construction.
-- **The bias favors keyword-like retrieval.** Vector-oriented changes are probably understated. How large the effect is, I do not know.
-- **The IDF comparison measured ranker agreement.** It used the vector ranker's top result as the reference, so it cannot show whether IDF helped or hurt relevance.
-- **Baselines differ across runs.** The eval sets changed between runs, so rows from different runs should not be compared directly.
-- **One small model, one language.** Results come from one deployment and one low-cost hosted model. Larger knowledge bases or segmented languages may behave differently.
-- **Open question:** would a small set of human-labeled relevance judgments, even 100 turns, reorder any of these decisions? I have not built one.
+- **沒有保留集。** 固定頁數等變體，是在用來報告結果的同一批回合上選出來的。改用一段全新期間的日誌，估計的偏差會較小。
+- **替代指標不等於答案品質。** 被引用的頁面在提示詞中，不保證答案正確；而且當初記錄的模型，也可能引用了看似合理卻錯誤的頁面。沒有引用的回合，包括「沒有涵蓋」的失敗，在設計上就排除在外。
+- **偏差有利於類似關鍵字的檢索。** 針對向量的改動，效果很可能被低估。影響有多大，我不知道。
+- **IDF 的比較測量的是排序器之間的一致程度。** 它以向量排序器的第一名為參考，所以無法顯示 IDF 對相關性是有幫助還是有害。
+- **各次執行的基準線不同。** 評估集在各次執行之間有變動，所以不應直接比較來自不同執行的各列。
+- **一個小模型，一種語言。** 結果來自單一部署與單一低成本託管模型。較大的知識庫，或有斷詞的語言，表現可能不同。
+- **未解問題**：一小組人工標註的相關性判斷，哪怕只有 100 個回合，會不會改變上述任何決策的順序？我還沒有建立這樣的資料。

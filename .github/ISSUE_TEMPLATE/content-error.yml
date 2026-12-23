@@ -1,26 +1,26 @@
-name: Fix an error or outdated information
-description: Something in a lecture guide, concept page, or field note is wrong, unclear, or no longer matches the course.
+name: 修正錯誤、翻譯或過時資訊
+description: 課堂導讀、概念頁或實務筆記中有錯誤、譯文不當、說明不清，或已與課程不符的內容。
 labels: ["documentation"]
 body:
   - type: input
     id: page
     attributes:
-      label: Page
-      description: Link to the page, ideally to the section.
-      placeholder: https://github.com/bohr109/cs329z-learning-notes/blob/main/lectures/03-rag-and-agents.md#...
+      label: 頁面
+      description: 頁面連結，最好直接連到該段落。
+      placeholder: https://github.com/avseq1234/cs329z-learning-notes-zh-TW/blob/main/lectures/03-rag-and-agents.md#...
     validations:
       required: true
   - type: textarea
     id: problem
     attributes:
-      label: What's wrong?
-      description: Quote the sentence or describe the figure, and say what should change.
+      label: 哪裡有問題？
+      description: 引用該句子或描述該圖，並說明應該如何修改。
     validations:
       required: true
   - type: textarea
     id: source
     attributes:
-      label: Source
-      description: Where the correct information comes from, such as a slide with its PDF page, a recording timestamp, or a paper.
+      label: 來源
+      description: 正確資訊的出處，例如英文原文、投影片與其 PDF 頁碼、錄影時間戳記或論文。
     validations:
       required: false

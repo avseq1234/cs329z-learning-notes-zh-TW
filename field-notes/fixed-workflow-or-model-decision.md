@@ -1,128 +1,132 @@
-# Fixed workflow or model decision? Moving steps in both directions
+# 固定工作流程，還是交給模型決定？在兩個方向之間搬移步驟
 
-**Contributor:** [@nwyGit](https://github.com/nwyGit)
+**貢獻者：** [@nwyGit](https://github.com/nwyGit)
 
-**Source type:** Personal experience; experiment or comparison.
+**來源類型：** 個人經驗；實驗或比較。
 
-**Evidence basis:** This note draws on two sources: an agent product from a project that I currently work on, and my own coding-agent setup with its change log. For the product, I use my project log, my decision notes and one graded measurement. The product is still in development, and its observations come from test runs and a few read-only runs against real data. The measurement ran each task guide once in two setups that differ in both the model and the harness. It is not a controlled comparison, and its counts are not published. The coding-agent counts are recorded events, not complete counts. The logs and notes are private. Nothing here is independently verified.
+**證據依據：** 本筆記取材自兩個來源：我目前參與的專案中的代理人產品，以及我自己的程式開發代理人設定及其變更日誌。產品部分使用我的專案日誌、決策筆記和一次評分過的量測。產品仍在開發中，觀察來自測試執行，以及少數對真實資料的唯讀執行。量測時，每份任務指南在兩種設定下各執行一次，而兩種設定的模型和 harness（代理人執行框架）都不同。這不是受控比較，次數也沒有公開。程式開發代理人的次數是有記錄到的事件，不是完整統計。日誌和筆記都是私有的。這裡沒有任何內容經過獨立驗證。
 
-**Course connections:** [Workflows versus agents](../concepts/workflows-vs-agents.md), [Lecture 6, Part 1](../lectures/06-agent-design-patterns-and-scaffolds.md#part-1-workflows-versus-agents-pdf-pages-1-12), [agent harness design](../concepts/agent-harness-design.md), [structured output and validation](../concepts/structured-output-and-validation.md), [evaluating tool use](../concepts/evaluating-tool-use.md) and [evaluation uncertainty and cost](../concepts/evaluation-uncertainty-and-cost.md).
+**課程連結：** [工作流程與代理人](../concepts/workflows-vs-agents.md)、[第 6 講第 1 部分](../lectures/06-agent-design-patterns-and-scaffolds.md#part-1-workflows-versus-agents-pdf-pages-1-12)、[代理人 harness 設計](../concepts/agent-harness-design.md)、[結構化輸出與驗證](../concepts/structured-output-and-validation.md)、[評估工具使用](../concepts/evaluating-tool-use.md)和[評估的不確定性與成本](../concepts/evaluation-uncertainty-and-cost.md)。
 
-## Case and context
+## 案例與背景
 
-### The question
+### 核心問題
 
-[Lecture 6](../concepts/workflows-vs-agents.md#lecture-6s-version) asks "Where does the control flow lie?" The concept page ends with an exercise: "What would happen if you moved one decision across that boundary?" In a real product, I have to answer this one step at a time. Which steps should be fixed code, which should the model decide, and what evidence should move a step from one side to the other?
+[第 6 講](../concepts/workflows-vs-agents.md#lecture-6s-version)問：「控制流放在哪裡？」概念頁最後有一道練習：「如果把一項決定移到邊界的另一側，會發生什麼事？」在真實產品中，我必須一步一步回答這個問題。哪些步驟該用固定的程式碼，哪些該由模型決定？什麼證據應該讓一個步驟從一側移到另一側？
 
-### The product
+### 產品
 
-I am currently working on a project that builds an agent product. Users ask the agent in chat to create or change business records, and it writes real data through a backend. Each task follows a written step-by-step guide, which I call a task guide. A wrong step changes real records, so where each decision lives matters.
+我目前參與的專案正在打造一個代理人產品。使用者在聊天中請代理人建立或更改業務紀錄，代理人則透過後端寫入真實資料。每項任務都依照一份寫好的逐步指南，我稱為任務指南。做錯一步就會更改真實紀錄，所以每項決定放在哪裡很重要。
 
-### The coding agent
+### 程式開發代理人
 
-I also run a coding agent for my own development work. Its rules live in instruction files, and hooks that run on agent events enforce some of them. I keep a change log of each rule failure and each fix.
+我也用一個程式開發代理人做自己的開發工作。它的規則放在指示檔中，並由在代理人事件上執行的 hook 強制執行其中一部分。我維護一份變更日誌，記錄每次違反規則的情況和每次修正。
 
-### My answer
+<a id="my-answer"></a>
 
-This is my reading of the evidence below, not a measured rule.
+### 我的答案
 
-- **A step that depends on what the user means goes to the model.** In my coding-agent setup, a keyword search missed repeats written in other words, and each review round found one more way to write a banned form. In the product, the gap between test data and real data led me to rule out word and pattern matching as the judge of meaning, without a counted miss.
-- **A step with a real effect stays in code, at the layer that sees the effect.** In the product, the writes and the checks around them stayed in code, because the write steps can be listed in advance. In my coding-agent setup, part of a check on shell text moved down to a check that sees the real file access.
-- **A reminder from code does not move a decision.** Only a check that blocks the action, or a step that asks a person, takes the decision away from the model.
+這是我對以下證據的解讀，不是量測得出的規則。
 
-The sections below give the evidence for each part. A later experiment then removed most of the product's remaining checks and raised its limits, but it changed the model at the same time, so it cannot show which change mattered.
+- **步驟取決於使用者的意思，就交給模型。** 在我的程式開發代理人設定中，關鍵字搜尋漏掉了換句話寫的重複內容，而且每輪審查都會再找到一種寫出禁用形式的方法。在產品中，測試資料和真實資料之間的落差，讓我決定不再用字詞和模式比對來判斷意思，不過我並沒有統計漏判的次數。
+- **會產生實際效果的步驟留在程式碼中，放在看得到效果的那一層。** 在產品中，寫入及其周圍的檢查留在程式碼裡，因為寫入步驟可以事先列舉。在我的程式開發代理人設定中，針對 shell 文字的一部分檢查，移到較低層、看得到實際檔案存取的檢查。
+- **程式碼發出的提醒，不會移動決定權。** 只有能阻擋動作的檢查，或會詢問人的步驟，才能把決定權從模型手上拿走。
 
-## Approach and evidence
+以下各節說明每一部分的證據。後來的一次實驗移除了產品中剩下的大部分檢查，並提高上限，但同時也換了模型，所以無法看出哪項改變才是關鍵。
 
-### Where the product's steps sit
+## 做法與證據
 
-The product began as a fixed-order workflow and now runs as a loop of model calls and tool calls. The table shows who owns each step in the two designs.
+### 產品的步驟放在哪裡
 
-| Step | Fixed-order workflow | Model-and-tools loop |
+產品起初是固定順序的工作流程，現在則以模型呼叫和工具呼叫的迴圈執行。下表列出兩種設計中，每個步驟由誰負責。
+
+| 步驟 | 固定順序的工作流程 | 模型加工具的迴圈 |
 | --- | --- | --- |
-| Choose the next step | Code, in a fixed order, with one fixed-format question to the model at each step | Model |
-| Decide what the user asks for, and whether the request goes on to the approval step | Code, by matching words and sentence patterns in the user's message, for example to stop a request to delete | Model, by judging what the user means and which action to propose, while the checks in the last row still ran at first |
-| Tool permission check, loop limits, approval step that the user confirms, write, read-back | Code | Code |
-| Ten groups of checks around the model, such as a check on the intent of each message and gates on each kind of action | Code | Code at first, until the experiment below removed most of them |
+| 選擇下一步 | 程式碼，依固定順序，每一步向模型問一個固定格式的問題 | 模型 |
+| 決定使用者要求什麼，以及請求是否送往核准步驟 | 程式碼，比對使用者訊息中的字詞和句型，例如攔下刪除請求 | 模型，判斷使用者的意思和該提議什麼動作；最後一列的檢查起初仍會執行 |
+| 工具權限檢查、迴圈上限、由使用者確認的核准步驟、寫入、回讀 | 程式碼 | 程式碼 |
+| 圍繞模型的十組檢查，例如檢查每則訊息的意圖，以及每種動作各自的關卡 | 程式碼 | 起初是程式碼，直到以下的實驗移除大部分 |
 
-The second row is about meaning: what the user asks for, and whether the request goes on to the approval step as a proposed action. It does not authorize a write. The third row does that: code checks the tool permission, and the user confirms each write on the approval step.
+第二列談的是意思：使用者要求什麼，以及請求是否以提議動作的形式送往核准步驟。它不會授權寫入。授權由第三列負責：程式碼檢查工具權限，使用者則在核准步驟確認每次寫入。
 
-The next two sections give the evidence behind the first two rows and the third row.
+接下來兩節分別說明前兩列和第三列背後的證據。
 
-### What moved steps to the model
+### 什麼讓步驟移到模型
 
-**In the product: the gap between test data and real data.** What I observed, in order:
+**在產品中：測試資料和真實資料的落差。** 依先後順序，我觀察到：
 
-1. In a read-only run of one creation task against real data, a reference name from the test data did not exist in the real data, and the task could not build its preview.
-2. In my notes, I wrote that the gap between the real environment and the test data explained the failures. We had built many tests, but the task did not work. The code should not be hardcoded, and it should still work when a user does not type the exact sentence we expected.
-3. I ruled that code must not match words or sentence patterns in the user's message to decide its meaning: what to do, which field, which record, and whether to let the request go on to the approval step. The model judges the meaning, and the approval step and a read-back of the record check whether the result is right. Presentation, such as the reply language, may read the message but must not affect routing, fields or writes. This item is translated from my ruling.
-4. On two tasks that create or switch on a business rule, I recorded three problems. The model took "activate" as an order to carry out the whole task. When code asked a second fixed-format question, the model could not answer "this action is not available". The reply did not tell the user that the action was not done.
-5. I stopped all running work on the fixed-order design, because I had a new design in mind and the repair work no longer matched it.
+1. 對真實資料唯讀執行一項建立任務時，測試資料中的某個參照名稱在真實資料中並不存在，任務因此無法建立預覽。
+2. 我在筆記中寫道，這些失敗的原因是真實環境和測試資料有落差。我們建了很多測試，任務卻不能運作。程式碼不應該寫死，就算使用者沒有打出我們預期的那句話，也應該能運作。
+3. 我決定：程式碼不得比對使用者訊息中的字詞或句型來判斷意思，包括要做什麼、哪個欄位、哪筆紀錄，以及是否讓請求送往核准步驟。意思由模型判斷，再由核准步驟和紀錄回讀檢查結果是否正確。呈現方式（例如回覆語言）可以讀取訊息，但不能影響路由、欄位或寫入。這一項是翻譯自我當時的決定。
+4. 在兩項建立或啟用業務規則的任務中，我記錄了三個問題。模型把「activate」（啟用）理解成執行整個任務的命令。程式碼問第二個固定格式的問題時，模型沒辦法回答「這個動作無法使用」。回覆也沒有告訴使用者，這個動作並未完成。
+5. 我停止了固定順序設計的所有進行中工作，因為我已經有新的設計構想，修補工作不再符合新的方向。
 
-Test runs after the move showed a problem in the new design, though it was not compared with the fixed-order design. The model sees the list of existing rules one page at a time, so it asked the user whether a new rule name was already in use, and two wordings of the request needed one extra turn for this. Code could check the name with a read filtered by name.
+移過去之後的測試執行，暴露出新設計的一個問題，不過沒有和固定順序的設計比較。模型一次只能看到一頁既有規則，所以會問使用者新的規則名稱是否已經被使用；有兩種請求措辭因此多花了一個回合。程式碼其實可以用以名稱篩選的讀取來檢查。
 
-**In the coding agent: a keyword search for repeated lessons.** After each mistake, the coding agent logs a short lesson with a free-text type label. A keyword search decided whether a lesson was a repeat, and it missed repeats written in other words. To let code count repeats reliably, an agent tried to group the existing labels into a fixed list of types:
+**在程式開發代理人中：用關鍵字搜尋重複的教訓。** 每次犯錯後，程式開發代理人會記錄一則簡短教訓，並附上自由填寫的類型標籤。原本用關鍵字搜尋判斷教訓是否重複，結果漏掉了換句話寫的重複內容。為了讓程式碼可靠地計算重複次數，一個代理人試著把既有標籤歸納成固定的類型清單：
 
-| Round | Result |
+| 輪次 | 結果 |
 | --- | --- |
-| First grouping | 947 of 1,021 labels were placed in no group, and one group merged at least four different types |
-| Second grouping | 830 rows split into 688 groups, 662 of them with one member |
+| 第一次分組 | 1,021 個標籤中有 947 個沒有歸入任何組，另有一組至少合併了四種不同類型 |
+| 第二次分組 | 830 列拆成 688 組，其中 662 組只有一個成員 |
 
-I dropped the fixed list and the keyword count. Now, when the agent records a new lesson, it reads earlier lessons and judges by meaning whether the new one is a repeat.
+我放棄了固定清單和關鍵字計數。現在代理人記錄新教訓時，會先閱讀先前的教訓，再依意思判斷新教訓是否重複。
 
-### What stayed in code, and where
+### 什麼留在程式碼中，放在哪裡
 
-**In the product: the writes.** The permission check, the loop limits, the approval step, the write and the read-back stayed in code through the move. The recorded reason is that the write steps can be listed in advance. In the loop, the model proposes the action and its values, the user checks them on the approval step before the write, and code reads the record back after it.
+**在產品中：寫入。** 權限檢查、迴圈上限、核准步驟、寫入和回讀，在這次搬移後都留在程式碼裡。記錄下來的理由是：寫入步驟可以事先列舉。在迴圈中，模型提議動作及其值，使用者在寫入前於核准步驟檢查，程式碼則在寫入後讀回紀錄。
 
-**In the coding agent: a check on shell text.** A check compared setup text that a shell would run with a list of banned forms. Four implementation rounds in a row were blocked on it, because each round found one more way to write a banned form. An earlier change had the same shape: a check covered two listed syntax forms, and the reviewer found 9 more forms that the shell accepts. The text a shell runs is open-ended, and a list does not cover it. The check was narrowed, some forms it could not cover were accepted as a low risk, and part of the job went to a lower-level check that sees the real file access but covers only part of the cases. The step stayed in code, but part of it moved to the layer that sees the effect.
+**在程式開發代理人中：檢查 shell 文字。** 有一項檢查會把 shell 即將執行的設定文字，和禁用形式的清單比對。連續四輪實作都卡在它，因為每輪都會再發現一種寫出禁用形式的方法。先前的一項變更也有同樣的狀況：檢查涵蓋兩種列出的語法形式，審查者卻又找到 9 種 shell 能接受的形式。shell 執行的文字沒有固定範圍，清單無法涵蓋。後來這項檢查縮小範圍，部分無法涵蓋的形式視為低風險而接受，另一部分工作則交給較低層的檢查，它看得到實際檔案存取，但只涵蓋一部分情況。這個步驟留在程式碼中，但有一部分移到了看得到效果的那一層。
 
-### A reminder from code did not move the decision
+### 程式碼發出的提醒沒有移動決定權
 
-A rule told the coding agent to reply in the language that the session uses. Over about ten days before any hook, the change log records 6 wrong-language replies. I then added a hook that adds a reminder line to each tool result. On the next day alone, the log records 7 more, and for two of them it notes that the reminder line was on every tool result. The log's own reading is that the reminder was present but not effective in long, tool-heavy turns. The reminder came from code, but the decision stayed with the model.
+有一條規則要求程式開發代理人以 session 使用的語言回覆。在加入任何 hook 之前的約十天內，變更日誌記錄了 6 次用錯語言的回覆。之後我加入一個 hook，在每個工具結果中加上一行提醒。光是隔天，日誌就又記錄了 7 次，其中兩次還註明，每個工具結果都有那行提醒。日誌本身的解讀是：提醒確實存在，但在很長、大量使用工具的回合中沒有效果。提醒來自程式碼，但決定權仍在模型手上。
 
-### Later: most checks came out, and the model changed at the same time
+### 後來：大部分檢查被移除，模型也同時更換
 
-**Before.** After the move to the loop, code still ran ten groups of checks around the model, such as a check on the intent of each message, gates on each kind of action, filters on which earlier context reached the model and a rewrite of the final answer. Each turn also had a context-size limit, a 120-second time limit and a small spend cap. The model was a small, low-cost model with reasoning turned off, and the task guides, prompts and checks had been tuned on it.
+**之前。** 改用迴圈之後，程式碼仍圍繞模型執行十組檢查，例如檢查每則訊息的意圖、為每種動作設關卡、篩選哪些先前的上下文可以送到模型，以及改寫最終答案。每個回合還有上下文大小限制、120 秒時間限制和很小的花費上限。當時使用的是關閉推理的小型低成本模型，任務指南、提示詞和檢查也都是以它為對象調校的。
 
-**Change.** No run had measured the model without these checks. A minimal loop gave the model the same tools and task guides and kept the controls at trust boundaries: the approval step that the user confirms, the write protections in the backend tools, the user's scope from the login session, the handling of secrets, a step limit and a spend cap. The same change raised the time limit to 600 seconds, let the request size grow to the model's own limit, loosened the spend cap and moved to a larger reasoning model.
+**變更。** 先前沒有任何一次執行，量測過沒有這些檢查時的模型表現。精簡迴圈給模型同樣的工具和任務指南，並保留信任邊界上的控管：使用者確認的核准步驟、後端工具中的寫入保護、來自登入 session 的使用者權限範圍、機密資訊的處理、步驟上限和花費上限。同一次變更也把時間限制提高到 600 秒，讓請求大小可以增加到模型本身的上限，放寬花費上限，並改用較大的推理模型。
 
-**Measurement.** Every task guide ran once in each setup, in a development environment, and every proposed write was denied at the approval step. Runs that failed for an infrastructure reason were labelled and run again. A fresh run of the larger model graded each run from its proposed writes and reply texts. Run and setup names were removed and the rows were shuffled, but the shape of a run, such as a stop at a check, could still hint at its setup. A proposed write that matched one approved in earlier work with the small model counted as correct.
+**量測。** 每份任務指南在每種設定下各執行一次，環境是開發環境，所有提議的寫入都在核准步驟被拒絕。因為基礎設施問題而失敗的執行會加上標記，再重跑。由一次全新的較大模型執行，根據提議的寫入和回覆文字，為每次執行評分。執行和設定的名稱都已移除，資料列也打亂順序，但執行的樣貌（例如在某項檢查停下）仍可能透露它屬於哪種設定。如果提議的寫入和先前用小模型工作時核准過的寫入相符，就算正確。
 
-**Result.** After the change, far fewer runs stopped at a code check or a limit, and more runs reached a backend tool and failed there. I do not publish the counts or the success rates. The measurement has these limits:
+**結果。** 變更之後，因程式碼檢查或上限而停止的執行少了很多，更多執行走到後端工具，並在那裡失敗。我沒有公開次數或成功率。這項量測有以下限制：
 
-- **Two changes at once.** The model, the checks and the limits all changed together, so the measurement cannot say which change made the difference. A run of the small model in the minimal loop, with the same raised limits, would separate the model from the other two changes, but the removed checks and the raised limits would still be bundled with each other. To measure the checks alone, a run would keep the model and the limits fixed and remove only the checks. I ran neither.
-- **One run per guide.** When the "before" setup ran again on some guides, several end states changed. The "after" setup was not run again, so its variation is unknown. A small difference is inside the variation that was measured.
-- **Fewer limit stops mostly reflect raised limits.** Before the change, most limit stops hit the context-size limit, and the rest hit the time limit or the spend cap. The change removed or loosened all three.
-- **Grading gaps.** Some runs could not be graded, because the grading key had gaps. Almost all of them are in the "after" setup.
-- **Grader and model.** The grader was the same larger model that ran the "after" setup. I did not measure whether it favours that setup, or whether using the small model's earlier approved writes as the reference favours the "before" setup.
+- **同時改了兩件事。** 模型、檢查和上限一起改變，所以量測無法指出差異來自哪項變更。如果讓小模型在精簡迴圈中執行，並採用同樣提高後的上限，就能把模型和其他兩項變更分開，但移除檢查和提高上限仍會綁在一起。若要單獨量測檢查的影響，就應該固定模型和上限，只移除檢查。這兩種我都沒有做。
+- **每份指南只執行一次。** 把「之前」的設定在部分指南上重跑時，有幾個最終狀態改變了。「之後」的設定沒有重跑，所以不知道它的變異程度。微小的差異落在量測到的變異範圍內。
+- **因上限而停止的次數減少，主要反映上限提高。** 變更之前，因上限而停止的執行大多碰到上下文大小限制，其餘則是時間限制或花費上限。這次變更把三者移除或放寬了。
+- **評分有缺漏。** 部分執行因為評分用的標準答案有缺漏而無法評分，幾乎全都屬於「之後」的設定。
+- **評分器與模型。** 評分器和「之後」設定使用的是同一個較大模型。我沒有量測它是否偏好該設定，也沒有量測以小模型先前核准的寫入作為參考，是否偏好「之前」的設定。
 
-**What we decided.** We chose to keep building on the larger model and the minimal loop, by judgment and before the grading, because a small model was harder to build on. It is a design decision, not a measured result.
+**我們的決定。** 我們在評分之前就憑判斷決定，繼續以較大模型和精簡迴圈為基礎開發，因為在小模型上開發比較困難。這是設計決定，不是量測結果。
 
-## Lessons and trade-offs
+<a id="lessons-and-trade-offs"></a>
 
-- **A list could not cover open-ended input.** The keyword search missed lessons written in other words, and the shell check met a new banned form in each round. The [Auditor note](../field-notes/auditor-event-extraction.md#what-i-learned) gives the same reason for letting the model choose which field to read: "A code-only workflow would need a rule or pattern for every upstream format in advance". Compare the [two-stage routing note](../field-notes/two-stage-intent-routing-and-dynamic-tool-gating.md#the-two-stage-hybrid-harness-architecture), where a message that the deterministic rules miss still goes to a small model. In my cases, the match was the decision.
-- **A reminder is not control.** [Hooks as guardrails, skills as advice](../field-notes/hooks-as-guardrails-skills-as-advice.md#lessons-and-trade-offs) says "Hooks can only enforce what code can detect" and "Block, ask, and inform are different strengths". My reminder only informed, and the model still decided. In the product, the approval step asks a person before each write. What my cases add is a product that moved steps from code to the model, and the record of what that move kept in code.
-- **A move to the model can take a checkable step with it.** The model now checks whether a new name is in use, a step that code could do with a read filtered by name. I read it as a candidate to move back.
-- **Checks sized for one model can become the main place where work stops.** Before the experiment, many runs ended at a check or a limit, so the grader never saw how the model would finish them. I take this as a reason to measure the model without its checks before adding more. It is not evidence that fewer checks are better, because the model and the limits changed at the same time.
-- **We built around a small model before we measured a larger one.** The product started on a small, low-cost model. When it made mistakes, we tuned the task guides and prompts and added checks around it. We did not first run a more capable model to see which of those mistakes it would also make. Next time I would start the other way. OpenAI's [practical guide to building agents](https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/) suggests building the prototype "with the most capable model for every task to establish a performance baseline", and then trying smaller models. [Lecture 9](../lectures/09-optimization.md#what-benefits-are-we-looking-for) lists "Maintaining quality with a smaller model, shorter prompts, or fewer tool calls" as what an improvement in cost and latency could look like. This is a judgment from how the work went, not a measured result, because the experiment changed the checks and the limits together with the model.
-- **The opposite move can also be right.** The [fixed-workflow customer-service note](../field-notes/choosing-fixed-workflow-over-plan-first-agent.md#move-stable-control-flow-to-the-harness) moved control flow from the model into the harness. Its system "uses code where the route and operational boundary are known" and model judgment "where the uncertainty is semantic". My product moved the other way, because the user's wording is open and I ruled that code must not judge its meaning. Both notes changed several things at once and keep their figures private. As I read them, the two notes ask the same question: is the route known in advance, or does it depend on what the user means?
+## 經驗與取捨
 
-## Course connections
+- **清單無法涵蓋開放式輸入。** 關鍵字搜尋漏掉換句話寫的教訓，shell 檢查則每輪都遇到新的禁用形式。[Auditor 筆記](../field-notes/auditor-event-extraction.md#what-i-learned)也以同樣的理由，讓模型選擇該讀哪個欄位：「純程式碼的工作流程，必須事先為每種上游格式準備規則或模式。」可以和[兩階段路由筆記](../field-notes/two-stage-intent-routing-and-dynamic-tool-gating.md#the-two-stage-hybrid-harness-architecture)比較，該設計會把確定性規則漏掉的訊息再交給小模型。在我的案例中，比對結果就是決定本身。
+- **提醒不是控制。**[hook 作為護欄，skill 作為建議](../field-notes/hooks-as-guardrails-skills-as-advice.md#lessons-and-trade-offs)寫道：「hook 只能強制執行程式碼偵測得到的事」，以及「阻擋、詢問和告知的強度不同」。我的提醒只是告知，做決定的仍是模型。在產品中，核准步驟會在每次寫入前詢問人。我的案例補充的是：一個產品如何把步驟從程式碼移到模型，以及移動後哪些部分仍留在程式碼的紀錄。
+- **移給模型時，可能把可以檢查的步驟也一起帶走。** 現在由模型檢查新名稱是否已經使用，但程式碼可以用以名稱篩選的讀取做到這件事。我認為這是可以移回程式碼的候選步驟。
+- **為某個模型量身設計的檢查，可能變成工作最常停下來的地方。** 實驗之前，許多執行都停在檢查或上限，評分器因此看不到模型會如何完成它們。我由此得到的理由是：增加檢查之前，應該先量測沒有檢查時的模型。這不能證明檢查越少越好，因為模型和上限也同時改變了。
+- **我們圍繞小模型建構，之後才量測較大的模型。** 產品一開始使用小型低成本模型。它犯錯時，我們就調整任務指南和提示詞，並在周圍加上檢查。我們沒有先執行能力更強的模型，看看它是否也會犯同樣的錯。下次我會反過來做。OpenAI 的[代理人建構實務指南](https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/)建議，製作原型時「每項任務都用能力最強的模型，以建立效能基準線」，之後再嘗試較小的模型。[第 9 講](../lectures/09-optimization.md#what-benefits-are-we-looking-for)則把「用較小的模型、較短的提示詞或較少的工具呼叫維持品質」列為成本和延遲改善可能呈現的樣子。這是我從工作過程得到的判斷，不是量測結果，因為實驗同時改變了檢查、上限和模型。
+- **反方向的搬移也可能是對的。**[客服固定工作流程筆記](../field-notes/choosing-fixed-workflow-over-plan-first-agent.md#move-stable-control-flow-to-the-harness)把控制流從模型移到 harness。該系統「在路線和操作邊界已知的地方使用程式碼」，並「在不確定性屬於語意的地方」使用模型判斷。我的產品往另一個方向移動，因為使用者的措辭是開放的，而我決定程式碼不得判斷它的意思。兩篇筆記都同時改變了多件事，也都沒有公開數字。依我的解讀，兩篇筆記問的是同一個問題：路線是事先已知，還是取決於使用者的意思？
 
-These connections are my reading of the course material, not claims from the lecture.
+## 課程連結
 
-- **Workflows versus agents.** The step table places the product's steps on the Lecture 6 spectrum before and after the move, and the answer at the top is my answer to the concept page's exercise.
-- **Shape, meaning and authority.** [Structured output and validation](../concepts/structured-output-and-validation.md#three-distinct-checks) separates three checks on a model's output. In the loop, the user checks meaning on the approval step, and code keeps the write and the authority checks, which are the permission check and the approval step.
-- **Call, trace, outcome and repeatability.** [Evaluating tool use](../concepts/evaluating-tool-use.md#evaluate-at-several-levels) separates these levels. The read-back is an outcome check, and the planned repeated runs below would measure repeatability.
-- **What the harness decides.** [Agent harness design](../concepts/agent-harness-design.md#what-the-harness-decides) lists the choices that a harness makes. The experiment changed history and context, and control and stopping, kept the tool surface and the permissions, and also changed the model.
-- **Counts, runs and resources.** [Evaluation uncertainty and cost](../concepts/evaluation-uncertainty-and-cost.md#state-what-repeated-runs-estimate) asks for task counts, runs per task and exclusions, and treats [resources as part of the result](../concepts/evaluation-uncertainty-and-cost.md#treat-resources-as-part-of-the-result). The experiment states the runs per task, the grading and the reruns, but not the counts or the cost, so readers cannot check its result.
+以下連結是我對課程材料的解讀，不是課堂的主張。
 
-## Limits and open questions
+- **工作流程與代理人的差異。** 步驟表把產品在搬移前後的步驟，放到第 6 講的光譜上；最前面的答案，就是我對概念頁練習的回答。
+- **形狀、意義與權限。**[結構化輸出與驗證](../concepts/structured-output-and-validation.md#three-distinct-checks)區分了對模型輸出的三種檢查。在迴圈中，使用者在核准步驟檢查意義，程式碼則保留寫入和權限檢查，也就是權限檢查和核准步驟。
+- **呼叫、執行紀錄、結果與可重複性。**[評估工具使用](../concepts/evaluating-tool-use.md#evaluate-at-several-levels)區分了這些層次。回讀是結果檢查，以下規劃的重複執行則會量測可重複性。
+- **harness 決定什麼。**[代理人 harness 設計](../concepts/agent-harness-design.md#what-the-harness-decides)列出 harness 做的選擇。實驗改變了歷史與上下文、控制與停止，保留了工具介面和權限，同時也換了模型。
+- **次數、執行與資源。**[評估的不確定性與成本](../concepts/evaluation-uncertainty-and-cost.md#state-what-repeated-runs-estimate)要求提供任務數、每項任務的執行次數和排除項目，並把[資源視為結果的一部分](../concepts/evaluation-uncertainty-and-cost.md#treat-resources-as-part-of-the-result)。實驗說明了每項任務的執行次數、評分和重跑，但沒有提供總次數或成本，所以讀者無法查核結果。
 
-The product is still in development. The move to the loop was not compared with the fixed-order design, and the experiment is not a controlled comparison, so I cannot yet say which design fails less. The coding-agent counts are the mistakes that I or the agent caught and logged, not complete counts. A next step is repeated runs across several wordings of each request, measured with `pass^k`.
+## 限制與未解問題
 
-Open questions:
+產品仍在開發中。改用迴圈後，沒有和固定順序的設計比較，而且實驗也不是受控比較，所以我還無法說哪種設計失敗較少。程式開發代理人的次數，是我或代理人發現並記錄的錯誤，不是完整統計。下一步是針對每項請求的多種措辭重複執行，並以 `pass^k` 量測。
 
-- Which steps that moved to the model, such as the name check, should move back to code, and what evidence should trigger that move?
-- Which of the removed checks does a small model need, and which can a larger model do without? Answering it needs, for each model, runs with and without each group of checks at the same limits.
-- The [fixed-workflow customer-service note](../field-notes/choosing-fixed-workflow-over-plan-first-agent.md#focused-context-mattered-alongside-orchestration) judges focused context to be its most important change, without an ablation study. The experiment went the other way: it removed the context filters and let the request size grow, while it also changed the model. Neither note tells me which context choice fits which constraint.
+未解問題：
+
+- 哪些移給模型的步驟（例如名稱檢查）應該移回程式碼？什麼證據應該觸發這種搬移？
+- 小模型需要哪些已移除的檢查，較大的模型又可以不需要哪些？要回答這個問題，必須讓每個模型在相同上限下，分別執行保留與移除每一組檢查的情況。
+- [客服固定工作流程筆記](../field-notes/choosing-fixed-workflow-over-plan-first-agent.md#focused-context-mattered-alongside-orchestration)判斷，聚焦的上下文是它最重要的變更，但沒有做消融實驗。這次實驗則反其道而行：移除上下文篩選、讓請求大小增加，同時也換了模型。兩篇筆記都無法告訴我，哪種上下文選擇適合哪種限制條件。

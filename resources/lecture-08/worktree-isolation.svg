@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="452" viewBox="0 0 640 452" role="img" aria-labelledby="title description">
-  <title id="title">One repository, several worktrees</title>
-  <desc id="description">Git worktrees. One Git repository has three worktree folders, each with its own branch checked out: a bugfix branch, the main branch, and a feature branch. Below, the commit graph shows the bugfix branch splitting off early with one commit, the main branch continuing, and the feature branch splitting off later with three commits. Each agent can edit its own worktree without disturbing the others.</desc>
+  <title id="title">一個儲存庫，多個 worktree</title>
+  <desc id="description">Git worktree。一個 Git 儲存庫有三個 worktree 資料夾，各自簽出自己的分支：bugfix 分支、main 分支和 feature 分支。下方的 commit 圖顯示，bugfix 分支很早就分岔，有一個 commit；main 分支繼續前進；feature 分支較晚分岔，有三個 commit。每個代理人都能編輯自己的 worktree，不會干擾其他代理人。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,24 +61,24 @@
   </style>
 
   <rect class="background" width="640" height="452" rx="8"/>
-  <text class="heading" x="24" y="46">One repository, several worktrees</text>
-  <text class="sub muted" x="24" y="80">Each folder has its own branch checked out.</text>
+  <text class="heading" x="24" y="46">一個儲存庫，多個 worktree</text>
+  <text class="sub muted" x="24" y="80">每個資料夾各自簽出自己的分支。</text>
   <rect class="f-neutral" x="24" y="140" width="150" height="64" rx="8"/>
   <text class="bodyb" x="99" y="167.9" text-anchor="middle">Git repo</text>
-  <text class="small muted" x="99" y="189.3" text-anchor="middle">shared history</text>
+  <text class="small muted" x="99" y="189.3" text-anchor="middle">共享的歷史</text>
   <path class="connector" d="M174 172 L210 172 M210 132 L210 260"/>
   <path class="connector" d="M210 132 L238 132"/>
   <rect class="f-pink" x="240" y="108" width="176" height="48" rx="8"/>
   <text class="bodyb" x="328" y="138.3" text-anchor="middle">Worktree 1</text>
-  <text class="small c-pink" x="432" y="138">← bugfix branch</text>
+  <text class="small c-pink" x="432" y="138">← bugfix 分支</text>
   <path class="connector" d="M210 196 L238 196"/>
   <rect class="f-blue" x="240" y="172" width="176" height="48" rx="8"/>
   <text class="bodyb" x="328" y="202.3" text-anchor="middle">Worktree 2</text>
-  <text class="small c-blue" x="432" y="202">← main branch</text>
+  <text class="small c-blue" x="432" y="202">← main 分支</text>
   <path class="connector" d="M210 260 L238 260"/>
   <rect class="f-teal" x="240" y="236" width="176" height="48" rx="8"/>
   <text class="bodyb" x="328" y="266.3" text-anchor="middle">Worktree 3</text>
-  <text class="small c-teal" x="432" y="266">← feature branch</text>
+  <text class="small c-teal" x="432" y="266">← feature 分支</text>
   <path class="connector s-blue" d="M60 360 L420 360"/>
   <path class="connector s-pink" d="M60 360 Q110 360 110 330 Q110 310 150 310"/>
   <path class="connector s-teal" d="M260 360 Q300 360 300 390 Q300 410 340 410 L560 410"/>

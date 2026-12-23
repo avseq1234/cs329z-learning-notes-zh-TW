@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="712" viewBox="0 0 640 712" role="img" aria-labelledby="title description">
-  <title id="title">G-Memory: retrieve, then update</title>
-  <desc id="description">How G-Memory uses and updates its graphs, from Zhang et al. A new query is matched against the query graph by similarity. From the similar past queries, an upward traversal reaches the insight graph and returns distilled insights. A downward traversal reaches the interaction graphs; their core paths are extracted and condensed into collaboration experience and failure lessons. Insights and condensed trajectories augment the memory of the multi-agent system, which iterates on the task. Its output solution and the environment's feedback, such as execution success, token cost, and tool calls, are used to update the insight, query, and interaction graphs.</desc>
+  <title id="title">G-Memory：先檢索，再更新</title>
+  <desc id="description">G-Memory 如何使用並更新各張圖，出自 Zhang et al.。新查詢依相似度與查詢圖比對。從相似的過往查詢往上走訪到洞見圖，回傳提煉出的洞見；往下走訪到互動圖，取出核心路徑，濃縮成合作經驗與失敗教訓。洞見與濃縮後的軌跡擴充多代理人系統的記憶，系統再反覆處理任務。產出的解法與環境回饋，例如執行是否成功、token 成本與工具呼叫，會用來更新洞見圖、查詢圖與互動圖。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,61 +61,61 @@
   </style>
 
   <rect class="background" width="640" height="712" rx="8"/>
-  <text class="heading" x="24" y="46">G-Memory: retrieve, then update</text>
-  <text class="sub muted" x="24" y="80">Recall before the task; update after it.</text>
+  <text class="heading" x="24" y="46">G-Memory：先檢索，再更新</text>
+  <text class="sub muted" x="24" y="80">任務前回想；任務後更新。</text>
   <rect class="f-neutral" x="24" y="104" width="180" height="52" rx="8"/>
-  <text class="bodyb" x="114" y="136.3" text-anchor="middle">New query</text>
+  <text class="bodyb" x="114" y="136.3" text-anchor="middle">新查詢</text>
   <rect class="f-blue" x="24" y="196" width="180" height="64" rx="8"/>
-  <text class="bodyb" x="114" y="223.9" text-anchor="middle">Query graph</text>
-  <text class="small muted" x="114" y="245.3" text-anchor="middle">similar past tasks</text>
+  <text class="bodyb" x="114" y="223.9" text-anchor="middle">查詢圖</text>
+  <text class="small muted" x="114" y="245.3" text-anchor="middle">相似的過往任務</text>
   <path class="connector" d="M114 158 L114 194"/>
   <path class="connector" d="M108.5 185.0 L114 194 L119.5 185.0"/>
-  <text class="small muted" x="126" y="182">similarity</text>
+  <text class="small muted" x="126" y="182">相似度</text>
   <rect class="f-amber" x="260" y="104" width="180" height="64" rx="8"/>
-  <text class="bodyb" x="350" y="131.9" text-anchor="middle">Insight graph</text>
-  <text class="small muted" x="350" y="153.3" text-anchor="middle">lessons</text>
+  <text class="bodyb" x="350" y="131.9" text-anchor="middle">洞見圖</text>
+  <text class="small muted" x="350" y="153.3" text-anchor="middle">教訓</text>
   <rect class="f-pink" x="260" y="292" width="180" height="64" rx="8"/>
-  <text class="bodyb" x="350" y="319.9" text-anchor="middle">Interaction graphs</text>
-  <text class="small muted" x="350" y="341.3" text-anchor="middle">past episodes</text>
+  <text class="bodyb" x="350" y="319.9" text-anchor="middle">互動圖</text>
+  <text class="small muted" x="350" y="341.3" text-anchor="middle">過往經歷</text>
   <path class="connector" d="M206 216 L232 216 L232 136 L258 136"/>
   <path class="connector" d="M249.0 141.5 L258 136 L249.0 130.5"/>
-  <text class="tag muted" x="240" y="186">up</text>
+  <text class="tag muted" x="240" y="186">上</text>
   <path class="connector" d="M206 240 L232 240 L232 324 L258 324"/>
   <path class="connector" d="M249.0 329.5 L258 324 L249.0 318.5"/>
-  <text class="tag muted" x="240" y="286">down</text>
+  <text class="tag muted" x="240" y="286">下</text>
   <rect class="f-neutral" x="462" y="104" width="154" height="64" rx="8"/>
-  <text class="small" x="539" y="131.2" text-anchor="middle">Distilled</text>
-  <text class="small" x="539" y="152" text-anchor="middle">insights</text>
+  <text class="small" x="539" y="131.2" text-anchor="middle">提煉出的</text>
+  <text class="small" x="539" y="152" text-anchor="middle">洞見</text>
   <path class="connector" d="M442 136 L460 136"/>
   <path class="connector" d="M451.0 141.5 L460 136 L451.0 130.5"/>
   <rect class="f-neutral" x="462" y="268" width="130" height="112" rx="8"/>
-  <text class="small" x="527" y="288" text-anchor="middle">Core paths,</text>
-  <text class="small" x="527" y="308.8" text-anchor="middle">condensed into</text>
-  <text class="small" x="527" y="329.6" text-anchor="middle">collaboration</text>
-  <text class="small" x="527" y="350.4" text-anchor="middle">experience and</text>
-  <text class="small" x="527" y="371.2" text-anchor="middle">failure lessons</text>
+  <text class="small" x="527" y="288" text-anchor="middle">核心路徑，</text>
+  <text class="small" x="527" y="308.8" text-anchor="middle">濃縮成</text>
+  <text class="small" x="527" y="329.6" text-anchor="middle">合作經驗</text>
+  <text class="small" x="527" y="350.4" text-anchor="middle">與</text>
+  <text class="small" x="527" y="371.2" text-anchor="middle">失敗教訓</text>
   <path class="connector" d="M442 324 L460 324"/>
   <path class="connector" d="M451.0 329.5 L460 324 L451.0 318.5"/>
   <path class="connector" d="M527 382 L527 430"/>
   <path class="connector" d="M521.5 421.0 L527 430 L532.5 421.0"/>
   <rect class="f-teal" x="260" y="432" width="356" height="64" rx="8"/>
-  <text class="bodyb" x="438" y="459.9" text-anchor="middle">Multi-agent system</text>
-  <text class="small muted" x="438" y="481.3" text-anchor="middle">works on the task with this memory</text>
+  <text class="bodyb" x="438" y="459.9" text-anchor="middle">多代理人系統</text>
+  <text class="small muted" x="438" y="481.3" text-anchor="middle">帶著這份記憶處理任務</text>
   <path class="connector" d="M606 170 L606 430"/>
   <path class="connector" d="M600.5 421.0 L606 430 L611.5 421.0"/>
   <text class="small" x="608" y="236"></text>
   <rect class="f-neutral" x="260" y="548" width="356" height="72" rx="8"/>
-  <text class="bodyb" x="438" y="579.9" text-anchor="middle">Output + environment feedback</text>
-  <text class="small muted" x="438" y="601.3" text-anchor="middle">execution success · token cost · tool calls</text>
+  <text class="bodyb" x="438" y="579.9" text-anchor="middle">輸出 + 環境回饋</text>
+  <text class="small muted" x="438" y="601.3" text-anchor="middle">執行成功 · token 成本 · 工具呼叫</text>
   <path class="connector" d="M438 498 L438 546"/>
   <path class="connector" d="M432.5 537.0 L438 546 L443.5 537.0"/>
   <rect class="f-neutral" x="24" y="548" width="180" height="72" rx="8"/>
-  <text class="bodyb" x="114" y="578.6" text-anchor="middle">Update all</text>
-  <text class="bodyb" x="114" y="602" text-anchor="middle">three graphs</text>
+  <text class="bodyb" x="114" y="578.6" text-anchor="middle">更新全部</text>
+  <text class="bodyb" x="114" y="602" text-anchor="middle">三張圖</text>
   <path class="connector" d="M258 584 L206 584"/>
   <path class="connector" d="M215.0 578.5 L206 584 L215.0 589.5"/>
   <path class="connector dashed" d="M114 546 L114 262"/>
   <path class="connector" d="M119.5 271.0 L114 262 L108.5 271.0"/>
-  <text class="small muted" x="24" y="670">Memory comes in as augmentation before the work, and the graphs are</text>
-  <text class="small muted" x="24" y="692">updated from what the run produced.</text>
+  <text class="small muted" x="24" y="670">記憶在工作開始前加入，作為擴充；</text>
+  <text class="small muted" x="24" y="692">各張圖則依這次執行的產出更新。</text>
 </svg>

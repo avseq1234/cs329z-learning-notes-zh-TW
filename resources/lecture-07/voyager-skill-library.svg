@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="892" viewBox="0 0 640 892" role="img" aria-labelledby="title description">
-  <title id="title">Voyager's skill library</title>
-  <desc id="description">Adding a skill: GPT-4 writes a program, combatZombie, that equips a stone sword (crafting one if needed), crafts and equips a shield, recovers hunger, and then looks for and fights a zombie. GPT-3.5 writes a plain-language description of the program. The description's embedding becomes the key and the program becomes the value, and the pair is added to the skill library, which already holds skills such as Mine Wood Log, Make Crafting Table, Craft Wooden Pickaxe, Craft Stone Sword, Make Furnace, Combat Cow, Cook Steak, and Craft Iron Axe. Retrieving skills: for the task 'How to craft an iron pickaxe in Minecraft?', GPT-3.5 writes a plan (you need 3 iron ingots and 2 sticks), combined with environment feedback. Its embedding is the query, and the library returns the five most relevant skills: Smelt Iron Ingot, Craft Stick, Make Crafting Table, Make Furnace, and Craft Wooden Pickaxe.</desc>
+  <title id="title">Voyager 的技能庫</title>
+  <desc id="description">新增技能：GPT-4 撰寫一個名為 combatZombie 的程式，它會裝備石劍（必要時先製作一把）、製作並裝備盾牌、恢復飢餓值，然後尋找殭屍並與之戰鬥。GPT-3.5 用淺白的文字為程式寫下描述。描述的嵌入成為鍵，程式成為值，這組鍵值會加入技能庫；庫中已有採集原木、製作工作台、製作木鎬、製作石劍、製作熔爐、攻擊牛、烹煮牛排和製作鐵斧等技能。檢索技能：針對「如何在 Minecraft 中製作鐵鎬？」這項任務，GPT-3.5 寫出計畫（需要 3 個鐵錠和 2 根木棒），並結合環境回饋。其嵌入就是查詢，技能庫回傳五個最相關的技能：冶煉鐵錠、製作木棒、製作工作台、製作熔爐和製作木鎬。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,70 +61,70 @@
   </style>
 
   <rect class="background" width="640" height="892" rx="8"/>
-  <text class="heading" x="24" y="46">Voyager's skill library</text>
-  <text class="sub muted" x="24" y="80">Search by a description; store and run the code.</text>
-  <text class="label c-blue" x="24" y="128">Add a skill</text>
+  <text class="heading" x="24" y="46">Voyager 的技能庫</text>
+  <text class="sub muted" x="24" y="80">用描述搜尋；儲存並執行程式碼。</text>
+  <text class="label c-blue" x="24" y="128">新增技能</text>
   <rect class="f-neutral" x="24" y="146" width="316" height="196" rx="8"/>
-  <text class="tag muted" x="40" y="170">PROGRAM WRITTEN BY GPT-4</text>
+  <text class="tag muted" x="40" y="170">GPT-4 撰寫的程式</text>
   <text class="mono" x="40" y="198" xml:space="preserve">async function combatZombie(bot) {</text>
-  <text class="mono" x="40" y="218" xml:space="preserve">  // equip a stone sword,</text>
-  <text class="mono" x="40" y="238" xml:space="preserve">  //   crafting one if missing</text>
-  <text class="mono" x="40" y="258" xml:space="preserve">  // craft and equip a shield</text>
-  <text class="mono" x="40" y="278" xml:space="preserve">  // recover hunger</text>
-  <text class="mono" x="40" y="298" xml:space="preserve">  // look for and fight a zombie</text>
+  <text class="mono" x="40" y="218" xml:space="preserve">  // 裝備石劍，</text>
+  <text class="mono" x="40" y="238" xml:space="preserve">  //   沒有就製作一把</text>
+  <text class="mono" x="40" y="258" xml:space="preserve">  // 製作並裝備盾牌</text>
+  <text class="mono" x="40" y="278" xml:space="preserve">  // 恢復飢餓值</text>
+  <text class="mono" x="40" y="298" xml:space="preserve">  // 尋找殭屍並戰鬥</text>
   <text class="mono" x="40" y="318" xml:space="preserve">}</text>
   <path class="connector" d="M120 344 L120 386"/>
   <path class="connector" d="M114.5 377.0 L120 386 L125.5 377.0"/>
-  <text class="small muted" x="132" y="370">GPT-3.5 describes the code</text>
+  <text class="small muted" x="132" y="370">GPT-3.5 描述程式碼</text>
   <rect class="f-neutral" x="24" y="388" width="316" height="130" rx="8"/>
-  <text class="tag muted" x="40" y="412">DESCRIPTION</text>
-  <text class="small" x="40" y="438">Equips a stone sword, crafting one if</text>
-  <text class="small" x="40" y="460">it is missing, then a shield. Once</text>
-  <text class="small" x="40" y="482">hunger is restored, it looks for a</text>
-  <text class="small" x="40" y="504">zombie and fights it.</text>
+  <text class="tag muted" x="40" y="412">描述</text>
+  <text class="small" x="40" y="438">裝備石劍，若沒有就先製作一把，</text>
+  <text class="small" x="40" y="460">再裝備盾牌。恢復飢餓值</text>
+  <text class="small" x="40" y="482">之後，就尋找殭屍</text>
+  <text class="small" x="40" y="504">並與之戰鬥。</text>
   <rect class="f-amber" x="426" y="146" width="190" height="372" rx="8"/>
-  <text class="bodyb" x="442" y="174">Skill library</text>
-  <text class="small" x="442" y="206">Mine Wood Log</text>
-  <text class="small" x="442" y="236">Make Crafting Table</text>
-  <text class="small" x="442" y="266">Craft Wooden Pickaxe</text>
-  <text class="small" x="442" y="296">Craft Stone Sword</text>
-  <text class="small" x="442" y="326">Make Furnace</text>
+  <text class="bodyb" x="442" y="174">技能庫</text>
+  <text class="small" x="442" y="206">採集原木</text>
+  <text class="small" x="442" y="236">製作工作台</text>
+  <text class="small" x="442" y="266">製作木鎬</text>
+  <text class="small" x="442" y="296">製作石劍</text>
+  <text class="small" x="442" y="326">製作熔爐</text>
   <text class="small" x="442" y="356">…</text>
-  <text class="small" x="442" y="386">Combat Cow</text>
-  <text class="small" x="442" y="416">Cook Steak</text>
-  <text class="small" x="442" y="446">Craft Iron Axe</text>
-  <text class="tag c-blue" x="442" y="476">+ Combat Zombie</text>
+  <text class="small" x="442" y="386">攻擊牛</text>
+  <text class="small" x="442" y="416">烹煮牛排</text>
+  <text class="small" x="442" y="446">製作鐵斧</text>
+  <text class="tag c-blue" x="442" y="476">+ 對戰殭屍</text>
   <path class="connector" d="M342 244 L424 244"/>
   <path class="connector" d="M415.0 249.5 L424 244 L415.0 238.5"/>
-  <text class="tag muted" x="383" y="234" text-anchor="middle">value</text>
-  <text class="small muted" x="383" y="264" text-anchor="middle">the code</text>
+  <text class="tag muted" x="383" y="234" text-anchor="middle">值</text>
+  <text class="small muted" x="383" y="264" text-anchor="middle">程式碼</text>
   <path class="connector" d="M342 452 L424 452"/>
   <path class="connector" d="M415.0 457.5 L424 452 L415.0 446.5"/>
-  <text class="tag muted" x="383" y="442" text-anchor="middle">key</text>
-  <text class="small muted" x="383" y="472" text-anchor="middle">embedding</text>
+  <text class="tag muted" x="383" y="442" text-anchor="middle">鍵</text>
+  <text class="small muted" x="383" y="472" text-anchor="middle">嵌入</text>
   <path class="rule" d="M24 552 L616 552"/>
-  <text class="label c-blue" x="24" y="596">Retrieve skills for a new task</text>
+  <text class="label c-blue" x="24" y="596">為新任務檢索技能</text>
   <rect class="f-neutral" x="24" y="614" width="316" height="64" rx="8"/>
-  <text class="bodyb" x="36" y="641.9">Task</text>
-  <text class="small muted" x="36" y="663.3">How to craft an iron pickaxe in Minecraft?</text>
+  <text class="bodyb" x="36" y="641.9">任務</text>
+  <text class="small muted" x="36" y="663.3">如何在 Minecraft 中製作鐵鎬？</text>
   <path class="connector" d="M120 680 L120 716"/>
   <path class="connector" d="M114.5 707.0 L120 716 L125.5 707.0"/>
-  <text class="small muted" x="132" y="703">GPT-3.5 writes a plan</text>
+  <text class="small muted" x="132" y="703">GPT-3.5 撰寫計畫</text>
   <rect class="f-neutral" x="24" y="718" width="316" height="150" rx="8"/>
-  <text class="small" x="40" y="746">To craft an iron pickaxe, you need 3</text>
-  <text class="small" x="40" y="768">iron ingots and 2 sticks. Once you have</text>
-  <text class="small" x="40" y="790">gathered the materials, …</text>
+  <text class="small" x="40" y="746">要製作鐵鎬，你需要 3 個</text>
+  <text class="small" x="40" y="768">鐵錠和 2 根木棒。等你</text>
+  <text class="small" x="40" y="790">收集好材料之後，…</text>
   <path class="rule" d="M40 818 L324 818"/>
-  <text class="small muted" x="40" y="848">+ environment feedback</text>
+  <text class="small muted" x="40" y="848">+ 環境回饋</text>
   <rect class="f-amber" x="426" y="614" width="190" height="254" rx="8"/>
-  <text class="bodyb" x="442" y="642">Top 5 skills</text>
-  <text class="small" x="442" y="676">Smelt Iron Ingot</text>
-  <text class="small" x="442" y="708">Craft Stick</text>
-  <text class="small" x="442" y="740">Make Crafting Table</text>
-  <text class="small" x="442" y="772">Make Furnace</text>
-  <text class="small" x="442" y="804">Craft Wooden Pickaxe</text>
+  <text class="bodyb" x="442" y="642">前 5 名技能</text>
+  <text class="small" x="442" y="676">冶煉鐵錠</text>
+  <text class="small" x="442" y="708">製作木棒</text>
+  <text class="small" x="442" y="740">製作工作台</text>
+  <text class="small" x="442" y="772">製作熔爐</text>
+  <text class="small" x="442" y="804">製作木鎬</text>
   <path class="connector" d="M342 792 L424 792"/>
   <path class="connector" d="M415.0 797.5 L424 792 L415.0 786.5"/>
-  <text class="tag muted" x="383" y="782" text-anchor="middle">query</text>
-  <text class="small muted" x="383" y="812" text-anchor="middle">embedding</text>
+  <text class="tag muted" x="383" y="782" text-anchor="middle">查詢</text>
+  <text class="small muted" x="383" y="812" text-anchor="middle">嵌入</text>
 </svg>

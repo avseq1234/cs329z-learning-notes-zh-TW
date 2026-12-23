@@ -1,140 +1,140 @@
-# A voice agent's one-second budget: which clock, and what is left after the LLM is fast?
+# 語音代理人的一秒預算：用哪個時鐘計時？LLM 變快之後還剩下什麼？
 
-**Contributor:** [@keepgoing-228](https://github.com/keepgoing-228)
+**貢獻者：** [@keepgoing-228](https://github.com/keepgoing-228)
 
-**Source type:** Personal experience; experiment or comparison (latency measurements on my own deployment).
+**來源類型：** 個人經驗；實驗或比較（在我自己的部署上量測延遲）。
 
-**Evidence basis:** A turn-based Mandarin phone agent that answers a business's customer-service questions, which my team built at work in October and November 2026. The repository is private, so readers cannot inspect the code or the raw eval files; I quote the metric definitions from its `metrics.py` and README and the numbers from two eval reports it committed on 2026-10-30 and 2026-11-02 (30 scripted questions each, one run per configuration, a synthetic WebSocket client rather than a real phone line). Component latencies for the TTS engines come from the same project's dated engineering notes. The customer and its business domain are omitted. Pass rates come from an LLM judge and describe the quality observed under the latency configuration we chose; no matched run with thinking enabled for the answers exists, so they are neither an accuracy claim nor a measured cost of any setting. The proposals at the end are untested.
+**證據依據：** 我的團隊在 2026 年 10 月與 11 月於工作中打造的一個回合制華語電話代理人，負責回答某家企業的客服問題。Repo 是私有的，所以讀者無法檢視程式碼或原始評估檔案；指標定義引自其 `metrics.py` 與 README，數字則引自它在 2026-10-30 與 2026-11-02 提交的兩份評估報告（各 30 個腳本化問題，每種配置執行一次，使用合成的 WebSocket 用戶端，而非真實電話線路）。TTS 引擎的元件延遲來自同一專案有日期的工程筆記。客戶及其業務領域已省略。通過率由 LLM 評審給出，描述的是在我們選用的延遲配置下觀察到的品質；沒有以啟用思考的方式回答、其餘條件相同的對照執行，所以這些數字既不是對準確率的主張，也不是對任何設定代價的量測。文末的提案都沒有測試過。
 
-**Course connections:** [Lecture 2: Language model inference](../lectures/02-llms-for-builders.md#part-4-language-model-inference-slides-119-148) and [context engineering](../lectures/02-llms-for-builders.md#context-engineering-choosing-what-the-model-sees); [Prefill, decode, and the KV cache](../concepts/prefill-decode-and-kv-cache.md); [Evaluation uncertainty and cost](../concepts/evaluation-uncertainty-and-cost.md); [Lecture 13: Reproducible: record the exact setup](../lectures/13-evaluation-fundamentals-and-benchmark-design.md#reproducible-record-the-exact-setup).
+**課程連結：** [第 2 講：語言模型推論](../lectures/02-llms-for-builders.md#part-4-language-model-inference-slides-119-148)與[上下文工程](../lectures/02-llms-for-builders.md#context-engineering-choosing-what-the-model-sees)；[Prefill、decode 與 KV cache](../concepts/prefill-decode-and-kv-cache.md)；[評估的不確定性與成本](../concepts/evaluation-uncertainty-and-cost.md)；[第 13 講：可重現：記錄確切設定](../lectures/13-evaluation-fundamentals-and-benchmark-design.md#reproducible-record-the-exact-setup)。
 
-## Case and context
+## 案例與背景
 
-### The system
+### 系統
 
-A caller phones a business, hears a recorded greeting, and asks a question in Mandarin: opening hours, a price, whether some service is available. The agent answers from the business's own knowledge file and transfers to a human operator when it has no answer. One process serves one customer. Everything runs on GPUs we own; nothing goes to a cloud API.
+來電者打給一家企業，聽到預錄的問候語，然後用華語提問：營業時間、價格，或是否提供某項服務。代理人根據該企業自己的知識檔回答，沒有答案時就轉接真人客服。一個行程服務一位客戶。一切都在我們自有的 GPU 上執行，沒有任何東西送到雲端 API。
 
-Each turn runs the same pipeline:
+每個回合都執行相同的管線：
 
-1. **Voice activity detection (VAD)** on the incoming audio decides when the caller has finished speaking.
-2. **Speech-to-text (STT)** transcribes the utterance. We used Breeze-ASR-25, a Whisper-family model served by vLLM. It returns the transcript only when the whole clip is decoded.
-3. **LLM** writes the answer. Qwen3.6-35B-A3B-FP8 on vLLM, streamed. The system prompt is the persona, a style guide for the TTS, the whole knowledge file (about 2,300 characters; there is no retrieval), and finally today's date.
-4. **Text-to-speech (TTS)** turns the streamed text into audio, sentence by sentence. The first deployment used kokoro; a later one used Qwen3-TTS on vLLM-Omni.
+1. **語音活動偵測**（VAD）監聽傳入的音訊，判斷來電者何時說完。
+2. **語音轉文字**（STT）轉錄這段話。我們使用 Breeze-ASR-25，這是由 vLLM 提供服務的 Whisper 系列模型。它要等整段音訊解碼完才傳回文字。
+3. **LLM** 撰寫答案。使用 vLLM 上的 Qwen3.6-35B-A3B-FP8，以串流輸出。系統提示詞依序是人物設定、給 TTS 的風格指南、完整的知識檔（約 2,300 個字元，沒有檢索），最後是今天的日期。
+4. **文字轉語音**（TTS）逐句把串流文字變成音訊。第一次部署使用 kokoro，之後的部署使用 vLLM-Omni 上的 Qwen3-TTS。
 
-### The requirement
+### 需求
 
-The written target was "about 1 s from the caller finishing to the agent speaking, at most 2 s". It did not say where the clock starts. That turned out to be the most consequential ambiguity in the project.
+書面目標是「從來電者說完到代理人開口約 1 秒，最多 2 秒」。它沒有說時鐘從哪裡開始計時。結果，這成了專案中影響最大的模糊之處。
 
-### Constraints that shaped the design
+### 影響設計的限制
 
-The knowledge file changes when the customer's staff edit it in a browser; the engine hot-reloads it before the next turn. The agent speaks Taiwanese Mandarin, so the TTS choice was limited. Three model servers share one or two GPUs. The demo had to run on both an AMD ROCm workstation and an NVIDIA box.
+客戶的員工會在瀏覽器中編輯知識檔，引擎會在下一個回合前熱重載。代理人說的是台灣華語，所以 TTS 的選擇有限。三個模型伺服器共用一到兩張 GPU。展示版必須能在 AMD ROCm 工作站與 NVIDIA 機器上執行。
 
-## Approach and evidence
+## 做法與證據
 
-### Two clocks per turn
+### 每個回合有兩個時鐘
 
-The engine stamps every turn with `time.perf_counter()` at fixed points: speech start, last speech frame, VAD end-of-speech decision, transcript ready, first LLM token, LLM done, first audio frame emitted, last audio frame emitted, playback done. From those stamps it derives per-stage durations and two headline numbers:
+引擎在固定的時間點，用 `time.perf_counter()` 為每個回合打上時間戳記：語音開始、最後一個語音音框、VAD 判定語音結束、轉錄文字就緒、第一個 LLM token、LLM 完成、送出第一個音訊音框、送出最後一個音訊音框、播放完成。根據這些戳記，它算出各階段的時間，以及兩個主要數字：
 
-| Field | From | To |
+| 欄位 | 起點 | 終點 |
 | --- | --- | --- |
-| `total_to_first_audio_ms` | VAD end-of-speech decision (t0) | first audio frame emitted |
-| `perceived_to_first_audio_ms` | caller's last speech frame | first audio frame emitted |
+| `total_to_first_audio_ms` | VAD 判定語音結束（t0） | 送出第一個音訊音框 |
+| `perceived_to_first_audio_ms` | 來電者的最後一個語音音框 | 送出第一個音訊音框 |
 
-The second is the first plus the VAD end-silence window, 600 ms by default: the VAD waits that long after the last speech frame before it declares the utterance over. The first number is what the pipeline can be blamed for. The second is what the caller waits. Both are stored per turn in a `turns` table, so the same two percentiles can be queried from live calls and from eval runs.
+第二個數字等於第一個加上 VAD 的結尾靜音視窗，預設為 600 毫秒：最後一個語音音框之後，VAD 要等這麼久才宣告這段話結束。第一個數字是管線該負責的時間，第二個是來電者等待的時間。兩者都逐回合存在 `turns` 資料表中，所以不論是真實通話或評估執行，都能查詢相同的兩個百分位數。
 
-### The eval
+### 評估
 
-A script plays 30 recorded questions for one customer's knowledge file through the WebSocket interface, once at 16 kHz and once resampled through a narrowband phone simulation, and records the per-turn fields above together with the transcript and the answer. The same LLM, with thinking enabled, judges each answer against expected points; out-of-knowledge questions pass when the agent declines without inventing facts and offers the human operator.
+一支腳本透過 WebSocket 介面，播放針對某位客戶知識檔的 30 個預錄問題，一次用 16 kHz，一次重新取樣並經過窄頻電話模擬，再把上述每回合欄位連同轉錄文字與答案一起記錄下來。同一個 LLM 在啟用思考的情況下，依預期要點評判每個答案；超出知識範圍的問題，只要代理人婉拒、沒有捏造事實，並提議轉接真人客服，就算通過。
 
-### Run 1: AMD workstation, kokoro TTS (2026-10-30)
+### 執行 1：AMD 工作站，kokoro TTS（2026-10-30）
 
-Four AMD Radeon AI PRO R9700 cards. The LLM ran on two of them with tensor parallelism, STT and TTS on the others. Kokoro had been warmed before the run (see below). 16 kHz mode, 30 items:
+四張 AMD Radeon AI PRO R9700 顯示卡。LLM 以張量平行跑在其中兩張，STT 與 TTS 跑在其餘的卡上。執行前已先為 Kokoro 暖機（見下文）。16 kHz 模式，30 個項目：
 
-| Stage | p50 (ms) | p95 (ms) |
+| 階段 | p50（毫秒） | p95（毫秒） |
 | --- | ---: | ---: |
-| STT (t0 to transcript) | 371 | 514 |
-| LLM time to first token | 94 | 96 |
-| First answer token to first audio (waiting for the first sentence boundary, then synthesizing it) | 112 | 201 |
-| **First audio from t0** | **573** | **756** |
-| **First audio from last speech** | **1176** | **1362** |
+| STT（t0 到轉錄文字） | 371 | 514 |
+| LLM 首個 token 時間 | 94 | 96 |
+| 第一個答案 token 到第一段音訊（等待第一個句子邊界，再合成該句） | 112 | 201 |
+| **從 t0 到第一段音訊** | **573** | **756** |
+| **從最後語音到第一段音訊** | **1176** | **1362** |
 
-The phone-simulation mode gave the same latencies within a few milliseconds. The in-knowledge pass rate was 0.92 at 16 kHz and 0.89 in the phone simulation.
+電話模擬模式的延遲相同，差距在幾毫秒之內。知識範圍內的通過率，在 16 kHz 為 0.92，在電話模擬中為 0.89。
 
-Read against the requirement: measured from the VAD decision, the pipeline was well under one second. Measured from the caller's last word, it was not. The 600 ms gap between the two rows is the end-silence window, which no component in the table shows.
+對照需求來看：從 VAD 判定開始量，管線遠低於一秒；從來電者的最後一個字開始量，則不是。兩列之間相差的 600 毫秒就是結尾靜音視窗，而表中沒有任何元件顯示它。
 
-### Run 2: one NVIDIA GPU, Qwen3-TTS (2026-11-02)
+### 執行 2：一張 NVIDIA GPU，Qwen3-TTS（2026-11-02）
 
-One RTX PRO 6000 Blackwell hosting all three servers, same LLM and STT, Qwen3-TTS on vLLM-Omni, same 30 questions (one item hit a client error):
+一張 RTX PRO 6000 Blackwell 承載全部三個伺服器，LLM 與 STT 相同，Qwen3-TTS 跑在 vLLM-Omni 上，使用同樣的 30 個問題（其中一項遇到用戶端錯誤）：
 
-| Stage | p50 (ms) | p95 (ms) |
+| 階段 | p50（毫秒） | p95（毫秒） |
 | --- | ---: | ---: |
 | STT | 67 | 83 |
-| LLM time to first token | 67 | 74 |
-| First answer token to first audio | 102 | 164 |
-| **First audio from t0** | **239** | **294** |
-| **First audio from last speech** | **844** | **895** |
+| LLM 首個 token 時間 | 67 | 74 |
+| 第一個答案 token 到第一段音訊 | 102 | 164 |
+| **從 t0 到第一段音訊** | **239** | **294** |
+| **從最後語音到第一段音訊** | **844** | **895** |
 
-The post-t0 median fell from 573 ms to 239 ms, a ratio of about 2.4 between the two deployment configurations. The configurations differ in GPU vendor and layout, TTS engine, vLLM build and image tag all at once, so the ratio compares deployments and does not isolate hardware as the cause; STT shows the largest stage-level reduction, from 371 ms to 67 ms. The end-silence did not move, so it went from about half of the perceived wait to about 70% of it.
+t0 之後的中位數從 573 毫秒降到 239 毫秒，兩種部署配置之間的比值約為 2.4。這兩種配置的 GPU 廠商與配置方式、TTS 引擎、vLLM 建置版本與映像檔標籤同時都不同，所以這個比值比較的是部署，並沒有單獨證明硬體就是原因；各階段中，STT 的降幅最大，從 371 毫秒降到 67 毫秒。結尾靜音沒有變動，所以它占來電者感知等待的比例，從約一半升到約 70%。
 
-### What made the LLM cheap
+### 什麼讓 LLM 變得便宜
 
-Two settings, both found by measurement rather than planning:
+有兩項設定，都是透過量測發現的，不是事先規劃：
 
-- **Prefix caching across turns.** The system prompt is byte-identical from call to call except for the date block, which is placed last on purpose. With `--enable-prefix-caching`, vLLM 0.28 cached the hybrid Qwen3.5/3.6 architecture normally (older versions could not cache models with a Mamba-style state), and time to first token with the 2,300-character prompt was p50 94 ms on the AMD box over 30 requests. When staff save an edit to the knowledge file, the cached prefix for that part is invalidated; in one check on 2026-11-03 the first voice turn after an edit had a time to first token of 116 ms instead of about 95 ms, so at this prompt size the re-prefill was visible but small.
-- **Thinking off per request.** Qwen3's chat template enables reasoning by default, and the reasoning parser only routes the block into a separate field; it does not shorten it. Our client reads only the `content` deltas of the stream and stamps the first one as the LLM's first token, so with thinking on the whole reasoning block, which is decoded like any other output, would sit inside `llm_ttft_ms` before any answer text appeared. Sending `enable_thinking: false` in each request's template arguments removed that wait. The judge, which runs offline, keeps thinking on; it answers a different question and is not a thinking-on baseline for the agent's answers.
+- **跨回合的前綴快取。** 除了刻意放在最後的日期區塊，系統提示詞在每次呼叫之間逐位元組相同。使用 `--enable-prefix-caching` 時，vLLM 0.28 能正常快取混合式的 Qwen3.5/3.6 架構（較舊版本無法快取帶有 Mamba 類狀態的模型）；在 AMD 機器上，使用 2,300 字元提示詞的 30 次請求中，首個 token 時間的 p50 為 94 毫秒。員工儲存知識檔的編輯後，該部分的快取前綴就會失效；在 2026-11-03 的一次檢查中，編輯後第一個語音回合的首個 token 時間是 116 毫秒，而不是約 95 毫秒，所以在這個提示詞大小下，重新 prefill 看得出來，但影響很小。
+- **逐請求關閉思考。** Qwen3 的對話範本預設啟用推理，而推理解析器只是把那個區塊導向另一個欄位，並不會縮短它。我們的用戶端只讀取串流中的 `content` 增量，並把第一個增量記為 LLM 的第一個 token。所以啟用思考時，整個推理區塊與其他輸出一樣需要解碼，這段時間會在任何答案文字出現之前，全部落在 `llm_ttft_ms` 裡。在每次請求的範本引數中送出 `enable_thinking: false`，就去除了這段等待。離線執行的評審則保持啟用思考；它回答的是不同的問題，不能當成代理人答案的「啟用思考」基準線。
 
-### What made the TTS cheap
+### 什麼讓 TTS 變得便宜
 
-Kokoro on ROCm took about 800 ms for any sentence whose phoneme count the server had not seen before, because MIOpen compiles a kernel per tensor shape, and 80 to 160 ms afterwards. Three mitigations: the MIOpen cache is persisted in a Docker volume; a warm-up script sweeps 88 common lengths at startup (91 s); and the style guide tells the LLM to begin every answer with one of a few short openers such as "好的，" or "可以的，", which are warmed at startup, so the first audio segment never hits a cold shape. Later segments are synthesized while the first plays, which hides a slow second segment. Qwen3-TTS had no per-length cost but took about 20 s on its first request after a restart, which the client absorbs at startup.
+在 ROCm 上，如果句子的音素數量是伺服器沒看過的，Kokoro 要花約 800 毫秒，因為 MIOpen 會為每種張量形狀編譯一個 kernel；之後則為 80 到 160 毫秒。緩解方式有三個：把 MIOpen 快取保存在 Docker volume；用暖機腳本在啟動時跑過 88 種常見長度（91 秒）；以及在風格指南中告訴 LLM，每個答案都以幾個簡短開場語之一開始，例如「好的，」或「可以的，」，而這些開場語在啟動時已經暖機，所以第一段音訊絕不會碰到冷的形狀。後續片段會在播放第一段時合成，因此第二段就算較慢也聽不出來。Qwen3-TTS 沒有依長度而來的成本，但重新啟動後的第一次請求約需 20 秒，由用戶端在啟動時承擔。
 
-### What stayed expensive
+### 哪些部分仍然昂貴
 
-STT returns nothing until the whole clip is decoded, so it is a fixed cost proportional to utterance length: about 350 ms for a 2.5 s utterance and 560 ms for 4 s on the AMD box. The VAD needs its 600 ms of silence to decide that a pause is the end of the utterance rather than a breath. Neither is a model-inference cost in the Lecture 2 sense, and together they were over 80% of the perceived wait on the AMD box (371 ms plus 600 ms of 1176 ms at p50).
+STT 要等整段音訊解碼完才傳回結果，所以它是一項與語句長度成正比的固定成本：在 AMD 機器上，2.5 秒的語句約 350 毫秒，4 秒的則為 560 毫秒。VAD 需要 600 毫秒的靜音，才能判斷停頓是語句結束，而不是換氣。兩者都不是第 2 講所說的模型推論成本；在 AMD 機器上，它們合計超過感知等待的 80%（在 p50 為 1176 毫秒中的 371 毫秒加 600 毫秒）。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-### The requirement's clock decides whether you have met it
+### 需求用哪個時鐘，決定你是否達標
 
-"About 1 s from the caller finishing" can be read from the moment the system knows the caller finished or from the moment the caller actually finished. The two readings differed by 600 ms, which was the whole margin. We now store both per turn and quote the perceived one as the headline, and the README restates the target in pipeline terms: with a 600 ms end-silence, the pipeline has about 400 ms from t0. Recording only the number the pipeline controls would have made every report look fine and every caller feel a pause.
+「從來電者說完約 1 秒」，可以解讀為從系統知道來電者說完的那一刻開始，也可以解讀為從來電者實際說完的那一刻開始。兩種解讀相差 600 毫秒，正好就是全部的餘裕。我們現在逐回合儲存兩者，並以感知數字作為主要指標；README 也用管線的說法重述目標：結尾靜音為 600 毫秒時，管線從 t0 起約有 400 毫秒。如果只記錄管線能控制的數字，每份報告看起來都會很好，而每位來電者都會感覺到停頓。
 
-### Once the LLM was fast, the budget moved to components the model does not own
+### LLM 變快之後，預算轉移到模型管不到的元件
 
-After prefix caching and thinking off, the LLM's time to first token was 94 ms, about 16% of the post-t0 time on the AMD box and under 10% of what the caller waited. The second deployment then cut the non-LLM stages too, but could not touch the end-silence. Optimizing the model further would have been invisible to the caller. The next gains are a streaming STT, a shorter end-silence, or trimming silence from the clip sent to STT.
+加上前綴快取並關閉思考後，LLM 的首個 token 時間是 94 毫秒，在 AMD 機器上約占 t0 之後時間的 16%，不到來電者等待時間的 10%。第二次部署接著也縮短了非 LLM 階段，但動不了結尾靜音。再繼續最佳化模型，來電者也感覺不到。下一步的改善空間在於串流 STT、縮短結尾靜音，或修掉送給 STT 的音訊片段中的靜音。
 
-### The quality observed with thinking off, and the comparison we did not run
+### 關閉思考時觀察到的品質，以及我們沒有做的比較
 
-With thinking disabled, the in-knowledge pass rate was 0.92 in run 1. Across the two modes of that run, the misses were a knowledge rule applied to the wrong case, one invented rule, and a persona rule that misfired on a Wi-Fi question. We never ran the same 30 questions with thinking enabled, so these numbers describe the quality of the configuration we chose for latency; they do not show that disabling thinking caused the misses or that enabling it would have fixed them. The judge runs with thinking on, but it grades rather than answers, so it is not that baseline. What the run does show is that a latency setting was chosen before its quality side had been measured, and that the eval now exists to run the comparison.
+停用思考時，執行 1 知識範圍內的通過率是 0.92。在那次執行的兩種模式中，沒通過的有：一項知識規則套用到錯誤的情況、一項捏造的規則，以及一項人物設定規則在 Wi-Fi 問題上誤觸發。我們從未在啟用思考的情況下執行同樣的 30 個問題，所以這些數字描述的是我們為延遲而選的配置有什麼品質；它們並未顯示停用思考造成了這些失誤，也未顯示啟用就能修正。評審執行時啟用了思考，但它負責評分而不是回答，所以不是那條基準線。這次執行真正顯示的是，我們在量測品質面的影響之前，就選了一項延遲設定；而現在已經有評估，可以進行那項比較。
 
-### Prompt layout became part of the latency design
+### 提示詞的排列成為延遲設計的一部分
 
-Three choices about what the model sees were made for latency reasons: the date block goes last so the rest of the prompt stays cacheable; the knowledge file goes in whole because 2,300 cached characters cost less than a retrieval step; and the style guide's mandatory opener exists so the TTS cache is warm. The last one couples the prompt wording to a kernel cache in a different process. It works, but anyone editing the style guide now has to know why "好的，" is there. We added that reason to the file.
+關於模型看到什麼，有三項選擇是基於延遲：日期區塊放最後，讓提示詞的其餘部分仍可快取；整份知識檔都放進去，因為 2,300 個已快取的字元，成本低於一個檢索步驟；風格指南要求使用固定開場語，則是為了讓 TTS 快取保持暖機狀態。最後一項把提示詞的措辭，與另一個行程中的 kernel 快取綁在一起。它有效，但現在任何編輯風格指南的人，都必須知道為什麼會有「好的，」。我們已把這個理由寫進檔案。
 
-### The second deployment changed the ratio, not the bottleneck
+### 第二次部署改變了比例，沒有改變瓶頸
 
-The post-t0 median was 2.4 times lower in the second deployment, which changed GPU, TTS engine and vLLM build together, so the gain cannot be credited to hardware alone or to any one change. Whatever produced it, it made the end-silence 70% of the perceived latency, so the same VAD setting that was half the problem became most of it. A latency table that only shows pipeline stages would have reported the second deployment as a solved problem.
+第二次部署中，t0 之後的中位數約降為原來的 1/2.4，但它同時更換了 GPU、TTS 引擎與 vLLM 建置版本，所以不能把改善單獨歸功於硬體，或任何一項改動。不論原因是什麼，它讓結尾靜音占感知延遲的 70%，所以同樣的 VAD 設定，從問題的一半變成問題的大部分。如果延遲表只顯示管線階段，就會把第二次部署回報成問題已經解決。
 
-## Course connections
+## 課程連結
 
-[Lecture 2's inference section](../lectures/02-llms-for-builders.md#part-4-language-model-inference-slides-119-148) separates prefill from decode and names time to first token and time per output token as different measurements. In this system the prefill of a 2,300-character prompt would have landed in every turn's time to first token; prefix caching is what made it a one-off. Everything after prefill is decode, including a reasoning block when thinking is on: our first-token stamp records the first answer-content delta, so with thinking on the reasoning tokens would have been decode time hidden inside `llm_ttft_ms`. Decode also sets how soon the first sentence boundary arrives, because the TTS waits for it. At about 60 characters per second a short opener such as "好的，" reaches that boundary in tens of milliseconds, which is why synthesis dominates the first-token-to-first-audio stage in our tables; the stage nevertheless contains both the buffering and the synthesis. The lecture's learning check asks which phase to investigate when the first token is slow; here the first thing to check was whether the decode budget was being spent on reasoning before the answer.
+[第 2 講的推論一節](../lectures/02-llms-for-builders.md#part-4-language-model-inference-slides-119-148)區分 prefill 與 decode，並把首個 token 時間與每個輸出 token 時間列為不同的量測。在這個系統中，2,300 字元提示詞的 prefill 原本會算進每個回合的首個 token 時間；前綴快取讓它變成只付一次。Prefill 之後的一切都是 decode，啟用思考時也包括推理區塊：我們的首個 token 戳記記錄的是第一個答案內容增量，所以啟用思考時，推理 token 會成為藏在 `llm_ttft_ms` 裡的 decode 時間。Decode 也決定第一個句子邊界多快出現，因為 TTS 要等它。以每秒約 60 個字元計算，「好的，」這種簡短開場語在幾十毫秒內就會到達該邊界，所以在我們的表格中，從第一個 token 到第一段音訊的階段以合成為主；不過這個階段仍同時包含緩衝與合成。課堂的學習檢核問，第一個 token 很慢時該調查哪個階段；在這裡，首先要檢查的是，decode 預算是不是在回答之前就花在推理上了。
 
-[Context engineering](../lectures/02-llms-for-builders.md#context-engineering-choosing-what-the-model-sees) says to add context sequentially and keep an unchanged prefix so the serving system can reuse cached computation, and that inserting text before cached tokens invalidates them. The date-last layout and the visible re-prefill after a knowledge edit are that advice observed from the serving side. [Prefill, decode, and the KV cache](../concepts/prefill-decode-and-kv-cache.md#why-it-matters-for-agents) asks for both phases to be measured before deciding what to shorten; the per-stage table is what let us stop optimizing the model.
+[上下文工程](../lectures/02-llms-for-builders.md#context-engineering-choosing-what-the-model-sees)說，要依序加入上下文，並保持前綴不變，讓服務系統可以重用已快取的計算；在已快取的 token 之前插入文字，則會使它們失效。日期放最後的排列，以及編輯知識檔後看得見的重新 prefill，就是從服務端觀察到的這項建議。[Prefill、decode 與 KV cache](../concepts/prefill-decode-and-kv-cache.md#why-it-matters-for-agents)要求在決定縮短什麼之前，先量測兩個階段；正是各階段的表格，讓我們停止最佳化模型。
 
-[Evaluation uncertainty and cost](../concepts/evaluation-uncertainty-and-cost.md#treat-resources-as-part-of-the-result) treats resources as part of a result rather than a footnote. The thinking-off configuration is reported with its latency and its observed quality from the same run: 94 ms time to first token and a 0.92 pass rate. Without a thinking-on run of the same questions, that pairing records the configuration; it does not measure a trade. [Lecture 13's reproducibility section](../lectures/13-evaluation-fundamentals-and-benchmark-design.md#reproducible-record-the-exact-setup) asks for the exact setup to be recorded; the two runs differ in GPU vendor and layout, TTS engine, vLLM build and image tag, and each eval report pins them in its header. That record is what makes the 2.4 ratio a comparison between two named configurations rather than an unexplained change; it does not isolate which of those differences produced it.
+[評估的不確定性與成本](../concepts/evaluation-uncertainty-and-cost.md#treat-resources-as-part-of-the-result)把資源視為結果的一部分，而不是註腳。關閉思考的配置，連同同一次執行的延遲與觀察到的品質一起報告：首個 token 時間 94 毫秒，通過率 0.92。沒有以啟用思考執行相同的問題，這組數字就只記錄了該配置，並沒有量測取捨。[第 13 講談可重現性的一節](../lectures/13-evaluation-fundamentals-and-benchmark-design.md#reproducible-record-the-exact-setup)要求記錄確切設定；兩次執行在 GPU 廠商與配置方式、TTS 引擎、vLLM 建置版本與映像檔標籤上都不同，每份評估報告都在標頭固定記下這些資訊。有了這份紀錄，2.4 這個比值才是兩個具名配置的比較，而不是無法解釋的變化；但它並未分離出是哪一項差異造成的。
 
-These are my readings of a deployment I built. The course does not discuss voice agents, VAD, or STT, and nothing here is a claim the slides make.
+以上是我對自己打造的部署所做的解讀。課程沒有討論語音代理人、VAD 或 STT，這裡的內容也都不是投影片的主張。
 
-### Related field notes
+### 相關的實務筆記
 
-[Two-stage intent routing and dynamic tool gating](two-stage-intent-routing-and-dynamic-tool-gating.md#1-prefill-latency-penalty-the-kv-cache-tax) reports a time-to-first-token penalty from tool schemas sent with every message; this note is the same prefill cost removed by caching rather than by sending less. [An app's `claude --print` calls inherited my personal configuration](cli-calls-inherit-user-config.md) is another case where the input the model received was larger than the input the code wrote. [Agent video artifact validation](agent-video-artifact-validation.md) argues for checking what the user finally experiences rather than what the pipeline reports; the perceived-latency clock is that argument applied to time.
+[兩階段意圖路由與動態工具管控](two-stage-intent-routing-and-dynamic-tool-gating.md#1-prefill-latency-penalty-the-kv-cache-tax)報告，每則訊息都附上工具 schema，會拖慢首個 token 時間；本筆記談的是同樣的 prefill 成本，但靠快取來消除，而不是少送內容。[某個應用程式的 `claude --print` 呼叫繼承了我的個人設定](cli-calls-inherit-user-config.md)是另一個案例，模型收到的輸入比程式碼寫出的輸入更大。[代理人影片產物驗證](agent-video-artifact-validation.md)主張檢查使用者最終的體驗，而不是管線回報的內容；感知延遲的時鐘，就是把這個主張套用到時間上。
 
-## Limits and open questions
+## 限制與未解問題
 
-The numbers come from one run per configuration of 30 scripted questions for one customer, driven by a synthetic client over a WebSocket on the same network. The timestamps are taken inside the agent process, so they exclude the telephony leg: the audio-socket hop to the PBX, the phone network, and playout buffering on the handset. A real caller waits longer than `perceived_to_first_audio_ms` by an amount we have not measured. The phone-simulation mode resamples to 8 kHz; it is not a call through a carrier. The repository is private, so the eval reports, the metrics module, and the engineering notes I quote cannot be inspected by readers.
+這些數字來自一位客戶的 30 個腳本化問題，每種配置執行一次，由同一網路上的合成用戶端透過 WebSocket 驅動。時間戳記是在代理人行程內取得的，所以不包含電話線路的部分：到 PBX 的音訊 socket、電話網路，以及話機上的播放緩衝。真實來電者等待的時間，會比 `perceived_to_first_audio_ms` 更長，但差多少我們沒有量測。電話模擬模式會重新取樣到 8 kHz，並不是透過電信業者的真實通話。Repo 是私有的，所以我引用的評估報告、指標模組與工程筆記，讀者都無法檢視。
 
-The pass rates are a single LLM judge's verdicts on one run each; the difference between 0.92 and 0.88 across the two deployments is within what the same model produces on reruns, and the project's own notes attribute it to judge noise. No run with thinking enabled for the answers exists, so the quality effect of that setting is unmeasured. The re-prefill cost after a knowledge edit is one observation. The 600 ms end-silence was a default, not a tuned value; 450 ms is the next value to test and may split sentences.
+通過率是單一 LLM 評審對每次執行一次的判定；兩次部署之間 0.92 與 0.88 的差異，在同一個模型重跑時產生的範圍之內，專案自己的筆記也把它歸因於評審雜訊。沒有以啟用思考的方式回答的執行，所以那項設定對品質的影響沒有量測。知識檔編輯後重新 prefill 的成本，只有一次觀察。600 毫秒的結尾靜音是預設值，不是調整過的數值；450 毫秒是下一個要測試的值，但可能會把句子切開。
 
-- Running the same 30 questions with thinking enabled would show what the latency setting costs in answer quality and in time to first token; it is the comparison this note cannot make.
-- At what end-silence does a Mandarin caller's natural pause start being cut, and does the answer differ on a phone line from a 16 kHz microphone?
-- A streaming STT would remove the largest fixed cost but return partial transcripts; what should the agent do with a transcript that changes after the LLM has started?
-- The opener trick fixes a cache problem by constraining the model's output. Is there a way to express "the first segment must be warm" that does not live in the prompt?
-- We measured first audio. We have not measured how often the agent starts speaking before the caller has actually finished, which is the failure a shorter end-silence would cause and which no latency metric captures.
+- 以啟用思考的方式執行同樣的 30 個問題，就能顯示這項延遲設定在答案品質與首個 token 時間上的代價；這正是本筆記無法做的比較。
+- 結尾靜音短到什麼程度，會開始切斷華語來電者的自然停頓？在電話線路與 16 kHz 麥克風上，答案是否不同？
+- 串流 STT 可以去除最大的固定成本，但會傳回部分轉錄文字；如果 LLM 已經開始，轉錄文字卻改變了，代理人該怎麼處理？
+- 開場語技巧靠約束模型輸出來解決快取問題。有沒有辦法表達「第一段必須是暖機過的」，而不必寫在提示詞裡？
+- 我們量測了第一段音訊，但沒有量測代理人在來電者實際說完之前就開口的頻率。縮短結尾靜音就會造成這種失敗，而沒有任何延遲指標能捕捉到它。

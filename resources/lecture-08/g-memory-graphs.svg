@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="760" viewBox="0 0 640 760" role="img" aria-labelledby="title description">
-  <title id="title">G-Memory's three graphs</title>
-  <desc id="description">G-Memory, from Zhang et al., keeps a multi-agent team's experience in three linked graphs. The insight graph holds lessons abstracted from experience, for example: verify the state of objects before and after an action; check all possible locations before reaching a conclusion. The query graph holds past task queries and how they relate, each with a status, for example: check whether there is an apple in the garden, execution success; check whether there are more than two oranges on the kitchen table, execution fail. The interaction graph holds the detailed messages between agents for one query, for example: OK, my task is to check the garden; I found 2 apples, 1 orange; the answer now is yes. Queries link up to the insights drawn from them and down to the interactions behind them.</desc>
+  <title id="title">G-Memory 的三張圖</title>
+  <desc id="description">G-Memory，出自 Zhang et al.，把多代理人團隊的經驗保存在三張相連的圖中。洞見圖存放從經驗抽象出的教訓，例如：動作前後都要確認物體的狀態；下結論之前，先檢查所有可能的位置。查詢圖存放過去的任務查詢與彼此的關聯，每筆都有狀態，例如：檢查花園裡有沒有蘋果，執行成功；檢查廚房桌上的橘子是否超過兩顆，執行失敗。互動圖存放單一查詢中代理人之間的詳細訊息，例如：好，我的任務是檢查花園；我找到 2 顆蘋果、1 顆橘子；現在答案是有。查詢往上連到從中得出的洞見，往下連到背後的互動。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,11 +61,11 @@
   </style>
 
   <rect class="background" width="640" height="760" rx="8"/>
-  <text class="heading" x="24" y="46">G-Memory's three graphs</text>
-  <text class="sub muted" x="24" y="80">Lessons, an index of past tasks, and the episodes.</text>
+  <text class="heading" x="24" y="46">G-Memory 的三張圖</text>
+  <text class="sub muted" x="24" y="80">教訓、過往任務的索引，以及各次經歷。</text>
   <rect class="f-amber" x="24" y="104" width="592" height="196" rx="8"/>
-  <text class="bodyb" x="40" y="134">Insight graph</text>
-  <text class="small muted" x="40" y="156">lessons drawn from experience</text>
+  <text class="bodyb" x="40" y="134">洞見圖</text>
+  <text class="small muted" x="40" y="156">從經驗得出的教訓</text>
   <path class="connector" d="M90 200 L170 176"/>
   <path class="connector" d="M90 200 L60 260"/>
   <path class="connector" d="M90 200 L140 268"/>
@@ -82,14 +82,14 @@
   <text class="tag" x="140" y="273" text-anchor="middle">ι4</text>
   <circle class="f-amber" cx="200" cy="236" r="14"/>
   <text class="tag" x="200" y="241" text-anchor="middle">ι5</text>
-  <text class="small" x="252" y="182">“Verify the state of objects before</text>
-  <text class="small" x="252" y="204">and after an action…”</text>
+  <text class="small" x="252" y="182">「動作前後都要確認物體的</text>
+  <text class="small" x="252" y="204">狀態……」</text>
   <text class="small" x="252" y="226"></text>
-  <text class="small" x="252" y="248">“Check all possible locations before</text>
-  <text class="small" x="252" y="270">reaching a conclusion…”</text>
+  <text class="small" x="252" y="248">「下結論之前，先檢查所有</text>
+  <text class="small" x="252" y="270">可能的位置……」</text>
   <rect class="f-blue" x="24" y="324" width="592" height="196" rx="8"/>
-  <text class="bodyb" x="40" y="354">Query graph</text>
-  <text class="small muted" x="40" y="376">past tasks and how they relate</text>
+  <text class="bodyb" x="40" y="354">查詢圖</text>
+  <text class="small muted" x="40" y="376">過去的任務與彼此的關聯</text>
   <path class="connector" d="M80 420 L70 480"/>
   <path class="connector" d="M80 420 L140 430"/>
   <path class="connector" d="M140 430 L150 486"/>
@@ -108,13 +108,13 @@
   <text class="tag" x="210" y="405" text-anchor="middle">q5</text>
   <circle class="f-blue" cx="200" cy="466" r="14"/>
   <text class="tag" x="200" y="471" text-anchor="middle">q6</text>
-  <text class="small" x="252" y="410">“Check whether there is an apple in</text>
-  <text class="small" x="252" y="432">the garden.”  ✓ success</text>
-  <text class="small" x="252" y="468">“Check whether there are more than two</text>
-  <text class="small" x="252" y="490">oranges on the kitchen table?”  ✕ fail</text>
+  <text class="small" x="252" y="410">「檢查花園裡有沒有</text>
+  <text class="small" x="252" y="432">蘋果。」  ✓ 成功</text>
+  <text class="small" x="252" y="468">「檢查廚房桌上的橘子</text>
+  <text class="small" x="252" y="490">是否超過兩顆？」  ✕ 失敗</text>
   <rect class="f-pink" x="24" y="544" width="592" height="196" rx="8"/>
-  <text class="bodyb" x="40" y="574">Interaction graph</text>
-  <text class="small muted" x="40" y="596">messages between agents, for one query</text>
+  <text class="bodyb" x="40" y="574">互動圖</text>
+  <text class="small muted" x="40" y="596">單一查詢中代理人之間的訊息</text>
   <path class="connector" d="M70 640 L130 610"/>
   <path class="connector" d="M130 610 L190 640"/>
   <path class="connector" d="M70 640 L100 700"/>
@@ -126,7 +126,7 @@
   <circle class="f-pink" cx="190" cy="640" r="12"/>
   <circle class="f-pink" cx="100" cy="700" r="12"/>
   <circle class="f-pink" cx="170" cy="700" r="12"/>
-  <text class="small" x="252" y="632">“OK, my task is to check the garden…”</text>
-  <text class="small" x="252" y="658">“I found 2 apples, 1 orange.”</text>
-  <text class="small" x="252" y="684">“The answer now is YES!”</text>
+  <text class="small" x="252" y="632">「好，我的任務是檢查花園……」</text>
+  <text class="small" x="252" y="658">「我找到 2 顆蘋果、1 顆橘子。」</text>
+  <text class="small" x="252" y="684">「現在答案是有！」</text>
 </svg>

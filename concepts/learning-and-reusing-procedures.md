@@ -1,35 +1,37 @@
-# Learning and reusing procedures
+# 學習與重用程序
 
-**Course source:** [Lecture 7: Learning procedures from experience](../lectures/07-agent-memory-architectures.md#pattern-1-learning-procedures-from-experience-pdf-pages-30-41) | [PDF pages 30-41](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=30)
+**課程來源：** [第 7 講：從經驗中學習程序](../lectures/07-agent-memory-architectures.md#pattern-1-learning-procedures-from-experience-pdf-pages-30-41) | [PDF 第 30-41 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=30)
 
-## The question
+## 核心問題
 
-How can an agent turn a successful past run into a procedure useful for a different task?
+代理人如何把過去一次成功的執行，變成對另一項任務有用的程序？
 
-## From an episode to a reusable method
+<a id="from-an-episode-to-a-reusable-method"></a>
 
-A **trajectory** records actions and observations from one run. A reusable procedure carries forward a method rather than only the outcome or exact actions from that episode. The lecture illustrates several representations:
+## 從一段情節到可重用的方法
 
-| Representation | Example from the lecture | Reuse mechanism |
+**軌跡**（trajectory）記錄一次執行中的動作與觀察。可重用的程序留下的是方法，而不只是那段情節的結果或確切動作。課堂說明了幾種表示方式：
+
+| 表示方式 | 課堂中的例子 | 重用機制 |
 | --- | --- | --- |
-| **Executable code** | Voyager's skill library | Retrieve skills through descriptions, then use the code to help construct actions ([PDF pages 31-32](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=31)) |
-| **Generalized action sequences** | Agent Workflow Memory (AWM) | Extract recurring steps, replace variable details, and include workflows in the prompt ([PDF pages 35-37](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=35)) |
-| **Instructions and resources** | Skill directories | Start with short descriptions, then load relevant instructions and supporting files ([PDF pages 39-40](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=39)) |
+| **可執行的程式碼** | Voyager 的技能庫 | 透過描述檢索技能，再用程式碼協助組出動作（[PDF 第 31-32 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=31)） |
+| **一般化的動作序列** | Agent Workflow Memory（AWM） | 萃取反覆出現的步驟、替換會變動的細節，並把工作流程放進提示詞（[PDF 第 35-37 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=35)） |
+| **指示與資源** | 技能目錄 | 從簡短描述開始，再載入相關指示與輔助檔案（[PDF 第 39-40 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=39)） |
 
-**Generalization** removes details that should vary across tasks while preserving the conditions and steps that matter. AWM's induction prompt explicitly asks for descriptive variables in place of non-fixed elements. A skill file packages a procedure; it does not establish that an agent learned the procedure autonomously.
+**一般化**（generalization）會移除應隨任務改變的細節，同時保留重要的條件與步驟。AWM 的歸納提示詞明確要求，以有描述性的變數取代不固定的元素。技能檔包裝了一個程序，但不代表代理人是自主學會它的。
 
-AWM also illustrates a terminology trap. A "workflow" remembered in the prompt can guide model decisions without making code determine every next step. Compare [workflows versus agents](workflows-vs-agents.md).
+AWM 也點出一個用語陷阱。記在提示詞裡的「工作流程」可以引導模型決策，而不必由程式碼決定每個下一步。請對照[工作流程與代理人](workflows-vs-agents.md)。
 
-## Reuse has conditions
+## 重用是有條件的
 
-The lecture warns that procedural stores can fail in changing environments ([PDF page 41](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=41)). Retrieval finds a candidate procedure; it does not prove that the procedure still applies. The reported Voyager and AWM results describe particular experiments, not guaranteed transfer to every task.
+課堂提醒，程序儲存區在改變中的環境裡可能失效（[PDF 第 41 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=41)）。檢索找到的是候選程序，並不代表該程序仍然適用。報告的 Voyager 與 AWM 結果描述的是特定實驗，並不保證能轉移到每項任務。
 
-**Practical extension:** A booking procedure should parameterize the flight and traveler rather than preserve one old flight ID. If the website changes, checking the current controls and action results matters more than replaying old clicks. Retain the distinction between a useful recipe and evidence that it succeeded now. [Memory updates and forgetting](memory-updates-and-forgetting.md) covers maintaining procedures and facts as conditions change.
+**實務延伸：** 訂位程序應把航班與旅客設為參數，而不是保留某個舊的航班 ID。如果網站改版，檢查目前的控制項與動作結果，比重播舊的點擊更重要。請區分「有用的做法」與「它這次成功的證據」。條件改變時如何維護程序與事實，請見[記憶更新與遺忘](memory-updates-and-forgetting.md)。
 
-## Connection to practice
+## 與實務的連結
 
-The [observation-to-rule field note](../field-notes/observation-to-rule-promotion.md) describes rules promoted from a system's own logs and packaged like skills: a one-line index row is read at session start and the full file only on demand. The procedures come from experience rather than being written by hand, and most were never opened in a 30-day window. That is one contributor's system, not a pattern from the lecture.
+[從觀察到規則的實務筆記](../field-notes/observation-to-rule-promotion.md)描述了一些規則：它們從系統自己的日誌提升而來，並像技能一樣包裝；工作階段開始時只讀取一行索引，需要時才讀完整檔案。這些程序來自經驗，而不是手寫的，而且大多數在 30 天的期間內從未打開過。這是一位貢獻者的系統，不是課堂的模式。
 
-## Check your understanding
+## 檢查你的理解
 
-An agent stores an exact sequence of successful clicks. What must be generalized, what conditions should remain attached, and how would you detect that the procedure no longer applies?
+代理人儲存了一串成功點擊的確切序列。哪些部分必須一般化？哪些條件應該繼續附帶著？你如何偵測該程序已不再適用？

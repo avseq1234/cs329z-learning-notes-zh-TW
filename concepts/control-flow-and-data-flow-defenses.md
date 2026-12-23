@@ -1,34 +1,34 @@
-# Control-flow and data-flow defenses
+# 控制流與資料流防禦
 
-**Course source:** [Lecture 17: Architectural defenses](../lectures/17-safety-and-risks.md#architectural-pattern-1-select-from-predefined-actions) | [PDF pages 53-57](https://web.stanford.edu/class/cs329z/slides/lecture17.pdf#page=53)
+**課程來源：** [第 17 講：架構式防禦](../lectures/17-safety-and-risks.md#architectural-pattern-1-select-from-predefined-actions) | [PDF 第 53-57 頁](https://web.stanford.edu/class/cs329z/slides/lecture17.pdf#page=53)
 
-## The question
+## 核心問題
 
-What can an architecture restrict when an agent must process untrusted content, and what remains exposed?
+代理人必須處理不受信任的內容時，架構能限制什麼？又有什麼仍然暴露在外？
 
-## Separate what runs from what flows
+## 把執行什麼與流動什麼分開
 
-**Control flow** determines which operations run and in what order. **Data flow** determines which values reach which operations and destinations. Preventing a new tool call does not automatically prevent an allowed call from sending sensitive information to an inappropriate recipient.
+**控制流**（control flow）決定執行哪些操作、以什麼順序執行。**資料流**（data flow）決定哪些值會到達哪些操作與目的地。阻止新的工具呼叫，並不會自動阻止獲准的呼叫把敏感資訊送給不適當的收件人。
 
-The lecture draws on [Design Patterns for Securing LLM Agents against Prompt Injections](https://arxiv.org/abs/2506.08837) and the [CaMeL paper](https://arxiv.org/abs/2503.18813):
+課堂引用了 [Design Patterns for Securing LLM Agents against Prompt Injections](https://arxiv.org/abs/2506.08837) 與 [CaMeL 論文](https://arxiv.org/abs/2503.18813)：
 
-| Design | Restriction | What still needs scrutiny |
+| 設計 | 限制 | 仍需仔細檢視什麼 |
 | --- | --- | --- |
-| **Action selector** | Select predefined actions; keep their untrusted outputs out of the selecting LLM's feedback loop. | Whether permitted actions and parameters have appropriate scope. A fixed tool menu alone is insufficient. |
-| **Plan then execute** | Fix and enforce the plan before reading untrusted content. | Data passed through allowed calls can still be corrupted or disclosed. |
-| **Dual LLM** | A privileged controller handles trusted instructions; a quarantined model processes untrusted content without direct tool access. | Returning unrestricted free text to the controller can reintroduce injected instructions. |
-| **CaMeL** | Combine separated processing with an interpreter tracking data dependencies and enforcing capability-based policies. | Policy coverage, assumptions, and utility costs in the intended environment. |
+| **動作選擇器** | 只選擇預先定義的動作；讓這些動作的不受信任輸出，不進入負責選擇的 LLM 的回饋迴圈。 | 獲准的動作與參數，範圍是否恰當。單有固定的工具選單並不足夠。 |
+| **先規劃再執行** | 在讀取不受信任的內容之前，先固定並強制執行計畫。 | 經由獲准呼叫傳遞的資料，仍可能遭到竄改或外洩。 |
+| **雙 LLM** | 具特權的控制器處理受信任的指令；受隔離的模型處理不受信任的內容，且不能直接存取工具。 | 如果把不受限制的自由文字回傳給控制器，可能又會引入注入的指令。 |
+| **CaMeL** | 結合分離處理與一個直譯器，由直譯器追蹤資料相依性，並強制執行以能力（capability）為基礎的政策。 | 政策的涵蓋範圍、假設，以及在預期環境中的效用代價。 |
 
-In the dual-LLM design, symbolic references identify stored values without inserting their raw contents into the controller's prompt. A reference permits handling data without treating its text as new instructions.
+在雙 LLM 設計中，符號參照用來指稱儲存的值，而不把原始內容放進控制器的提示詞。有了參照，就能處理資料，又不會把其中的文字當成新指令。
 
-## An allowed operation can carry an unauthorized value
+## 獲准的操作，也可能帶著未經授權的值
 
-The calendar example fixes reading the schedule and emailing a specified recipient, but injected calendar content can still alter the email body. CaMeL's example adds another distinction: an extracted email address can be syntactically valid while being an unauthorized destination. The interpreter checks the relevant policy before tool execution.
+行事曆的例子固定了讀取行程與寄信給指定收件人這兩個動作，但遭注入的行事曆內容仍可能改變信件內文。CaMeL 的例子又多了一層區分：擷取出來的電子郵件地址，語法可能有效，卻是未經授權的目的地。直譯器會在執行工具之前檢查相關政策。
 
-**Practical extension:** For each sensitive operation, identify who selects it, which inputs are untrusted, and where authorization is enforced. Skills and model-written plans express desired behavior; their enforcement depends on the execution system. See [tool interfaces and execution boundaries](tool-interfaces-and-execution-boundaries.md).
+**實務延伸：** 針對每項敏感操作，請找出由誰選擇它、哪些輸入不受信任，以及授權在哪裡強制執行。skill 與模型撰寫的計畫表達的是期望的行為；能否強制執行，取決於執行系統。請見[工具介面與執行邊界](tool-interfaces-and-execution-boundaries.md)。
 
-These patterns address particular information paths. The evaluated utility/security results are not a guarantee of universal safety; see [adaptive attacks and safety evaluation](adaptive-attacks-and-safety-evaluation.md).
+這些模式處理的是特定的資訊路徑。評估得到的效用／安全性結果，並不保證普遍的安全；請見[自適應攻擊與安全評估](adaptive-attacks-and-safety-evaluation.md)。
 
-## Check your understanding
+## 檢查你的理解
 
-A fixed plan reads a document and sends its contents by email. Which restrictions prevent adding another operation, and which checks govern the recipient and information being sent?
+一份固定的計畫會讀取文件，再用電子郵件寄出內容。哪些限制可以防止加入其他操作？哪些檢查負責管制收件人與送出的資訊？

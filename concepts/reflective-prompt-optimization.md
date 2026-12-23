@@ -1,40 +1,44 @@
-# Reflective prompt optimization
+# 反思式提示詞最佳化
 
-**Course source:** [Lecture 9: Context optimization](../lectures/09-optimization.md#part-2-context-optimization-pdf-pages-12-69) | [PDF pages 23-69](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=23); [Lecture 5: DSPy](../lectures/05-frameworks-and-orchestration.md#part-2-dspy---signatures-modules-and-optimizers-pdf-pages-19-51)
+**課程來源：** [第 9 講：上下文最佳化](../lectures/09-optimization.md#part-2-context-optimization-pdf-pages-12-69) | [PDF 第 23-69 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=23)；[第 5 講：DSPy](../lectures/05-frameworks-and-orchestration.md#part-2-dspy---signatures-modules-and-optimizers-pdf-pages-19-51)
 
-## The question
+## 核心問題
 
-How can measured results and model-generated feedback improve reusable prompts, rather than only revise one answer?
+量測結果和模型產生的回饋，如何改善可重複使用的提示詞，而不只是修改一個答案？
 
-## Propose, evaluate, and select
+<a id="propose-evaluate-and-select"></a>
 
-Reflective prompt optimization uses information from earlier attempts to propose candidate instructions, then runs the task to assess them. The target model's weights can remain fixed. A convincing explanation for a proposed prompt is not evidence that it works; evaluation supplies that signal. See [LM programs and metric-driven optimization](lm-programs-and-optimization.md).
+## 提議、評估、選擇
 
-The lecture contrasts several mechanisms:
+反思式提示詞最佳化（reflective prompt optimization）利用先前嘗試的資訊提出候選指令，再執行任務來評估它們。目標模型的權重可以保持固定。對提議的提示詞做出令人信服的解釋，並不能證明它有效；提供這項訊號的是評估。請見[LM 程式與指標導向的最佳化](lm-programs-and-optimization.md)。
 
-| Method | How it proposes or selects changes |
+本講比較了幾種機制：
+
+| 方法 | 如何提議或選擇變更 |
 | --- | --- |
-| **OPRO** | A model sees prior instructions and their measured scores, then proposes another instruction ([pages 24-25](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=24)). |
-| **MIPROv2** | Proposes grounded instructions and searches their combinations with bootstrapped demonstrations ([pages 26-63](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=26)). |
-| **TextGrad** | Propagates textual feedback through a system toward prompts that contributed to its output ([page 64](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=64)). |
-| **GEPA** | Revises candidates using execution feedback, preserves complementary task strengths, and can merge improvements across modules ([pages 65-69](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=65)). |
+| **OPRO** | 模型看到先前的指令和量測分數，再提出另一條指令（[第 24-25 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=24)）。 |
+| **MIPROv2** | 提出有依據的指令，並搜尋它們與自助產生示範的組合（[第 26-63 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=26)）。 |
+| **TextGrad** | 讓文字回饋沿著系統往回傳，直到促成輸出的那些提示詞（[第 64 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=64)）。 |
+| **GEPA** | 利用執行回饋修訂候選、保留在不同任務上互補的長處，並能合併各模組的改進（[第 65-69 頁](https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=65)）。 |
 
-TextGrad's textual gradients are language-based feedback, not numerical derivatives through arbitrary tools. GEPA's illustrated Pareto selection concerns performance across tasks; it does not necessarily mean a cost-versus-quality frontier.
+TextGrad 的文字梯度是以語言表達的回饋，不是穿過任意工具的數值導數。GEPA 圖示的 Pareto 選擇關乎各任務上的表現，不一定是指成本與品質之間的前緣。
 
-## Grounding and search beliefs in MIPROv2
+<a id="grounding-and-search-beliefs-in-miprov2"></a>
 
-**Grounding** means giving the instruction-proposal model relevant task context: program and data summaries, successful execution traces, and prompting tips. The proposal model writes instructions; the task model later receives the selected instruction, demonstrations, and a task input. These are different roles, even if they use the same underlying LLM.
+## MIPROv2 中的依據與搜尋信念
 
-An **instruction** describes the desired behavior. A **demonstration set** shows completed examples of it. The search evaluates their combinations, not just each instruction or example independently. See [few-shot demonstrations and bootstrapping](few-shot-demonstrations-and-bootstrapping.md).
+**提供依據**（grounding）是指給負責提議指令的模型相關的任務背景：程式與資料摘要、成功的執行紀錄，以及撰寫提示詞的訣竅。提議模型負責寫指令；之後任務模型會收到選定的指令、示範和任務輸入。即使背後使用同一個 LLM，兩者仍是不同的角色。
 
-**Search beliefs** are the optimizer's current estimates of which configurations are promising, based on observed scores. MIPROv2's Bayesian surrogate model guides the next experiments and is updated as evaluations arrive. These estimates are not the task LLM's weights or its confidence in an answer. Minibatch evaluations reduce the work per trial; periodic full evaluations provide broader comparisons.
+**指令**描述期望的行為。**示範集**則展示該行為的完成範例。搜尋評估的是兩者的組合，而不只是單獨評估每條指令或每個範例。請見[少樣本示範與 bootstrapping](few-shot-demonstrations-and-bootstrapping.md)。
 
-## Bound the claim of improvement
+**搜尋信念**（search beliefs）是最佳化器根據觀察到的分數，目前對哪些設定有希望的估計。MIPROv2 的貝氏代理模型（surrogate model）引導接下來的實驗，並隨評估結果到來而更新。這些估計不是任務 LLM 的權重，也不是它對答案的信心。小批次評估可以減少每次試驗的工作量；定期的完整評估則提供更廣泛的比較。
 
-The lecture's benchmark results are evidence for the displayed setups, not universal rankings. **Practical extension:** Separate proposal and selection cases from final evaluation, inspect failure categories as well as average scores, and account for search cost and recurring prompt length. An optimizer cannot establish requirements omitted from its metric.
+## 限定改進主張的範圍
 
-For the difference between retrying one task and improving a reusable configuration, see [feedback-grounded revision](feedback-grounded-revision.md). For code-editing experiment loops, see [agent-driven optimization](agent-driven-optimization-loops.md).
+本講的基準測試結果，是針對所示設定的證據，不是通用排名。**實務延伸：** 把用來提議和選擇的案例，與最終評估分開；除了平均分數，也檢查失敗類別；並把搜尋成本和每次都要付出的提示詞長度納入考量。最佳化器無法確認指標中遺漏的要求。
 
-## Check your understanding
+關於「重試一項任務」與「改善可重複使用的設定」之間的差別，請見[以回饋為依據的修訂](feedback-grounded-revision.md)。關於編輯程式碼的實驗迴圈，請見[由代理人驅動的最佳化](agent-driven-optimization-loops.md)。
 
-An instruction-proposal model writes a fluent revision, but the task score falls. Which evidence determines whether to keep it? When the search updates its beliefs after that trial, have the task model's weights changed?
+## 檢查你的理解
+
+負責提議指令的模型寫出了流暢的修訂版，任務分數卻下降了。該用什麼證據決定是否保留它？搜尋在那次試驗後更新信念時，任務模型的權重有改變嗎？

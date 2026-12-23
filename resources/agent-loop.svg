@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="730" viewBox="0 0 640 730" role="img" aria-labelledby="title description">
-  <title id="title">The agent loop: observe, decide, act, observe again</title>
-  <desc id="description">Simplified from Lecture 1, slide 30. Planning and reasoning and memory feed the LLM core, which produces the next response or action. Tools let it retrieve, calculate, or run code. Agent actions such as tool calls, interactions, and responses act on the environment, and the agent observes the environment's new state on the next pass.</desc>
+  <title id="title">代理人迴圈：觀察、決定、行動、再次觀察</title>
+  <desc id="description">由第 1 講第 30 張投影片簡化。規劃與推理以及記憶提供輸入給 LLM 核心，由它產生下一個回應或動作。工具讓它能檢索、計算或執行程式碼。工具呼叫、互動與回應等代理人動作會作用於環境，代理人在下一輪觀察環境的新狀態。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; }
@@ -30,8 +30,8 @@
   </style>
 
   <rect class="background" width="640" height="730" rx="8"/>
-  <text class="heading" x="24" y="46">The agent loop</text>
-  <text class="detail" x="24" y="80">Observe, decide, act, then observe again.</text>
+  <text class="heading" x="24" y="46">代理人迴圈</text>
+  <text class="detail" x="24" y="80">觀察、決定、行動，然後再次觀察。</text>
 
   <g class="connector">
     <path d="M134 186 V224 m-5 -6 5 6 5 -6"/>
@@ -43,34 +43,34 @@
   </g>
 
   <rect class="input" x="24" y="106" width="220" height="80" rx="8"/>
-  <text class="input-label" x="134" y="139">Planning and</text>
-  <text class="input-label" x="134" y="167">reasoning</text>
+  <text class="input-label" x="134" y="139">規劃與</text>
+  <text class="input-label" x="134" y="167">推理</text>
 
   <rect class="input" x="260" y="106" width="220" height="80" rx="8"/>
-  <text class="input-label" x="370" y="154">Memory</text>
+  <text class="input-label" x="370" y="154">記憶</text>
 
   <rect class="core" x="24" y="226" width="456" height="90" rx="8"/>
   <rect x="24" y="246" width="4" height="50" rx="2" fill="#2563eb"/>
-  <text class="label" x="48" y="262">LLM core</text>
-  <text class="detail" x="48" y="294">Produces the next response or action.</text>
+  <text class="label" x="48" y="262">LLM 核心</text>
+  <text class="detail" x="48" y="294">產生下一個回應或動作。</text>
 
   <rect class="tool" x="24" y="356" width="456" height="90" rx="8"/>
   <rect x="24" y="376" width="4" height="50" rx="2" fill="#0f766e"/>
-  <text class="label" x="48" y="392">Tools</text>
-  <text class="detail" x="48" y="424">Retrieve, calculate, run code.</text>
+  <text class="label" x="48" y="392">工具</text>
+  <text class="detail" x="48" y="424">檢索、計算、執行程式碼。</text>
 
   <rect class="action" x="24" y="486" width="456" height="90" rx="8"/>
   <rect x="24" y="506" width="4" height="50" rx="2" fill="#be185d"/>
-  <text class="label" x="48" y="522">Agent actions</text>
-  <text class="detail" x="48" y="554">Tool calls, interactions, responses.</text>
+  <text class="label" x="48" y="522">代理人動作</text>
+  <text class="detail" x="48" y="554">工具呼叫、互動、回應。</text>
 
-  <text class="edge-label" x="266" y="602">act</text>
+  <text class="edge-label" x="266" y="602">行動</text>
 
   <rect class="environment" x="24" y="616" width="456" height="90" rx="8"/>
   <rect x="24" y="636" width="4" height="50" rx="2" fill="#52525b"/>
-  <text class="label" x="48" y="652">Environment</text>
-  <text class="detail" x="48" y="684">The external system it acts on.</text>
+  <text class="label" x="48" y="652">環境</text>
+  <text class="detail" x="48" y="684">代理人作用的外部系統。</text>
 
   <rect class="background" x="512" y="448" width="96" height="34" rx="6"/>
-  <text class="edge-label" x="560" y="472" text-anchor="middle">observe</text>
+  <text class="edge-label" x="560" y="472" text-anchor="middle">觀察</text>
 </svg>

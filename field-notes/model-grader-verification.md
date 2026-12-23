@@ -1,139 +1,143 @@
-# Checking a model grader's marks
+# 檢查模型評分器給的分數
 
-**Contributor:** [@ken1438](https://github.com/ken1438)
+**貢獻者：** [@ken1438](https://github.com/ken1438)
 
-**Source type:** Personal experience and design reflections
+**來源類型：** 個人經驗與設計反思
 
-**Evidence basis:** I tested a model grader on a small set of prepared answers. The library question, rubric, answers, and grader outputs below are fictional.
+**證據依據：** 我用一小組準備好的答案測試了一個模型評分器。以下的圖書館問題、評分標準、答案和評分器輸出都是虛構的。
 
-**Course connections:** [Lecture 15 on validating a judge](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#practical-extension-validate-a-judge-before-using-it-as-a-gate), [Inference-time scaling](../concepts/inference-time-scaling.md), [Structured output and validation](../concepts/structured-output-and-validation.md), [Evaluating tool use](../concepts/evaluating-tool-use.md), [Lecture 1 companion on evaluation concepts](../lectures/01d-adversarial-popups-and-action-validation.md#evaluation-concepts), and [Lecture 5 on metrics](../lectures/05-frameworks-and-orchestration.md#optimizers-need-data-and-a-metric).
+**課程連結：** [第 15 講：驗證評審](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#practical-extension-validate-a-judge-before-using-it-as-a-gate)、[推論期擴展](../concepts/inference-time-scaling.md)、[結構化輸出與驗證](../concepts/structured-output-and-validation.md)、[評估工具使用](../concepts/evaluating-tool-use.md)、[第 1 講延伸閱讀：評估概念](../lectures/01d-adversarial-popups-and-action-validation.md#evaluation-concepts)，以及[第 5 講：指標](../lectures/05-frameworks-and-orchestration.md#optimizers-need-data-and-a-metric)。
 
-## Case and context
+## 案例與背景
 
-### The question
+### 這個問題
 
-A model is often used as a grader: it marks answers against a rubric, or judges whether an agent's output is good enough. The [Lecture 5 notes](../lectures/05-frameworks-and-orchestration.md#three-pillars-of-an-ai-system) list "an LLM judge" among the ways to tell whether a system works ([PDF page 13](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=13)). The [inference-time scaling](../concepts/inference-time-scaling.md) page calls this role the verifier and makes two points: trying many times only helps if the verifier can spot a good answer, and several runs can agree and still share the same mistake ([PDF pages 145-148](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=145)).
+模型常被用作評分器（grader）：依評分標準（rubric）為答案打分數，或判斷代理人的輸出是否夠好。[第 5 講筆記](../lectures/05-frameworks-and-orchestration.md#three-pillars-of-an-ai-system)把「LLM 評審」列為判斷系統是否有效的方法之一（[PDF 第 13 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=13)）。[推論期擴展](../concepts/inference-time-scaling.md)頁把這個角色稱為驗證器，並提出兩點：多次嘗試只有在驗證器能認出好答案時才有幫助；好幾次執行可能結果一致，卻犯了同樣的錯（[PDF 第 145-148 頁](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=145)）。
 
-So if a model is doing the grading, how do you check its grades?
+那麼，如果由模型評分，你要怎麼檢查它給的分數？
 
-## Approach and evidence
+## 做法與證據
 
-### About the sources
+### 關於來源
 
-- **My experience:** I have built and tested a model that grades open-ended answers against a rubric. The five lessons below come from that work, and each has a short "In my case" line.
-- **Made up for this note:** the question, rubric, answers, and grader outputs are invented to show each lesson. They do not come from my system.
-- **No accuracy figures:** I tested with a small set of prepared answers. Nothing here is a measured error rate.
+- **我的經驗：** 我建置並測試過一個模型，它會依評分標準為開放式答案評分。下面五個經驗來自那項工作，每一個都有一小段「我的情況」。
+- **為本筆記編寫：** 問題、評分標準、答案和評分器輸出，都是為了說明各項經驗而編造的，並非來自我的系統。
+- **沒有準確率數字：** 我是用一小組準備好的答案測試的。這裡沒有任何數字是量測得到的錯誤率。
 
-"Grader" is used as in the [evaluation vocabulary of the Lecture 1 companion](../lectures/01d-adversarial-popups-and-action-validation.md#evaluation-concepts): a procedure that applies a check or judgment. Here the procedure is a model following a rubric.
+「評分器」一詞的用法，與[第 1 講延伸閱讀的評估詞彙](../lectures/01d-adversarial-popups-and-action-validation.md#evaluation-concepts)相同：執行檢查或判斷的程序。這裡的程序是一個依評分標準行事的模型。
 
-### A made-up question and rubric
+### 編造的問題與評分標準
 
-> A library extends its opening hours from 8 to 10 hours a day. Average daily visitors rise from 400 to 450.
+> 某圖書館把每日開放時間從 8 小時延長到 10 小時。平均每日訪客從 400 人增加到 450 人。
 >
-> (a) Calculate the percentage increase in visitors. Show your working.
+> (a) 計算訪客增加的百分比，並寫出計算過程。
 >
-> (b) Suggest one reason why visitors rose by a smaller percentage than opening hours.
+> (b) 提出一個原因，說明為什麼訪客增加的百分比小於開放時間增加的百分比。
 
-| Item | Mark | What earns it |
+| 項目 | 分數 | 得分條件 |
 | --- | --- | --- |
-| R1 | 1 | States the increase as 12.5%. |
-| R2 | 1 | Shows the working: (450 - 400) / 400 = 0.125. |
-| R3 | 1 | Gives a reason that explains why the extra hours brought relatively few extra visitors, such as most people being able to visit only at fixed times. |
+| R1 | 1 | 寫出增加 12.5%。 |
+| R2 | 1 | 寫出計算過程：(450 - 400) / 400 = 0.125。 |
+| R3 | 1 | 提出能解釋為什麼多出的時間只帶來相對少量訪客的原因，例如大多數人只能在固定時間前往。 |
 
-Opening hours rose by 25%, so part (b) asks why visitors rose by only half as much.
+開放時間增加了 25%，所以 (b) 問的是為什麼訪客只增加了一半的幅度。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-### Five lessons
+### 五個經驗
 
-#### 1. Getting the same result every time doesn't make it right
+<a id="1-getting-the-same-result-every-time-doesnt-make-it-right"></a>
 
-Answer 1 shows the correct working and ends with "So visitors rose by 12.5%." The grader is run three times. All three runs withhold R1, each saying the answer gives no percentage.
+#### 1. 每次結果都一樣，不代表就是對的
 
-The runs agree, and all three are wrong. The rubric already says what earns R1, so rewording it would not help: the grader misread the answer, not the rule. Before changing a rubric, check which of the two went wrong. The grader's stated reason tells you: here it says no percentage is given, but the answer plainly gives one.
+答案 1 寫出正確的計算過程，並以「所以訪客增加了 12.5%。」作結。評分器執行三次，三次都沒給 R1 的分數，每次都說答案沒有寫出百分比。
 
-**In my case:** some mistakes came from the grader misreading part of an answer, not from misunderstanding the rubric. Rewording the rubric didn't change them. Making the misread part easier to see, while still giving the grader the full answer, helped in a later test. One test doesn't show that this works in general.
+三次執行結果一致，而且全都錯了。評分標準已經寫明如何得到 R1，因此改寫它也沒有幫助：評分器誤讀的是答案，不是規則。更改評分標準之前，先檢查是哪一邊出了問題。評分器說明的理由會告訴你：這裡它說沒有寫百分比，但答案明明寫了。
 
-**Course link:** self-consistency treats agreement as a signal, not proof ([PDF pages 147-148](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=147)). The repeatability level in [evaluating tool use](../concepts/evaluating-tool-use.md), measured with [`pass^k`](../lectures/04-tool-use.md#why-repeat-the-same-task-passk), asks whether every repeated try at an agent task succeeds. Applied to a grader (my extension, not the lecture's): a grader can be completely repeatable and still wrong, so repeated runs need to be compared with answers whose correct marks you already know.
+**我的情況：** 有些錯誤來自評分器誤讀答案的某一部分，而不是誤解評分標準。改寫評分標準並沒有改變這些錯誤。在仍然提供完整答案的情況下，把被誤讀的部分弄得更容易看見，在後來的一次測試中有所幫助。一次測試並不能證明這種做法普遍有效。
 
-#### 2. A weak part can drag down a good part
+**課程連結：** 自我一致性把結果一致當成訊號，而不是證明（[PDF 第 147-148 頁](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=147)）。[評估工具使用](../concepts/evaluating-tool-use.md)中的可重複性層級，以 [`pass^k`](../lectures/04-tool-use.md#why-repeat-the-same-task-passk) 量測，問的是代理人任務的每次重複嘗試是否都成功。套用到評分器上（這是我的延伸，不是課程的說法）：評分器可以完全可重複，卻仍然是錯的，因此重複執行的結果，需要與你已知正確分數的答案相比較。
 
-Answers 2a and 2b give the same response to part (a): “(450 − 400) / 400 = 0.125, so visits rose by 12.5%.” Only part (b) changes.
+#### 2. 較弱的部分可能拖累好的部分
 
-- **2a:** “The extra hours were early in the morning, before most visitors could get there.”
-- **2b:** “The library has a front door.”
+答案 2a 和 2b 對 (a) 的回答相同：「(450 − 400) / 400 = 0.125，所以訪客增加了 12.5%。」只有 (b) 不同。
 
-Both answers earn R1 and R2. Only 2a earns R3. It explains why the extra hours drew few visitors. The front door tells us nothing about who could visit during those hours.
+- **2a：** 「多出的時段在清晨，大多數訪客還到不了。」
+- **2b：** 「圖書館有一扇前門。」
 
-| | R1 | R2 | R3 | Total |
+兩個答案都能得到 R1 和 R2。只有 2a 能得到 R3，因為它解釋了為什麼多出的時間吸引不到多少訪客。前門則完全沒有說明那段時間誰能前往。
+
+| | R1 | R2 | R3 | 總分 |
 | --- | --- | --- | --- | --- |
-| 2a: correct marks | 1 | 1 | 1 | 3 |
-| 2a: grader | 1 | 1 | 1 | 3 |
-| 2b: correct marks | 1 | 1 | 0 | 2 |
-| 2b: grader | 0 | 0 | 0 | 0 |
+| 2a：正確分數 | 1 | 1 | 1 | 3 |
+| 2a：評分器 | 1 | 1 | 1 | 3 |
+| 2b：正確分數 | 1 | 1 | 0 | 2 |
+| 2b：評分器 | 0 | 0 | 0 | 0 |
 
-The calculation is identical, yet the grader withholds R1 and R2 from 2b. It seems to judge the answer as a whole, so the weak reason pulls down the marks for the correct calculation. Pairs like this make a useful test: keep one part of the answer the same and change only the other part. If the marks for the unchanged part move, the items are not being judged separately. One fix is to tell the grader to judge each rubric item on its own, then run the pair again.
+計算完全相同，評分器卻沒給 2b 的 R1 和 R2。它似乎把答案當成一個整體來評判，因此薄弱的理由拉低了正確計算的分數。這樣成對的答案是很有用的測試：答案的一部分保持不變，只改另一部分。如果沒變的部分分數變了，就表示各項目沒有分開評判。一種修正方式是要求評分器單獨評判每個評分項目，然後再測一次這組答案。
 
-**In my case:** the same correct part of an answer earned its mark next to a strong answer to the other part, and lost it next to a weak one. I then told the grader to mark each item independently.
+**我的情況：** 答案中同一段正確的內容，另一部分答得好時就得分，另一部分答得差時就失分。後來我要求評分器獨立為每個項目評分。
 
-**Course link:** this is the meaning check in [structured output and validation](../concepts/structured-output-and-validation.md). A required reply format can insist on one mark per item, but it cannot make those marks independent of each other.
+**課程連結：** 這就是[結構化輸出與驗證](../concepts/structured-output-and-validation.md)中的意義檢查。規定的回覆格式可以要求每個項目都有一個分數，卻無法讓這些分數彼此獨立。
 
-#### 3. Look at each item, not just the total
+<a id="3-look-at-each-item-not-just-the-total"></a>
 
-For part (a), Answer 3 says, “(450 − 400) / 400 = 0.125, so visits rose by 12.5%.” For part (b), it says, “Because visits rose by a smaller percentage than opening hours did.” This repeats the observation the question asks the reader to explain.
+#### 3. 看每個項目，而不只看總分
 
-| | R1 | R2 | R3 | Total |
+對於 (a)，答案 3 寫道：「(450 − 400) / 400 = 0.125，所以訪客增加了 12.5%。」對於 (b)，它寫道：「因為訪客增加的百分比小於開放時間增加的百分比。」這只是重述了題目要求解釋的觀察。
+
+| | R1 | R2 | R3 | 總分 |
 | --- | --- | --- | --- | --- |
-| Correct marks | 1 | 1 | 0 | 2 |
-| Grader | 0 | 1 | 1 | 2 |
+| 正確分數 | 1 | 1 | 0 | 2 |
+| 評分器 | 0 | 1 | 1 | 2 |
 
-The grader makes two mistakes: it withholds R1, which was earned, and awards R3, which was not. The totals still match, so a test that only compares totals would call this a pass.
+評分器犯了兩個錯：該給的 R1 沒給，不該給的 R3 卻給了。總分仍然相符，因此只比較總分的測試會認為通過。
 
-**In my case:** one of my test answers got the expected total with the wrong marks on two items, and the two mistakes cancelled out. Only comparing each item showed it.
+**我的情況：** 我有一個測試答案得到了預期總分，但有兩個項目的分數是錯的，兩個錯誤剛好抵銷。只有比較每個項目才看得出來。
 
-**Course link:** Lecture 5's calendar example has a similar blind spot. Its metric checks the date, start time, and duration but never the event name, so a perfect score does not mean perfect extraction ([Lecture 5: Optimizers need data and a metric](../lectures/05-frameworks-and-orchestration.md#optimizers-need-data-and-a-metric)). Whatever a check does not compare, it cannot catch.
+**課程連結：** 第 5 講的行事曆例子也有類似的盲點。它的指標檢查日期、開始時間和長度，卻從不檢查活動名稱，因此滿分並不代表擷取完全正確（[第 5 講：最佳化器需要資料與指標](../lectures/05-frameworks-and-orchestration.md#optimizers-need-data-and-a-metric)）。檢查沒有比較的東西，就抓不到。
 
-#### 4. Test the grader the same way it runs for real
+#### 4. 用與正式運作相同的方式測試評分器
 
-In this made-up setup, the grader must reply in a fixed format: a mark of 0 or 1 for each of R1, R2, and R3, plus a short reason for each. A reply "can't be read" if the program cannot turn it into exactly those fields with those allowed values.
+在這個編造的設定中，評分器必須以固定格式回覆：R1、R2 和 R3 各給 0 或 1 分，並附上簡短理由。如果程式無法把回覆轉成這些欄位和允許的值，就算「無法讀取」。
 
-- **The live system:** if a reply can't be read, it sends the same request, unchanged, one more time. If the second reply can't be read either, it records "no grade" and passes the answer to a person.
-- **A test script that tries only once:** some answers come back with "no grade" even though the live system would have graded them on the second try.
+- **正式系統：** 如果回覆無法讀取，就把同一個請求原封不動再送一次。如果第二次回覆也無法讀取，就記錄「沒有分數」，並把答案交給人處理。
+- **只嘗試一次的測試腳本：** 有些答案回傳「沒有分數」，即使正式系統在第二次嘗試時就能評分。
 
-The test then measures something different from what real users get. Keep "no grade" as its own count: it is neither a pass nor a zero.
+這樣一來，測試量測到的就與真實使用者得到的不同。請把「沒有分數」單獨計數：它既不是通過，也不是零分。
 
-**In my case:** my first test script did not retry the way the live system did. Some test answers came back with no grade, and that run told me little about the grader's judgment.
+**我的情況：** 我的第一支測試腳本沒有照正式系統的方式重試。有些測試答案沒有得到分數，那次執行幾乎沒讓我了解評分器的判斷力。
 
-**Course link:** this is the shape check in [structured output and validation](../concepts/structured-output-and-validation.md): can the program read the reply at all? An unreadable reply is a different failure from a wrong mark, and a test should report it separately.
+**課程連結：** 這就是[結構化輸出與驗證](../concepts/structured-output-and-validation.md)中的形狀檢查：程式究竟能不能讀懂回覆？無法讀取的回覆與給錯分數是不同的失敗，測試應該分開回報。
 
-#### 5. Test with wrong answers too, and decide which mistake you can live with
+#### 5. 也要用錯誤答案測試，並決定你能接受哪種錯誤
 
-Correct answers show whether the grader unfairly marks people down. Answers with known mistakes show whether it lets mistakes through. For part (a), a test set might include:
+正確答案能顯示評分器是否不公平地扣分；含有已知錯誤的答案則能顯示它是否放過錯誤。對於 (a)，測試集可以包括：
 
-| Answer to part (a) | Correct R1 | Correct R2 |
+| 對 (a) 的答案 | 正確的 R1 | 正確的 R2 |
 | --- | --- | --- |
-| 25%, using (10 - 8) / 8 (the change in opening hours, not visitors) | 0 | 0 |
-| "12.5%" with no working | 1 | 0 |
-| The correct working, but a final answer of "0.125%" | 0 | 1 |
-| Blank | 0 | 0 |
-| An answer to a different question | 0 | 0 |
+| 25%，用 (10 - 8) / 8 計算（是開放時間的變化，不是訪客） | 0 | 0 |
+| 「12.5%」，沒有計算過程 | 1 | 0 |
+| 計算過程正確，但最終答案寫成「0.125%」 | 0 | 1 |
+| 空白 | 0 | 0 |
+| 回答了另一個問題 | 0 | 0 |
 
-A grader can be too strict, marking down a correct answer, or too lenient, letting a wrong one through. The two mistakes affect people differently, and no grader is perfect, so someone has to decide how much of each to accept. That decision belongs to a person who knows who is affected; the grader cannot settle it.
+評分器可能太嚴格，扣了正確答案的分；也可能太寬鬆，讓錯誤答案過關。兩種錯誤對人的影響不同，而且沒有完美的評分器，所以必須有人決定各能接受多少。這個決定應該由了解受影響者的人來做；評分器無法代為決定。
 
-**In my case:** the mistakes that remained were on the strict side: the grader sometimes marked down a correct answer. I chose to go ahead with that known risk written down.
+**我的情況：** 剩下的錯誤偏向嚴格的一側：評分器有時會扣正確答案的分。我把這項已知風險寫下來，並選擇繼續採用。
 
-**Course link:** putting a grader into use, with its known mistakes, is the kind of decision the authority check in [structured output and validation](../concepts/structured-output-and-validation.md) leaves to people rather than to a reply format or a model. It also follows the [inference-time scaling](../concepts/inference-time-scaling.md) advice to let the task's cost of mistakes guide the choice.
+**課程連結：** 在已知評分器會犯哪些錯的情況下決定啟用它，正是[結構化輸出與驗證](../concepts/structured-output-and-validation.md)中的權限檢查留給人決定的事，而不是交給回覆格式或模型。這也符合[推論期擴展](../concepts/inference-time-scaling.md)的建議：讓任務中犯錯的代價來引導選擇。
 
-## Course connections
+## 課程連結
 
-[Lecture 15’s checklist for validating a judge](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#practical-extension-validate-a-judge-before-using-it-as-a-gate) recommends comparing judgments with human reference labels and inspecting individual errors. In the fictional Answer 3, both totals are 2/3. Comparing the three marks with the rubric reveals an earned mark withheld on R1 and an unearned mark awarded on R3.
+[第 15 講驗證評審的檢查清單](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#practical-extension-validate-a-judge-before-using-it-as-a-gate)建議把評判與人工參考標籤相比較，並檢查個別錯誤。在虛構的答案 3 中，兩個總分都是 2/3。把三個分數與評分標準逐一比較，就會發現 R1 應得的分數沒給，R3 不該得的分數卻給了。
 
-## Limits and open questions
+## 限制與未解問題
 
-The prepared answers helped me identify particular grading mistakes. The small set leaves open how often those mistakes occur on other answers.
+準備好的答案幫助我找出特定的評分錯誤。由於這組答案數量很少，這些錯誤在其他答案上多常發生，仍沒有定論。
 
-### Questions to explore
+### 可探索的問題
 
-1. If a grader gives the same mark three times, what else would convince you the mark is right?
-2. Why could a test that only checks total marks miss a grader that gets individual items wrong?
-3. A grader can be too strict or too lenient. Who should decide how much of each is acceptable, and how?
+1. 如果評分器三次都給同樣的分數，還需要什麼才能讓你相信分數是對的？
+2. 為什麼只檢查總分的測試，可能漏掉個別項目判錯的評分器？
+3. 評分器可能太嚴格或太寬鬆。應該由誰決定各能接受多少，又該如何決定？

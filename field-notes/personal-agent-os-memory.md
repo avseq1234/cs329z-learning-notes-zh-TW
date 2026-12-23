@@ -1,172 +1,180 @@
-# A personal agent OS's memory: what was designed and what was read
+# 個人代理人 OS 的記憶：設計了什麼，又讀了什麼
 
-**Contributor:** [@lu791019](https://github.com/lu791019)
+**貢獻者：** [@lu791019](https://github.com/lu791019)
 
-**Source type:** Firsthand experience building and running a personal agent system over eight months, with counts taken from its repository and session logs; design details are quotable from the public repository
+**來源類型：** 八個月來建置並運作個人代理人系統的第一手經驗，次數統計取自其 repo 與工作階段日誌；設計細節可從公開 repo 引用
 
-**Evidence basis:** Repository history and a scripted scan of surviving local transcripts. The counts do not cover the pipeline's active months or every way content can reach a model; proposed changes are not measured results.
+**證據依據：** repo 歷史，以及用腳本掃描仍留存的本機對話紀錄。統計數字並未涵蓋管線實際運作的那幾個月，也未涵蓋內容到達模型的所有途徑；提議的變更並不是量測結果。
 
-**Course connections:** [Lecture 7: Why agents need memory](../lectures/07-agent-memory-architectures.md#part-1-why-agents-need-memory-pdf-pages-8-13); [Lecture 7: When: who initiates a memory operation?](../lectures/07-agent-memory-architectures.md#when-who-initiates-a-memory-operation); [Lecture 7: Pattern 3, reflective consolidation](../lectures/07-agent-memory-architectures.md#pattern-3-reflective-memory-consolidation-pdf-pages-50-56); [Lecture 7: Pattern 4, memory maintenance](../lectures/07-agent-memory-architectures.md#pattern-4-memory-maintenance-pdf-pages-57-66); [Lecture 7: Diagnose where a memory failure occurred](../lectures/07-agent-memory-architectures.md#practical-extension-diagnose-where-a-memory-failure-occurred); [Agent memory types and representations](../concepts/agent-memory-types-and-representations.md); [Memory updates and forgetting](../concepts/memory-updates-and-forgetting.md); [Observations and inferred memories](../concepts/observations-and-inferred-memories.md); [Stored history and model context](../concepts/stored-history-and-model-context.md); [Context engineering](../concepts/context-engineering.md)
+**課程連結：** [第 7 講：為什麼代理人需要記憶](../lectures/07-agent-memory-architectures.md#part-1-why-agents-need-memory-pdf-pages-8-13)；[第 7 講：何時：由誰發起記憶操作？](../lectures/07-agent-memory-architectures.md#when-who-initiates-a-memory-operation)；[第 7 講：模式 3，反思式整合](../lectures/07-agent-memory-architectures.md#pattern-3-reflective-memory-consolidation-pdf-pages-50-56)；[第 7 講：模式 4，記憶維護](../lectures/07-agent-memory-architectures.md#pattern-4-memory-maintenance-pdf-pages-57-66)；[第 7 講：診斷記憶失敗發生在哪裡](../lectures/07-agent-memory-architectures.md#practical-extension-diagnose-where-a-memory-failure-occurred)；[代理人記憶的類型與表示方式](../concepts/agent-memory-types-and-representations.md)；[記憶更新與遺忘](../concepts/memory-updates-and-forgetting.md)；[觀察與推論出的記憶](../concepts/observations-and-inferred-memories.md)；[儲存的歷史與模型上下文](../concepts/stored-history-and-model-context.md)；[上下文工程](../concepts/context-engineering.md)
 
-## Case and context
+## 案例與背景
 
-### The system
+### 這套系統
 
-[dex-agent-os](https://github.com/lu791019/dex-agent-os) is a personal agent system I built in February 2026: a Bash CLI (`bin/agent`) that wraps Python scripts, each of which calls `claude --print` with a system prompt and writes Markdown into a numbered folder tree (`000_Inbox/` through `800_System/`). Its plan describes four layers: data (daily work logs, screen-activity records, reading imports), persona (rule files), tools (the scripts), and workflow (trigger words and `launchd` schedules). A second repository, [daydreamdex](https://github.com/lu791019/daydreamdex), adds a set of role personas ("CXOs") dispatched as Claude Code subagents, each with its own knowledge folder and a short-term context file.
+[dex-agent-os](https://github.com/lu791019/dex-agent-os) 是我在 2026 年 2 月建立的個人代理人系統：一個 Bash CLI（`bin/agent`）包裝多支 Python 腳本，每支腳本都帶著系統提示詞呼叫 `claude --print`，並把 Markdown 寫進有編號的資料夾樹（`000_Inbox/` 到 `800_System/`）。它的計畫描述了四層：資料（每日工作日誌、螢幕活動紀錄、閱讀匯入）、人格（規則檔）、工具（腳本），以及工作流程（觸發詞與 `launchd` 排程）。第二個 repo [daydreamdex](https://github.com/lu791019/daydreamdex) 則加入一組角色人格（「CXO」），以 Claude Code 子代理人的形式派出，各有自己的知識資料夾和短期上下文檔案。
 
-Both repositories were designed with explicit memory in mind. This note compares what the design says about memory with what the repository history and my Claude Code session logs show about how that memory was written and read. The counts below were taken on 2026-10-15 on the machine where the system runs; the public repository lags the local checkout by a few months, so some dates differ from what GitHub shows.
+兩個 repo 在設計時都明確考慮了記憶。本筆記比較兩件事：設計對記憶的說法，以及 repo 歷史和我的 Claude Code 工作階段日誌所顯示的實際寫入與讀取情況。以下統計於 2026-10-15 在執行這套系統的機器上取得；公開 repo 比本機版本落後幾個月，因此有些日期與 GitHub 上顯示的不同。
 
-## Approach and evidence
+## 做法與證據
 
-### What was designed
+### 原本的設計
 
-#### A three-stage consolidation pipeline
+#### 三階段整合管線
 
-The daily chain is `work-log → journal → extract`:
+每日的處理鏈是 `work-log → journal → extract`：
 
-1. **L1 work log** (`~/work-logs/YYYY/MM/DD.md`): collected from Claude Code conversations, git commits, and a screen-activity tracker.
-2. **L2 journal** (`100_Journal/daily/DD.md`): an LLM condenses L1 to one-third to one-fifth of its length using a template. The template separates **what I learned** (facts and techniques), **insights and ideas** (tagged with the content channel they might feed), **where I got stuck**, and **tomorrow's priorities**.
-3. **Extract** (`scripts/extractors/journal_knowledge_extract.py`): the "learned" and "stuck" sections of all unprocessed journals are merged by an LLM into two files under Claude Code's project memory directory, `memory/learnings.md` and `memory/reflections.md`.
+1. **L1 工作日誌**（`~/work-logs/YYYY/MM/DD.md`）：收集自 Claude Code 對話、git commit 和螢幕活動追蹤工具。
+2. **L2 日記**（`100_Journal/daily/DD.md`）：由 LLM 依範本把 L1 濃縮為原長度的三分之一到五分之一。範本把內容分成**我學到什麼**（事實與技巧）、**洞見與想法**（標上可能供稿的內容頻道）、**我卡在哪裡**，以及**明天的優先事項**。
+3. **擷取**（`scripts/extractors/journal_knowledge_extract.py`）：由 LLM 把所有未處理日記的「學到」和「卡住」段落，合併到 Claude Code 專案記憶目錄下的兩個檔案：`memory/learnings.md` 和 `memory/reflections.md`。
 
-The merge prompt is explicit about maintenance: "merge repeated knowledge points into a more complete version; remove outdated or resolved ones; the condensed version has a hard line limit that must be strictly respected" (120 lines for learnings, 80 for reflections). The raw entries are appended, dated, to archive files under `800_System/knowledge/`. Insight cards written to `510_Insights/` carry a `source:` field pointing at the journal they came from.
+合併用的提示詞明確寫出維護規則：「把重複的知識點合併成更完整的版本；移除過時或已解決的內容；濃縮版有硬性行數上限，必須嚴格遵守」（學習心得 120 行，反思 80 行）。原始條目會加上日期，附加到 `800_System/knowledge/` 下的封存檔。寫入 `510_Insights/` 的洞見卡片帶有 `source:` 欄位，指向它所來自的日記。
 
-A `--global` flag rewrites a "cumulative learning" section in the user-level `CLAUDE.md` with read triggers:
+`--global` 旗標會改寫使用者層級 `CLAUDE.md` 中的「累積學習」段落，並附上讀取觸發條件：
 
 ```text
-P1 required  — before entering Plan Mode or writing an implementation plan,
-               read memory/learnings.md and memory/reflections.md
-P2 optional  — after the same problem fails twice in a row, read reflections.md
-Do not read  — ordinary coding, content writing, git operations
+P1 必讀    — 進入 Plan Mode 或撰寫實作計畫之前，
+             閱讀 memory/learnings.md 和 memory/reflections.md
+P2 選讀    — 同一個問題連續失敗兩次之後，閱讀 reflections.md
+不要讀取   — 一般寫程式、內容寫作、git 操作
 ```
 
-The design also assumed that the harness would load these files by itself. `GUIDE.md` labels `learnings.md` and `reflections.md` "auto-loaded by Claude" and says that whatever `extract` writes into the memory directory "is brought in automatically on every new conversation"; `implementation_plan.md` marks `learnings.md` as "auto-loaded in-project." Section 9 of the plan budgets the auto-loaded memory at "under 200 lines (truncated by the system)."
+設計還假設 harness（代理人執行框架）會自行載入這些檔案。`GUIDE.md` 把 `learnings.md` 和 `reflections.md` 標為「由 Claude 自動載入」，並說 `extract` 寫進記憶目錄的內容「每次新對話都會自動帶入」；`implementation_plan.md` 則把 `learnings.md` 標為「專案內自動載入」。計畫第 9 節為自動載入的記憶訂出預算：「少於 200 行（由系統截斷）」。
 
-#### A loading budget
+<a id="a-loading-budget"></a>
 
-The plan's token strategy fixes what is always in context and what is loaded on demand: `CLAUDE.md` under 200 tokens and `AGENTS.md` under 400 (always loaded); the Claude Code memory file under 200 lines (always loaded, truncated by the system); skills loaded by name and description only until matched; rule files and context notes read with a tool when needed.
+#### 載入預算
 
-#### Role memory in daydreamdex
+計畫的 token 策略規定了哪些內容永遠在上下文中、哪些依需求載入：`CLAUDE.md` 少於 200 token，`AGENTS.md` 少於 400 token（永遠載入）；Claude Code 記憶檔少於 200 行（永遠載入，由系統截斷）；skill 在比對符合之前只載入名稱和描述；規則檔和上下文筆記則在需要時用工具讀取。
 
-Each CXO subagent is dispatched with a prompt that tells it to read its persona, its knowledge folder, and `state/cxo-context/{cxo}-latest.md` (a template with "key decisions / to-do / watch next time"). After the subagent reports, the orchestrator is supposed to update that file; a `PostToolUse` hook reminds it to. The CTO role has a three-layer design in which three records on the same topic trigger extraction of a principle. A later revision added a shared `situation-board.md` for cross-role commitments.
+#### daydreamdex 中的角色記憶
 
-### What the logs show
+派出每個 CXO 子代理人時，提示詞會要求它讀取自己的人格、知識資料夾，以及 `state/cxo-context/{cxo}-latest.md`（範本包含「關鍵決策／待辦／下次留意」）。子代理人回報之後，編排者應該更新該檔案，並有一個 `PostToolUse` hook 提醒它這麼做。CTO 角色採三層設計：同一主題累積三筆紀錄後，就會觸發擷取一條原則。後來的修訂又加入共用的 `situation-board.md`，記錄跨角色的承諾事項。
 
-#### The consolidation pipeline ran for two months
+### 日誌顯示了什麼
 
-Journals exist from 2026-02-05 to 2026-04-06; the last commits touching the pipeline are "daily-all pipeline verified end to end" (2026-03-29) and "integrate as an Obsidian vault" (2026-04-07). `memory/learnings.md` is 41 lines and `memory/reflections.md` 32 lines, both last modified 2026-04-01. The P1/P2 read-trigger block is still present in the user-level `~/.claude/CLAUDE.md` (lines 121-129 at the time of the count), so it is injected into every session on the machine. Four `launchd` jobs under `com.dex.agent-os.*` (the daily chain, a morning keep-awake, and two notification pushes) are still loaded, with no journal produced since April.
+#### 整合管線運作了兩個月
 
-I stopped feeding the chain because it was not efficient for what I got back, and I had found more direct ways to get the same value. The per-project files described below are what replaced it in practice. The scheduled jobs were never unloaded; my reading is that they kept firing against an empty input, since the journal step requires an L1 log, but I have not checked their logs.
+日記存在的期間是 2026-02-05 到 2026-04-06；最後幾個涉及管線的 commit 是「daily-all 管線已端對端驗證」（2026-03-29）和「整合為 Obsidian vault」（2026-04-07）。`memory/learnings.md` 有 41 行，`memory/reflections.md` 有 32 行，兩者最後修改日期都是 2026-04-01。P1／P2 讀取觸發區塊仍在使用者層級的 `~/.claude/CLAUDE.md` 中（統計時位於第 121-129 行），因此會注入這台機器上的每個工作階段。`com.dex.agent-os.*` 底下的四個 `launchd` 工作（每日處理鏈、早上保持喚醒，以及兩個通知推播）仍處於載入狀態，但自 4 月以來沒有產生任何日記。
 
-#### What the transcripts can and cannot show
+我不再為這條處理鏈提供資料，因為相較於得到的回報，它的效率不夠好，而且我找到更直接的方法得到同樣的價值。實務上取代它的，是下面描述的各專案檔案。排程工作從未卸載；我的判斷是它們一直對著空的輸入觸發，因為日記步驟需要 L1 日誌，但我沒有檢查過它們的日誌。
 
-Claude Code keeps session transcripts under `~/.claude/projects/<project>/*.jsonl` and deletes old ones after a retention period. On this machine the surviving transcripts are all from September and October 2026 (249 and 695 files), so the February-to-April period when the chain was writing the memory file is not observable; the counts below describe the two most recent months, including 40 sessions in the dex-agent-os project.
+#### 對話紀錄能顯示與不能顯示的事
 
-A scripted pass over those transcripts (top-level session files only; subagent transcripts in subfolders excluded) gives:
+Claude Code 把工作階段的對話紀錄存放在 `~/.claude/projects/<project>/*.jsonl`，超過保留期限後會刪除舊檔。這台機器上留存的對話紀錄全部來自 2026 年 9 月和 10 月（分別為 249 個和 695 個檔案），因此無法觀察 2 月到 4 月處理鏈寫入記憶檔的那段期間；以下統計描述的是最近兩個月，其中包括 dex-agent-os 專案的 40 個工作階段。
 
-| Measure | Sessions |
+用腳本掃描這些對話紀錄（只包含最上層的工作階段檔案，不含子資料夾中的子代理人對話紀錄），得到：
+
+| 量測項目 | 工作階段數 |
 | --- | --- |
-| Sessions in the window | 936 |
-| Transcript contains the path `memory/learnings.md` | 240 (26%) |
-| `Read` tool called on that path | 4 |
-| Bash command (`cat`, `grep`, and similar) naming that path | 5 |
-| Either of the above | 8 (0.9%) |
-| `Write` or `Edit` on that path | 0 |
-| Any of the above inside the dex-agent-os project | 0 of 40 |
+| 期間內的工作階段 | 936 |
+| 對話紀錄包含路徑 `memory/learnings.md` | 240 (26%) |
+| 對該路徑呼叫 `Read` 工具 | 4 |
+| 提到該路徑的 Bash 命令（`cat`、`grep` 等） | 5 |
+| 符合以上任一項 | 8 (0.9%) |
+| 對該路徑使用 `Write` 或 `Edit` | 0 |
+| 在 dex-agent-os 專案內符合以上任一項 | 40 個中 0 個 |
 
-The 240 mentions are the P1/P2 block that `~/.claude/CLAUDE.md` injects into every session; the block is still there, under the heading "deep knowledge base." The block's trigger is "before entering Plan Mode or writing `implementation_plan.md`." Narrowing the denominator to sessions in which that trigger fired gives a different picture: 8 sessions in the window wrote an `implementation_plan*.md` with `Write` or `Edit` (none used `ExitPlanMode`), spread over five projects between 2026-09-26 and 2026-10-16, and **all 8 opened `learnings.md`**, four with `Read` and five through Bash. None of those 8 was in dex-agent-os. So the instruction is followed when its trigger fires; in the observable window the trigger never fired inside the project the memory was built for.
+這 240 次提及，來自 `~/.claude/CLAUDE.md` 注入每個工作階段的 P1／P2 區塊；該區塊仍在「深度知識庫」標題之下。區塊的觸發條件是「進入 Plan Mode 或撰寫 `implementation_plan.md` 之前」。如果把分母縮小到觸發條件成立的工作階段，情況就不同了：期間內有 8 個工作階段用 `Write` 或 `Edit` 寫了 `implementation_plan*.md`（沒有一個使用 `ExitPlanMode`），分布在五個專案，時間介於 2026-09-26 到 2026-10-16，而且**全部 8 個都開啟了 `learnings.md`**，其中四個用 `Read`，五個透過 Bash。這 8 個都不在 dex-agent-os 裡。所以，觸發條件成立時，指令有被遵循；只是在可觀察的期間內，在這份記憶原本要服務的專案中，觸發條件從未成立。
 
-#### Correction: automated calls in the session count
+#### 更正：工作階段數含有自動化呼叫
 
-A later check (2026-10-17) found that the session count includes calls that were not development work. An application I built runs `claude --print` from its project directory to draft posts, pick quotes, and translate transcripts, and each call leaves a transcript with no tool use. That project's main directory holds 83 such transcripts and its worktree directories another 94. These calls also loaded `~/.claude/CLAUDE.md`, so they can contribute to the 240 mentions. The two percentages in the table are therefore computed over a denominator that includes automated calls. The 8-of-8 result is unaffected, because all 8 planning sessions were interactive sessions that used tools. The percentages have not been recomputed; a recount that excludes sessions with no tool use is planned for the follow-up in #67. The [CLI configuration note](cli-calls-inherit-user-config.md) describes those application calls and the fix.
+後來的檢查（2026-10-17）發現，工作階段數包含了不屬於開發工作的呼叫。我建置的一個應用程式會從專案目錄執行 `claude --print`，用來草擬貼文、挑選引文和翻譯逐字稿，每次呼叫都會留下沒有使用工具的對話紀錄。該專案的主目錄有 83 份這類紀錄，worktree 目錄另有 94 份。這些呼叫也會載入 `~/.claude/CLAUDE.md`，因此可能計入那 240 次提及。所以，表中的兩個百分比，分母都包含了自動化呼叫。8 個中 8 個的結果不受影響，因為 8 個規劃工作階段都是使用了工具的互動式工作階段。百分比尚未重新計算；排除未使用工具的工作階段後重新統計，已列入 #67 的後續工作。[CLI 設定筆記](cli-calls-inherit-user-config.md)說明了這些應用程式呼叫和修正方式。
 
-#### The expected injection never existed
+#### 預期的注入從未存在
 
-The design did not rely only on that instruction. It expected `learnings.md` to be in context automatically (see "What was designed"). The Claude Code memory documentation states that only `MEMORY.md` is loaded at session start, limited to its first 200 lines or 25 KB, and that other files in the memory directory "are read on demand using its standard file tools." On this machine the memory directory holds `MEMORY.md` (67 lines) and 19 topic files; `MEMORY.md` does not mention `learnings.md`, and only one topic file does. The auto-load path the design counted on was therefore never a path at all, and the index file that is loaded never pointed at the file the pipeline maintained. Of the two retrieval routes the design assumed, one did not exist and the other was never triggered where it mattered.
+設計並不只依賴那條指令，還預期 `learnings.md` 會自動出現在上下文中（見「原本的設計」）。Claude Code 的記憶文件說明，工作階段開始時只會載入 `MEMORY.md`，且限於前 200 行或 25 KB；記憶目錄中的其他檔案則「依需求以標準檔案工具讀取」。在這台機器上，記憶目錄包含 `MEMORY.md`（67 行）和 19 個主題檔案；`MEMORY.md` 沒有提到 `learnings.md`，主題檔案中也只有一個提到。因此，設計所指望的自動載入路徑從來就不存在，而真正會載入的索引檔也從未指向管線維護的檔案。設計假設的兩條檢索途徑中，一條不存在，另一條在真正重要的地方從未觸發。
 
-#### The archive duplicated what the merge correctly skipped
+#### 合併正確略過的內容，封存檔卻重複寫入
 
-`learnings-archive.md` contains the entries for 02-05, 02-07, and 02-08 twice, followed by the LLM's merge summary: "all newly added records duplicate existing entries; no new knowledge points; the condensed knowledge base is unchanged (17 lines, well under the 120-line cap)." The merge made the right NOOP decision on the condensed view and the archive append ran anyway. The record and the view had different maintenance rules, and only the view had one.
+`learnings-archive.md` 中，02-05、02-07 和 02-08 的條目各出現兩次，後面接著 LLM 的合併摘要：「所有新增紀錄都與既有條目重複；沒有新的知識點；濃縮知識庫不變（17 行，遠低於 120 行上限）。」合併對濃縮檢視做出了正確的 NOOP 決定，但附加到封存檔的動作還是執行了。紀錄與檢視的維護方式不同，而只有檢視訂了規則。
 
-#### Memory entries recorded their own failure modes
+#### 記憶條目記錄了自身的失敗模式
 
-Three lines in `learnings.md`, written by the pipeline about the pipeline, are worth quoting:
+`learnings.md` 中有三行，是管線寫下的關於管線自身的內容，值得引用：
 
-- "A spec tool's managed block in `CLAUDE.md` eats the original content: when the file has no other anchor, an update overwrites the whole file." A tool's write destroyed the always-loaded memory file.
-- "Claude Code loads `/command` files at session start; after editing one, a new session is required." A procedure update did not take effect in the running session.
-- "Running six subagents in parallel exhausts the quota instantly." The dispatch rules I use now cap parallelism for the same reason.
+- 「規格工具在 `CLAUDE.md` 中的受管理區塊會吃掉原本的內容：檔案沒有其他錨點時，更新會覆寫整個檔案。」一個工具的寫入動作，毀掉了永遠載入的記憶檔。
+- 「Claude Code 在工作階段開始時載入 `/command` 檔案；編輯之後必須開啟新的工作階段。」程序更新在執行中的工作階段沒有生效。
+- 「同時執行六個子代理人會立刻耗盡額度。」我現在使用的派工規則，也因為同樣的原因限制了平行數量。
 
-#### The role memory was never written
+#### 角色記憶從未寫入
 
-In daydreamdex, `cxo-context/cto-latest.md` and `cpo-latest.md` still contain the initialization placeholder from 2026-03-25 ("no decisions recorded yet"). Decisions went instead into `state/decisions.md` (a four-row table dated 2026-03-27) and, for product work, into per-project decision records. The hook that reminds the orchestrator to update the context file is documented in the guide; the file was not updated.
+在 daydreamdex 中，`cxo-context/cto-latest.md` 和 `cpo-latest.md` 仍是 2026-03-25 初始化時的預留文字（「尚未記錄決策」）。決策改寫進 `state/decisions.md`（一張四列的表格，日期為 2026-03-27），產品工作的決策則寫進各專案的決策紀錄。指南中記載了提醒編排者更新上下文檔案的 hook，但檔案並沒有更新。
 
-#### What was used in practice: per-project handoff files
+<a id="what-was-used-in-practice-per-project-handoff-files"></a>
 
-While the central memory went unread, each active project grew a file whose first line tells the next session what to read. I had written no rule for these files; the regularities below come from a scripted pass over five projects' handoff files and their git history, run on 2026-10-15. Whether the model actually opened them is a separate question, answered further down with the same transcript method.
+#### 實際上使用的東西：各專案的交接檔
 
-| Project | File | Pattern |
+中央記憶無人讀取的同時，每個進行中的專案都長出了一個檔案，第一行就告訴下一個工作階段該讀什麼。我沒有為這些檔案寫過規則；以下規律來自 2026-10-15 用腳本掃描五個專案的交接檔及其 git 歷史。模型是否真的開啟了它們是另一個問題，下文會用同樣的對話紀錄方法回答。
+
+| 專案 | 檔案 | 模式 |
 | --- | --- | --- |
-| castflow-app (a social-content SaaS) | `HANDOFF.md`, 64 lines, 28 KB | One living file; the first line says "read this, then `task.md`, then the implementation plan"; 21 edits in three days, +69/-5 lines, so it grows mainly by widening lines (the longest is about 3,500 characters) |
-| channel-learn (a teaching platform) | `HANDOFF.md`, 191 lines, 44 KB, plus an archive file | Living file; the header is rewritten each session and the whole file was rewritten three times (-86, -70, -61 lines) before being split on 2026-10-12 at 123 lines / 23 KB, when old progress snapshots began to confuse new sessions |
-| photosearch (a freelance photo-search tool) | `HANDOFF_2026-08-09.md` through `HANDOFF_2026-09-14.md`, six files, 31 to 311 lines | One dated snapshot per phase; each opens with "the previous one is X; this one covers period Y," is written large at open (202 lines) and then only appended to (+110/-9); one includes steps for taking over on another machine |
-| podmind (a podcast product) | `SESSION-RESUME.md`, 128 lines | Calls itself "the first file to read," states its last-update date, names the next session's first action, and asks to be updated at session end |
-| blog | `HANDOFF-2026-10-02.md`, 28 lines | No read instruction; opens with a table of site and services |
+| castflow-app（社群內容 SaaS） | `HANDOFF.md`，64 行，28 KB | 單一持續更新的檔案；第一行寫著「先讀這份，再讀 `task.md`，然後讀實作計畫」；三天內編輯 21 次，+69/-5 行，所以主要是把每行加長（最長約 3,500 個字元） |
+| channel-learn（教學平台） | `HANDOFF.md`，191 行，44 KB，另有一個封存檔 | 持續更新的檔案；每個工作階段都重寫標頭，整個檔案重寫過三次（-86、-70、-61 行），之後在 2026-10-12 於 123 行／23 KB 時拆分，因為舊的進度快照開始讓新工作階段混淆 |
+| photosearch（接案的照片搜尋工具） | `HANDOFF_2026-08-09.md` 到 `HANDOFF_2026-09-14.md`，六個檔案，31 到 311 行 | 每個階段一份有日期的快照；每份開頭都寫「前一份是 X；這份涵蓋 Y 期間」，一開始就寫得很長（202 行），之後只附加內容（+110/-9）；其中一份包含在另一台機器上接手的步驟 |
+| podmind（podcast 產品） | `SESSION-RESUME.md`，128 行 | 自稱「第一個要讀的檔案」，標明最後更新日期、寫出下一個工作階段的第一個動作，並要求在工作階段結束時更新 |
+| blog | `HANDOFF-2026-10-02.md`，28 行 | 沒有讀取指示；開頭是一張網站與服務的表格 |
 
-**What every file contains:** a one-line status, the read order, what was completed and what is in progress, next steps in priority order, and items waiting on me, each with the project's deploy revision or commit hash (74 references in castflow-app, 43 in channel-learn) and, in the two larger projects, test counts. Pitfalls appear as "symptom, root cause, do not repeat" entries in photosearch and channel-learn; castflow-app folds them into a "working discipline" list instead. Secret locations are recorded, but not values.
+**每個檔案都有的內容：** 一行狀態、閱讀順序、已完成和進行中的事項、依優先順序排列的後續步驟，以及等我處理的項目，每項都附上專案的部署版次或 commit hash（castflow-app 有 74 處引用，channel-learn 有 43 處）；兩個較大的專案還附上測試數量。photosearch 和 channel-learn 的踩雷紀錄採「症狀、根因、不要重蹈」的格式；castflow-app 則把它們併入「工作紀律」清單。檔案會記錄密鑰的存放位置，但不記錄值。
 
-**What none of them contain:** itemized progress and per-file changes. In castflow-app, 291 commits since 2026-10-01 (47 fixes, 34 test changes) produced 21 handoff edits, about one per deploy, and the file names nine source paths in total; `task.md` has 979 lines with 581 checked items, none copied over. Specifications and design rationale (556 lines across the implementation plans, plus the questioning records) are linked, not restated. Failed attempts appear only when they became a pitfall.
+**每個檔案都沒有的內容：** 逐項進度和每個檔案的變更。在 castflow-app 中，自 2026-10-01 以來的 291 個 commit（47 個修正、34 個測試變更），只產生 21 次交接檔編輯，大約每次部署一次，而且檔案總共只提到九個原始碼路徑；`task.md` 有 979 行，其中 581 個已勾選項目，沒有一項複製過來。規格和設計理由（各份實作計畫合計 556 行，加上提問紀錄）都是用連結，而不是重述。失敗的嘗試，只有在變成需要記住的陷阱時才會出現。
 
-**Where the pattern broke:** two photosearch snapshots recorded a demo account's credentials in the file, marked "rotate after the demo." The handoff file was the most-read artifact in the project, which makes it the worst place for a secret.
+**模式在哪裡失靈：** 有兩份 photosearch 快照把示範帳號的憑證寫進檔案，並標注「示範後更換」。交接檔是專案中最常讀的產物，因此也是放密鑰最糟糕的地方。
 
-**How the files reach the model.** My habit is to open a session by typing an instruction such as "read HANDOFF.md first." The same transcript pass, over the same September-October window, shows what that produces: 148 sessions mention a handoff file somewhere in the transcript, a count that overstates references by me or the model (see below); in 17 sessions my own messages name one (91 messages, 53 of them over 3,000 characters, which suggests I sometimes pasted the content rather than naming the file; none used the `@file` form); and in 9 sessions the model opened one with `Read` or a Bash read. An earlier version of this note read the 83 transcripts in the social-media-product directory, none with a recorded open, as evidence about development sessions. They are not: all 83 are the automated application calls described in the correction above, which use no tools and are not expected to open anything. In 63 of them, the only mention of `HANDOFF.md` is the git status snapshot that Claude Code attaches at session start, where a modified file appears as `M HANDOFF.md`; mentions counted this way say nothing about whether the file was read. Development sessions for that project were started from my home directory, so their transcripts sit under a different project folder. Of the four sessions there, two worked on this project, and in both my opening message named a handoff file. In one, the model then read the named file in full; in the other, it read the first 40 lines of a different project's handoff file. A questioning record from the period cites `HANDOFF.md` as the source of an item marked "existing to-do, not re-asked," so the file's content did reach at least that session.
+**檔案如何到達模型。** 我習慣在工作階段開始時輸入「先讀 HANDOFF.md」之類的指示。同樣的對話紀錄掃描，在同樣的 9 月到 10 月期間，顯示了實際效果：148 個工作階段的對話紀錄中，某處提到了交接檔，這個數字高估了由我或模型提及的次數（見下文）；在 17 個工作階段中，我自己的訊息提到了交接檔（91 則訊息，其中 53 則超過 3,000 個字元，顯示我有時是貼上內容，而不是只提檔名；沒有任何一則使用 `@file` 形式）；在 9 個工作階段中，模型用 `Read` 或 Bash 開啟了交接檔。本筆記的較早版本，曾把 social-media-product 目錄中 83 份都沒有開檔紀錄的對話紀錄，解讀為開發工作階段的證據。事實並非如此：這 83 份全都是上文更正所述的自動化應用程式呼叫，它們不使用工具，本來就不會開啟任何檔案。其中 63 份對 `HANDOFF.md` 的唯一提及，是 Claude Code 在工作階段開始時附上的 git status 快照，修改過的檔案會在那裡顯示為 `M HANDOFF.md`；這樣計入的提及，完全不能說明檔案是否被讀過。該專案的開發工作階段是從我的家目錄啟動的，因此對話紀錄放在另一個專案資料夾下。那裡的四個工作階段中，有兩個處理這個專案，而且我在兩者的開場訊息中都點名了交接檔。其中一個，模型接著完整讀了指定的檔案；另一個，模型讀的是另一個專案交接檔的前 40 行。那段期間有一份提問紀錄，引用 `HANDOFF.md` 作為某項標為「既有待辦，不再重問」的來源，所以檔案內容至少確實到達了那個工作階段。
 
-So the handoff files are the memory I used in practice, and the evidence for that is their structure, their edit history, and my own opening messages. How often the model opened one after I named it is not settled by these counts: 9 sessions show an open, 17 show me naming a file, I did not compute the overlap, and the long messages suggest the content sometimes arrived by paste, which needs no open. The counts rule out one thing only: that naming the file reliably produces a recorded open.
+因此，交接檔就是我在實務上使用的記憶，證據在於它們的結構、編輯歷史，以及我自己的開場訊息。這些統計並不能確定，在我提到檔案之後，模型有多常開啟它：9 個工作階段有開檔紀錄，17 個工作階段有我提到檔案，我沒有計算兩者的重疊，而較長的訊息顯示內容有時是貼上來的，根本不需要開檔。這些統計只能排除一件事：提到檔案就一定會產生開檔紀錄。
 
-On the day of the count I wrote the first explicit handoff rule, derived from the analysis above: the reader is a decision-maker who should learn the status, the pending decisions, and the risks in the top half within a minute; the file lists at most three files to read first; each pending decision carries a suggested answer and the default if no answer comes; itemized progress, design rationale, per-file changes, and secret values stay out; a living file is split at 150 lines or 25 KB, and a new dated snapshot is opened at a phase, client, or machine change; credentials appear only as a table of item, purpose, storage location, owner, and rotation date. The thresholds are set from the channel-learn split and are untested.
+統計當天，我根據上述分析寫下第一條明確的交接規則：讀者是決策者，應該在一分鐘內從上半部了解狀態、待決事項和風險；檔案最多列出三個要先讀的檔案；每個待決事項都附上建議答案，以及沒有回覆時的預設做法；逐項進度、設計理由、每個檔案的變更和密鑰的值都不寫入；持續更新的檔案到 150 行或 25 KB 就拆分，換階段、客戶或機器時則另開有日期的新快照；憑證只能以表格形式出現，列出項目、用途、存放位置、負責人和更換日期。這些門檻是依 channel-learn 的拆分經驗訂的，尚未測試。
 
-## Lessons and trade-offs
+<a id="lessons-and-trade-offs"></a>
 
-### What I would change
+## 經驗與取捨
 
-- Make the read event-driven at the same point the design already names, and verify the mechanism against the documentation first. For the condensed memory that means either keeping its index line in `MEMORY.md`, which is loaded, or a `SessionStart` hook that injects it. For the handoff files it means opening a session with `@HANDOFF.md`, which puts the content in the message, or an `@HANDOFF.md` import in the project's `CLAUDE.md`, instead of typing "read HANDOFF.md"; the documentation makes the same recommendation for `AGENTS.md`. I have since switched to the `@` form, and one project now imports `@HANDOFF.md` on the first line of its `CLAUDE.md` (2026-10-17). Recorded opens cannot measure this change, because content brought in by an import or an `@` reference arrives without a `Read` call. A follow-up count should instead check whether the handoff content is present at session start, and exclude git status snapshots and sessions with no tool use. Until that count is run, this remains a proposal.
-- Give progress its own store with a fixed schema, per project rather than central. Every project converged on one anyway; the rule I wrote on 2026-10-15 is that schema, and the next thing to test is whether a session that follows it needs fewer re-asked questions.
-- Keep credentials out of the most-read file. Two handoff snapshots held a demo account's password; the new rule allows only a table of item, location, owner, and rotation date.
-- Alert when a scheduled chain stops producing output. Four jobs were loaded for six months with nothing to show. Separately, the RSS-to-chat notification job (`discord-lite`) fell back to a degraded mode for about two months before I noticed; I attribute that to an API interruption or contention between scheduled jobs, and nothing told me because the fallback path had no alert. The questioning record for the next change to that job made "a fallback must raise an alert" a requirement.
-- Apply the dedup rule to the archive as well as the view, or stop appending to the archive from the merge step.
+### 我會改變什麼
 
-These are proposals from one system, not results.
+- 讓讀取由事件驅動，觸發點就用設計已指出的那個時間點，並先對照文件驗證機制。對濃縮記憶來說，做法是把它的索引行放進確實會載入的 `MEMORY.md`，或用 `SessionStart` hook 注入。對交接檔來說，做法是以 `@HANDOFF.md` 開啟工作階段，把內容直接放進訊息，或在專案的 `CLAUDE.md` 中用 `@HANDOFF.md` 匯入，而不是輸入「讀 HANDOFF.md」；文件對 `AGENTS.md` 也有同樣的建議。後來我已改用 `@` 形式，其中一個專案現在在 `CLAUDE.md` 的第一行匯入 `@HANDOFF.md`（2026-10-17）。開檔紀錄無法量測這項改變，因為透過匯入或 `@` 參照帶入的內容，不會產生 `Read` 呼叫。後續統計應改為檢查工作階段開始時是否已有交接內容，並排除 git status 快照和沒有使用工具的工作階段。在完成該統計之前，這仍是提案。
+- 給進度自己的儲存位置和固定 schema，並以專案為單位，而不是集中存放。反正每個專案最後都自己走到這一步；我在 2026-10-15 寫下的規則就是這個 schema，接下來要測試的是，遵循規則的工作階段是否比較少重問問題。
+- 不要把憑證放進最常讀的檔案。有兩份交接快照含有示範帳號的密碼；新規則只允許列出項目、位置、負責人和更換日期的表格。
+- 排程處理鏈停止產出時要發出警報。四個工作載入了六個月，卻毫無成果。另外，RSS 轉聊天通知的工作（`discord-lite`）退回降級模式大約兩個月後我才發現；我歸因於 API 中斷或排程工作之間的資源爭用，而因為備援路徑沒有警報，所以沒有任何東西通知我。後來修改該工作時的提問紀錄，已把「退回備援必須發出警報」列為需求。
+- 去重規則除了用在檢視，也要用在封存檔；或者乾脆不要在合併步驟中附加到封存檔。
 
-## Course connections
+這些是來自單一系統的提案，不是結果。
 
-### Reading this against Lecture 7
+## 課程連結
 
-**Procedure, knowledge, progress.** [Part 1](../lectures/07-agent-memory-architectures.md#what-needs-to-survive-between-sessions) separates three things an agent can lose. The design covered procedure (workflow and skill files, loaded selectively) and knowledge (the condensed learnings). Progress, the state of unfinished work, had no designated store, and it is the one that every project ended up inventing a file for.
+<a id="reading-this-against-lecture-7"></a>
 
-**Who initiates the read.** [Part 3](../lectures/07-agent-memory-architectures.md#when-who-initiates-a-memory-operation) distinguishes on-demand, background, and event-driven memory operations. Writing was event-driven (a scheduled chain) and worked for two months. Reading was delegated to the model two ways, and the two had different outcomes. The assumed auto-load is not something the harness performs for topic files, so that route never initiated anything. The standing instruction did initiate reads: in the observable window its trigger fired in 8 sessions and the file was opened in all 8, so the sample shows the instruction working, not failing; what it did not do is fire inside the project. The handoff files are named on demand by a person; the transcripts show 9 sessions with a recorded open against 148 that mention a file (a count inflated by git status snapshots, as corrected above) and 17 in which I named one, and because some of those 17 messages appear to carry pasted content, those counts do not give an instruction-failure rate. What the evidence supports is narrower: an assumed injection should be verified against the harness, and where loading must be certain, an injection the harness performs (an index entry in `MEMORY.md`, an `@` reference, a hook) is a way to ensure it. That is a proposal, not a measured comparison.
+### 對照第 7 講來解讀
 
-**Record versus view.** [Stored history and model context](../concepts/stored-history-and-model-context.md) separates the durable record from the selected view. The archive was the record and the 120-line file the view. The duplication shows the two need their own maintenance rules; the view's cap did not imply anything about the record.
+**程序、知識、進度。** [第 1 部分](../lectures/07-agent-memory-architectures.md#what-needs-to-survive-between-sessions)區分了代理人可能失去的三種東西。設計涵蓋了程序（工作流程和 skill 檔案，選擇性載入）和知識（濃縮的學習心得）。進度，也就是未完成工作的狀態，沒有指定的存放處，而每個專案最後都為它自創了一個檔案。
 
-**Observation versus inference.** The journal template already separates "what I learned" from "insights and ideas," and insight cards carry a `source:` path, which is the provenance that [observations and inferred memories](../concepts/observations-and-inferred-memories.md) recommends. That part of the design held.
+**由誰發起讀取。** [第 3 部分](../lectures/07-agent-memory-architectures.md#when-who-initiates-a-memory-operation)區分了依需求、背景和事件驅動的記憶操作。寫入由事件驅動（排程處理鏈），並運作了兩個月。讀取則以兩種方式交給模型，結果不同。原本假設的自動載入，並不是 harness 會為主題檔案做的事，因此那條途徑從未發起任何讀取。常駐指令則確實發起了讀取：在可觀察的期間內，它的觸發條件在 8 個工作階段中成立，全部 8 個都開啟了檔案，所以樣本顯示指令有效，而不是失敗；它沒做到的，是在該專案內觸發。交接檔則由人依需求提到；對話紀錄顯示，有開檔紀錄的有 9 個工作階段，提到檔案的有 148 個（如上文更正所述，這個數字因 git status 快照而灌水），我提到檔案的有 17 個。由於這 17 個工作階段的部分訊息似乎含有貼上的內容，所以這些統計無法給出指令失敗率。證據能支持的範圍更窄：假設的注入應該對照 harness 驗證；如果必須確保載入，由 harness 執行的注入（`MEMORY.md` 中的索引條目、`@` 參照、hook）是一種可確保載入的方式。這是提案，不是量測後的比較。
 
-**Maintenance by whole-file rewrite.** [Pattern 4](../lectures/07-agent-memory-architectures.md#pattern-4-memory-maintenance-pdf-pages-57-66) describes ADD, UPDATE, DELETE, and NOOP as operations on individual memories. My merge asks one LLM call to apply all four to the whole file at once under a line cap. That is simple and it produced a correct NOOP, but it also means a single bad merge can rewrite every line, and there is no per-item history. The managed-block incident is the same risk from a different tool.
+**紀錄與檢視。** [儲存的歷史與模型上下文](../concepts/stored-history-and-model-context.md)把持久紀錄與選出的檢視分開。封存檔是紀錄，120 行的檔案則是檢視。重複內容顯示兩者各需要自己的維護規則；檢視有上限，並不代表紀錄也受到任何約束。
 
-**Forgetting by cap, not by relevance.** [Part 5](../lectures/07-agent-memory-architectures.md#choosing-what-to-remember-and-what-to-forget) says future relevance is unknown at write time. A hard line limit forgets by volume. The one place the design called for evidence before dropping anything was outside the memory system: a March decision record says to audit 30 days of git history before trimming features, and the same day's commit removed two of the three synced rule trees after an estimate that two-thirds of the 215 synced files were unused.
+**觀察與推論。** 日記範本已經把「我學到什麼」與「洞見與想法」分開，洞見卡片也帶有 `source:` 路徑，這正是[觀察與推論出的記憶](../concepts/observations-and-inferred-memories.md)建議保留的出處。這部分設計發揮了作用。
 
-**Stored memory as an exposure.** [Part 5](../lectures/07-agent-memory-architectures.md#privacy-and-user-control-knowing-is-different-from-disclosing) separates knowing something from being permitted to disclose it. The credential entries in two handoff snapshots are the plain version of that problem: the file I point every session at first, and sometimes paste into the opening message, is also the file most likely to be committed or sent, and a secret written there is disclosed to every later reader by default.
+**以重寫整個檔案來維護。** [模式 4](../lectures/07-agent-memory-architectures.md#pattern-4-memory-maintenance-pdf-pages-57-66)把 ADD、UPDATE、DELETE 和 NOOP 描述為針對個別記憶的操作。我的合併則要求一次 LLM 呼叫，在行數上限之下，對整個檔案同時套用這四種操作。這很簡單，也產生過正確的 NOOP，但同時代表一次不良合併就可能重寫每一行，而且沒有各項目的歷史。受管理區塊的事件，是另一個工具造成的同一種風險。
 
-**Diagnosing the failure.** Lecture 7's [diagnostic sequence](../lectures/07-agent-memory-architectures.md#practical-extension-diagnose-where-a-memory-failure-occurred) separates retention, retrieval, interpretation, and outcome. By that sequence, retention worked (the files exist and were maintained), and retrieval failed at the harness: the auto-load the design expected does not exist for topic files, and the fallback instruction fired only outside the project in the observable window. Interpretation and outcome were never reached. Without the transcript count and the documentation check, the natural diagnosis would have been that the memory content was not useful. The content was never tested.
+**依上限遺忘，而非依相關性遺忘。** [第 5 部分](../lectures/07-agent-memory-architectures.md#choosing-what-to-remember-and-what-to-forget)指出，寫入當下無法知道未來是否相關。硬性行數上限是依數量遺忘。設計中唯一要求先有證據再捨棄內容的地方，是在記憶系統之外：3 月的一份決策紀錄說，刪減功能之前要先稽核 30 天的 git 歷史；而同一天的 commit，在估計 215 個同步檔案中有三分之二未使用之後，移除了三棵同步規則樹中的兩棵。
 
-A companion note, [From observation to rule](observation-to-rule-promotion.md), describes another personal system that has what this one lacked: a promotion threshold, routing by memory role, and a separate stage that measures use.
+**儲存的記憶也是暴露面。** [第 5 部分](../lectures/07-agent-memory-architectures.md#privacy-and-user-control-knowing-is-different-from-disclosing)把知道某件事與獲准揭露它分開。兩份交接快照中的憑證條目，就是這個問題最直白的版本：我讓每個工作階段都先讀、有時還貼進開場訊息的檔案，也是最可能被提交或傳送出去的檔案；寫在那裡的密鑰，預設就會揭露給之後每一個讀者。
 
-Where a paragraph above applies a lecture idea to this system, that application is my reading, not a claim the lecture makes.
+**診斷失敗。** 第 7 講的[診斷順序](../lectures/07-agent-memory-architectures.md#practical-extension-diagnose-where-a-memory-failure-occurred)區分了保留、檢索、解讀和結果。依這個順序，保留是成功的（檔案存在，也有維護），檢索則在 harness 這一層失敗：設計預期的自動載入，對主題檔案並不存在；在可觀察的期間內，備用指令也只在該專案之外觸發。解讀和結果根本沒有機會發生。如果沒有對話紀錄統計和文件查證，自然的診斷會是「記憶內容沒有用」。但內容從未受到檢驗。
 
-## Limits and open questions
+另一篇相關筆記[從觀察到規則](observation-to-rule-promotion.md)描述了另一套個人系統，它具備這套系統所缺少的東西：升級門檻、依記憶角色分流，以及一個獨立的使用情況量測階段。
 
-### Open questions
+上文段落如果把課程概念套用到這套系統，那是我自己的解讀，並不是課程的主張。
 
-- Is a standing "read this before planning" instruction ever a reliable retrieval trigger, or does retrieval always need to be a tool call or an injection the harness performs?
-- The handoff files are the ones I name at session start, and the transcripts show them opened in only some sessions. What would make the same files reach a scheduled, unattended run, where no one names them at all?
-- A line cap is easy to enforce and easy to audit. What would a relevance-based retention rule for personal learnings need in order to be as checkable?
+## 限制與未解問題
 
-### Evidence boundary
+### 未解問題
 
-The design claims are quotable from the public repositories. The usage counts come from a scripted pass over the local session transcripts that still exist, which cover September and October 2026 only; the pipeline's active months are not observable. Reads are counted as `Read` tool calls plus Bash commands naming the path, so a read through another route would be missed. The documentation claim about what loads at session start is from the Claude Code memory page as read on 2026-10-16; I have not checked what the page said in February. Journal dates and memory-file sizes are from the local checkout, which is ahead of the public repository. The handoff files are in private repositories; the structure, sizes, edit counts, and line deltas come from a scripted pass over the files and their git history, and I have not quoted their contents beyond section names. The cause I give for the notification job's silent degradation is my attribution after the fact, not a root-cause analysis. I have not run a controlled comparison of sessions with and without the condensed memory in context. Two problems with the counts were found after publication and are described in the correction above: the session total includes automated calls an application made through the CLI, and the mention counts include text Claude Code attaches at session start.
+- 「規劃前先讀這個」這種常駐指令，有可能成為可靠的檢索觸發方式嗎？還是檢索永遠必須是工具呼叫，或由 harness 執行的注入？
+- 交接檔是我在工作階段開始時會提到的檔案，而對話紀錄顯示只有部分工作階段開啟了它們。如果是無人看管的排程執行，根本沒有人提到檔案，要怎麼讓同樣的檔案到達模型？
+- 行數上限容易強制執行，也容易稽核。個人學習心得如果要採用依相關性保留的規則，需要什麼條件才能同樣容易檢查？
+
+### 證據範圍
+
+關於設計的說法可從公開 repo 引用。使用次數來自用腳本掃描仍存在的本機工作階段對話紀錄，只涵蓋 2026 年 9 月和 10 月；管線運作的那幾個月無法觀察。讀取次數以 `Read` 工具呼叫，加上提到該路徑的 Bash 命令計算，因此透過其他途徑的讀取會漏算。關於工作階段開始時載入什麼的文件說法，來自我在 2026-10-16 閱讀的 Claude Code 記憶頁面；我沒有查證該頁面在 2 月時的內容。日記日期和記憶檔大小取自本機版本，它比公開 repo 新。交接檔位於私有 repo；結構、大小、編輯次數和行數變化，來自用腳本掃描檔案及其 git 歷史，除了段落名稱之外，我沒有引用其內容。我對通知工作悄悄降級所說的原因，是事後的歸因，不是根因分析。我沒有針對上下文中有無濃縮記憶的工作階段，做過對照比較。統計中有兩個問題是在發布後發現的，已在上文更正中說明：工作階段總數包含某個應用程式透過 CLI 發出的自動化呼叫，而提及次數則包含 Claude Code 在工作階段開始時附上的文字。

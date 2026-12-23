@@ -1,72 +1,74 @@
-# When User-Story Boundaries Do Not Match Engineering Change Boundaries
+# 當使用者故事的邊界與工程變更的邊界不一致
 
-**Contributor:** [@kevinyay945](https://github.com/kevinyay945)
+**貢獻者：** [@kevinyay945](https://github.com/kevinyay945)
 
-**Source type:** Personal experience
+**來源類型：** 個人經驗
 
-**Evidence basis:** A retrospective account of one story. I was a full-stack engineer and a user of my company's AI-assisted development tool, not its developer or rollout lead. I saw how it grouped the story. I did not inspect its prompts, logs, or architecture, and I cannot share product code. The note separates that observation from my interpretation and from an untested proposal. It includes no measured failure, timing, task count, test result, cost, or controlled comparison.
+**證據依據：** 對一則使用者故事的回顧。我是全端工程師，也是公司 AI 輔助開發工具的使用者，不是該工具的開發者或導入負責人。我看到它如何為這則故事分組，但沒有檢視它的提示詞、日誌或架構，也不能分享產品程式碼。這篇筆記把這項觀察，與我的詮釋和一項未經測試的提議分開。筆記中沒有任何實測的失敗、時間、任務數量、測試結果、成本或對照比較。
 
-**Course connections:** [Lecture 5: Evaluate the task you actually have](../lectures/05-frameworks-and-orchestration.md#evaluate-the-task-you-actually-have) ([PDF page 127](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=127)); [Lecture 5 recap](../lectures/05-frameworks-and-orchestration.md#understand-the-abstractions-you-adopt) ([PDF page 130](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=130)); [Lecture 1: Reliability](../lectures/01-introduction-to-agentic-systems.md#challenges-previewed-by-the-course) ([PDF page 62](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=62)); [Context engineering for agents](../concepts/context-engineering.md); [Evaluating tool use](../concepts/evaluating-tool-use.md).
+**課程連結：** [第 5 講：評估你實際要做的任務](../lectures/05-frameworks-and-orchestration.md#evaluate-the-task-you-actually-have)（[PDF 第 127 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=127)）；[第 5 講回顧](../lectures/05-frameworks-and-orchestration.md#understand-the-abstractions-you-adopt)（[PDF 第 130 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=130)）；[第 1 講：可靠性](../lectures/01-introduction-to-agentic-systems.md#challenges-previewed-by-the-course)（[PDF 第 62 頁](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=62)）；[代理人的上下文工程](../concepts/context-engineering.md)；[評估工具使用](../concepts/evaluating-tool-use.md)。
 
-## Case and context
+## 案例與背景
 
-A product manager asked for payroll-related tax-reporting status to stay synchronized across a system I work on. I used the company's AI-assisted development tool while doing that work. I do not build the tool, I did not lead its rollout, and I have no view of its prompts or internal design. Company, customer, and system names stay out of this note, as do payroll records and product code.
+產品經理要求，在我負責的系統中，與薪資相關的報稅狀態必須在各處保持同步。我在這項工作中使用了公司的 AI 輔助開發工具。我不開發這個工具，也沒有主導它的導入，並不清楚它的提示詞或內部設計。公司、客戶與系統名稱都不會出現在這篇筆記中，薪資紀錄與產品程式碼也一樣。
 
-The story showed up in three visible areas: a payroll management page, report querying, and customer/internal settings and display screens. From my work on the product, I knew that some calculation and business rules behind those areas are shared, and that some of the implementation is shared. Changing a shared rule can affect more than one area together. This note does not reproduce the rule.
+這則故事出現在三個可見的區域：薪資管理頁面、報表查詢，以及客戶端／內部的設定與顯示畫面。從我對產品的了解，這些區域背後有些計算與商業規則是共用的，部分實作也是共用的。更改一條共用規則，可能同時影響不只一個區域。這篇筆記不會寫出該規則。
 
-The question I want to compare with other practice is specific. What shared business-rule and implementation-dependency context should the tool receive, and which boundaries should a person confirm, before it proposes tickets or pull requests a reviewer can assess?
+我想與其他人的做法比較的問題很具體：在工具提出可供審查者評估的工單或 pull request 之前，它應該收到哪些關於共用商業規則與實作相依性的上下文？又有哪些邊界應該由人確認？
 
-## Approach and evidence
+## 做法與證據
 
-On this story, the tool appeared to divide the work along those three visible areas. "Appeared" is deliberate: I saw the grouping it offered, and the prompts and traces that produced it were not available to me.
+在這則故事上，工具看起來是依那三個可見區域來劃分工作。我刻意用「看起來」：我看到它提出的分組方式，但看不到產生這個分組的提示詞與執行紀錄。
 
-I could not assign each acceptance checkpoint its own development ticket or pull request while keeping the shared rule together. That was the friction I ran into while shaping the work. The same tool could still help list acceptance criteria and the checks that would show whether the status stayed in sync. On this work, a person still reviews the pull request.
+我無法在保持共用規則完整的同時，讓每個驗收檢查點都有自己的開發工單或 pull request。這就是我在規劃這項工作時遇到的阻力。同一個工具仍然可以協助列出驗收條件，以及能顯示狀態是否保持同步的檢查。在這項工作中，pull request 仍由人審查。
 
-| Kind of claim | What this account supports |
+| 說法的類型 | 這份敘述能支持什麼 |
 | --- | --- |
-| Observation | The offered grouping followed the three visible areas. I could not assign each acceptance checkpoint its own ticket or pull request while keeping the shared rule together. |
-| Interpretation | Visible acceptance areas and engineering change boundaries came apart on this story because the rule and part of the implementation are shared. |
-| Untested proposal | State the shared rule, the areas it touches, and the implementation dependencies, and have a person confirm the change boundary before treating a proposed ticket or pull request as reviewable. |
-| Outside this account | A cited bad pull request, a production incident, timings, task counts, test results, savings, tool internals, or a proven best split. |
+| 觀察 | 工具提出的分組依循三個可見區域。我無法在保持共用規則完整的同時，讓每個驗收檢查點都有自己的工單或 pull request。 |
+| 詮釋 | 在這則故事上，可見的驗收區域與工程變更邊界並不一致，因為規則與部分實作是共用的。 |
+| 未經測試的提議 | 說明共用規則、它涉及的區域，以及實作相依性，並由人確認變更邊界，之後才把提出的工單或 pull request 視為可供審查。 |
+| 不在這份敘述範圍內 | 有引用來源的不良 pull request、正式環境事件、時間、任務數量、測試結果、節省的成本、工具內部運作，或經證明的最佳切分方式。 |
 
-## Lessons and trade-offs
+<a id="lessons-and-trade-offs"></a>
 
-The context I would want in front of the tool, before it proposes reviewable changes, is the context a reviewer needs in order to see the shared outcome:
+## 經驗與取捨
 
-- which calculation or business rules are used by more than one visible area
-- which screens read or display the same status
-- which parts of the implementation have to move together when that rule changes
+在工具提出可供審查的改動之前，我希望它看到的上下文，就是審查者要看清共同結果所需的上下文：
 
-A person still has to confirm the boundary when the acceptance text does not settle it. On this story, that meant deciding which checkpoints belonged to the same shared-rule change, so a reviewer can see the areas that move together. Dependencies that can force the same confirmation include a database migration, or a backend change that a later screen depends on. Those are examples of possible engineering dependencies. They are not events from this tax-reporting task.
+- 哪些計算或商業規則由不只一個可見區域使用
+- 哪些畫面會讀取或顯示同一個狀態
+- 該規則改變時，實作中的哪些部分必須一起變動
 
-A change scoped to one screen can leave another area on the previous rule, because the rule is shared. A change that follows the rule can be the coherent product change and can also be broader than any one acceptance checkpoint. I would keep that choice explicit for the reviewer. This story is one case. Other stories can need a different boundary.
+如果驗收文字無法決定邊界，仍然要由人確認。在這則故事上，這表示要決定哪些檢查點屬於同一項共用規則的變更，讓審查者看得出哪些區域會一起變動。其他也可能需要這種確認的相依性，包括資料庫遷移，或後續畫面所依賴的後端變更。這些只是可能的工程相依性例子，並不是這項報稅任務中發生的事件。
 
-The result I care about is end-to-end: after the change, the tax-reporting status agrees across the areas that share the rule. A locally coherent edit on one page answers a smaller question. I did not measure either result here. The proposal above is how I would prepare the next request. I have not run it as a procedure, and I do not have a comparison that shows it is the best split.
+由於規則是共用的，範圍只限於單一畫面的變更，可能讓另一個區域仍使用舊規則。依循規則範圍的變更可以是一致的產品變更，但也可能比任何單一驗收檢查點都更廣。我會把這項選擇清楚地呈現給審查者。這則故事只是一個案例，其他故事可能需要不同的邊界。
 
-## Course connections
+我在意的結果是端到端的：變更之後，共用該規則的各個區域，報稅狀態都應一致。在單一頁面上局部一致的編輯，回答的是較小的問題。這兩種結果我在這裡都沒有測量。上面的提議是我準備下一次請求的方式。我還沒有把它當成正式流程執行過，也沒有比較能證明這是最佳的切分方式。
 
-[Lecture 5](../lectures/05-frameworks-and-orchestration.md#evaluate-the-task-you-actually-have) asks builders to ground design decisions in evaluations, to choose metrics wisely, with accuracy, cost, and latency among the examples, and to test representative tasks, edge cases, and failure scenarios ([PDF page 127](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=127)). The next slide says standard coding benchmarks are the wrong target to climb unless the work is a general coding-agent harness or a general improvement to agent systems ([PDF page 128](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=128)). The [local note](../lectures/05-frameworks-and-orchestration.md#evaluate-the-task-you-actually-have) draws the same distinction for a domain task.
+## 課程連結
 
-**Practical extension:** For this story, a representative check is whether the shared tax-reporting status agrees everywhere the rule is used. A diff limited to one visible area can satisfy a narrower check. The slide includes cost and latency in the metric list. This account does not measure them. The question in this note is which change boundary stands for that shared status.
+[第 5 講](../lectures/05-frameworks-and-orchestration.md#evaluate-the-task-you-actually-have)要求建置者以評估作為設計決策的依據，明智地選擇指標（例如準確率、成本與延遲），並測試有代表性的任務、邊緣案例與失敗情境（[PDF 第 127 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=127)）。下一張投影片說，除非工作內容是通用的程式開發代理人 harness，或對代理人系統的通用改進，否則追求標準程式設計基準測試的分數，就是選錯了目標（[PDF 第 128 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=128)）。[本 wiki 的筆記](../lectures/05-frameworks-and-orchestration.md#evaluate-the-task-you-actually-have)對領域任務也做了同樣的區別。
 
-The [Lecture 5 recap](../lectures/05-frameworks-and-orchestration.md#understand-the-abstractions-you-adopt) describes a cycle of building, running, evaluating, and improving. It says to start simple and justify added complexity, and to use evidence to assess quality, cost, and latency ([PDF page 130](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=130)).
+**實務延伸：** 對這則故事來說，有代表性的檢查是：凡是使用該規則的地方，共用的報稅狀態是否都一致。範圍只限於單一可見區域的 diff，可能滿足較窄的檢查。投影片的指標清單包含成本與延遲，這份敘述則沒有測量它們。這篇筆記的問題是，哪一種變更邊界才能代表那個共用狀態。
 
-**Practical extension:** Giving every acceptance checkpoint its own ticket would have been extra structure on this story. A smaller step, still untested, is to let the tool inventory criteria and checks, then confirm the shared-rule boundary before opening a reviewable change. On the slide, "start simple" is advice about the agent system under construction. Using it for ticket granularity is my extension. The same slide says to understand how the system works. I can say the product rule is shared. I cannot explain the tool's decision, because I have not inspected the tool.
+[第 5 講回顧](../lectures/05-frameworks-and-orchestration.md#understand-the-abstractions-you-adopt)描述了建置、執行、評估與改進的循環。它建議從簡單開始、說明增加複雜度的理由，並用證據評估品質、成本與延遲（[PDF 第 130 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=130)）。
 
-[Lecture 1](../lectures/01-introduction-to-agentic-systems.md#challenges-previewed-by-the-course) treats reliability as consistency across runs, robustness to small perturbations, and predictable failure modes ([PDF page 62](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=62)). The slide asks whether the same task yields the same outcome twice, how the system responds to small shifts in prompts or tools, and whether a failure is legible and recoverable.
+**實務延伸：** 在這則故事上，讓每個驗收檢查點都有自己的工單，會是多餘的結構。較小的一步（仍未經測試）是讓工具盤點條件與檢查，再確認共用規則的邊界，然後才開啟可供審查的變更。投影片上的「從簡單開始」，是對正在建構的代理人系統提出的建議；把它用在工單的粒度，是我自己的延伸。同一張投影片也說要了解系統如何運作。我可以說明產品規則是共用的，但無法解釋工具的決定，因為我沒有檢視過這個工具。
 
-**Practical extension:** I would want to know whether a small rephrasing of this story still respects the shared rule, and whether a grouping that cuts through the rule fails in a way a reviewer can see. I did not run those checks. Inconsistent status across screens that share a rule is the legible failure I would watch for. I did not record that failure on this task.
+[第 1 講](../lectures/01-introduction-to-agentic-systems.md#challenges-previewed-by-the-course)把可靠性視為不同執行之間的一致性、面對微小擾動的穩健性，以及可預測的失敗模式（[PDF 第 62 頁](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=62)）。投影片問的是：同一項任務做兩次，結果是否相同？提示詞或工具稍有變動，系統如何反應？失敗是否清楚易懂且可以復原？
 
-[Context engineering](../concepts/context-engineering.md) asks which instructions and evidence belong in the current decision. **Practical extension:** the context I would add is the shared rule and the confirmed implementation dependencies. The concept page does not define a ticket format.
+**實務延伸：** 我會想知道，稍微改寫這則故事後，是否仍能尊重共用規則；而切過規則的分組，失敗時是否能讓審查者看得出來。我沒有執行這些檢查。共用規則的各個畫面狀態不一致，就是我會留意的那種清楚易懂的失敗。在這項任務中，我沒有記錄到這種失敗。
 
-[Evaluating tool use](../concepts/evaluating-tool-use.md) separates a plausible local step from the resulting system state. **Practical extension:** I would judge this story by whether the shared status agrees across areas. A locally plausible edit is a weaker signal for that goal.
+[上下文工程](../concepts/context-engineering.md)要問的是，哪些指示與證據屬於目前的決策。**實務延伸：** 我會加入的上下文，是共用規則與已確認的實作相依性。該概念頁並未定義工單格式。
 
-These course pages help decide what would count as evidence about a system. **Practical extension:** applying them to story, ticket, and pull-request boundaries is my use of the pages. They do not state a mapping from acceptance checkpoints to pull requests, and they supply no evidence about whether early friction changes later use of a tool.
+[評估工具使用](../concepts/evaluating-tool-use.md)把看似合理的局部步驟，與最後的系統狀態分開。**實務延伸：** 我會以共用狀態在各區域是否一致，來評斷這則故事。局部看似合理的編輯，對這個目標來說是較弱的訊號。
 
-## Limits and open questions
+這些課程頁面有助於判斷，什麼才算是關於系統的證據。**實務延伸：** 把它們應用到故事、工單與 pull request 的邊界，是我自己的用法。這些頁面並未說明驗收檢查點該如何對應到 pull request，也沒有提供證據說明，初期的阻力是否會改變之後對工具的使用。
 
-This is one retrospective account from a user of the tool. There is no shareable code or log, no controlled comparison, and no split I can call optimal. Readers can check the linked course pages. They cannot replay the proposal the tool made.
+## 限制與未解問題
 
-I have hypothesized that friction at the start of a task reduces willingness to keep using the tool. That is a hypothesis only. This note does not test it.
+這只是一位工具使用者的單一回顧。沒有可分享的程式碼或日誌、沒有對照比較，也沒有我能稱為最佳的切分方式。讀者可以查閱連結的課程頁面，但無法重現工具當時提出的方案。
 
-I would like to hear how other codebases answer the same question: what shared business-rule and implementation-dependency context do you give an assistant, and which boundaries do you confirm yourself, before a proposed ticket or pull request counts as reviewable?
+我曾假設，任務一開始的阻力會降低繼續使用工具的意願。這只是假設，這篇筆記並未加以檢驗。
+
+我想知道其他程式碼庫如何回答同一個問題：在提出的工單或 pull request 可以算是可供審查之前，你會給助理哪些關於共用商業規則與實作相依性的上下文？又有哪些邊界由你自己確認？

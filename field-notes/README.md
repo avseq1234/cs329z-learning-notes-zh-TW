@@ -1,82 +1,82 @@
-# Field notes
+# 實務筆記
 
-Use this folder for real-world examples: personal experience, open-source implementation studies, published engineering case studies, or design questions grounded in a specific system. Show how the example connects to the course, what was observed, and what remains uncertain.
+這個資料夾用來收錄真實世界的例子：個人經驗、開源實作研究、已發表的工程案例研究，或以特定系統為基礎的設計問題。請說明這個例子與課程有什麼關聯、觀察到什麼，以及還有什麼不確定。
 
-For reading rather than contributing, the [study guide's question paths](../STUDY_GUIDE.md#answer-a-specific-question) select contrasting cases around learning questions. Main lecture notes also end with curated Practice connections. These are entry points, not an exhaustive list or a ranking of contributions.
+如果你是來閱讀而不是貢獻，[學習指南的問題路徑](../STUDY_GUIDE.md#answer-a-specific-question)依學習問題挑選了互為對照的案例。主要的課堂筆記末尾也有精選的「實務連結」。這些是入口，不是完整清單，也不是對貢獻的排名。
 
-## Choose the right location
+## 選擇正確的位置
 
-- **Field note:** a specific implementation, incident, or experiment and what it teaches us. Public case studies are welcome; identify whose observations they are.
-- **Lecture companion:** a paper walkthrough, reading reflection, or longer explanation tied to a particular lecture. Put it under [lectures/](../lectures/README.md) and link it from that lecture.
-- **Concept page:** an explanation of a reusable idea across cases or lectures. Put it under [concepts/](../concepts/README.md).
+- **實務筆記：** 特定的實作、事件或實驗，以及它帶給我們的啟示。歡迎公開的案例研究；請指明是誰的觀察。
+- **課堂延伸閱讀頁：** 與特定課堂相關的論文導讀、閱讀心得或較長的說明。請放在 [lectures/](../lectures/README.md) 之下，並從該堂課連結過去。
+- **概念頁：** 說明可跨案例或跨課堂重複使用的想法。請放在 [concepts/](../concepts/README.md) 之下。
 
-An unresolved problem or unsuccessful attempt can be a useful field note. Numerical results, public company code, and a successful finished product are not prerequisites. Use anonymized details where necessary, and label fictional examples explicitly.
+尚未解決的問題或不成功的嘗試，也可以是有用的實務筆記。數值結果、公開的公司程式碼和成功的完成品，都不是必要條件。必要時請使用匿名化的細節，並明確標示虛構的例子。
 
-## Shared core
+## 共同核心
 
-Use these five second-level headings (`##`) in this order in every field note. They provide predictable places for readers and learning agents to find the shared core. Keep case-specific detail in descriptive subsections (`###` and below); a short note may need only a paragraph per section.
+每篇實務筆記都要依序使用以下五個第二層標題（`##`）。它們讓讀者和學習代理人能在可預期的位置找到共同核心。案例專屬的細節請放在描述性的小節（`###` 及以下）；較短的筆記每節可能只需要一段。
 
-| Heading | Shared question | What to include |
+| 標題 | 共同問題 | 應包含什麼 |
 | --- | --- | --- |
-| **Case and context** | What is the case? | The system, task, problem, and relevant constraints. |
-| **Approach and evidence** | What is the evidence? | What you did or inspected, whose results are reported, and any relevant version or measurement window. |
-| **Lessons and trade-offs** | What can we learn? | A decision, failure, behavior, or trade-off grounded in that case. |
-| **Course connections** | How does it connect to the course? | Link a lecture or concept and explain the connection. Keep your interpretation distinct from the course's claims. |
-| **Limits and open questions** | What remains uncertain? | Limits of the evidence, untested proposals, and open questions. |
+| **案例與背景（Case and context）** | 這是什麼案例？ | 系統、任務、問題和相關限制。 |
+| **做法與證據（Approach and evidence）** | 有什麼證據？ | 你做了什麼或檢視了什麼、回報的是誰的結果，以及相關的版本或測量期間。 |
+| **經驗與取捨（Lessons and trade-offs）** | 我們能學到什麼？ | 以該案例為依據的決定、失敗、行為或取捨。 |
+| **課程連結（Course connections）** | 它與課程有什麼關聯？ | 連結某堂課或某個概念，並說明關聯。把你的解讀和課程的主張分清楚。 |
+| **限制與未解問題（Limits and open questions）** | 還有什麼不確定？ | 證據的限制、未經測試的提議和未解問題。 |
 
-The shared structure does not require successful outcomes or completed experiments. If a comparison has not been run, say so rather than inventing results to fill a section. Keep caveats next to the claims they qualify, even when the limits section also summarizes them. Existing heading links should survive reorganization, for example by retaining the old title as a subsection.
+共同結構並不要求成功的結果或已完成的實驗。如果沒有做過比較，就直接說明，不要為了填滿章節而編造結果。但書要放在它所限定的主張旁邊，即使限制一節也會加以總結。重新整理時，應保住既有的標題連結，例如把舊標題保留為小節。
 
-### Required metadata
+### 必要的中繼資料
 
-Every field note must include the four non-empty fields below, using these exact labels. Put each field in its own paragraph after the title and before the first second-level heading (`##`). The fields can appear in any order and values can wrap onto following lines. Additional metadata, such as a pinned upstream snapshot or primary source, is welcome.
+每篇實務筆記都必須包含以下四個非空白欄位，並使用完全相同的標籤。每個欄位自成一段，放在標題之後、第一個第二層標題（`##`）之前。欄位順序不拘，值也可以換行延續。歡迎加上其他中繼資料，例如固定版本的上游快照或主要來源。
 
 ```markdown
-# A title naming the case and its learning question
+# 點出案例與學習問題的標題
 
-**Contributor:** [@handle](https://github.com/handle)
+**貢獻者：** [@handle](https://github.com/handle)
 
-**Source type:** Personal experience / open-source implementation study / published case study / experiment or comparison (combine when appropriate).
+**來源類型：** 個人經驗／開源實作研究／已發表的案例研究／實驗或比較（視情況合併）。
 
-**Evidence basis:** What was observed, inspected, or measured; identify illustrations and untested proposals. Link primary evidence where available.
+**證據依據：** 觀察、檢視或測量了什麼；標明示意說明與未測試的提案。如有主要證據，請附上連結。
 
-**Course connections:** [Relevant lecture or concept](../lectures/README.md).
+**課程連結：** [相關的課堂或概念](../lectures/README.md).
 ```
 
-Keep versioned source links or a detailed evidence boundary where useful. "Personal experience" does not imply independently verified results, and a proposed test is not a completed experiment. Do not invent missing measurements or infer an author's identity from the system being studied.
+有幫助的話，請保留標明版本的來源連結，或詳細的證據範圍。「個人經驗」並不表示結果經過獨立查證，提議的測試也不等於已完成的實驗。不要編造缺少的測量值，也不要從所研究的系統推斷作者的身分。
 
-CI checks all Markdown notes under `field-notes/`, including nested folders, for missing, empty, or repeated required fields. `README.md` and `AGENTS.md` are guidance files and are exempt. Examples inside fenced code blocks or HTML comments do not count as metadata. Run the same check locally with `node scripts/check-field-notes.mjs`.
+CI 會檢查 `field-notes/` 之下的所有 Markdown 筆記，包括巢狀資料夾，看必要欄位是否缺少、空白或重複。`README.md` 和 `AGENTS.md` 是指引檔案，不在檢查之列。圍欄程式碼區塊或 HTML 註解中的範例不算中繼資料。你可以在本機用 `node scripts/check-field-notes.mjs` 執行同樣的檢查。
 
-The check validates the metadata header only. Reviewers check the five body headings and assess their content, evidence quality, and course relevance. Numerical results and disclosure of private project artifacts are not required; CI does not enforce body headings.
+這項檢查只驗證中繼資料標頭。審查者會檢查五個內文標題，並評估內容、證據品質和與課程的相關性。不要求提供數值結果，也不要求公開私人專案的產物；CI 不會強制檢查內文標題。
 
-## Suggested outlines
+## 建議大綱
 
-The following outlines suggest what to place inside the five shared sections for different contribution types. Their detailed subsections are flexible; keep headings such as "What the logs show" or "The expected injection never existed" when they describe the evidence more precisely.
+以下大綱建議不同類型的貢獻可以在五個共同章節中放些什麼。細部小節可以彈性安排；如果「日誌顯示了什麼」或「預期的注入從未存在」這類標題能更精確地描述證據，就保留它們。
 
-### Personal experience
+### 個人經驗
 
-Situation and constraints -> approach or incident -> observed outcome -> lessons and trade-offs -> course connections -> limits and open questions.
+情境與限制 -> 做法或事件 -> 觀察到的結果 -> 經驗與取捨 -> 課程連結 -> 限制與未解問題。
 
-Examples: [OpenWrt directory selection](openwrt-directory-selection.md), [media artifact validation](agent-video-artifact-validation.md), and [codebase specifications](code-specs-for-agent-assisted-development.md). A proposed alternative should stay visibly separate from the observed incident.
+範例：[OpenWrt 目錄選擇](openwrt-directory-selection.md)、[媒體成品驗證](agent-video-artifact-validation.md)和[程式碼庫規格](code-specs-for-agent-assisted-development.md)。提議的替代方案，應該與觀察到的事件明顯分開。
 
-### Open-source implementation study or published case study
+### 開源實作研究或已發表的案例研究
 
-Question and source/version -> implementation walkthrough or reported case -> lessons and trade-offs -> course connections -> limits and open questions. Add an illustrative trace or proposed evaluation when useful, clearly labeled as such.
+問題與來源／版本 -> 實作導讀或回報的案例 -> 經驗與取捨 -> 課程連結 -> 限制與未解問題。有幫助的話，可以加上示意的執行紀錄或提議的評估，並清楚標示。
 
-Examples: [RAGFlow hybrid retrieval](ragflow-hybrid-retrieval.md), [Gemini LangGraph research loop](gemini-langgraph-research-agent.md), and [Tax AI](tax-ai-feedback-driven-improvement.md). State whether you ran the system or only inspected sources.
+範例：[RAGFlow 混合檢索](ragflow-hybrid-retrieval.md)、[Gemini LangGraph 研究迴圈](gemini-langgraph-research-agent.md)和 [Tax AI](tax-ai-feedback-driven-improvement.md)。請說明你是實際執行過系統，還是只檢視了來源。
 
-### Experiment or comparison
+### 實驗或比較
 
-Question -> setup and conditions -> results -> interpretation and trade-offs -> course connections -> limitations and next questions.
+問題 -> 設定與條件 -> 結果 -> 解讀與取捨 -> 課程連結 -> 限制與後續問題。
 
-Describe the inputs, configuration, scoring criteria, sample size, and measurement window needed to interpret your results. Separate unmatched cohorts and avoid attributing a difference to one change without supporting evidence. The measurement sections in [agent testing](testing-non-deterministic-agents.md) and [travel-agent tool gating](two-stage-intent-routing-and-dynamic-tool-gating.md) illustrate experience notes with evaluation details; neither is a universal experiment protocol.
+請描述解讀結果所需的輸入、設定、評分標準、樣本數和測量期間。把未配對的群體分開，沒有支持證據時，避免把差異歸因於單一變更。[代理人測試](testing-non-deterministic-agents.md)和[旅遊代理人的工具管制](two-stage-intent-routing-and-dynamic-tool-gating.md)中的測量章節，示範了帶有評估細節的經驗筆記；兩者都不是通用的實驗協定。
 
-## Before opening a PR
+## 開 PR 之前
 
-- Separate observations, source claims, interpretations, fictional examples, and proposals. Preserve caveats next to the claims they qualify.
-- Keep contributor credit, source links, diagrams, and any evidence boundary. Private logs do not need to be published; explain what readers can and cannot verify.
-- Link a new page from [INDEX.md](../INDEX.md), with a description of the question it helps answer. Preserve existing heading anchors when restructuring a published note.
-- Identify the lecture or concept the experience helps explain. Consider whether it adds a useful contrast to a lecture's Practice connections or an existing [question path in the study guide](../STUDY_GUIDE.md#maintaining-this-guide). Update a curated entry point only when it improves the learning sequence; "No curated update needed" with a brief reason is valid. A concept-page backlink is useful when the case improves that explanation, not a requirement for every note.
-- Include the four required metadata fields and run `node scripts/check-field-notes.mjs`.
-- Use the five shared top-level sections in order. Review their content for clarity, evidence, and coverage of the shared questions; contribution-specific subsections remain flexible.
+- 把觀察、來源的主張、解讀、虛構的例子和提議分開。讓但書留在它所限定的主張旁邊。
+- 保留貢獻者署名、來源連結、圖表和任何證據範圍。不需要公開私人日誌；請說明讀者能查證什麼、不能查證什麼。
+- 從 [INDEX.md](../INDEX.md) 連結新頁面，並描述它有助於回答什麼問題。重新整理已發布的筆記時，要保留既有的標題錨點。
+- 指出這項經驗有助於說明哪堂課或哪個概念。想想它是否能為某堂課的「實務連結」，或現有的[學習指南問題路徑](../STUDY_GUIDE.md#maintaining-this-guide)增添有用的對照。只有能改善學習順序時，才更新精選入口；「不需要更新精選內容」並附上簡短理由，也是有效的回答。如果案例能改善概念頁的說明，加上反向連結會有幫助，但不是每篇筆記都必須這麼做。
+- 納入四個必要的中繼資料欄位，並執行 `node scripts/check-field-notes.mjs`。
+- 依序使用五個共同的頂層章節。檢視內容是否清楚、有無證據，以及是否涵蓋共同問題；各類貢獻的專屬小節仍可彈性安排。
 
-CI enforces catalog coverage for new notes and required field-note metadata. Reviewers judge the usefulness of curated connections; a new field note does not require changes to every lecture, path, README, or assistant instruction.
+CI 會強制要求新筆記收錄於目錄，並具備必要的實務筆記中繼資料。精選連結是否有用由審查者判斷；新增一篇實務筆記，並不需要更改每堂課、每條路徑、README 或助理指示。

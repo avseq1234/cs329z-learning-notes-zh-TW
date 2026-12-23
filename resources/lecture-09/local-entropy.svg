@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="460" viewBox="0 0 640 460" role="img" aria-labelledby="title description">
-  <title id="title">Local entropy of a prompt ordering</title>
-  <desc id="description">From Lu et al., as discussed in the lecture. For one probe input, 'the ending is universally panned', the model's probabilities for labels 0 and 1 are compared. High local entropy: the two labels get similar support. Low local entropy: label 0 gets almost all the support. Local entropy for ordering m averages, over the probe set D, the sum over labels v of minus p log p for each input i.</desc>
+  <title id="title">提示詞範例順序的局部熵</title>
+  <desc id="description">出自 Lu et al.，依課堂討論整理。針對一個探測輸入「the ending is universally panned」，比較模型對標籤 0 和 1 給出的機率。局部熵高：兩個標籤得到相近的支持。局部熵低：標籤 0 得到幾乎全部的支持。順序 m 的局部熵，是先對每個輸入 i，就所有標籤 v 加總負 p log p，再對探測集合 D 取平均。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,9 +61,9 @@
   </style>
 
   <rect class="background" width="640" height="460" rx="8"/>
-  <text class="heading" x="24" y="46">Local entropy of a prompt ordering</text>
-  <text class="sub muted" x="24" y="80">For one input, how unsure is the model?</text>
-  <text class="bodyb c-pink" x="24" y="126">High local entropy</text>
+  <text class="heading" x="24" y="46">提示詞範例順序的局部熵</text>
+  <text class="sub muted" x="24" y="80">對單一輸入，模型有多不確定？</text>
+  <text class="bodyb c-pink" x="24" y="126">局部熵高</text>
   <rect class="f-neutral" x="24" y="142" width="280" height="40" rx="8"/>
   <text class="small" x="36" y="167.6">the ending is universally panned</text>
   <path class="connector" d="M164 184 L164 206"/>
@@ -73,8 +73,8 @@
   <text class="small muted" x="143" y="328" text-anchor="middle">0</text>
   <rect class="f-blue" x="174" y="262.8" width="30" height="43.2" rx="2"/>
   <text class="small muted" x="189" y="328" text-anchor="middle">1</text>
-  <text class="small muted" x="164" y="352" text-anchor="middle">label probabilities</text>
-  <text class="bodyb c-teal" x="328" y="126">Low local entropy</text>
+  <text class="small muted" x="164" y="352" text-anchor="middle">標籤機率</text>
+  <text class="bodyb c-teal" x="328" y="126">局部熵低</text>
   <rect class="f-neutral" x="328" y="142" width="280" height="40" rx="8"/>
   <text class="small" x="340" y="167.6">the ending is universally panned</text>
   <path class="connector" d="M468 184 L468 206"/>
@@ -84,7 +84,7 @@
   <text class="small muted" x="447" y="328" text-anchor="middle">0</text>
   <rect class="f-blue" x="478" y="298.8" width="30" height="7.2" rx="2"/>
   <text class="small muted" x="493" y="328" text-anchor="middle">1</text>
-  <text class="small muted" x="468" y="352" text-anchor="middle">label probabilities</text>
+  <text class="small muted" x="468" y="352" text-anchor="middle">標籤機率</text>
   <text class="label" x="24" y="410" xml:space="preserve"><tspan dy="0">LocalE</tspan><tspan dy="6" style="font-size: 13px">m</tspan><tspan dy="-6"> = (1/|D|) Σ</tspan><tspan dy="6" style="font-size: 13px">i</tspan><tspan dy="-6"> Σ</tspan><tspan dy="6" style="font-size: 13px">v∈V</tspan><tspan dy="-6"> −p</tspan><tspan dy="-8" style="font-size: 13px">v</tspan><tspan dy="14" style="font-size: 13px">i,m</tspan><tspan dy="-6"> log p</tspan><tspan dy="-8" style="font-size: 13px">v</tspan><tspan dy="14" style="font-size: 13px">i,m</tspan></text>
-  <text class="small muted" x="24" y="442">Averaged over the probe set D.</text>
+  <text class="small muted" x="24" y="442">對探測集合 D 取平均。</text>
 </svg>

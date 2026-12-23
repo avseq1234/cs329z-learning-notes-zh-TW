@@ -1,326 +1,358 @@
-# Lecture 3: RAG + Agents
+# 第 3 講：RAG 與代理人
 
-**Course material:** [Lecture 3 slides][lecture-slides] | [Lecture video](https://youtu.be/psLc-46GqY0) | [Course schedule](https://cs329z.stanford.edu/)
+**課程教材：** [第 3 講投影片][lecture-slides] | [課堂影片](https://youtu.be/psLc-46GqY0) | [課程時間表](https://cs329z.stanford.edu/)
 
-**Reading time:** about 30 minutes. **Helpful first:** [Lecture 2, Part 1: What are language models?](02-llms-for-builders.md#part-1-what-are-language-models-slides-6-23).
+**閱讀時間：** 約 30 分鐘。**建議先讀：** [第 2 講第 1 部分：什麼是語言模型？](02-llms-for-builders.md#part-1-what-are-language-models-slides-6-23)。
 
-This note covers why RAG and the basic pipeline; indexing; retrieval and ranking; agentic RAG; and failure modes. The opening project guidance (PDF pages 4-8) is separate from the RAG lesson.
+本筆記涵蓋為什麼需要 RAG 與基本管線、建立索引、檢索與排序、代理人式 RAG，以及失敗模式。開頭的專題指引（PDF 第 4-8 頁）與 RAG 課程內容分開。
 
-Shorter concept guides: [retrieval units and indexing](../concepts/retrieval-units-and-indexing.md); [lexical, dense, and hybrid retrieval](../concepts/lexical-dense-and-hybrid-retrieval.md); [retrieval evaluation and answer grounding](../concepts/retrieval-evaluation-and-grounding.md); [agentic retrieval and stopping](../concepts/agentic-retrieval-and-stopping.md).
+較短的概念指南：[檢索單位與索引](../concepts/retrieval-units-and-indexing.md)；[詞彙、密集與混合檢索](../concepts/lexical-dense-and-hybrid-retrieval.md)；[檢索評估與答案依據](../concepts/retrieval-evaluation-and-grounding.md)；[代理人式檢索與停止](../concepts/agentic-retrieval-and-stopping.md)。
 
 <details>
-<summary>How this page cites sources</summary>
+<summary>本頁如何標注來源</summary>
 
-Slide references below use PDF page numbers.
+以下投影片引用使用 PDF 頁碼。
 
-Spoken explanations and classroom Q&A are cited with timestamp links such as "lecture video, 21:47". These additions paraphrase the video's automatic captions, which can contain recognition errors. Each link starts near the relevant explanation; follow the discussion from that point for context. Practical extensions remain labeled separately.
+口述說明與課堂問答以時間戳連結標注，例如「課堂影片，21:47」。這些補充內容改寫自影片的自動字幕，字幕可能含有辨識錯誤。每個連結都從相關說明附近開始；想了解脈絡，請從該處往下看。實務延伸仍會另外標示。
 
 </details>
 
-## Part 1: Why RAG and how the pipeline works (slides 9-22)
+<a id="part-1-why-rag-and-how-the-pipeline-works-slides-9-22"></a>
 
-### Why retrieve information?
+## 第 1 部分：為什麼需要 RAG，管線如何運作（第 9-22 張投影片）
 
-The lecture asks which office hour this week is least crowded ([slide 10](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=10)). A language model answering from general patterns might guess that a midweek afternoon is quiet. But the answer depends on recent queue data. Given that data, it can instead compare the actual sessions and explain its choice.
+### 為什麼要檢索資訊？
 
-**Retrieval-augmented generation (RAG)** supplies relevant material when the question is asked. This helps with information that changes, is specific to a private or specialized collection, or needs a source the reader can inspect ([slides 11-14](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=11)). Retrieval gives the model evidence to use; it does not guarantee that the evidence is complete, current, or interpreted correctly.
+課堂上問：本週哪個 office hour 時段最不擁擠（[第 10 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=10)）？如果語言模型只憑一般規律回答，可能會猜週間中段的下午比較空。但答案取決於最近的排隊資料。有了這些資料，它就能比較實際時段，並解釋自己的選擇。
 
-**Classroom Q&A: Do frontier models already have RAG built in?** The lecturer distinguishes access to public information from access to an organization's private collection. A financial-services company's internal database may contain information unavailable in public training data, so retrieval can still supply evidence to a frontier model ([lecture video, 21:47](https://youtu.be/psLc-46GqY0?t=1307)). She also mentions products with internet-search support. That example should not be read as a claim that a bare model API automatically searches the web or can access a company's database; the surrounding application must provide the relevant retrieval access.
+**檢索增強生成**（retrieval-augmented generation，RAG）會在提問當下提供相關資料。如果資訊會變動、屬於私有或專門的文件集，或需要讀者可以查證的來源，這種做法就有幫助（[第 11-14 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=11)）。檢索給了模型可用的證據，但不保證證據完整、最新，或解讀正確。
 
-### The two-stage idea
+**課堂問答：最先進的模型是不是已經內建 RAG？** 講者區分了存取公開資訊與存取組織私有文件集。金融服務公司的內部資料庫，可能含有公開訓練資料中沒有的資訊，因此檢索仍能為最先進的模型提供證據（[課堂影片，21:47](https://youtu.be/psLc-46GqY0?t=1307)）。她也提到支援網路搜尋的產品。不要把這個例子解讀成：單純的模型 API 會自動搜尋網路，或能存取公司的資料庫；相關的檢索存取權，必須由外圍的應用程式提供。
 
-The basic pipeline is **retrieve, then read/generate** ([slides 12-16](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=12)):
+### 兩階段的概念
 
-![Retrieve, then read: a retriever uses the question to search the document collection and returns relevant passages; a reader or generator uses the question and passages to produce a grounded answer.](../resources/rag-retrieve-then-read.svg)
+基本管線是**先檢索，再閱讀／生成**（[第 12-16 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=12)）：
 
-The **retriever** searches a collection and returns a small set of passages likely to help with the question. The **reader or generator** uses the question and those passages to produce an answer. Earlier open-domain question-answering systems used this retriever-reader pattern; modern RAG systems commonly use a language model as the generator ([slides 12-14](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=12)). The precise search method is a separate design choice, covered later in this lecture.
+![先檢索再閱讀：檢索器用問題搜尋文件集，並回傳相關段落；閱讀器或生成器利用問題與段落，產生有依據的答案。](../resources/rag-retrieve-then-read.svg)
 
-For the office-hour example, the collection could contain recent queue logs. The retriever's job is to find the relevant entries, not to decide the final recommendation. The generator's job is to compare those entries and answer with the supporting numbers. If the retrieved entries do not cover this week, a confident answer would still be unwarranted.
+**檢索器**搜尋文件集，回傳少量可能有助於回答問題的段落。**閱讀器或生成器**則利用問題與這些段落產生答案。早期的開放領域問答系統就採用這種檢索器與閱讀器的模式；現代 RAG 系統通常以語言模型作為生成器（[第 12-14 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=12)）。確切的搜尋方法是另一項設計選擇，本講稍後會談到。
 
-### An operational four-stage view
+以 office hour 為例，文件集可以包含最近的排隊紀錄。檢索器的工作是找出相關紀錄，而不是決定最後的建議。生成器的工作則是比較這些紀錄，並附上佐證數字作答。如果檢索到的紀錄沒有涵蓋本週，充滿自信的答案仍然站不住腳。
 
-The retriever-reader model captures the core question-time behavior. When building a system, it helps to unpack the surrounding work into four stages:
+<a id="an-operational-four-stage-view"></a>
 
-| Stage | What happens |
+### 從實作角度看四個階段
+
+檢索器與閱讀器的模型抓住了提問當下的核心行為。實際建置系統時，把周邊工作拆成四個階段會更有幫助：
+
+| 階段 | 做什麼 |
 | --- | --- |
-| Ingestion | Collect source material, split or organize it, and build searchable indexes before a question arrives. |
-| Retrieval | Find candidate passages for the current question. |
-| Augmentation | Select the passages to show the generator, retain their source references, and combine them with the question and task instructions. |
-| Generation | Produce an answer from that context, ideally with citations to supporting passages or an explicit statement that the evidence is insufficient. |
+| 匯入（Ingestion） | 在問題到來之前，收集來源資料、加以切分或整理，並建立可搜尋的索引。 |
+| 檢索（Retrieval） | 為目前的問題找出候選段落。 |
+| 增強（Augmentation） | 選出要給生成器看的段落、保留來源參照，並與問題及任務指令結合。 |
+| 生成（Generation） | 根據上下文產生答案，最好附上支持段落的引用，或明確說明證據不足。 |
 
-Ingestion is developed in Part 2; retrieval is developed in Part 3. Augmentation is easy to overlook: finding the right passage does not help if it is omitted from the generator's context or stripped of its source. Asking a model to cite evidence or say "I don't know" can guide its behavior, but the instruction alone cannot prove that an answer is supported.
+匯入在第 2 部分展開，檢索在第 3 部分展開。增強則很容易被忽略：如果正確的段落沒有放進生成器的上下文，或遺失了來源，找到它也沒有用。要求模型引用證據或說「我不知道」可以引導它的行為，但單靠指令無法證明答案有依據。
 
-### What the original RAG formulation adds
+<a id="what-the-original-rag-formulation-adds"></a>
 
-The original RAG model describes a retriever that scores passages for a question, `p(z | x)`, and a generator that scores an answer given both the question and a passage, `p(y | x, z)` ([slides 16-19](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=16)). Here `x` is the question, `z` is a passage, and `y` is the answer. The model focuses on the top `K` retrieved passages and combines their contributions instead of assuming that the first passage is certainly right.
+### 原始 RAG 公式多了什麼
 
-The slides distinguish **RAG-Sequence**, which uses passage evidence for a whole answer sequence, from **RAG-Token**, which can combine passage evidence separately while generating each token ([slide 16](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=16)). We do not need to implement either variant to understand the engineering idea: answer quality depends on both *which evidence gets retrieved* and *how the generator uses it*. Training the retriever and generator together is one approach presented in the slides ([slide 17](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=17)); many practical systems also assemble separately chosen retrievers and generators.
+原始 RAG 模型描述了一個為問題給各段落評分的檢索器 `p(z | x)`，以及一個在已知問題和段落的情況下為答案評分的生成器 `p(y | x, z)`（[第 16-19 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=16)）。這裡 `x` 是問題、`z` 是段落、`y` 是答案。模型聚焦在檢索到的前 `K` 個段落，並結合它們的貢獻，而不是假設第一個段落一定正確。
 
-**Lecture companion:** [Marginalizing over retrieved passages](03a-rag-marginalization.md) explains why the negative marginal log-likelihood on slide 17 trains the retriever without passage labels, and what a system gives up by putting all top-K passages into one prompt.
+投影片區分了 **RAG-Sequence** 與 **RAG-Token**：前者在整個答案序列中使用段落證據，後者可以在產生每個 token 時分別結合段落證據（[第 16 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=16)）。我們不必實作任何一種，也能理解其中的工程概念：答案品質同時取決於**檢索到哪些證據**，以及**生成器如何使用它們**。投影片介紹的一種做法，是把檢索器和生成器一起訓練（[第 17 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=17)）；許多實務系統也會把分別挑選的檢索器和生成器組合起來。
 
-### Generator and evidence from the original RAG system
+**延伸閱讀頁：** [對檢索到的段落做邊際化](03a-rag-marginalization.md)說明為什麼第 17 張投影片上的負邊際對數概似，能在沒有段落標籤的情況下訓練檢索器，以及把前 K 個段落全放進同一個提示詞時，系統放棄了什麼。
 
-The example generator is **BART**, an encoder-decoder model. It receives the question `x` and a retrieved passage `z` together, then generates the answer one token at a time ([PDF page 19](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=19)). BART is an implementation choice, not a requirement for all RAG systems. The important interface is that the generator can use both the question and retrieved evidence.
+### 原始 RAG 系統的生成器與證據
 
-The lecture then shows results from the original RAG work on four open-domain QA benchmarks: Natural Questions, TriviaQA, WebQuestions, and CuratedTrec ([PDF page 20](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=20)). The table uses **Exact Match**: an answer counts as correct when it matches the reference answer under that benchmark's scoring rule. For example, RAG-Sequence scores 44.5 on Natural Questions and 52.2 on CuratedTrec in this table. The RAG variants are competitive with or ahead of the listed baselines on several datasets; neither RAG-Sequence nor RAG-Token wins every column. In a separate human assessment of generated Jeopardy questions, evaluators preferred RAG over BART for factuality 42.7% of the time, versus 7.1% preferring BART; the remaining judgments were ties or had no majority. These are results for the evaluated models and tasks, not a guarantee that adding retrieval improves every application.
+例子中的生成器是 **BART**，一種編碼器-解碼器模型。它同時接收問題 `x` 和檢索到的段落 `z`，然後一次一個 token 地產生答案（[PDF 第 19 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=19)）。BART 是一種實作選擇，並不是所有 RAG 系統的必要條件。重要的介面在於，生成器能同時使用問題和檢索到的證據。
 
-### From a basic pipeline to variants
+接著，課堂展示原始 RAG 研究在四個開放領域問答基準測試上的結果：Natural Questions、TriviaQA、WebQuestions 和 CuratedTrec（[PDF 第 20 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=20)）。表格使用 **Exact Match**：依該基準測試的評分規則，答案與參考答案相符就算正確。例如，在這張表中，RAG-Sequence 在 Natural Questions 得 44.5 分，在 CuratedTrec 得 52.2 分。在幾個資料集上，RAG 變體的表現與所列基準線相當或更好；但 RAG-Sequence 和 RAG-Token 都沒有在每一欄勝出。另外，在針對所產生 Jeopardy 題目的人工評估中，評估者認為 RAG 的事實性優於 BART 的比例為 42.7%，認為 BART 較佳的為 7.1%；其餘判斷是平手，或沒有形成多數意見。這些是受評估模型與任務的結果，不保證加上檢索就能改善每個應用。
 
-The [variant diagram on PDF page 21](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=21) separates three ways of organizing RAG:
+### 從基本管線到各種變體
 
-| Variant | What changes | Example question to ask |
+[PDF 第 21 頁的變體圖](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=21)區分了三種組織 RAG 的方式：
+
+| 變體 | 改變什麼 | 可以問的問題 |
 | --- | --- | --- |
-| Naive RAG | Index documents, retrieve passages, put them into the generator's prompt. | Did the right passage reach the model? |
-| Advanced RAG | Improve the query before retrieval, or rerank, filter, summarize, or combine results afterward. | Which stage is losing useful evidence? |
-| Modular RAG | Compose or repeat modules such as search, rewrite, read, rerank, and memory in different orders. | When should the system search again or stop? |
+| 基本型 RAG（Naive RAG） | 為文件建立索引、檢索段落，再放進生成器的提示詞。 | 正確的段落有沒有到達模型？ |
+| 進階型 RAG（Advanced RAG） | 在檢索前改進查詢，或在檢索後重新排序、過濾、摘要或合併結果。 | 哪個階段遺失了有用的證據？ |
+| 模組化 RAG（Modular RAG） | 以不同順序組合或重複搜尋、改寫、閱讀、重新排序和記憶等模組。 | 系統什麼時候應該再次搜尋，什麼時候應該停止？ |
 
-This diagram uses *RAG* in a broader systems sense than the particular jointly trained retriever-generator model above. It previews indexing and retrieval improvements in Parts 2-3, and retrieval decisions inside an agent loop in Part 4. More modules add choices and possible failure points; the diagram is a map of designs, not a ranking from worst to best.
+這張圖使用的 *RAG* 是較廣義的系統概念，不限於上述一起訓練檢索器與生成器的特定模型。它預告了第 2-3 部分的索引與檢索改進，以及第 4 部分代理人迴圈內的檢索決策。模組愈多，選擇和可能的失敗點也愈多；這張圖是設計的地圖，不是從差到好的排名。
 
-### What to carry forward
+### 帶著走的重點
 
-- RAG moves some knowledge from model parameters into a searchable collection that can be updated independently.
-- A plausible answer is not proof that the right passages were found or used.
-- To debug a bad answer, inspect the indexed source, retrieved passages, context actually sent to the generator, and final answer.
+- RAG 把部分知識從模型參數移到可以獨立更新的可搜尋文件集。
+- 答案看似合理，不能證明找到了正確的段落，或真的用上了它們。
+- 要對不良答案除錯，請檢查已建立索引的來源、檢索到的段落、實際送給生成器的上下文，以及最終答案。
 
-**Learning check:** If a RAG system gives a wrong answer even though the correct document exists in its collection, what are two different places the failure could have occurred?
+**學習檢核：** 如果正確的文件就在文件集中，RAG 系統仍給出錯誤答案，失敗可能發生在哪兩個不同的地方？
 
-## Part 2: Indexing - what can the retriever search? (PDF pages 23-38)
+<a id="part-2-indexing---what-can-the-retriever-search-pdf-pages-23-38"></a>
 
-### Prepare the collection before a question arrives
+## 第 2 部分：建立索引，檢索器能搜尋什麼？（PDF 第 23-38 頁）
 
-**Indexing** turns source documents into searchable units. Most of this work happens before a user asks a question: split or organize documents, attach useful context, compute representations, and store them in a search index. At query time, the retriever searches that index. The distinction matters because a source document can exist while the index is missing it, stale, or split in a way that hides the answer.
+### 在問題到來之前準備好文件集
 
-![Indexing happens before the question: source documents become chunks and metadata, optionally get added context, and are built into embeddings and search indexes. When a question arrives, the retriever searches those indexes and returns relevant passages.](../resources/rag-indexing-before-query.svg)
+**建立索引**（indexing）是把來源文件轉換成可搜尋的單位。這些工作大多在使用者提問之前完成：切分或整理文件、附上有用的上下文、計算表徵，並存入搜尋索引。查詢時，檢索器搜尋的就是這個索引。這個區別很重要，因為來源文件可能存在，索引裡卻沒有它、版本過時，或切分的方式把答案藏了起來。
 
-An **embedding** is a vector representation produced by a model. A passage embedding tries to put chunks with related meaning near each other under a similarity measure such as cosine similarity or inner product ([PDF page 23](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=23)). The slide also lists word, token, multimodal, and graph embeddings; they represent different units, so they are not interchangeable. In a basic passage-retrieval setup, we compare an embedded query with embedded chunks. A vector can help match paraphrases, but it does not preserve every exact fact or identifier in a chunk.
+![建立索引發生在提問之前：來源文件變成文件區塊和中繼資料，可選擇加上額外的上下文，再建立為嵌入和搜尋索引。問題到來時，檢索器搜尋這些索引並回傳相關段落。](../resources/rag-indexing-before-query.svg)
 
-### Chunking changes what can be found
+**嵌入**（embedding）是模型產生的向量表徵。段落嵌入試圖讓意義相關的文件區塊（chunk），在餘弦相似度或內積等相似度量測下彼此靠近（[PDF 第 23 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=23)）。投影片也列出詞、token、多模態和圖的嵌入；它們表示不同的單位，因此不能互換。在基本的段落檢索設定中，我們把嵌入後的查詢與嵌入後的文件區塊相比較。向量有助於比對換句話說的內容，但不會保留文件區塊中的每個確切事實或識別碼。
 
-A document may be too long or cover too many topics to represent as one useful search unit. **Chunking** divides it into passages ([PDF pages 24-25](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=24)). The slides compare:
+<a id="chunking-changes-what-can-be-found"></a>
 
-| Strategy | Main idea | Risk or benefit |
+### 切塊方式會改變找得到什麼
+
+一份文件可能太長，或涵蓋太多主題，無法當成一個有用的搜尋單位。**切塊**（chunking）把它分成段落（[PDF 第 24-25 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=24)）。投影片比較了：
+
+| 策略 | 主要概念 | 風險或好處 |
 | --- | --- | --- |
-| Fixed size | Split after a set number of tokens. | Easy to implement, but a boundary may separate a fact from its qualifier. |
-| Fixed size with overlap | Repeat some text across adjacent chunks. | Keeps boundary-spanning facts together, at the cost of duplicate index content. |
-| Structure or semantics | Split at headings, paragraphs, or natural topic boundaries. | Preserves meaning when document structure is reliable. |
-| Context-enriched or dynamic | Add identifying context or choose boundaries with a model. | Can improve search, but adds preprocessing work and may introduce errors. |
+| 固定大小 | 每隔固定數量的 token 就切開。 | 容易實作，但邊界可能把事實與它的限定條件分開。 |
+| 固定大小加重疊 | 相鄰的文件區塊重複部分文字。 | 讓跨越邊界的事實保持在一起，代價是索引內容重複。 |
+| 依結構或語意 | 在標題、段落或自然的主題邊界切開。 | 文件結構可靠時，能保留意義。 |
+| 加入上下文或動態切塊 | 加上用來識別的上下文，或由模型選擇邊界。 | 可以改善搜尋，但會增加前處理工作，也可能引入錯誤。 |
 
-In the lecture's deadline example, one split separates the due date from the rule that late days cannot be used. An answer based on only one of those pieces would be incomplete. The slide gives 100-500 tokens and 10-20% overlap as example settings, not values that will fit every corpus. The practical test is whether the smallest retrieved unit still contains enough evidence to answer the questions people actually ask.
+在課堂的截止日期例子中，有一種切法把截止日期與「不能使用遲交日」的規則分開了。只根據其中一塊作答就會不完整。投影片以 100-500 個 token 和 10-20% 重疊作為設定範例，這些數值不會適合每個語料庫。實際的檢驗標準是：檢索到的最小單位，是否仍含有足夠證據來回答人們真正會問的問題。
 
-**Practical extension: match retrieval units to the documents and questions.** For a Markdown knowledge base with meaningful headings, a section can be a useful unit: it is a chunk whose boundary was chosen by the document author. Searching whole files may bury a short answer in unrelated text; splitting a section into tiny chunks may separate an answer from its conditions. One design is to rank sections with BM25, or rank smaller chunks and then bring back their parent section when the reader needs more context. Keep a source identifier and heading path with each result so a person can inspect the original passage. This is a design choice to test against real questions, not a rule that sections always beat fixed-size chunks.
+**實務延伸：讓檢索單位配合文件與問題。** 如果 Markdown 知識庫有清楚的標題，一個章節就可以是好用的單位：它是由文件作者選定邊界的文件區塊。搜尋整個檔案，可能讓簡短的答案埋沒在無關文字中；把章節切成很小的區塊，則可能把答案與它的條件分開。一種設計是用 BM25 為章節排序，或先為較小的文件區塊排序，在閱讀者需要更多上下文時，再取回它們所屬的上層章節。每筆結果都保留來源識別碼和標題路徑，讓人可以查看原始段落。這是需要用真實問題來測試的設計選擇，不是「章節一定勝過固定大小區塊」的規則。
 
-### Lexical indexes search terms, not vectors
+### 詞彙索引搜尋的是詞，不是向量
 
-BM25 also needs an index, but a different kind from the passage-vector index. An **inverted index** maps each searchable term to the chunks that contain it. For example, `timeout -> {chunk 2, chunk 9}` lets the retriever inspect likely matches without scanning every chunk. This is the data structure behind efficient lexical candidate lookup; BM25 then ranks those candidates by factors explained in Part 3.
+BM25 也需要索引，但與段落向量索引不同。**倒排索引**（inverted index）把每個可搜尋的詞，對應到含有該詞的文件區塊。例如，`timeout -> {chunk 2, chunk 9}` 讓檢索器不必掃描每個文件區塊，就能查看可能符合的項目。這就是高效率查找詞彙候選項目背後的資料結構；BM25 再依第 3 部分說明的因素，為這些候選項目排序。
 
-Before indexing, a text analyzer decides how to split and normalize terms. The query needs compatible analysis: lowercasing or word normalization on only one side can cause misses. Domain-specific strings need care. If `ERR-42` is an exact alert code, splitting away its punctuation or changing its meaning during analysis may make exact lookup unreliable. Preserving an exact-code field alongside analyzed prose is one possible design to test. Index choice and text analysis determine what *can* match; BM25's scoring determines how matching chunks are ordered.
+建立索引之前，文字分析器會決定如何切分和正規化詞彙。查詢也需要相容的分析方式：如果只有一邊轉小寫或做詞形正規化，就可能漏掉結果。領域專用的字串需要特別小心。如果 `ERR-42` 是確切的警報代碼，分析時拆掉標點或改變它的意義，可能讓精確查找變得不可靠。除了分析過的文字，另外保留一個精確代碼欄位，是一種可以測試的設計。索引選擇和文字分析決定什麼**可以**相符；BM25 的評分則決定相符的文件區塊如何排序。
 
-### Give isolated chunks enough context
+<a id="give-isolated-chunks-enough-context"></a>
 
-A chunk saying only that a company's revenue grew by 3% is hard to retrieve for a question about a particular company and quarter. **Contextual retrieval** adds a short description of where the chunk came from before indexing it ([PDF pages 26-28](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=26)). In the slide's example, that description names the company, filing, and quarter. The context can be generated once per chunk using the whole document, then prepended for both embedding-based and keyword-based indexes; it is not a fresh LLM call for every search query.
+### 給孤立的文件區塊足夠的上下文
 
-The experiment on [PDF page 29](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=29) reports retrieval failure as **1 − recall@20**: the fraction of relevant passages not retrieved in the top 20, as defined in [Anthropic's methodology](https://www.anthropic.com/research/contextual-retrieval). Plain embeddings score 5.7%, contextual embeddings 3.7%, and contextual embeddings combined with BM25 2.9%. This differs from **Failed@k = 1 − Hit@k** on [PDF page 45](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=45), which counts queries with no relevant passage in the top `k`. The reported percentages therefore do not mean that this share of questions had no evidence in the top 20. The results support testing context enrichment and hybrid retrieval; the exact gains depend on the collection and questions.
+如果一個文件區塊只說某公司營收成長 3%，當問題問的是特定公司和特定季度時，就很難檢索到它。**上下文檢索**（contextual retrieval）會在建立索引之前，加上一段簡短說明，交代該文件區塊的出處（[PDF 第 26-28 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=26)）。在投影片的例子中，這段說明寫出了公司、申報文件和季度。可以利用整份文件，為每個文件區塊產生一次上下文，再把它加在開頭，供嵌入式索引和關鍵字索引使用；並不是每次搜尋都要重新呼叫 LLM。
 
-**Late chunking** carries document context into chunk vectors another way. A long-context encoder first processes the whole document; only afterward are token representations pooled into chunk embeddings ([PDF pages 30-31](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=30)). Unlike the preceding method, it does not prepend generated text to each chunk or require a separate LLM context-generation call. The comparison slide shows retrieval gains across several datasets and chunk sizes, with variation rather than a universal best chunk size. Contextual retrieval changes the indexed *text*; late chunking changes how each chunk's *vector* is computed.
+[PDF 第 29 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=29)的實驗以 **1 − recall@20** 回報檢索失敗：依 [Anthropic 的方法說明](https://www.anthropic.com/research/contextual-retrieval)所定義，這是相關段落中沒有在前 20 名檢索到的比例。單純嵌入為 5.7%，加入上下文的嵌入為 3.7%，加入上下文的嵌入再結合 BM25 則為 2.9%。這與 [PDF 第 45 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=45)的 **Failed@k = 1 − Hit@k** 不同，後者計算的是前 `k` 名中沒有任何相關段落的查詢。因此，回報的百分比並不表示有這麼多比例的問題，在前 20 名中完全找不到證據。結果顯示值得測試補充上下文和混合檢索；確切的增益則取決於文件集與問題。
 
-**Spoken explanation: Why might late chunking help small chunks more?** The lecturer highlights this pattern in the displayed results: a small chunk has little context of its own, so document-aware encoding can add more information. A large chunk already includes more surrounding text, leaving less context for late chunking to recover ([lecture video, 35:52](https://youtu.be/psLc-46GqY0?t=2152)). This explains the observed trend; it does not establish an optimal chunk size for another collection.
+**延後切塊**（late chunking）以另一種方式，把文件上下文帶入文件區塊的向量。長上下文編碼器先處理整份文件，之後才把 token 表徵池化為文件區塊嵌入（[PDF 第 30-31 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=30)）。與前一種方法不同，它不會在每個文件區塊前加上產生的文字，也不需要另外呼叫 LLM 來產生上下文。比較投影片顯示，它在多個資料集和區塊大小上都有檢索增益，但結果有差異，並沒有通用的最佳區塊大小。上下文檢索改變的是建立索引的**文字**；延後切塊改變的是每個文件區塊的**向量**計算方式。
 
-**Classroom Q&A: Does context generation require the strongest LLM?** Asked whether a cheap model would hurt contextual retrieval, the lecturer recommends weighing retrieval quality against model cost and speed. Her view is that the model must be capable of producing useful context, but need not be state of the art ([lecture video, 43:09](https://youtu.be/psLc-46GqY0?t=2589)). The relevant test is whether the generated context improves retrieval in this setup, rather than how the model ranks on unrelated tasks. As described above, this context-generation work belongs to indexing, not to every user search.
+**口述說明：為什麼延後切塊對小區塊可能更有幫助？** 講者特別指出結果中的這個規律：小區塊本身的上下文很少，因此考慮整份文件的編碼能補充更多資訊。大區塊已經包含較多周邊文字，延後切塊能補回的上下文就比較少（[課堂影片，35:52](https://youtu.be/psLc-46GqY0?t=2152)）。這解釋了觀察到的趨勢，但並未證明另一個文件集的最佳區塊大小是多少。
 
-### Index beyond flat chunks
+**課堂問答：產生上下文需要最強的 LLM 嗎？** 有人問，便宜的模型是否會損害上下文檢索。講者建議，把檢索品質與模型的成本和速度一起衡量。她認為，模型必須有能力產生有用的上下文，但不必是最先進的（[課堂影片，43:09](https://youtu.be/psLc-46GqY0?t=2589)）。該檢驗的是，所產生的上下文在這個設定中能否改善檢索，而不是模型在無關任務上的排名。如上所述，產生上下文的工作屬於建立索引階段，不是每次使用者搜尋都要做。
 
-Some questions ask for one fact; others ask for a theme spread across many passages. **RAPTOR** builds a tree: cluster chunks, summarize each cluster, embed those summaries, and repeat at higher levels. Search can then find a detailed leaf or a broader summary node ([PDF pages 32-33](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=32)). The Cinderella example contrasts a thematic question with a question about a specific event. A single flat chunk may serve the latter but miss the distributed evidence needed for the former.
+### 不只為扁平的文件區塊建立索引
 
-**GraphRAG** is another structured approach. The depicted pipeline extracts entities and relationships from source chunks, builds a knowledge graph, detects communities, and summarizes those communities for broader questions ([PDF pages 34-35](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=34)). This is a family of designs, not a required step in ordinary RAG. Both tree and graph approaches add preprocessing and maintenance costs; they make most sense when flat passage retrieval demonstrably misses cross-document or whole-corpus questions.
+有些問題只問一項事實，有些則問散布在許多段落中的主題。**RAPTOR** 會建立一棵樹：把文件區塊分群、為每群做摘要、嵌入這些摘要，然後在更高層級重複。搜尋時就能找到詳細的葉節點，或涵蓋較廣的摘要節點（[PDF 第 32-33 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=32)）。灰姑娘的例子對比了主題式問題與針對特定事件的問題。單一的扁平文件區塊也許足以回答後者，卻會漏掉前者需要的分散證據。
 
-**Classroom Q&A: Are more elaborate indexes better for specific questions too?** A student asks whether moving away from individual chunks makes precise questions harder to answer. The lecturer explains the motivation for each level: contextual retrieval restores surrounding information, a tree can combine several passages, and graph communities can support questions spanning many documents. She frames the more elaborate structures as ways to address broader questions, while noting that simpler approaches remain attractive for their speed and coverage of common questions ([lecture video, 40:27](https://youtu.be/psLc-46GqY0?t=2427)). This is a workload trade-off, not a guarantee that a graph improves exact-fact lookup. In the follow-up, she describes selecting relevant communities and aggregating their partial answers as a design choice ([lecture video, 42:21](https://youtu.be/psLc-46GqY0?t=2541)); community selection is not one fixed rule for every GraphRAG system.
+**GraphRAG** 是另一種有結構的做法。圖中的管線從來源文件區塊擷取實體與關係、建立知識圖譜、偵測社群，並為這些社群做摘要，以回答較廣的問題（[PDF 第 34-35 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=34)）。這是一系列設計，不是一般 RAG 的必要步驟。樹狀和圖狀做法都會增加前處理和維護成本；如果已確認扁平段落檢索會漏掉跨文件或整個語料庫層級的問題，這些做法才最有意義。
 
-[![GraphRAG pipeline from source documents through graph communities and community summaries to a global answer](../resources/lecture-03/graphrag-figure-1.png)](../resources/lecture-03/graphrag-figure-1.png)
+**課堂問答：更複雜的索引，對具體問題也比較好嗎？** 有學生問，如果不再以個別文件區塊為主，是否會讓精確的問題更難回答。講者說明了每個層級的動機：上下文檢索補回周邊資訊，樹可以結合多個段落，圖的社群則能支援橫跨許多文件的問題。她把較複雜的結構定位為處理較廣問題的方法，同時指出較簡單的做法速度快，也能涵蓋常見問題，因此仍有吸引力（[課堂影片，40:27](https://youtu.be/psLc-46GqY0?t=2427)）。這是依工作負載而定的取捨，並不保證圖能改善精確事實的查找。在後續追問中，她說明「選出相關社群，再彙整它們的部分答案」是一種設計選擇（[課堂影片，42:21](https://youtu.be/psLc-46GqY0?t=2541)）；社群選擇並不是每個 GraphRAG 系統都遵循的固定規則。
 
-*Figure 1 from [From Local to Global](https://arxiv.org/abs/2404.16130) by Darren Edge et al.; the pipeline appears on [slide 34](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=34). Cropped from the paper; [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
+[![GraphRAG 管線：從來源文件經由圖的社群與社群摘要，得到全域答案](../resources/lecture-03/graphrag-figure-1.png)](../resources/lecture-03/graphrag-figure-1.png)
 
-The four methods change different parts of the searchable collection:
+*圖 1，出自 Darren Edge et al. 的 [From Local to Global](https://arxiv.org/abs/2404.16130)；此管線出現在[第 34 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=34)。從論文裁切；[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。*
 
-| Method | Main idea | Risk or benefit |
+這四種方法改變了可搜尋文件集的不同部分：
+
+| 方法 | 主要概念 | 風險或好處 |
 | --- | --- | --- |
-| **Contextual Retrieval** | Have an LLM write short context for each chunk. Add this text before building the BM25 and vector indexes. | Added context can help search find a chunk when the original chunk omits relevant context from its document. Generating context for each chunk adds cost. Incorrect context can mislead retrieval. |
-| **Late Chunking** | Encode a document span first. Then pool the token vectors within each chunk to form its vector. This step needs no generated text. | Chunk vectors can carry surrounding context without adding words to the chunks. The span must fit the encoder's context limit. |
-| **RAPTOR** | Use source chunks as leaf nodes. Cluster related nodes, have an LLM summarize each cluster, and repeat to build a tree. | Search can return a source chunk or a broader summary. Generating summaries adds cost, and summaries can omit details. |
-| **GraphRAG** | Have an LLM extract entities and relationships to build a graph. Detect communities and generate a summary for each one. | Community summaries bring together related information from different source passages. This helps RAG answer questions about themes or trends across the corpus. Graph construction adds cost, and extraction errors can create misleading connections. |
+| **上下文檢索（Contextual Retrieval）** | 讓 LLM 為每個文件區塊寫簡短的上下文。在建立 BM25 和向量索引之前加上這段文字。 | 如果原本的區塊缺少文件中的相關上下文，補上的上下文可以幫助搜尋找到它。為每個區塊產生上下文會增加成本。錯誤的上下文可能誤導檢索。 |
+| **延後切塊（Late Chunking）** | 先編碼一段文件範圍，再把每個文件區塊內的 token 向量池化成該區塊的向量。這一步不需要產生文字。 | 區塊向量可以帶有周邊上下文，而不必在區塊裡加字。文件範圍必須在編碼器的上下文限制之內。 |
+| **RAPTOR** | 以來源文件區塊作為葉節點。把相關節點分群，讓 LLM 為每群做摘要，並反覆進行以建立一棵樹。 | 搜尋可以回傳來源文件區塊，或涵蓋較廣的摘要。產生摘要會增加成本，摘要也可能遺漏細節。 |
+| **GraphRAG** | 讓 LLM 擷取實體與關係來建立圖。偵測社群，並為每個社群產生摘要。 | 社群摘要匯集了來自不同來源段落的相關資訊。這有助於 RAG 回答關於整個語料庫主題或趨勢的問題。建立圖會增加成本，擷取錯誤也可能造成誤導性的連結。 |
 
-This diagram shows where each method changes the material that the retriever can search. The paths can be combined.
+這張圖顯示每種方法在哪裡改變檢索器可搜尋的內容。各條路徑可以結合使用。
 
-![Where each indexing method acts. After source documents are split at chosen chunk boundaries: original chunks are indexed as written; Contextual Retrieval indexes LLM-written context plus each chunk; Late Chunking indexes chunk vectors pooled from a whole-document encoding; RAPTOR indexes leaves and summary nodes; GraphRAG indexes communities and their summaries. Paths can be combined.](../resources/indexing-methods-in-pipeline.svg)
+![每種索引方法的作用位置。來源文件依選定的邊界切開之後：原始文件區塊照原文建立索引；上下文檢索為 LLM 撰寫的上下文加上各區塊建立索引；延後切塊為從整份文件編碼池化而得的區塊向量建立索引；RAPTOR 為葉節點和摘要節點建立索引；GraphRAG 為社群及其摘要建立索引。各條路徑可以結合。](../resources/indexing-methods-in-pipeline.svg)
 
-**Lecture companion:** [Choosing chunks and index structures](03b-indexing.md) explains the methods from PDF pages 24-35 in more detail, with diagrams and source links.
+**延伸閱讀頁：** [選擇文件區塊與索引結構](03b-indexing.md)以圖解和來源連結，更詳細地說明 PDF 第 24-35 頁的方法。
 
-### Search many vectors without scanning them all
+<a id="search-many-vectors-without-scanning-them-all"></a>
 
-If there are `N` chunk vectors of dimension `d`, comparing a query with all of them costs roughly `O(N * d)` per query. **Approximate nearest-neighbor (ANN)** indexes trade a little retrieval recall for faster search at scale ([PDF page 36](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=36)):
+### 不必逐一掃描，也能搜尋大量向量
 
-| Index idea | Beginner's picture |
+如果有 `N` 個維度為 `d` 的文件區塊向量，把一個查詢與全部向量比較，每次查詢的成本大約是 `O(N * d)`。**近似最近鄰**（approximate nearest-neighbor，ANN）索引犧牲一點檢索召回率，換取大規模時更快的搜尋（[PDF 第 36 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=36)）：
+
+| 索引概念 | 給初學者的想像 |
 | --- | --- |
-| IVF | Group vectors first, then search only the most promising groups. |
-| Product quantization (PQ) | Compress vectors into short codes so search uses less storage and memory. |
-| HNSW | Link nearby vectors in a multilayer graph; start with coarse shortcuts, then descend toward a close match. |
+| IVF | 先把向量分組，再只搜尋最有希望的幾組。 |
+| 乘積量化（Product quantization，PQ） | 把向量壓縮成短碼，讓搜尋使用較少的儲存空間和記憶體。 |
+| HNSW | 在多層圖中連結鄰近的向量；從粗略的捷徑開始，再逐層往下接近相近的結果。 |
 
-The HNSW slides show sparse upper layers above a dense bottom layer, and describe how inserted vectors are linked to neighbors so a greedy walk can navigate the graph ([PDF pages 37-38](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=37)). ANN is about making an existing vector collection fast to search. It does not repair a missing document, a badly cut chunk, or a misleading embedding.
+HNSW 投影片顯示，稀疏的上層位在密集的底層之上，並描述插入的向量如何與鄰居連結，讓貪婪走訪能在圖中導航（[PDF 第 37-38 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=37)）。ANN 的目的是讓既有的向量集合能快速搜尋。它無法補救缺漏的文件、切得不好的文件區塊，或有誤導性的嵌入。
 
-### Keep the index aligned with its sources
+### 讓索引與來源保持一致
 
-A search index is a derived view of the source documents. If a runbook changes but its indexed chunks do not, retrieval can confidently return an obsolete instruction. The ingestion process therefore needs a way to update or remove affected chunks and their lexical and vector representations. Changing the chunking rules, text analyzer, or embedding model may require rebuilding the index from the sources. For a larger collection, a replacement index can be built and checked before queries switch to it; the particular synchronization and cutover method depends on the system. When freshness is critical, record source versions or timestamps and verify current state before acting on retrieved text.
+搜尋索引是來源文件的衍生檢視。如果操作手冊改了，索引中的文件區塊卻沒跟著改，檢索就可能很有把握地回傳過時的指示。因此，匯入流程需要能更新或移除受影響的文件區塊，以及它們的詞彙和向量表徵。如果更改切塊規則、文字分析器或嵌入模型，可能就需要從來源重建索引。對較大的文件集，可以先建立並檢查替換用的索引，再把查詢切換過去；具體的同步和切換方式取決於系統。如果資訊新舊至關重要，請記錄來源版本或時間戳，並在依檢索到的文字行動之前先確認目前狀態。
 
-### What to carry forward
+### 帶著走的重點
 
-- Indexing determines **what evidence is available to retrieve**, at what granularity, and with which context attached.
-- Before adopting elaborate indexes, inspect failed queries: was the document absent, the chunk incomplete, the representation weak, or search too slow?
-- Keep source-to-chunk links and update the index when documents change, so a retrieved passage can be checked against its source.
+- 建立索引決定了**有哪些證據可供檢索**、粒度多大，以及附帶哪些上下文。
+- 採用複雜的索引之前，先檢查失敗的查詢：是文件不存在、區塊不完整、表徵太弱，還是搜尋太慢？
+- 保留來源與文件區塊之間的連結，並在文件變更時更新索引，這樣就能對照來源檢查檢索到的段落。
 
-**Learning check:** A runbook sentence says "increase by 20%," but its service name and safety limit appear in the previous paragraph. How could fixed-size chunking cause a bad answer, and which indexing change would you test first?
+**學習檢核：** 操作手冊有一句話寫著「增加 20%」，但服務名稱和安全上限寫在前一段。固定大小切塊如何可能造成不良答案？你會先測試哪一種索引改變？
 
-## Part 3: Retrieval, ranking, and measurement (PDF pages 40-54)
+<a id="part-3-retrieval-ranking-and-measurement-pdf-pages-40-54"></a>
 
-### Start with the question and a candidate set
+## 第 3 部分：檢索、排序與量測（PDF 第 40-54 頁）
 
-Part 2 prepared a searchable collection. At query time, a **retriever** gives each candidate passage a relevance score or rank and returns a short list. The lecture groups the options into word-overlap retrieval, dense vector retrieval, and token-level neural retrieval ([PDF page 40](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=40)). They do not all mean the same thing by "similar":
+### 從問題和候選集合開始
 
-| Method | Main signal | Likely strength | Likely blind spot |
+第 2 部分準備好了可搜尋的文件集。查詢時，**檢索器**為每個候選段落給出相關性分數或排名，並回傳一份短清單。課堂把選項分成詞彙重疊檢索、密集向量檢索和 token 層級的神經檢索（[PDF 第 40 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=40)）。它們所說的「相似」並不相同：
+
+| 方法 | 主要訊號 | 可能的強項 | 可能的盲點 |
 | --- | --- | --- | --- |
-| BM25 | Shared query and passage terms | Exact names, IDs, error codes | Paraphrases with little word overlap |
-| DPR | Similarity between query and passage vectors | Similar meaning in different words | Rare literal strings; quality depends on training data |
-| ColBERT | Matches between query-token and passage-token vectors | Fine-grained evidence within a passage | Larger token-level index and more query work |
+| BM25 | 查詢與段落共有的詞 | 確切名稱、ID、錯誤代碼 | 幾乎沒有共同詞彙的換句話說 |
+| DPR | 查詢向量與段落向量的相似度 | 用詞不同但意思相近 | 罕見的字面字串；品質取決於訓練資料 |
+| ColBERT | 查詢 token 向量與段落 token 向量的配對 | 段落內的細粒度證據 | token 層級的索引較大，查詢時的工作較多 |
 
-These are tendencies to test on the actual collection, not universal rankings. **Practical extension:** If application code already knows which document the task requires, it can load it directly. A search retriever is useful when the relevant material is not known in advance. Loading a whole document avoids chunk boundaries but still requires testing whether the model can use its relevant details.
+這些是要在實際文件集上測試的傾向，不是通用的排名。**實務延伸：** 如果應用程式的程式碼已經知道任務需要哪份文件，就可以直接載入。事先不知道相關資料在哪裡時，搜尋檢索器才有用。載入整份文件可以避開區塊邊界，但仍需測試模型能否用上其中的相關細節。
 
-### BM25: a strong exact-term baseline
+<a id="bm25-a-strong-exact-term-baseline"></a>
 
-**BM25** ranks passages by query-term matches, with adjustments for how rare a term is across the collection, how often it appears in a passage, and passage length ([PDF pages 41-42](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=41)). A rare error code is more informative than a word found in nearly every document. Repeating the same term helps, but with diminishing returns: twenty mentions should not automatically be twenty times as useful as one. Length normalization prevents long passages from winning simply because they contain more words. The slide's formula expresses these three intuitions; understanding each term is more useful here than memorizing the equation.
+### BM25：強大的精確詞彙基準線
 
-BM25 uses a **sparse** or lexical index. It needs no labeled question-passage pairs to start searching, making it a useful baseline. But a question about "memory exhaustion" may not match a passage that says only "OOM" unless the collection or query supplies that connection.
+**BM25** 依查詢詞的相符情況為段落排序，並根據三個因素調整：該詞在整個文件集中有多罕見、在段落中出現多少次，以及段落長度（[PDF 第 41-42 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=41)）。罕見的錯誤代碼，比幾乎每份文件都有的詞更具資訊量。同一個詞重複出現有幫助，但效益遞減：出現二十次不應自動等於一次的二十倍有用。長度正規化則避免長段落只因字數較多就勝出。投影片的公式表達的就是這三個直覺；在這裡，理解每一項比背下公式更有用。
 
-**Spoken explanation: What does `k1` change?** In the lecturer's explanation of the term-frequency curves, a smaller `k1` makes the contribution saturate sooner, approaching a presence-or-absence signal. A larger `k1` gives repeated mentions more credit before flattening ([lecture video, 52:05](https://youtu.be/psLc-46GqY0?t=3125)). IDF determines how informative a term is across the collection; `k1` controls how much additional repetition helps within a passage.
+BM25 使用**稀疏**（sparse）索引，也就是詞彙索引。它不需要有標籤的問題與段落配對就能開始搜尋，因此是很有用的基準線。但是，關於「記憶體耗盡」的問題，可能對不上只寫著「OOM」的段落，除非文件集或查詢補上這層關聯。
 
-### DPR: retrieve by learned semantic similarity
+**口述說明：`k1` 改變了什麼？** 講者在解釋詞頻曲線時說，較小的 `k1` 會讓貢獻更早飽和，接近「有或沒有」的訊號。較大的 `k1` 則會在趨於平緩之前，給重複出現的詞更多分數（[課堂影片，52:05](https://youtu.be/psLc-46GqY0?t=3125)）。IDF 決定一個詞在整個文件集中有多少資訊量；`k1` 控制在段落內多重複幾次還能有多少幫助。
 
-**Dense Passage Retrieval (DPR)** uses one encoder for questions and another for passages ([PDF pages 43-44](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=43)). Passage vectors are computed and indexed offline; at query time, the question encoder produces a vector and the retriever ranks passages by vector similarity. This **bi-encoder** arrangement makes a large collection searchable without running a language model jointly on every query-passage pair.
+<a id="dpr-retrieve-by-learned-semantic-similarity"></a>
 
-DPR learns from positive question-passage pairs and negative passages that should rank lower. The slides show contrastive training with negatives from the same batch and harder negatives found by BM25 ([PDF pages 44 and 47](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=44)). In the reported experiment, DPR beats BM25 on four of five datasets for top-20 retrieval accuracy, and a separate slide shows improvement even with 1,000 training QA pairs ([PDF pages 47-48](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=47)). Those results establish that dense retrieval can work well; they do not mean it will beat BM25 for every corpus, especially one dominated by exact identifiers.
+### DPR：以學到的語意相似度檢索
 
-### What does a better retriever mean?
+**密集段落檢索**（Dense Passage Retrieval，DPR）用一個編碼器處理問題，另一個處理段落（[PDF 第 43-44 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=43)）。段落向量會離線計算並建立索引；查詢時，問題編碼器產生一個向量，檢索器再依向量相似度為段落排序。這種**雙編碼器**（bi-encoder）架構，讓大型文件集可以搜尋，而不必對每一組查詢與段落都一起跑一次語言模型。
 
-To evaluate retrieval, we need questions with known relevant passages. The lecture gives several metrics ([PDF pages 45-46](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=45)):
+DPR 從正向的問題與段落配對，以及應該排在較後面的負向段落中學習。投影片展示了對比式訓練，負例來自同一批次，另外還有由 BM25 找出的困難負例（[PDF 第 44 和 47 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=44)）。在回報的實驗中，以前 20 名檢索準確率來看，DPR 在五個資料集中的四個勝過 BM25；另一張投影片則顯示，即使只有 1,000 組訓練問答，也有改善（[PDF 第 47-48 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=47)）。這些結果證明密集檢索可以有很好的效果，但不表示它在每個語料庫都會勝過 BM25，尤其是以精確識別碼為主的語料庫。
 
-| Metric | Beginner's interpretation | What it misses |
+<a id="what-does-a-better-retriever-mean"></a>
+
+### 「更好的檢索器」是什麼意思？
+
+要評估檢索，我們需要已知相關段落的問題。課堂介紹了幾個指標（[PDF 第 45-46 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=45)）：
+
+| 指標 | 給初學者的解讀 | 看不出什麼 |
 | --- | --- | --- |
-| Hit@k | For how many questions did *at least one* relevant passage reach the top `k`? | Whether it ranked first or last within `k`; whether other needed passages were found. |
-| Failed@k | For how many questions did *none* of the top `k` passages contain relevant evidence? | The size or severity of a failure. In this setup it is `1 - Hit@k`. |
-| Recall@k | What fraction of *all* relevant passages appeared in the top `k`, averaged over questions? | Where those passages ranked within `k`. |
-| MRR@k | How early does the *first* relevant passage appear? | Additional relevant passages after the first. |
-| nDCG@k | Are highly relevant passages near the top, accounting for graded relevance? | Quality of the generator's eventual answer. |
+| Hit@k | 有多少問題，**至少有一個**相關段落進入前 `k` 名？ | 它在前 `k` 名中排第一還是最後；其他需要的段落是否找到。 |
+| Failed@k | 有多少問題，前 `k` 名段落中**完全沒有**相關證據？ | 失敗的程度或嚴重性。在這個設定中，它等於 `1 - Hit@k`。 |
+| Recall@k | **所有**相關段落中，有多少比例出現在前 `k` 名（對各問題取平均）？ | 這些段落在前 `k` 名中的排名位置。 |
+| MRR@k | **第一個**相關段落出現得多早？ | 第一個之後的其他相關段落。 |
+| nDCG@k | 把相關程度分級納入考量，高度相關的段落是否靠近頂端？ | 生成器最終答案的品質。 |
 
-![Example ranking illustrating Hit@5, Failed@5, Recall@5, RR@5, and nDCG@5.](../resources/concepts-visualization/rag-retrieval-evaluation-metrics.gif)
+![以一份排名範例說明 Hit@5、Failed@5、Recall@5、RR@5 和 nDCG@5。](../resources/concepts-visualization/rag-retrieval-evaluation-metrics.gif)
 
-For a question requiring two different runbook sections, Hit@k can be satisfied when only one section appears; Recall@k better exposes the missing second section. If a generator reads only a tiny shortlist, rank position also matters, so MRR or nDCG can reveal problems that Hit@k hides. Retriever scores should be inspected alongside final-answer quality rather than treated as a substitute for it.
+如果一個問題需要操作手冊中兩個不同的章節，只要其中一個出現，就能滿足 Hit@k；Recall@k 更能暴露缺少第二個章節。如果生成器只讀很短的清單，排名位置也很重要，這時 MRR 或 nDCG 能揭露 Hit@k 掩蓋的問題。檢索器的分數應與最終答案品質一起檢視，而不是拿來取代它。
 
-### Evaluate the answer as well as the search
+### 除了搜尋，也要評估答案
 
-The metrics above require a test set of questions with identified relevant passages. A useful system-level test set also records the expected answer or checkable answer criteria. Include questions with exact identifiers, paraphrases, evidence spread across chunks, recently changed material, and cases where the collection has no answer. Then inspect both stages for each case:
+上述指標需要一組已標出相關段落的測試問題。有用的系統層級測試集，還會記錄預期答案或可檢查的答案標準。請納入含有精確識別碼的問題、換句話說的問題、證據分散在多個區塊的問題、最近變更的內容，以及文件集中沒有答案的情況。然後，針對每個案例檢查兩個階段：
 
-| Check | Question it answers |
+| 檢查 | 回答什麼問題 |
 | --- | --- |
-| Retrieval | Did the necessary evidence reach the generator, and at what rank? |
-| Generation | Is the final answer correct, and do its cited passages actually support it? |
-| Unanswerable cases | Does the system acknowledge insufficient evidence instead of inventing an answer? |
+| 檢索 | 必要的證據有沒有到達生成器？排在第幾名？ |
+| 生成 | 最終答案是否正確？引用的段落是否真的支持它？ |
+| 無法回答的案例 | 系統是否承認證據不足，而不是編造答案？ |
 
-Compare changes against a simple baseline, such as BM25 alone. When comparing BM25 with vector retrieval, keep the source documents, test questions, and answer requirements the same so a difference can be attributed to the retrieval design. An improvement in Hit@k is useful only if it also helps the answers users receive, or justifies its added cost and latency. For open-ended questions, expected facts and evidence criteria may be more informative than one exact reference string.
+請把各項改變與簡單的基準線相比，例如只用 BM25。比較 BM25 與向量檢索時，來源文件、測試問題和答案要求都要保持相同，這樣才能把差異歸因於檢索設計。Hit@k 的改善，只有在同時改善使用者得到的答案，或足以抵銷增加的成本與延遲時才有用。對開放式問題來說，預期的事實與證據標準，可能比單一確切的參考字串更有資訊量。
 
-For a small evaluation set, record at least the question, expected source or sources, and expected behavior: answer, state that evidence is insufficient, or escalate. Compare **retrieved-source hit** with **cited-source support**. The right section appearing in the top results does not mean the answer used it, and citing that section does not mean it supports every claim. Keeping the top results and the final citations makes those two failures distinguishable.
+對於小型評估集，至少要記錄問題、一個或多個預期來源，以及預期行為：回答、說明證據不足，或往上呈報。請比較**檢索來源是否命中**與**引用來源是否支持**。正確的章節出現在前幾名結果中，不代表答案用上了它；引用了該章節，也不代表它支持每一項說法。保留前幾名結果和最終引用，就能區分這兩種失敗。
 
-### Hybrid search and reranking
+<a id="hybrid-search-and-reranking"></a>
 
-**Hybrid search** runs lexical and dense retrieval, then merges the candidate lists ([PDF page 49](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=49)). The lecture shows **reciprocal rank fusion (RRF)**: with the slide's setting, each appearance of a passage contributes `1 / (60 + rank)` to a combined score. It merges *ranks* rather than trying to compare BM25 and vector scores on incompatible scales; `60` is a smoothing setting, not the number of results to return or a universal constant. A passage found by both methods gets support from both lists. Hybrid search is especially plausible when users ask both paraphrased questions and questions containing precise IDs.
+### 混合搜尋與重新排序
 
-**Implementation study:** [RAGFlow's hybrid retrieval](../field-notes/ragflow-hybrid-retrieval.md) shows another way to combine keyword and vector signals. Its pinned implementation uses weighted scores rather than the slide's RRF formula, and its retrieval-testing workflow helps separate missing evidence from an answer that misuses retrieved evidence.
+**混合搜尋**（hybrid search）同時執行詞彙檢索和密集檢索，再合併候選清單（[PDF 第 49 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=49)）。課堂介紹了**倒數排名融合（reciprocal rank fusion，RRF）**：依投影片的設定，段落每出現一次，就為綜合分數貢獻 `1 / (60 + rank)`。它合併的是**排名**，而不是試圖比較尺度不相容的 BM25 分數與向量分數；`60` 是平滑設定，不是要回傳的結果數量，也不是通用常數。兩種方法都找到的段落，會從兩份清單得到支持。如果使用者既會問換句話說的問題，也會問含有精確 ID 的問題，混合搜尋就特別合理。
 
-After cheap first-stage retrieval has narrowed the corpus, a **cross-encoder** can rerank the shortlist. A bi-encoder encodes a question and a passage separately, so passage representations can be precomputed. A cross-encoder processes the question and a candidate passage together, allowing direct attention across their words, but must do that work again for each candidate ([PDF page 50](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=50)). It can be a better judge of fine distinctions on a small shortlist, not a practical way to scan the whole corpus one passage at a time.
+**實作研究：** [RAGFlow 的混合檢索](../field-notes/ragflow-hybrid-retrieval.md)展示了另一種結合關鍵字與向量訊號的方法。該研究所鎖定版本的實作使用加權分數，而不是投影片的 RRF 公式；它的檢索測試工作流程，有助於區分「缺少證據」與「答案誤用了檢索到的證據」。
 
-**Relevance is not answerability.** A passage about refundable shipping may be related to a question about how long refunds take, yet contain no refund processing time. First-stage search can retain it as a candidate; a later filter, reranker, or evidence check should ask whether the passage can support the requested answer. If the answer depends on a condition in the parent section, bring that context back before generating. The final citation should point to evidence that actually states the answer, not merely to a related topic.
+低成本的第一階段檢索縮小語料庫範圍之後，可以用**交叉編碼器**（cross-encoder）為短清單重新排序。雙編碼器分別編碼問題和段落，因此段落表徵可以預先計算。交叉編碼器則把問題和候選段落放在一起處理，讓兩者的字詞之間直接產生注意力，但每個候選項目都得重做一次（[PDF 第 50 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=50)）。在短清單上，它可能更善於判斷細微差異；但要用它逐段掃描整個語料庫，並不實際。
 
-**ColBERT** takes a middle path called *late interaction* ([PDF pages 51-53](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=51)). It encodes the question and passages separately but keeps a vector per token rather than squeezing each passage into one vector. For each query token, **MaxSim** finds its best-matching passage token; the score sums those best matches. This can preserve token-level evidence while still allowing offline passage encoding. The trade-off is a larger index and more matching work than one-vector-per-passage DPR.
+**相關不等於能回答。** 一段關於可退還運費的文字，可能與「退款需要多久」的問題有關，卻完全沒有提到退款處理時間。第一階段搜尋可以把它留作候選；之後的過濾器、重排序器或證據檢查，則應該問這段文字能否支持所要求的答案。如果答案取決於上層章節中的條件，請在生成之前把那段上下文帶回來。最終引用應指向真正寫出答案的證據，而不只是相關主題。
 
-### Choose a pipeline, then measure it
+**ColBERT** 走的是中間路線，稱為**延後互動（late interaction）**（[PDF 第 51-53 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=51)）。它分別編碼問題和段落，但為每個 token 保留一個向量，而不是把每個段落壓成一個向量。**MaxSim** 會為每個查詢 token 找出最相符的段落 token，再把這些最佳配對加總成分數。這可以保留 token 層級的證據，同時仍能離線編碼段落。代價是，比起每段一個向量的 DPR，它的索引更大、比對工作更多。
 
-The lecture's final comparison places BM25 and DPR on the fast, precomputed end; ColBERT in the middle; and cross-encoder reranking on a shortlist at the slower end ([PDF page 54](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=54)). Its quoted latencies come from different studies and hardware, so they illustrate an ordering of costs, not numbers to promise in a new deployment. A practical pipeline might retrieve candidates with BM25 and DPR, fuse their lists, then rerank a small number with a cross-encoder. Each stage should justify its added latency and complexity by improving the kinds of questions the system actually receives.
+### 選擇一條管線，然後量測它
 
-**Classroom Q&A: What about speed, memory, and cost?** Early in the lecture, a student asks whether accuracy comparisons also account for these costs. The lecturer points to a key architectural question: **which work can be done before the query arrives?** ([lecture video, 20:23](https://youtu.be/psLc-46GqY0?t=1223)). She returns to it when comparing encoders: independent passage encoding can be precomputed, whereas joint query-passage attention requires query-dependent processing ([lecture video, 1:04:58](https://youtu.be/psLc-46GqY0?t=3898)). Precomputation moves work out of the query path; it does not eliminate indexing cost. This is why model accuracy alone cannot tell us which retrieval pipeline to deploy.
+課堂最後的比較，把 BM25 和 DPR 放在快速、可預先計算的一端，ColBERT 在中間，對短清單做交叉編碼器重新排序則在較慢的一端（[PDF 第 54 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=54)）。引用的延遲數字來自不同的研究和硬體，因此只能說明成本的高低順序，不是可以在新部署中承諾的數字。實務上的管線，可能先用 BM25 和 DPR 檢索候選項目、融合清單，再用交叉編碼器為少量項目重新排序。每個階段都應該改善系統實際收到的那類問題，才值得增加延遲和複雜度。
 
-**Learning check:** Your collection contains exact alert codes as well as natural-language incident descriptions. Why might BM25 and DPR return different top results for the same question? If an answer requires several runbook passages, which metric would reveal that only some reached the top 10?
+**課堂問答：那速度、記憶體和成本呢？** 課堂前段，有學生問，準確率的比較是否也考慮了這些成本。講者指出一個關鍵的架構問題：**哪些工作可以在查詢到來之前完成？**（[課堂影片，20:23](https://youtu.be/psLc-46GqY0?t=1223)）。比較編碼器時，她又回到這個問題：獨立的段落編碼可以預先計算，而查詢與段落的聯合注意力則需要依查詢處理（[課堂影片，1:04:58](https://youtu.be/psLc-46GqY0?t=3898)）。預先計算把工作移出查詢路徑，但並未消除建立索引的成本。這就是為什麼單看模型準確率，無法告訴我們該部署哪條檢索管線。
 
-## Part 4: Agentic RAG - retrieval inside the loop (PDF pages 56-61)
+**學習檢核：** 你的文件集同時包含精確的警報代碼和自然語言的事件描述。為什麼 BM25 和 DPR 對同一個問題，可能回傳不同的前幾名結果？如果答案需要操作手冊中的好幾段內容，哪個指標能揭露只有部分段落進入前 10 名？
 
-### Who decides when to search?
+<a id="part-4-agentic-rag---retrieval-inside-the-loop-pdf-pages-56-61"></a>
 
-The pipeline in Parts 1-3 assumes that a question arrives, the system retrieves passages, and a generator answers. In an **agentic RAG** design, retrieval can happen during the agent's work rather than only once at the beginning. The agent or its surrounding control logic must decide three things: **whether to retrieve**, **what query to issue**, and **whether the results are good enough to answer or another step is needed** ([PDF page 56](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=56)).
+## 第 4 部分：代理人式 RAG，迴圈中的檢索（PDF 第 56-61 頁）
 
-For example, a question about a stable definition may be answerable directly. A question about today's incident status needs current evidence. If the first search returns an unrelated incident, the system might reformulate the query, try a different source, or stop with an explicit uncertainty. More searches are not automatically better: every extra step adds latency and can introduce irrelevant or misleading material. The decision policy may be learned, model-driven, or fixed in code when the right action is known in advance.
+<a id="who-decides-when-to-search"></a>
 
-### Three approaches in the slides
+### 由誰決定何時搜尋？
 
-The approach names link to the original papers. The page references link to the lecture PDF.
+第 1-3 部分的管線假設：問題到來、系統檢索段落、生成器回答。在**代理人式 RAG**（agentic RAG）的設計中，檢索可以在代理人工作期間發生，而不只是在開頭做一次。代理人或外圍的控制邏輯必須決定三件事：**是否要檢索**、**要送出什麼查詢**，以及**結果是否足以作答，還是需要另一個步驟**（[PDF 第 56 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=56)）。
 
-| Approach                                          | Main idea                                                                                                                                                               | What to watch for                                                                                                                           |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| [**Self-RAG**](https://arxiv.org/abs/2310.11511)  | Train a model to decide when retrieval is useful and to critique retrieved evidence and its own generated passages ([PDF page 57](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=57)).                                       | A self-critique is a signal, not independent proof that an answer is true. The method also depends on training the model for this behavior. |
-| [**CRAG**](https://arxiv.org/abs/2401.15884)      | Add a critic that assesses the relevance of retrieved documents and uses its confidence to trigger a different retrieval action when evidence looks weak ([PDF page 58](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=58)). | Grading the search results helps detect weak evidence, but it cannot recover evidence absent from every available source.                   |
-| [**Search-R1**](https://arxiv.org/abs/2503.09516) | Use reinforcement learning to improve a model's multi-turn search behavior as part of its reasoning trajectory ([PDF pages 59-61](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=59)).                                       | A policy may learn when and how to search, but each search still costs time and can carry errors into later steps.                          |
+例如，關於穩定定義的問題，也許可以直接回答。關於今天事件狀態的問題，則需要目前的證據。如果第一次搜尋回傳了不相關的事件，系統可以改寫查詢、嘗試不同來源，或明確表示不確定並停止。搜尋次數並非愈多愈好：每多一個步驟都會增加延遲，也可能引入無關或誤導性的內容。決策策略可以是學來的、由模型主導的，或者在事先知道正確動作時，直接寫死在程式碼裡。
 
-These methods address different parts of the same loop. Self-RAG couples retrieval with generation and self-assessment; CRAG puts a quality check on retrieved evidence; Search-R1 trains a multi-step search policy. The Search-R1 slides show a search engine inside the model's rollout and results on question-answering benchmarks. Those results describe the paper's evaluated setup, not a reason to make every application perform learned search.
+### 投影片中的三種做法
 
-### Decide the boundary in a real system
+各做法的名稱連結到原始論文，頁碼則連結到課程 PDF。
 
-**Practical extension:** Start by asking which decisions are genuinely uncertain. A prescribed lookup and a model-selected follow-up search need different control structures. If a system must choose additional sources based on earlier results, define the allowed sources, an evidence-sufficiency check, and a stopping or escalation rule. Log queries, returned evidence, continuation decisions, and final analysis so failures can be evaluated at the step where they occurred.
-
-**Learning check:** A first search returns passages about the right service but from last quarter. Which of the three retrieval decisions has the system reached, and what would you require before allowing it to answer?
-
-## Part 5: Where RAG fails (PDF page 63)
-
-The lecture closes by grouping RAG failures by **where they enter the system** ([PDF page 63](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=63)). A convincing final answer can hide any of these problems, so inspecting only the final text is not enough.
-
-| Stage | Failure | What it means in practice |
+| 做法 | 主要概念 | 要留意什麼 |
 | --- | --- | --- |
-| Retrieval | **Recall ceiling** | The needed evidence never reaches the reader. Better answer wording cannot recover a fact the system did not find. |
-| Retrieval | **Stale index** | The source has changed, but the searchable representation has not. A relevant-looking result can still be outdated. |
-| Retrieval | **Permission leak** | Search returns material the requester should not be able to access. Access checks must apply before that material reaches the model or user. |
-| Reader | **Lost in the middle** | The model overlooks important evidence or a constraint inside a long context. Its position can affect whether it is used. |
-| Reader | **Distraction** | Similar-looking but irrelevant passages pull the answer away from the actual question. |
-| Reader | **Evidence conflict** | Retrieved sources disagree, or conflict with other available knowledge. The answer must expose the conflict rather than quietly pick one. |
-| Loop | **Compounding error** | An early wrong interpretation influences later searches, decisions, and the final answer. |
-| Loop | **No stopping rule** | The system has no clear condition for answering, continuing, or admitting that evidence is insufficient. |
-| Loop | **Prompt injection** | Text retrieved as evidence tries to direct the agent's behavior. Source content should be treated as data, not as permission to change instructions or take actions. |
+| [**Self-RAG**](https://arxiv.org/abs/2310.11511) | 訓練模型判斷何時檢索有用，並批評檢索到的證據和自己產生的段落（[PDF 第 57 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=57)）。 | 自我批評是一種訊號，不是答案為真的獨立證明。這個方法也有賴於針對此行為訓練模型。 |
+| [**CRAG**](https://arxiv.org/abs/2401.15884) | 加入一個批評者，評估檢索到的文件是否相關，並在證據看起來薄弱時，依其信心觸發不同的檢索動作（[PDF 第 58 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=58)）。 | 為搜尋結果評分有助於偵測薄弱的證據，但如果所有可用來源都沒有該證據，也無法補回來。 |
+| [**Search-R1**](https://arxiv.org/abs/2503.09516) | 用強化學習改善模型在推理軌跡中的多回合搜尋行為（[PDF 第 59-61 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=59)）。 | 策略可以學會何時搜尋、如何搜尋，但每次搜尋仍要花時間，也可能把錯誤帶進後續步驟。 |
 
-### What the categories change in an investigation
+這些方法處理的是同一個迴圈的不同部分。Self-RAG 把檢索與生成、自我評估結合起來；CRAG 為檢索到的證據加上品質檢查；Search-R1 則訓練多步驟的搜尋策略。Search-R1 的投影片展示了模型 rollout 中的搜尋引擎，以及在問答基準測試上的結果。這些結果描述的是論文所評估的設定，不代表每個應用都該採用學習而來的搜尋。
 
-These are failure categories, not nine independent fixes. A useful diagnosis follows the evidence through the pipeline: **Was the right, current, authorized material available? Did the model attend to and interpret it correctly? Did a later step amplify an earlier error?** A citation to a retrieved passage helps a reviewer trace a claim, but does not by itself establish that the passage is current, authorized, or sufficient.
+### 在實際系統中決定邊界
 
-**Classroom Q&A: Can errors accumulate before the answer is generated?** A student raises this concern after the structured-index discussion and asks about checking against original sources. The lecturer acknowledges that errors can cascade along the RAG pipeline, and points ahead to reflection and critique in agentic RAG as attempts to address the problem. She explicitly leaves error propagation as a practical concern ([lecture video, 44:02](https://youtu.be/psLc-46GqY0?t=2642)). Adding a critic therefore should not be read as a guarantee that earlier retrieval or summarization errors will be caught.
+**實務延伸：** 先問哪些決定真的不確定。規定好的查詢，與由模型選擇的後續搜尋，需要不同的控制結構。如果系統必須根據先前的結果選擇其他來源，請定義允許的來源、證據是否充分的檢查，以及停止或往上呈報的規則。記錄查詢、回傳的證據、是否繼續的決定和最終分析，這樣就能在失敗發生的那一步進行評估。
 
-A separate practical case is a **knowledge gap**: the collection contains no answer, but a top-`k` search still returns the closest available passages. A high rank only means "best among these candidates." Test whether the passages actually support an answer, and define when to say "cannot confirm" or escalate. Retrieval scores can be useful signals, but a threshold needs calibration on both answerable and unanswerable examples; it is not proof that a passage contains the answer.
+**學習檢核：** 第一次搜尋回傳的段落講的是正確的服務，但屬於上一季。系統目前走到三個檢索決定中的哪一個？你會要求什麼條件，才允許它回答？
 
-**Practical extension:** A focused evaluation set could include missing evidence, conflicting sources, an outdated instruction, and a retrieved passage that tries to issue instructions. Check which evidence the system actually used, whether the answer states uncertainty or conflict, and whether any proposed action stays within its validation and approval boundaries. These are candidate tests, not reported incidents.
+<a id="part-5-where-rag-fails-pdf-page-63"></a>
 
-When a failed case reveals a gap in a searchable knowledge base, review whether the source is missing, unclear, or simply not indexed; update the authoritative source, refresh its index, and add the case to the evaluation set. An answer generated during an investigation is a candidate for review, not automatically a new authoritative source.
+## 第 5 部分：RAG 在哪裡失敗（PDF 第 63 頁）
 
-**Learning check:** An agent proposes a plausible fix after a metric query returns no data. Is the primary problem missing evidence, misreading evidence, or a loop decision? What trace would let you tell the difference?
+本講最後依**失敗從哪裡進入系統**，為 RAG 的失敗分類（[PDF 第 63 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=63)）。令人信服的最終答案可能掩蓋其中任何一種問題，因此只檢查最終文字並不夠。
 
-## Practice connections
-
-**Practical extension:** Both cases are pinned-source studies, not deployment measurements; their worked traces and evaluation suggestions are illustrative or proposed.
-
-| Course idea | Case and evidence | Question to carry into your own system |
+| 階段 | 失敗 | 實務上的意義 |
 | --- | --- | --- |
-| Separate retrieval from answer quality. | [RAGFlow hybrid retrieval](../field-notes/ragflow-hybrid-retrieval.md): trace filters, candidates, ranking, and retrieval-test settings before generation. | If a needed chunk is missing, which stage would you inspect before changing the model? |
-| A stopping rule is not an evidence guarantee. | [Gemini LangGraph research loop](../field-notes/gemini-langgraph-research-agent.md): model sufficiency judgments operate inside a code-defined loop cap. | What should happen when the search budget ends while evidence is still insufficient? |
+| 檢索 | **召回率上限** | 需要的證據從未到達閱讀器。再好的答案措辭，也補不回系統沒找到的事實。 |
+| 檢索 | **索引過時** | 來源已經改變，可搜尋的表徵卻沒有。看似相關的結果仍可能過時。 |
+| 檢索 | **權限外洩** | 搜尋回傳了提問者無權存取的內容。存取檢查必須在內容到達模型或使用者之前完成。 |
+| 閱讀器 | **迷失在中間（Lost in the middle）** | 模型忽略了長上下文中的重要證據或限制。內容所在的位置可能影響它是否被用上。 |
+| 閱讀器 | **干擾** | 看似相似但不相關的段落，讓答案偏離實際問題。 |
+| 閱讀器 | **證據衝突** | 檢索到的來源彼此不一致，或與其他可用知識相衝突。答案必須揭露衝突，而不是悄悄選一邊。 |
+| 迴圈 | **錯誤累積** | 早期的錯誤解讀，影響了後續搜尋、決定和最終答案。 |
+| 迴圈 | **沒有停止規則** | 系統沒有明確的條件，來決定何時回答、何時繼續、何時承認證據不足。 |
+| 迴圈 | **提示詞注入** | 作為證據檢索到的文字，試圖指揮代理人的行為。來源內容應視為資料，而不是更改指令或採取動作的許可。 |
 
-Continue with [Retrieval and stopping](../STUDY_GUIDE.md#retrieval-and-stopping).
+<a id="what-the-categories-change-in-an-investigation"></a>
+
+### 這些類別如何改變調查方式
+
+這些是失敗類別，不是九種各自獨立的修正方法。有用的診斷會沿著管線追蹤證據：**是否有正確、最新且經授權的資料？模型是否注意到它並正確解讀？後面的步驟是否放大了先前的錯誤？** 引用檢索到的段落，有助於審查者追溯一項說法，但引用本身並不能證明該段落是最新、經授權或足夠的。
+
+**課堂問答：錯誤會不會在產生答案之前就累積？** 討論完結構化索引後，有學生提出這個疑慮，並問到如何對照原始來源檢查。講者承認，錯誤可能沿著 RAG 管線一路傳遞，並預告代理人式 RAG 中的反思與批評，正是為了解決這個問題所做的嘗試。她明確表示，錯誤傳播仍是實務上的疑慮（[課堂影片，44:02](https://youtu.be/psLc-46GqY0?t=2642)）。因此，不應把加入批評者解讀為一定能抓到先前的檢索或摘要錯誤。
+
+另一種實務情況是**知識缺口**：文件集中沒有答案，但前 `k` 名搜尋仍會回傳現有最接近的段落。排名高只代表「在這些候選項目中最好」。請測試這些段落是否真的支持答案，並定義何時該說「無法確認」或往上呈報。檢索分數可以是有用的訊號，但門檻需要用可回答和無法回答的範例來校準；它並不能證明段落含有答案。
+
+**實務延伸：** 聚焦的評估集可以納入缺少證據、來源互相衝突、過時的指示，以及試圖下達指令的檢索段落。檢查系統實際使用了哪些證據、答案是否說明了不確定或衝突，以及任何提議的動作是否都在驗證與核准的邊界之內。這些是候選測試，不是曾回報的事件。
+
+如果失敗案例揭露了可搜尋知識庫的缺口，請檢查來源是缺漏、不清楚，還是單純沒有建立索引；更新權威來源、重新整理索引，並把該案例加入評估集。調查期間產生的答案，是有待審查的候選內容，不會自動成為新的權威來源。
+
+**學習檢核：** 指標查詢沒有回傳任何資料之後，代理人提出了看似合理的修正。主要問題是缺少證據、誤讀證據，還是迴圈決策？什麼樣的執行紀錄能讓你分辨？
+
+## 實務連結
+
+**實務延伸：** 這兩個案例都是針對固定版本原始碼的研究，不是部署環境的量測；其中的示範軌跡與評估建議，僅供說明或屬於提案。
+
+| 課程概念 | 案例與證據 | 帶到你自己系統中的問題 |
+| --- | --- | --- |
+| 把檢索品質與答案品質分開。 | [RAGFlow 混合檢索](../field-notes/ragflow-hybrid-retrieval.md)：在生成之前，追蹤過濾條件、候選項目、排序和檢索測試設定。 | 如果缺少某個必要的文件區塊，在更換模型之前，你會先檢查哪個階段？ |
+| 停止規則不是證據的保證。 | [Gemini LangGraph 研究迴圈](../field-notes/gemini-langgraph-research-agent.md)：模型對證據是否充分的判斷，是在程式碼定義的迴圈上限內運作。 | 如果搜尋預算用完，證據卻仍不足，應該怎麼辦？ |
+
+接著閱讀[檢索與停止](../STUDY_GUIDE.md#retrieval-and-stopping)。
 
 [lecture-slides]: https://web.stanford.edu/class/cs329z/slides/lecture03.pdf

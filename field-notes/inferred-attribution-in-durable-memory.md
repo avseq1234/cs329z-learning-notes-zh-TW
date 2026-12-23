@@ -1,55 +1,61 @@
-# Approving a memory correction did not verify the claim
+# 核准記憶更正，不代表已經驗證內容
 
-**Contributor:** [@ericweichun](https://github.com/ericweichun)
+**貢獻者：** [@ericweichun](https://github.com/ericweichun)
 
-**Source type:** Personal experience maintaining an agent-assisted knowledge system.
+**來源類型：** 維護一套由代理人協助的知識系統的個人經驗。
 
-**Evidence basis:** Private incident and correction records, current authoring rules, and inspection of the structural check. I requested investigation, authorized batch changes, and corrected individual interpretations. Historical replay results are reported from records, not rerun here. The attribution table is anonymized. AI-assisted drafting.
+**證據依據：** 私有的事件與更正紀錄、目前的撰寫規則，以及對結構檢查的檢視。我要求調查、授權批次變更，並更正了個別解讀。歷史重播的結果引用自紀錄，沒有在這裡重新執行。歸屬表已匿名。草稿由 AI 協助撰寫。
 
-**Course connections:** [Observations and inferred memories](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/concepts/observations-and-inferred-memories.md); [Memory updates and forgetting](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/concepts/memory-updates-and-forgetting.md); [Feedback-grounded revision](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/concepts/feedback-grounded-revision.md).
+**課程連結：** [觀察與推論記憶](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/concepts/observations-and-inferred-memories.md)；[記憶更新與遺忘](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/concepts/memory-updates-and-forgetting.md)；[以回饋為依據的修正](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/concepts/feedback-grounded-revision.md)。
 
-## Case and context
+<a id="case-and-context"></a>
 
-I approved a batch of agent-proposed corrections to my knowledge system, then had to overturn individual corrections myself. In one case, the agent changed which organization a meeting's "we" referred to. It still picked a single organization. I knew the speaker meant a joint team.
+## 案例與背景
 
-The batch was already a repair attempt. A colleague had encountered shared-assistant answers that attributed actions to the wrong people or organizations. I had asked for the errors to be traced and other notes checked.
+我核准了代理人對我的知識系統提出的一批更正，之後卻必須自己推翻其中個別的更正。有一次，代理人改變了會議中「我們」所指的組織。它仍然選了單一組織，但我知道說話者指的是一個聯合團隊。
 
-## Approach and evidence
+這批更正本身已經是一次修補。先前有同事發現，共用助理的答案把行動歸給了錯誤的人或組織。我因此要求追查錯誤，並檢查其他筆記。
 
-The investigation found summaries that replaced ambiguous pronouns with names. Project pages inherited those statements, and later answers used the named actors. Several pages could therefore repeat the same unsupported reading.
+<a id="approach-and-evidence"></a>
 
-Rereading the transcript during repair did not settle every attribution. The joint-team case followed this sequence. Organization names are replaced below; the underlying project claim is omitted.
+## 做法與證據
 
-| Stage | Actor recorded | Basis |
+調查發現，有些摘要把語意不明的代名詞換成了名稱。專案頁面沿用了這些陳述，後來的答案又使用了被點名的行動者。因此，幾個頁面可能重複同一種沒有依據的解讀。
+
+修補時重讀逐字稿，也沒有解決所有歸屬問題。聯合團隊的案例依照以下順序發展。下表替換了組織名稱，並省略背後的專案說法。
+
+| 階段 | 記錄的行動者 | 依據 |
 | --- | --- | --- |
-| Earlier project summary | Organization A | A reading of "we" |
-| Agent's batch correction | Organization B | A new transcript interpretation, without my individual confirmation |
-| My subsequent correction | The joint team | My firsthand knowledge of the participants and discussion |
+| 較早的專案摘要 | 組織 A | 對「我們」的一種解讀 |
+| 代理人的批次更正 | 組織 B | 對逐字稿的新解讀，未經我個別確認 |
+| 我後來的更正 | 聯合團隊 | 我對參與者和討論內容的第一手了解 |
 
-The agent had a timestamp and a defensible grammatical reading. Its revision still missed a possible referent. My permission to apply the batch supplied no additional evidence about that sentence.
+代理人有時間戳記，語法上的解讀也站得住腳，但它的修正仍然漏掉了一個可能的指涉對象。我准許套用這批更正，並沒有替那句話增加任何證據。
 
-The authoring rules now distinguish an agent-derived correction that I have not individually reviewed from a correction I have directly confirmed. They also require inferred-attribution markers to survive when notes are condensed into project pages. These are requirements on how records are written, not a measurement of compliance across the store.
+撰寫規則現在會區分兩種更正：由代理人推導出來、我沒有個別審查的更正，以及我直接確認過的更正。規則也要求，把筆記濃縮成專案頁面時，必須保留推論歸屬的標記。這些是對如何寫紀錄的要求，並未量測整個記憶庫的遵守程度。
 
-## Lessons and trade-offs
+<a id="lessons-and-trade-offs"></a>
 
-An agent can accurately record that I authorized a change while still being wrong about the changed claim. I want the record to preserve both facts. Otherwise a later reader may treat my name on the operation as evidence for an interpretation I never checked.
+## 經驗與取捨
 
-The incident follow-up also exposed a gap in the proposed blocking rule. The detector's `exact` category depended on an existing timestamp. The original bad statements lacked timestamps and fell into `fuzzy`; blocking only `exact` would have let them through.
+代理人可以準確記錄我授權了一項變更，但變更後的說法仍然可能是錯的。我希望紀錄能同時保留這兩項事實。否則，後來的讀者可能會把操作紀錄上的我的名字，當成支持某個解讀的證據，而我其實從未查核過它。
 
-The recorded replacement checked a narrower, observable structure in meeting notes: selected newly added, emphasized relationship claims that name a known party but have neither a transcript timestamp nor an inference or correction marker. This made missing evidence a reason to stop the affected changes for review.
+事件後續也暴露了擬議阻擋規則的缺口。偵測器的 `exact` 類別依賴既有的時間戳記。原本那些錯誤陳述沒有時間戳記，因此落入 `fuzzy`；如果只阻擋 `exact`，就會讓它們通過。
 
-A timestamp or marker can satisfy that check while the actor remains wrong. The gate gives a reviewer a place to investigate; resolving "we" still requires context, including candidates such as a joint team. I have not rerun the historical replay described in the incident record.
+紀錄中的替代做法，檢查會議筆記中一種範圍較窄、可以觀察到的結構：挑選新加入、以強調格式標示的關係說法；如果其中點名了已知對象，卻既沒有逐字稿時間戳記，也沒有推論或更正標記，就算符合條件。這讓缺少證據本身成為停止相關變更、送交審查的理由。
 
-## Course connections
+即使行動者仍然錯誤，加上時間戳記或標記也可能通過這項檢查。關卡讓審查者知道該調查哪裡；要釐清「我們」指誰，仍需要背景資訊，包括聯合團隊等可能對象。我沒有重新執行事件紀錄中描述的歷史重播。
 
-[Observations and inferred memories](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/concepts/observations-and-inferred-memories.md) explains that summaries can contain inferences. Here, replacing a pronoun with a name introduced the inference before memory consolidation began.
+## 課程連結
 
-[Memory updates and forgetting](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/concepts/memory-updates-and-forgetting.md) asks how new information should revise existing memory. This case adds a practical constraint: the record must distinguish the person authorizing a revision from the person verifying its content.
+[觀察與推論記憶](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/concepts/observations-and-inferred-memories.md)說明，摘要可能包含推論。在這裡，早在記憶整合開始之前，把代名詞換成名稱就已經引入了推論。
 
-[Feedback-grounded revision](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/concepts/feedback-grounded-revision.md) asks what evidence supports a correction. In this case, another reading of the same transcript still left out a referent that my firsthand knowledge supplied. These are my applications of the course notes.
+[記憶更新與遺忘](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/concepts/memory-updates-and-forgetting.md)問的是新資訊應該如何修正既有記憶。這個案例加上一項實務限制：紀錄必須區分授權修正的人，以及驗證內容的人。
 
-## Limits and open questions
+[以回饋為依據的修正](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/concepts/feedback-grounded-revision.md)問的是什麼證據支持一項更正。在這個案例中，對同一份逐字稿的另一種解讀，仍然漏掉了我憑第一手了解才能補上的指涉對象。這些是我對課程筆記的應用。
 
-The source records are private, and the table omits identifying details. Human recollection can also be incomplete. There is no long-term attribution-accuracy measurement.
+## 限制與未解問題
 
-The current gate checks selected forms of added text in meeting notes. It does not trace a claim through every project page and final answer. That propagation needs a separate check, especially when a later summary drops the original inference marker.
+來源紀錄是私有的，表格省略了可識別身分的細節。人的回憶也可能不完整。沒有對歸屬準確度做長期量測。
+
+目前的關卡只檢查會議筆記中特定形式的新增文字，不會追蹤一項說法經過每個專案頁面，直到最後答案。這種傳播需要另外檢查，尤其是後來的摘要遺漏了原本推論標記的情況。

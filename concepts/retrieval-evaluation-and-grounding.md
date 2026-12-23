@@ -1,34 +1,38 @@
-# Retrieval evaluation and answer grounding
+# 檢索評估與答案依據
 
-**Course source:** [Lecture 3: Retrieval and measurement](../lectures/03-rag-and-agents.md#part-3-retrieval-ranking-and-measurement-pdf-pages-40-54) | [PDF pages 45-46 and 63](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=45)
+**課程來源：** [第 3 講：檢索與衡量](../lectures/03-rag-and-agents.md#part-3-retrieval-ranking-and-measurement-pdf-pages-40-54) | [PDF 第 45-46 與 63 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=45)
 
-## The question
+## 核心問題
 
-Did the right evidence reach the model, and does that evidence actually support its answer?
+對的證據有沒有送到模型手上？那份證據是否真的支持答案？
 
-## Evaluate the stages separately
+<a id="evaluate-the-stages-separately"></a>
 
-Start with test questions labeled with the expected source or sources and expected behavior: answer, acknowledge insufficient evidence, or escalate. Include exact terms, paraphrases, answers spread across passages, recent updates, and questions outside the collection.
+## 分階段評估
 
-| Check | What it tells you |
+先準備測試問題，並標註預期的一個或多個來源，以及預期的行為：回答、承認證據不足，或升級處理。題目要包含確切的詞彙、換句話說、答案散布在多個段落、最近的更新，以及超出文件集範圍的問題。
+
+| 檢查 | 它告訴你什麼 |
 | --- | --- |
-| **Hit@k / Failed@k** | Whether at least one needed passage appears among the top `k`, or none does. |
-| **Recall@k** | What fraction of all needed passages reached the top `k`; important when an answer needs several sources. |
-| **MRR or nDCG** | Whether relevant passages appear early enough to be used; nDCG can account for graded relevance. |
-| **Answer and citation review** | Whether the final claims are correct, complete, and supported by the cited passages. |
+| **Hit@k / Failed@k** | 前 `k` 名中，是否至少出現一個所需的段落，或一個都沒有。 |
+| **Recall@k** | 所有需要的段落中，有多少比例進入前 `k` 名；答案需要多個來源時很重要。 |
+| **MRR 或 nDCG** | 相關段落的排名是否夠前面，能派上用場；nDCG 可以納入分級的相關性。 |
+| **答案與引用審查** | 最終的主張是否正確、完整，並有所引段落支持。 |
 
-These checks answer different questions. A correct section can appear in the top results without being used. An answer can cite that section yet make a claim the section does not support. A retriever can also return the highest-ranked available passage when the collection has **no answer at all**. Rank is relative to other candidates, not proof of answerability. Test unanswerable cases and define a fallback rather than forcing a plausible answer.
+這些檢查回答的是不同的問題。正確的段落可能出現在前幾名，卻沒有用到。答案可能引用了那個段落，提出的主張卻不受它支持。文件集裡**根本沒有答案**時，檢索器仍可能回傳現有段落中排名最高的那個。排名是相對於其他候選而言，不能證明問題有答案。請測試無法回答的案例，並定義退路，而不是硬擠出看似合理的答案。
 
-Two of [Lecture 4's opening experiments](../lectures/04-tool-use.md#what-rag-still-cannot-guarantee) show why these checks need to stay separate. As more passages are retrieved, retriever recall keeps rising while answer accuracy levels off after roughly 10-20 passages ([PDF page 7](https://web.stanford.edu/class/cs329z/slides/lecture04.pdf#page=7)). In the citation study, YouChat received the highest ratings for perceived utility and fluency, yet only 11.1% of its generated sentences were fully supported by their citations ([PDF pages 8-9](https://web.stanford.edu/class/cs329z/slides/lecture04.pdf#page=8)).
+[第 4 講開場的兩項實驗](../lectures/04-tool-use.md#what-rag-still-cannot-guarantee)說明了為什麼這些檢查必須分開。隨著檢索的段落增加，檢索器的召回率持續上升，答案準確率卻在大約 10-20 個段落之後趨於平緩（[PDF 第 7 頁](https://web.stanford.edu/class/cs329z/slides/lecture04.pdf#page=7)）。在引用研究中，YouChat 的主觀實用性與流暢度評分最高，但它產生的句子只有 11.1% 完全受到引用來源支持（[PDF 第 8-9 頁](https://web.stanford.edu/class/cs329z/slides/lecture04.pdf#page=8)）。
 
-Compare changes on the same source documents, questions, and answer requirements. Keep the top results, source identifiers, prompt context, and final citations in the trace; otherwise a wrong answer is hard to assign to retrieval, context assembly, or generation. For a workflow with fixed tool queries rather than document search, the analogous evaluation checks the necessary evidence, query parameters, final analysis, and behavior when evidence is missing.
+比較改動時，請使用相同的來源文件、問題與答案要求。把排名最前的結果、來源識別碼、提示詞上下文與最終引用都保留在執行紀錄（trace）中；否則答案出錯時，很難判斷是檢索、上下文組裝還是生成的問題。如果工作流程使用固定的工具查詢而不是文件搜尋，對應的評估則要檢查必要的證據、查詢參數、最終分析，以及缺少證據時的行為。
 
-## Memory adds retention and downstream action
+<a id="memory-adds-retention-and-downstream-action"></a>
 
-Lecture 7's [memory evaluations](../lectures/07-agent-memory-architectures.md#part-4-evaluating-agent-memory-pdf-pages-67-94) extend these questions across sessions. LoCoMo separates retrieval recall from answer quality ([PDF page 73](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=73)); MemoryArena evaluates task completion while warning that final failures can arise outside memory ([PDF pages 88-92](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=88)).
+## 記憶多了保留與下游動作
 
-**Practical extension:** Diagnose a changed user preference in four stages: did the system retain or update it, did it reach the prompt, did the model interpret it correctly, and did the resulting action satisfy the task? A successful retrieval does not establish the latter stages. Record the relevant intermediate evidence and compare configurations with the same model and task settings. See [memory updates and forgetting](memory-updates-and-forgetting.md) for the retention stage and [appropriate use of personal memory](appropriate-use-of-personal-memory.md) for relevance and disclosure checks beyond factual correctness.
+第 7 講的[記憶評估](../lectures/07-agent-memory-architectures.md#part-4-evaluating-agent-memory-pdf-pages-67-94)把這些問題延伸到跨工作階段的情況。LoCoMo 把檢索召回率與答案品質分開（[PDF 第 73 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=73)）；MemoryArena 評估任務是否完成，同時提醒最終的失敗可能源自記憶之外（[PDF 第 88-92 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=88)）。
 
-## Check your understanding
+**實務延伸：** 使用者偏好改變時，可以分四個階段診斷：系統有沒有保留或更新它？它有沒有進入提示詞？模型有沒有正確解讀？最後的動作有沒有滿足任務？檢索成功，並不能確立後面的階段。請記錄相關的中間證據，並在相同的模型與任務設定下比較不同配置。保留階段請見[記憶更新與遺忘](memory-updates-and-forgetting.md)；事實正確性之外的相關性與揭露檢查，請見[個人記憶的適當使用](appropriate-use-of-personal-memory.md)。
 
-The correct policy section appears at rank 2, but the answer cites a rank-1 shipping section and gives the wrong refund time. Which retrieval metric may still look good? What additional check reveals the failure?
+## 檢查你的理解
+
+正確的政策段落排在第 2 名，但答案引用了排名第 1 的運送段落，並給出錯誤的退款時間。哪一項檢索指標可能仍然好看？還需要什麼檢查才能揭露這個失敗？

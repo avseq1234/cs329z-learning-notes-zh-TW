@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="500" viewBox="0 0 640 500" role="img" aria-labelledby="title description">
-  <title id="title">When should a proactive agent interrupt?</title>
-  <desc id="description">Drawn for this guide from the decision rule on Lecture 19, PDF page 27, with example values. The expected utility of interrupting is P times B minus (1 minus P) times the false-positive cost. The expected utility of staying quiet is minus P times the false-negative cost. Interrupt when the first is higher, which happens when P exceeds C_FP divided by (B + C_FP + C_FN). With B = 1, C_FP = 1, and C_FN = 0.5 the threshold is 0.4. If the interruption is more distracting, C_FP = 3, the threshold rises to about 0.67.</desc>
+  <title id="title">主動式代理人何時該打斷使用者？</title>
+  <desc id="description">本指南依第 19 講 PDF 第 27 頁的決策規則繪製，並使用範例數值。打斷的期望效用是 P 乘以 B，減去（1 減 P）乘以偽陽性成本。保持安靜的期望效用是負的 P 乘以偽陰性成本。前者較高時就打斷，也就是 P 大於 C_FP 除以（B + C_FP + C_FN）時。若 B = 1、C_FP = 1、C_FN = 0.5，門檻是 0.4。如果打斷更讓人分心，C_FP = 3，門檻會升到約 0.67。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,8 +61,8 @@
   </style>
 
   <rect class="background" width="640" height="500" rx="8"/>
-  <text class="heading" x="24" y="46">When to interrupt</text>
-  <text class="sub muted" x="24" y="80">Compare expected utilities as confidence P(τ) grows</text>
+  <text class="heading" x="24" y="46">何時該打斷</text>
+  <text class="sub muted" x="24" y="80">隨信心 P(τ) 增加，比較兩者的期望效用</text>
   <path class="connector" d="M84 116 L84 356 L600 356"/>
   <text class="small muted" x="74" y="361" text-anchor="end">-3</text>
   <text class="small muted" x="74" y="301" text-anchor="end">-2</text>
@@ -75,7 +75,7 @@
   <text class="small muted" x="342" y="378" text-anchor="middle">0.5</text>
   <text class="small muted" x="471" y="378" text-anchor="middle">0.75</text>
   <text class="small muted" x="600" y="378" text-anchor="middle">1</text>
-  <text class="small muted" x="342" y="402" text-anchor="middle">P(τ): confidence that the suggestion is useful</text>
+  <text class="small muted" x="342" y="402" text-anchor="middle">P(τ)：對建議有用的信心</text>
   <path class="connector s-neutral" style="stroke-width: 3" d="M84.0 176.0 L600.0 206.0"/>
   <path class="connector s-teal" style="stroke-width: 3" d="M84.0 236.0 L600.0 116.0"/>
   <path class="connector s-pink dashed" style="stroke-width: 3" d="M84.0 356.0 L600.0 116.0"/>
@@ -85,10 +85,10 @@
   <circle class="c-pink" cx="428.0" cy="196.0" r="5"/>
   <text class="bodyb c-teal" x="284.4" y="346" text-anchor="end">0.4</text>
   <text class="bodyb c-pink" x="434" y="346">0.67</text>
-  <text class="small c-teal" x="135.6" y="248">interrupt, C_FP = 1</text>
-  <text class="small c-pink" x="99.48" y="346.8">interrupt, C_FP = 3</text>
-  <text class="small muted" x="594" y="196" text-anchor="end">stay quiet</text>
-  <text class="monob" x="24" y="436" xml:space="preserve">Interrupt when P(τ) &gt; C_FP / (B + C_FP + C_FN)</text>
-  <text class="small muted" x="24" y="464">Example values: B = 1, C_FN = 0.5. A more distracting interruption (C_FP = 3)</text>
-  <text class="small muted" x="24" y="486">needs more confidence before the agent speaks up.</text>
+  <text class="small c-teal" x="135.6" y="248">打斷，C_FP = 1</text>
+  <text class="small c-pink" x="99.48" y="346.8">打斷，C_FP = 3</text>
+  <text class="small muted" x="594" y="196" text-anchor="end">保持安靜</text>
+  <text class="monob" x="24" y="436" xml:space="preserve">P(τ) &gt; C_FP / (B + C_FP + C_FN) 時打斷</text>
+  <text class="small muted" x="24" y="464">範例數值：B = 1，C_FN = 0.5。打斷愈讓人分心（C_FP = 3），</text>
+  <text class="small muted" x="24" y="486">代理人就需要愈高的信心才開口。</text>
 </svg>

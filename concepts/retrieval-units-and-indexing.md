@@ -1,29 +1,31 @@
-# Retrieval units and indexing
+# 檢索單位與索引
 
-**Course source:** [Lecture 3: Indexing](../lectures/03-rag-and-agents.md#part-2-indexing---what-can-the-retriever-search-pdf-pages-23-38) | [PDF pages 23-38](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=23)
+**課程來源：** [第 3 講：索引](../lectures/03-rag-and-agents.md#part-2-indexing---what-can-the-retriever-search-pdf-pages-23-38) | [PDF 第 23-38 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=23)
 
-## The question
+## 核心問題
 
-What should one search result contain, and how do we keep it aligned with its source?
+一筆搜尋結果應該包含什麼？又如何讓它與來源保持一致？
 
-## The design choice
+<a id="the-design-choice"></a>
 
-An index is a searchable view of source material. Its **retrieval unit** determines what a search can return and what the reader will see. The lecture explores fixed-size and overlapping chunks, structure-aware splitting, context enrichment, and more elaborate indexes. For an ordinary document collection, start by asking which unit can carry the evidence needed for a typical question:
+## 設計選擇
 
-| Unit | Useful when | Main risk |
+索引是來源素材的可搜尋檢視。它的**檢索單位**（retrieval unit）決定搜尋能回傳什麼，以及讀取者會看到什麼。課堂探討了固定大小的區塊與重疊的區塊、依結構切分、加入上下文補充，以及更複雜的索引。對一般的文件集合來說，可以先問：哪種單位能承載典型問題所需的證據？
+
+| 單位 | 適用時機 | 主要風險 |
 | --- | --- | --- |
-| Whole file | A known, short document can be loaded directly. | Unrelated text can bury a condition; citations are coarse. |
-| Section | Headings mark coherent topics such as a FAQ answer or policy rule. | A section may still be too broad, or a needed condition may live in another section. |
-| Small chunk | Long documents need narrower search candidates. | A split can separate a fact from its qualifier or source context. |
+| 整個檔案 | 已知是哪份文件，而且很短，可以直接載入。 | 不相關的文字可能埋沒某項條件；引用不夠精細。 |
+| 章節 | 標題標示了連貫的主題，例如一則 FAQ 解答或一條政策規則。 | 章節可能仍然太廣，或所需的條件位於另一節。 |
+| 小型文件區塊（chunk） | 長文件需要範圍較窄的搜尋候選。 | 切分可能把事實與其限定條件或來源背景分開。 |
 
-A section is also a chunk, with a boundary maintained by the document author. One practical pattern is to search small units but recover their parent section before generation when the answer needs surrounding conditions. Preserve a source identifier and heading path so the result can be inspected and cited. Test the choice on real questions; no unit size wins for every corpus.
+章節也是一種區塊，只是界線由文件作者維護。一種實用的模式是搜尋小單位，但如果答案需要周邊的條件，就在生成之前取回它所屬的章節。請保留來源識別碼和標題路徑，讓結果可以檢視和引用。要用真實的問題測試這項選擇；沒有哪種單位大小適合所有語料庫。
 
-The index can lag behind its source. An updated rule may remain invisible until affected sections, lexical terms, and embeddings are refreshed. Record source versions or timestamps where freshness matters, and verify current state before using retrieved text to justify an action. Rebuilding or swapping an index is an operational decision, not a way to fix a poorly chosen retrieval unit.
+索引可能落後於來源。更新後的規則可能一直查不到，直到受影響的章節、詞彙和嵌入都重新整理。如果新舊很重要，請記錄來源的版本或時間戳記，並在用檢索到的文字作為行動依據之前，先確認目前的狀態。重建或切換索引是維運上的決定，不是用來補救選得不好的檢索單位。
 
-## Connection to practice
+## 與實務的連結
 
-In the [alert-investigation field note](../field-notes/alert-investigation.md), code selects a known Markdown skill and loads the whole file. There is no search over skill chunks. This avoids a chunk boundary dropping a condition, but a growing skill can still be difficult for the model to use consistently. The same unit-size question appears even without a retrieval index.
+在[警示調查實務筆記](../field-notes/alert-investigation.md)中，程式碼選擇一份已知的 Markdown skill，並載入整個檔案。系統不會在 skill 的區塊中搜尋。這避免了因區塊界線而遺漏某項條件，但 skill 越來越長時，模型仍可能難以穩定地運用。即使沒有檢索索引，同樣會遇到單位大小的問題。
 
-## Check your understanding
+## 檢查你的理解
 
-A search returns the sentence "increase by 20%," but the previous paragraph names the service and its safety limit. What would you change in the retrieval unit or returned context? How would you preserve a citation to the source?
+一次搜尋回傳了「增加 20%」這個句子，但前一段才寫明是哪個服務及其安全上限。你會改變檢索單位或回傳上下文的哪一部分？你會如何保留對來源的引用？

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="696" viewBox="0 0 640 696" role="img" aria-labelledby="title description">
-  <title id="title">Two ways to arrange agents</title>
-  <desc id="description">An interpretation of course slides 41 to 43. Debate: two agents receive the same question, read each other's answers and revise, and converge on a shared answer. Orchestrator: an orchestrator receives a task, plans, assigns steps, and tracks progress, exchanging steps and results with four specialists: FileSurfer, WebSurfer, Coder, and ComputerTerminal. Tracking progress comes from the Magentic-One paper rather than the slide.</desc>
+  <title id="title">安排代理人的兩種方式</title>
+  <desc id="description">對課程投影片第 41 到 43 張的詮釋。辯論：兩個代理人收到同一個問題，閱讀彼此的答案並修改，最後收斂到共同答案。編排者：編排者收到任務後，負責規劃、指派步驟並追蹤進度，與四個專門代理人交換步驟與結果：FileSurfer、WebSurfer、Coder 與 ComputerTerminal。追蹤進度這一點來自 Magentic-One 論文，而不是投影片。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -58,15 +58,15 @@
   </style>
 
   <rect class="background" width="640" height="696" rx="8"/>
-  <text class="heading" x="24" y="46">Two ways to arrange agents</text>
-  <text class="sub muted" x="24" y="80">An interpretation of slides 41–43.</text>
-  <text class="label c-blue" x="24" y="132">Debate: peers answer the same question</text>
+  <text class="heading" x="24" y="46">安排代理人的兩種方式</text>
+  <text class="sub muted" x="24" y="80">對投影片第 41–43 張的詮釋。</text>
+  <text class="label c-blue" x="24" y="132">辯論：同儕回答同一個問題</text>
   <rect class="f-neutral" x="24" y="201" width="124" height="56" rx="8"/>
-  <text class="label" x="86" y="236" text-anchor="middle">Question</text>
+  <text class="label" x="86" y="236" text-anchor="middle">問題</text>
   <rect class="f-neutral" x="234" y="152" width="150" height="52" rx="8"/>
-  <text class="label" x="309" y="185" text-anchor="middle">Agent 1</text>
+  <text class="label" x="309" y="185" text-anchor="middle">代理人 1</text>
   <rect class="f-neutral" x="234" y="254" width="150" height="52" rx="8"/>
-  <text class="label" x="309" y="287" text-anchor="middle">Agent 2</text>
+  <text class="label" x="309" y="287" text-anchor="middle">代理人 2</text>
   <path class="connector" d="M148 229 L190 229 L190 178 L232 178"/>
   <path class="connector" d="M223.0 183.5 L232 178 L223.0 172.5"/>
   <path class="connector" d="M190 229 L190 280 L232 280"/>
@@ -74,21 +74,21 @@
   <path class="connector" d="M270 208 L270 250"/>
   <path class="connector" d="M264.5 241.0 L270 250 L275.5 241.0"/>
   <path class="connector" d="M275.5 217.0 L270 208 L264.5 217.0"/>
-  <text class="small muted" x="284" y="224">read each other,</text>
-  <text class="small muted" x="284" y="243">then revise</text>
+  <text class="small muted" x="284" y="224">閱讀彼此答案，</text>
+  <text class="small muted" x="284" y="243">然後修改</text>
   <path class="connector" d="M384 178 L430 178 L430 229 L468 229"/>
   <path class="connector" d="M459.0 234.5 L468 229 L459.0 223.5"/>
   <path class="connector" d="M384 280 L430 280 L430 229"/>
   <rect class="f-neutral" x="470" y="201" width="146" height="56" rx="8"/>
-  <text class="label" x="543" y="236" text-anchor="middle">Shared answer</text>
+  <text class="label" x="543" y="236" text-anchor="middle">共同答案</text>
   <path class="rule" d="M24 336 L616 336"/>
-  <text class="label c-blue" x="24" y="378">Orchestrator: specialists each do part of one task</text>
+  <text class="label c-blue" x="24" y="378">編排者：專門代理人各做任務的一部分</text>
   <rect class="f-neutral" x="24" y="513" width="104" height="56" rx="8"/>
-  <text class="label" x="76" y="548" text-anchor="middle">Task</text>
+  <text class="label" x="76" y="548" text-anchor="middle">任務</text>
   <rect class="f-blue" x="160" y="424" width="200" height="234" rx="8"/>
-  <text class="label" x="260" y="524.6" text-anchor="middle">Orchestrator</text>
-  <text class="body muted" x="260" y="548.6" text-anchor="middle">plans, assigns,</text>
-  <text class="body muted" x="260" y="572" text-anchor="middle">tracks progress</text>
+  <text class="label" x="260" y="524.6" text-anchor="middle">編排者</text>
+  <text class="body muted" x="260" y="548.6" text-anchor="middle">規劃、指派、</text>
+  <text class="body muted" x="260" y="572" text-anchor="middle">追蹤進度</text>
   <path class="connector" d="M128 541 L158 541"/>
   <path class="connector" d="M149.0 546.5 L158 541 L149.0 535.5"/>
   <rect class="f-neutral" x="430" y="424" width="186" height="48" rx="8"/>
@@ -111,5 +111,5 @@
   <path class="connector" d="M362 634 L428 634"/>
   <path class="connector" d="M419.0 639.5 L428 634 L419.0 628.5"/>
   <path class="connector" d="M371.0 628.5 L362 634 L371.0 639.5"/>
-  <text class="small muted" x="396" y="412" text-anchor="middle">steps and results</text>
+  <text class="small muted" x="396" y="412" text-anchor="middle">步驟與結果</text>
 </svg>

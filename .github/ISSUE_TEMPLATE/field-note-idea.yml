@@ -1,42 +1,42 @@
-name: Propose a field note
-description: Share a decision, failure, investigation, or open question from a system you built or studied.
+name: 提議一篇實務筆記
+description: 分享你建構或研究過的系統中的決策、失敗、調查過程或未解問題。
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Partial results and failed approaches are welcome. You don't need numbers or a finished product. See the [field-note guide](https://github.com/bohr109/cs329z-learning-notes/blob/main/field-notes/README.md) for what a note covers.
+        歡迎部分結果與失敗的做法。你不需要有數據或完成的產品。筆記該涵蓋哪些內容，請見[實務筆記指南](https://github.com/avseq1234/cs329z-learning-notes-zh-TW/blob/main/field-notes/README.md)。
   - type: textarea
     id: case
     attributes:
-      label: The case
-      description: What system or task, and what happened?
+      label: 案例
+      description: 是什麼系統或任務？發生了什麼事？
     validations:
       required: true
   - type: textarea
     id: evidence
     attributes:
-      label: What you observed
-      description: What you did or inspected, and what it showed. Say if something is a proposal you haven't tested.
+      label: 你觀察到什麼
+      description: 你做了或檢視了什麼，結果顯示什麼？如果是尚未測試的提案，請註明。
     validations:
       required: true
   - type: input
     id: course
     attributes:
-      label: Course connection
-      description: Which lecture or concept does it help explain?
+      label: 課程連結
+      description: 它有助於解釋哪一講或哪個概念？
     validations:
       required: false
   - type: textarea
     id: open
     attributes:
-      label: What's still uncertain?
+      label: 還有哪些不確定的地方？
     validations:
       required: false
   - type: checkboxes
     id: checks
     attributes:
-      label: Before submitting
+      label: 提交之前
       options:
-        - label: I've left out private code, credentials, customer data, and other sensitive details.
+        - label: 我已移除私有程式碼、憑證、客戶資料與其他敏感細節。
           required: true

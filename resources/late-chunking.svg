@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="690" viewBox="0 0 640 690" role="img" aria-labelledby="title description">
-  <title id="title">Late Chunking: encode first, then split</title>
-  <desc id="description">Standard approach: the document is split into chunks first, and each chunk is encoded separately, so the encoder sees only that chunk's tokens; the token vectors in each chunk are averaged into a chunk vector. Late Chunking: the whole document is encoded together, so every token vector is computed with the full text in view; the token vectors are then divided at the chunk boundary and averaged into chunk vectors. Chunk 2's vector can then carry information from 'Orion Cloud', which chunk 2 itself does not contain.</desc>
+  <title id="title">Late Chunking：先編碼，再切分</title>
+  <desc id="description">標準做法：先把文件切成區塊，再分別編碼每個區塊，所以編碼器只看到該區塊的 token；每個區塊的 token 向量平均成區塊向量。Late Chunking：把整份文件一起編碼，所以每個 token 向量都是在看得到全文的情況下算出；再依區塊邊界切分 token 向量，並平均成區塊向量。這樣一來，區塊 2 的向量可以帶有「Orion Cloud」的資訊，而區塊 2 本身並不包含它。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -58,15 +58,15 @@
   </style>
 
   <rect class="background" width="640" height="690" rx="8"/>
-  <text class="heading" x="24" y="46">Late Chunking: encode first, then split</text>
-  <text class="sub muted" x="24" y="80">Both average token vectors into one vector per chunk.</text>
-  <text class="label" x="24" y="134">Standard: split, then encode</text>
+  <text class="heading" x="24" y="46">Late Chunking：先編碼，再切分</text>
+  <text class="sub muted" x="24" y="80">兩者都把 token 向量平均成每區塊一個向量。</text>
+  <text class="label" x="24" y="134">標準：先切分，再編碼</text>
   <rect class="f-blue" x="32" y="152" width="280" height="40" rx="8"/>
-  <text class="body" x="172" y="178.3" text-anchor="middle">Encoder sees chunk 1 only</text>
+  <text class="body" x="172" y="178.3" text-anchor="middle">編碼器只看到區塊 1</text>
   <path class="connector" d="M172 194 L172 210"/>
   <path class="connector" d="M166.5 201.0 L172 210 L177.5 201.0"/>
   <rect class="f-blue" x="334" y="152" width="280" height="40" rx="8"/>
-  <text class="body" x="474" y="178.3" text-anchor="middle">Encoder sees chunk 2 only</text>
+  <text class="body" x="474" y="178.3" text-anchor="middle">編碼器只看到區塊 2</text>
   <path class="connector" d="M474 194 L474 210"/>
   <path class="connector" d="M468.5 201.0 L474 210 L479.5 201.0"/>
   <rect class="f-neutral" x="38" y="212" width="64" height="40" rx="8"/>
@@ -78,27 +78,27 @@
   <rect class="f-neutral" x="242" y="212" width="64" height="40" rx="8"/>
   <text class="small" x="274" y="237.6" text-anchor="middle">2025</text>
   <rect class="f-neutral" x="340" y="212" width="64" height="40" rx="8"/>
-  <text class="small" x="372" y="237.6" text-anchor="middle">Revenue</text>
+  <text class="small" x="372" y="237.6" text-anchor="middle">營收</text>
   <rect class="f-neutral" x="408" y="212" width="64" height="40" rx="8"/>
-  <text class="small" x="440" y="237.6" text-anchor="middle">grew</text>
+  <text class="small" x="440" y="237.6" text-anchor="middle">成長</text>
   <rect class="f-neutral" x="476" y="212" width="64" height="40" rx="8"/>
-  <text class="small" x="508" y="237.6" text-anchor="middle">by</text>
+  <text class="small" x="508" y="237.6" text-anchor="middle">了</text>
   <rect class="f-neutral" x="544" y="212" width="64" height="40" rx="8"/>
   <text class="small" x="576" y="237.6" text-anchor="middle">3%</text>
   <path class="connector" d="M172 254 L172 298"/>
   <path class="connector" d="M166.5 289.0 L172 298 L177.5 289.0"/>
-  <text class="small muted" x="182" y="278">mean</text>
+  <text class="small muted" x="182" y="278">平均</text>
   <rect class="f-pink" x="82" y="300" width="180" height="40" rx="8"/>
-  <text class="bodyb" x="172" y="326.3" text-anchor="middle">Chunk 1 vector</text>
+  <text class="bodyb" x="172" y="326.3" text-anchor="middle">區塊 1 向量</text>
   <path class="connector" d="M474 254 L474 298"/>
   <path class="connector" d="M468.5 289.0 L474 298 L479.5 289.0"/>
-  <text class="small muted" x="484" y="278">mean</text>
+  <text class="small muted" x="484" y="278">平均</text>
   <rect class="f-pink" x="384" y="300" width="180" height="40" rx="8"/>
-  <text class="bodyb" x="474" y="326.3" text-anchor="middle">Chunk 2 vector</text>
+  <text class="bodyb" x="474" y="326.3" text-anchor="middle">區塊 2 向量</text>
   <path class="rule" d="M24 372 L616 372"/>
-  <text class="label c-teal" x="24" y="414">Late Chunking: encode, then split</text>
+  <text class="label c-teal" x="24" y="414">Late Chunking：先編碼，再切分</text>
   <rect class="f-blue" x="32" y="432" width="580" height="40" rx="8"/>
-  <text class="body" x="322" y="458.3" text-anchor="middle">Encoder sees the whole document</text>
+  <text class="body" x="322" y="458.3" text-anchor="middle">編碼器看到整份文件</text>
   <path class="connector" d="M172 474 L172 490"/>
   <path class="connector" d="M166.5 481.0 L172 490 L177.5 481.0"/>
   <path class="connector" d="M474 474 L474 490"/>
@@ -112,24 +112,24 @@
   <rect class="f-neutral" x="242" y="492" width="64" height="40" rx="8"/>
   <text class="small" x="274" y="517.6" text-anchor="middle">2025</text>
   <rect class="f-neutral" x="340" y="492" width="64" height="40" rx="8"/>
-  <text class="small" x="372" y="517.6" text-anchor="middle">Revenue</text>
+  <text class="small" x="372" y="517.6" text-anchor="middle">營收</text>
   <rect class="f-neutral" x="408" y="492" width="64" height="40" rx="8"/>
-  <text class="small" x="440" y="517.6" text-anchor="middle">grew</text>
+  <text class="small" x="440" y="517.6" text-anchor="middle">成長</text>
   <rect class="f-neutral" x="476" y="492" width="64" height="40" rx="8"/>
-  <text class="small" x="508" y="517.6" text-anchor="middle">by</text>
+  <text class="small" x="508" y="517.6" text-anchor="middle">了</text>
   <rect class="f-neutral" x="544" y="492" width="64" height="40" rx="8"/>
   <text class="small" x="576" y="517.6" text-anchor="middle">3%</text>
   <path class="connector dashed" d="M323 484 L323 540"/>
-  <text class="small muted" x="323" y="558" text-anchor="middle">chunk boundary</text>
+  <text class="small muted" x="323" y="558" text-anchor="middle">區塊邊界</text>
   <path class="connector" d="M172 534 L172 578"/>
   <path class="connector" d="M166.5 569.0 L172 578 L177.5 569.0"/>
-  <text class="small muted" x="182" y="558">mean</text>
+  <text class="small muted" x="182" y="558">平均</text>
   <rect class="f-pink" x="82" y="580" width="180" height="40" rx="8"/>
-  <text class="bodyb" x="172" y="606.3" text-anchor="middle">Chunk 1 vector</text>
+  <text class="bodyb" x="172" y="606.3" text-anchor="middle">區塊 1 向量</text>
   <path class="connector" d="M474 534 L474 578"/>
   <path class="connector" d="M468.5 569.0 L474 578 L479.5 569.0"/>
-  <text class="small muted" x="484" y="558">mean</text>
+  <text class="small muted" x="484" y="558">平均</text>
   <rect class="f-pink" x="384" y="580" width="180" height="40" rx="8"/>
-  <text class="bodyb" x="474" y="606.3" text-anchor="middle">Chunk 2 vector</text>
-  <text class="body muted" x="24" y="660">Chunk 2's tokens were encoded with “Orion Cloud” in view.</text>
+  <text class="bodyb" x="474" y="606.3" text-anchor="middle">區塊 2 向量</text>
+  <text class="body muted" x="24" y="660">編碼區塊 2 的 token 時，看得到「Orion Cloud」。</text>
 </svg>

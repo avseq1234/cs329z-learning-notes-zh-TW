@@ -1,77 +1,81 @@
-# Two agent sessions for one task: reconstructing an ambiguous dispatch timeout
+# 一項任務，兩個代理人工作階段：還原一次結果不明的派送逾時
 
-**Contributor:** [@guoyutw](https://github.com/guoyutw)
+**貢獻者：** [@guoyutw](https://github.com/guoyutw)
 
-**Source type:** Firsthand agent-operations incident and retrospective, read-only investigation
+**來源類型：** 親身經歷的代理人維運事件與回顧，唯讀調查
 
-**Evidence basis:** A September 2026 ChatGPT conversation export, preserved CLI-agent session/message records, and contemporary tool-bridge tunnel logs, cross-checked in October 2026. The raw records are private; the original caller-side tool arguments were not recovered. The proposed tests below have not been run.
+**證據依據：** 一份 2026 年 9 月的 ChatGPT 對話匯出檔、保留下來的 CLI 代理人工作階段／訊息紀錄，以及當時的工具橋接通道日誌，並於 2026 年 10 月交叉比對。原始紀錄沒有公開；呼叫端原本的工具引數沒有找回。下文提議的測試尚未執行。
 
-**Course connections:** [Lecture 4: Evaluating tool use](../lectures/04-tool-use.md#part-5-evaluating-tool-use-pdf-pages-58-68); [Evaluating tool use](../concepts/evaluating-tool-use.md); [Lecture 5: Orchestration and telemetry](../lectures/05-frameworks-and-orchestration.md#part-5-orchestration-and-telemetry-pdf-pages-90-122); [Durable execution and retries](../concepts/durable-execution-and-retries.md)
+**課程連結：** [第 4 講：評估工具使用](../lectures/04-tool-use.md#part-5-evaluating-tool-use-pdf-pages-58-68)；[評估工具使用](../concepts/evaluating-tool-use.md)；[第 5 講：編排與遙測](../lectures/05-frameworks-and-orchestration.md#part-5-orchestration-and-telemetry-pdf-pages-90-122)；[持久化執行與重試](../concepts/durable-execution-and-retries.md)
 
-## Case and context
+## 案例與背景
 
-I use ChatGPT to coordinate issue-scoped work performed by a separate CLI coding agent through a local tool bridge. The repository issue defines the task; ChatGPT dispatches it, while the coding agent performs the execution. At the time, the dispatch path waited synchronously for the CLI invocation rather than returning an independent acceptance receipt.
+我用 ChatGPT 協調以 issue 為範圍的工作，再由另一個 CLI 程式開發代理人透過本機的工具橋接來執行。repo 的 issue 定義任務；ChatGPT 負責派送，程式開發代理人負責執行。當時，派送路徑會同步等待 CLI 呼叫結束，而不是另外回傳受理回條。
 
-On September 26, 2026, I asked ChatGPT to dispatch one task. ChatGPT later reported that waiting for the agent had timed out and that it could not confirm acceptance. I remember a resend after interpreting the timeout as a failed dispatch. That recollection explains why I investigated the event, but it is not a substitute for the missing original tool-call trace.
+2026 年 9 月 26 日，我要求 ChatGPT 派送一項任務。ChatGPT 後來回報，等待代理人時逾時，無法確認任務是否已被受理。我記得自己把逾時解讀為派送失敗，於是重新送出。這段記憶說明了我為什麼調查這起事件，但不能取代缺少的原始工具呼叫紀錄。
 
-The question was not merely whether ChatGPT displayed a timeout. It was whether work had already started, whether two executions existed, and which conclusions could be supported without guessing about missing caller-side evidence.
+問題不只是 ChatGPT 有沒有顯示逾時，而是：工作是否已經開始？是否存在兩次執行？在不猜測缺少的呼叫端證據的前提下，哪些結論站得住腳？
 
-## Approach and evidence
+## 做法與證據
 
-### Three views of the same incident
+### 從三個角度看同一起事件
 
-I reconstructed a local-time timeline using three different records:
+我用三份不同的紀錄，還原當地時間的時間軸：
 
-| Time (UTC+8) | Record | What it supports |
+| 時間（UTC+8） | 紀錄 | 能支持什麼 |
 | --- | --- | --- |
-| 18:54:35 | Exported ChatGPT user message | One explicit request to dispatch the task |
-| 18:54:42 | Tool-bridge tunnel log | A command was forwarded to the MCP server |
-| 18:54:53 | CLI-agent database | Session A was created |
-| 18:55:53 | CLI-agent database | A different session, B, was created |
-| 18:56:46 | Tunnel log | A command-response deadline expired without posting a response |
-| 18:56:47 | Exported ChatGPT assistant message | The caller reported a timeout and uncertain acceptance |
-| 18:57:47 | Tunnel log | Another command-response deadline expired |
+| 18:54:35 | 匯出的 ChatGPT 使用者訊息 | 一次明確要求派送任務 |
+| 18:54:42 | 工具橋接通道日誌 | 一個指令被轉送到 MCP 伺服器 |
+| 18:54:53 | CLI 代理人資料庫 | 建立了工作階段 A |
+| 18:55:53 | CLI 代理人資料庫 | 建立了另一個工作階段 B |
+| 18:56:46 | 通道日誌 | 一個指令回應期限到期，沒有送出回應 |
+| 18:56:47 | 匯出的 ChatGPT 助理訊息 | 呼叫端回報逾時，且不確定是否受理 |
+| 18:57:47 | 通道日誌 | 另一個指令回應期限到期 |
 
-The preserved session records established more than two similarly named tasks:
+保留下來的工作階段紀錄，證明的不只是兩項名稱相似的任務：
 
-- Sessions A and B had distinct session identities and both used the CLI execution path.
-- Their initial user prompts were byte-for-byte identical, including the same task instruction; their SHA-256 values matched.
-- Session A contained 39 recorded messages and 30 tool-result messages; session B contained 40 and 31, respectively. Both performed tool activity.
-- Session A had recorded tool messages through 18:56:18 and session B through 18:57:22. Their activity overlapped.
-- One session's display title referred to a different issue number from its actual first user prompt. The message content, not the title, was the stronger task-identity evidence.
+- 工作階段 A 與 B 有不同的識別身分，而且都使用 CLI 執行路徑。
+- 兩者的初始使用者提示詞逐位元組完全相同，包括相同的任務指示；SHA-256 值也相符。
+- 工作階段 A 有 39 則訊息紀錄與 30 則工具結果訊息；工作階段 B 則分別有 40 與 31 則。兩者都有工具活動。
+- 工作階段 A 的工具訊息記錄到 18:56:18，工作階段 B 則到 18:57:22。兩者的活動時間重疊。
+- 其中一個工作階段的顯示標題，提到的 issue 編號與實際的第一則使用者提示詞不同。訊息內容比標題更能證明任務身分。
 
-The exported ChatGPT conversation provided the user-facing request and timeout report, but not the original invocation parameters. The tunnel log established real response-deadline events, but did not link a specific deadline to a particular CLI session. In particular, **session B started before the first preserved tunnel-deadline entry**. I therefore cannot treat that tunnel entry as proof that it caused session B's creation.
+匯出的 ChatGPT 對話提供了使用者看得到的請求與逾時回報，但沒有原始的呼叫參數。通道日誌證實確實發生了回應期限到期事件，但沒有把特定期限與特定 CLI 工作階段連結起來。特別是，**工作階段 B 在第一筆保留下來的通道期限紀錄之前就已開始**。因此，我不能把該通道紀錄當作它導致工作階段 B 建立的證據。
 
-### What I could and could not verify
+### 我能與不能驗證的事
 
-**Verified:** the same task prompt entered two separate CLI sessions; both performed tool work; their execution periods overlapped; and the bridge recorded response deadlines in the same incident window.
+**已驗證：** 同一份任務提示詞進入了兩個獨立的 CLI 工作階段；兩者都執行了工具工作；執行期間互相重疊；橋接也在同一事件時段內記錄了回應期限到期。
 
-**Reported or recalled:** ChatGPT reported uncertain acceptance after timeout, and I recall resending because I thought the first dispatch had failed.
+**回報或記憶所及：** ChatGPT 在逾時後回報無法確定是否受理；我記得自己以為第一次派送失敗，所以重新送出。
 
-**Not verified:** the original caller-side tool arguments (including its exact timeout), the mechanism that initiated the second invocation, the mapping from each tunnel request to each CLI session, or whether both runs caused external repository mutations. Tool activity alone does not prove duplicate side effects.
+**未驗證：** 呼叫端原本的工具引數（包括確切的逾時設定）、啟動第二次呼叫的機制、每個通道請求與每個 CLI 工作階段的對應關係，以及兩次執行是否都對外部 repo 造成變更。單憑工具活動，並不能證明有重複的副作用。
 
-This was a duplicate **execution** finding, not proof of duplicate delivery or damage.
+這項發現是重複**執行**，並不是證明有重複交付或造成損害。
 
-## Lessons and trade-offs
+<a id="lessons-and-trade-offs"></a>
 
-A timeout is an observation about a **waiting boundary**, not necessarily about the state of work beyond it. I had initially treated the caller's missing completion response as if it meant the agent had not accepted the task. The later readback showed why that inference was unsafe.
+## 經驗與取捨
 
-Four states deserve separate evidence: the request was sent, the executor accepted it, the run progressed or terminated, and any final result reached the intended destination. A successful send does not certify execution; a failed wait does not certify non-acceptance; and two sessions with tool calls do not establish two successful mutations.
+逾時是對**等待邊界**的觀察，不一定反映邊界之外的工作狀態。起初，我把呼叫端沒有收到完成回應，當成代理人沒有受理任務。後來回頭讀取紀錄，才看出這個推論為什麼不安全。
 
-A practical recovery design would preserve a stable operation identity and an acceptance receipt that can be queried independently of the long-running result. On an ambiguous timeout, first reconcile that identity with durable execution state. If a retry is allowed, the receiver should recognize the same operation instead of silently starting another execution. This is a **design implication**, not a claim that the incident's system already implemented it. Deduplicating solely by prompt text would also be wrong: a user may intentionally run the same command again as a new operation.
+有四種狀態需要各自的證據：請求已送出、執行端已受理、執行有進展或已結束，以及最終結果是否送達預定目的地。送出成功不代表已執行；等待失敗不代表未受理；兩個工作階段都有工具呼叫，也不能證明有兩次成功的變更。
 
-The investigation had another lesson: incident reports should preserve a distinction between *verified events* and a *plausible causal story*. The one-minute spacing between session starts strongly motivated further inquiry, but did not reveal who initiated the second call.
+實務上的復原設計，應該保留穩定的操作識別，以及一份受理回條，讓人不必等待長時間執行的結果也能查詢。遇到結果不明的逾時，先用該識別與持久的執行狀態核對。如果允許重試，接收端應該能認出這是同一項操作，而不是無聲無息地再啟動一次執行。這是**設計上的啟示**，並不是主張事件中的系統已經實作。單靠提示詞文字去重也不對：使用者可能有意再次執行相同的指令，作為新的操作。
 
-## Course connections
+這次調查還有另一個心得：事件報告應該區分*已驗證的事件*與*看似合理的因果故事*。兩個工作階段的開始時間相隔一分鐘，強烈促使我進一步調查，但並未揭露是誰啟動了第二次呼叫。
 
-[Evaluating tool use](../concepts/evaluating-tool-use.md) separates call, trace, and outcome evaluation. A caller-facing timeout belongs to one boundary; the two session records provide trace evidence; the final external outcome remains unverified. Relying on the assistant's final statement alone would have missed the duplicate execution.
+<a id="course-connections"></a>
 
-[Lecture 5's orchestration and telemetry](../lectures/05-frameworks-and-orchestration.md#part-5-orchestration-and-telemetry-pdf-pages-90-122) and [Durable execution and retries](../concepts/durable-execution-and-retries.md) explain why retries of system-changing activities need recoverable state and stable deduplication semantics. My incident is a field observation that makes that general engineering problem concrete; it is not an example taken from the Stanford lecture.
+## 課程連結
 
-## Limits and open questions
+[評估工具使用](../concepts/evaluating-tool-use.md)區分了呼叫、執行紀錄與結果的評估。呼叫端看到的逾時屬於其中一道邊界；兩筆工作階段紀錄提供了執行紀錄的證據；最終的外部結果則仍未驗證。如果只依靠助理的最終陳述，就會漏掉重複執行。
 
-This is one historical incident, not a benchmark or measured failure rate. Its underlying conversation export, database, and tunnel logs are private; the table is an anonymized reconstruction, not independently inspectable public telemetry. The caller's raw tool transcript and exact timeout arguments were not recovered, so **the retry-after-timeout causal link remains a hypothesis informed by my recollection**, even though duplicate CLI execution itself is independently supported. The database also did not establish duplicate repository changes.
+[第 5 講的編排與遙測](../lectures/05-frameworks-and-orchestration.md#part-5-orchestration-and-telemetry-pdf-pages-90-122)與[持久化執行與重試](../concepts/durable-execution-and-retries.md)說明，重試會改變系統的活動時，為什麼需要可復原的狀態與穩定的去重語意。我的事件是現場觀察，讓這個一般性的工程問題變得具體；它不是取自史丹佛課堂的例子。
 
-A proposed regression fixture would: (1) accept a task, then drop the acceptance response; (2) retry with the **same** operation identity and verify that only one execution exists; (3) attempt the same identity with a different payload and require an explicit conflict; and (4) submit the same text with a **new** identity and permit intentional re-execution. A separate outcome check should inspect actual external mutations rather than counting tool calls. These are proposed checks, **not tests I have implemented or run**.
+## 限制與未解問題
 
-How should an agent harness expose ambiguous acceptance to a caller when the tool transport has timed out? What minimum receipt and cross-layer correlation are needed to prove that a retry caused a second execution, rather than merely co-occurred with it?
+這只是一起過去的事件，不是基準測試，也不是實測的失敗率。背後的對話匯出檔、資料庫與通道日誌都沒有公開；表格是經過匿名化的還原，不是可以獨立檢視的公開遙測資料。呼叫端的原始工具紀錄與確切的逾時引數沒有找回，因此 **「逾時後重試」的因果關係，仍然只是參考我的記憶所形成的假設**，儘管重複的 CLI 執行本身有獨立的證據支持。資料庫也無法證明有重複的 repo 變更。
+
+提議的回歸測試素材會：（1）受理一項任務，然後丟掉受理回應；（2）用**相同**的操作識別重試，並驗證只存在一次執行；（3）用相同識別搭配不同的內容，要求明確回報衝突；以及（4）用**新的**識別提交相同文字，並允許有意的重新執行。另外的結果檢查應該檢視實際的外部變更，而不是計算工具呼叫次數。這些是提議的檢查，**不是我已實作或執行過的測試**。
+
+工具傳輸逾時的時候，代理人 harness 應該如何向呼叫端呈現「不確定是否受理」？要證明是重試造成了第二次執行，而不只是兩者同時發生，至少需要什麼樣的回條與跨層關聯？

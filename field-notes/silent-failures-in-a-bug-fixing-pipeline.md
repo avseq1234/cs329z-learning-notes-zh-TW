@@ -1,127 +1,131 @@
-# When a bug-fixing agent pipeline fails silently: errors that look like normal operation
+# 修正錯誤的代理人管線悄悄失敗時：看起來像正常運作的錯誤
 
-**Contributor:** [@gotraveltoworld](https://github.com/gotraveltoworld)
+**貢獻者：** [@gotraveltoworld](https://github.com/gotraveltoworld)
 
-**Source type:** Personal experience
+**來源類型：** 個人經驗
 
-**Evidence basis:** The contributor's own production pipeline: its structured event logs, an alert added on one step's outcome, the diagnostic queries run during the repair, and one lookup repeated under the production service account through two query paths. Company, service, account, and resource names are replaced with generic descriptions; raw logs, figures, and exact commands are not published, so readers cannot verify them from this note. The outcome after the fix is the contributor's observation, without a quantitative before-and-after comparison.
+**證據依據：** 貢獻者自己的正式環境管線：結構化事件日誌、為某一步驟的結果加上的警報、修復期間執行的診斷查詢，以及使用正式環境服務帳號、透過兩種查詢路徑重複執行的一次查詢。公司、服務、帳號與資源名稱都改為通用描述；原始日誌、數字與確切指令沒有公開，所以讀者無法從本文驗證。修正後的結果是貢獻者的觀察，沒有量化的前後比較。
 
-**Course connections:** [Context engineering](../concepts/context-engineering.md#the-idea); [Evaluating tool use](../concepts/evaluating-tool-use.md#evaluate-at-several-levels); [Tool legibility](../concepts/tool-legibility.md#results-and-recovery); [Lecture 4: Failure modes to test explicitly](../lectures/04-tool-use.md#failure-modes-to-test-explicitly); [Lecture 5: Make failures visible and recoverable](../lectures/05-frameworks-and-orchestration.md#make-failures-visible-and-recoverable)
+**課程連結：** [上下文工程](../concepts/context-engineering.md#the-idea)；[評估工具使用](../concepts/evaluating-tool-use.md#evaluate-at-several-levels)；[工具的可讀性](../concepts/tool-legibility.md#results-and-recovery)；[第 4 講：應該明確測試的失敗模式](../lectures/04-tool-use.md#failure-modes-to-test-explicitly)；[第 5 講：讓失敗看得見、也能恢復](../lectures/05-frameworks-and-orchestration.md#make-failures-visible-and-recoverable)
 
-## Case and context
+## 案例與背景
 
-### The pipeline
+### 管線
 
-I maintain a pipeline that turns production errors into draft fixes. The part that matters for this note is how an error becomes the coding agent's input:
+我維護一條管線，把正式環境的錯誤轉成修正草稿。與本文有關的部分，是錯誤如何變成程式開發代理人的輸入：
 
 ```text
-Production ERROR log
-  → Dispatcher
-      enrich: look up other logs from the same request
-      → classify and send an approval card
-  → Human approval
-  → Executor: a coding agent reads the error and its context, proposes a change, opens a draft MR
+正式環境的 ERROR 日誌
+  → 分派器
+      補充資訊：查詢同一請求的其他日誌
+      → 分類並送出核准卡
+  → 人工核准
+  → 執行器：程式開發代理人讀取錯誤與上下文，提出改動，開啟 MR 草稿
 ```
 
-Around this path sit the usual safeguards: deduplication, a quota, a single public approval gateway, an executor that cannot be reached from outside, and log-based metrics and alerts.
+這條路徑周圍有常見的保護措施：去除重複、配額、單一的公開核准閘道、外部無法直接接觸的執行器，以及以日誌為基礎的指標與警報。
 
-### Why the context matters to the agent
+### 為什麼上下文對代理人很重要
 
-A stack trace says where an error surfaced. The other logs from the same request say what led there: which inputs arrived, which calls ran before it, and what state they saw. The enrichment step exists so the agent receives both.
+堆疊追蹤說明錯誤在哪裡浮現。同一請求的其他日誌則說明是什麼導致了它：收到哪些輸入、先前執行了哪些呼叫，以及它們看到什麼狀態。補充資訊這個步驟的目的，就是讓代理人兩者都拿到。
 
-### What "working" looked like
+### 「正常運作」看起來是什麼樣子
 
-From the outside, the pipeline was healthy. Errors arrived, approval cards went out, and approved runs opened draft merge requests. No step raised an error.
+從外面看，管線很健康。錯誤會進來，核准卡會送出，核准後的執行會開啟合併請求草稿。沒有任何步驟拋出錯誤。
 
-The question this note tries to answer is how to notice when a step fails without raising one.
+本文想回答的問題是：某個步驟失敗卻沒有拋出錯誤時，要如何察覺？
 
-## Approach and evidence
+## 做法與證據
 
-### What the agent was actually working from
+### 代理人實際依據什麼工作
 
-At first the agent worked from the stack trace alone. Without the structured logs around each error, the underlying problems were hard to find, both for the agent and for me reviewing its drafts. Nothing in the agent's input said that context was missing because it could not be read; an empty context looked the same as a request that had no other logs.
+起初，代理人只依據堆疊追蹤工作。缺少每個錯誤前後的結構化日誌，無論是代理人，還是審查草稿的我，都很難找到根本問題。代理人的輸入中，沒有任何內容說明上下文是因為無法讀取才缺少；空的上下文，看起來與沒有其他日誌的請求完全一樣。
 
-### Making the step report its outcome
+### 讓步驟回報自己的結果
 
-What made the problem visible was an alert I added on the enrichment step's outcome. Once the step's success or failure was reported explicitly, the alert showed it was failing, and the dispatcher's structured events confirmed that, over the period I checked, the step had logged only its "no context found" event and no success. The rest of the pipeline had treated a missing context as an ordinary case, so nothing downstream had complained.
+讓問題現形的，是我為補充資訊步驟的結果加上的警報。這個步驟開始明確回報成功或失敗後，警報就顯示它正在失敗。分派器的結構化事件也證實，在我檢查的期間內，這個步驟只記錄過「找不到上下文」事件，沒有任何成功。管線的其他部分把缺少上下文當成一般情況，所以下游也沒有任何步驟示警。
 
-### Three wrong guesses
+### 三次錯誤猜測
 
-I tested three explanations before finding the real one.
+在找到真正原因之前，我測試了三種解釋。
 
-| Hypothesis | How I tested it | What it showed |
+| 假設 | 如何測試 | 顯示什麼 |
 | --- | --- | --- |
-| The query is wrong. | Ran the dispatcher's exact query by hand against a request I knew had logs. | The query found them. |
-| Logs reach log storage too slowly. | Compared when each log was written with when log storage received it. | The delay was short compared with the lookup window. |
-| The lookup runs too early. | Recorded how old each error was when the lookup ran, and briefly lengthened the lookup's time budget in production before reverting it. | The result stayed empty. |
+| 查詢寫錯了。 | 對一個已知有日誌的請求，手動執行與分派器完全相同的查詢。 | 查詢找得到日誌。 |
+| 日誌太慢送達日誌儲存區。 | 比較每筆日誌寫入的時間與儲存區收到的時間。 | 延遲相較於查詢時間範圍很短。 |
+| 查詢執行得太早。 | 記錄執行查詢時每個錯誤已經過多久，並在正式環境中暫時延長查詢的時間額度，之後再還原。 | 結果仍是空的。 |
 
-All three hypotheses also explained an empty result. The result alone could not tell them apart, so each test removed one explanation without pointing to the next.
+三種假設也都能解釋空結果。光看結果無法區分它們，所以每次測試只能排除一種解釋，卻不會指出下一種。
 
-In hindsight, the manual run in the first row tested the query, not the access of the account that runs it in production.
+事後來看，第一列的手動執行測試的是查詢，而不是正式環境中執行它的帳號有沒有存取權。
 
-### The turning point: a path that reports errors
+<a id="the-turning-point-a-path-that-reports-errors"></a>
 
-I then repeated the lookup as the dispatcher's own service account.
+### 轉捩點：會回報錯誤的路徑
 
-- A project-wide query, the same kind the dispatcher used, returned success with an empty result. This reproduced production.
-- The same query aimed directly at the storage location that held these logs failed at once with a permission error.
-- As a control, the same account's project-wide query for another service's logs, stored in the default location, returned entries. That ruled out the credentials, the API, and quotas.
+接著，我改用分派器自己的服務帳號重複查詢。
 
-The root cause was permissions. A separate routing rule stored this service's logs in their own location, and the dispatcher's account could not read it. A project-wide query silently skips locations the caller cannot read, so the missing permission came back as success with nothing in it.
+- 以分派器使用的同類查詢搜尋整個專案，回傳成功，但結果是空的。這重現了正式環境的情況。
+- 把同樣的查詢直接指向存放這些日誌的位置，立刻因權限錯誤而失敗。
+- 作為對照，同一帳號搜尋整個專案，查詢存放在預設位置的另一項服務日誌，則會回傳條目。這排除了憑證、API 與配額問題。
 
-After read access was granted on that location, enrichment started succeeding, and the alert now shows right away whether each lookup succeeded or failed.
+根本原因是權限。另一條路由規則把這項服務的日誌存放在專用位置，而分派器的帳號無法讀取。搜尋整個專案時，會悄悄略過呼叫者無法讀取的位置，所以缺少權限時，回傳的是空的成功結果。
 
-### Why the pipeline still looked alive
+授予該位置的讀取權限後，補充資訊開始成功；警報現在也能立刻顯示每次查詢成功或失敗。
 
-A parallel routing rule delivered the same errors to the message queue. The dispatcher received every trigger and kept working; it just could not read the logs behind the triggers. Every visible signal said the pipeline was running.
+### 為什麼管線看起來仍在運作
 
-The executor had a similar issue, where the primary way of applying the agent's change kept failing and a fallback quietly took over. The fallback succeeded, so only the quality of the applied changes degraded. The primary path was later fixed.
+另一條平行的路由規則，會把相同的錯誤送到訊息佇列。分派器收到了每次觸發，也持續運作；它只是無法讀取觸發背後的日誌。所有看得見的訊號，都說管線正在運作。
 
-## Lessons and trade-offs
+執行器也有類似問題：套用代理人改動的主要方式一直失敗，由備援方式悄悄接手。備援成功了，所以變差的只有套用後改動的品質。主要路徑後來已修正。
 
-### The agent cannot tell which kind of empty it received
+<a id="lessons-and-trade-offs"></a>
 
-"Nothing found", "could not read", "looked in the wrong place", and "looked too early" all produced the same empty result. The agent received that result as its context, so it could not tell a request with no other logs from a lookup that had failed. A check that only looks at the result cannot tell them apart either.
+## 經驗與取捨
 
-### Other checks had the same shape
+### 代理人無法分辨自己收到的是哪一種空結果
 
-While repairing the pipeline, I found other checks that failed the same way, with an error absorbed and reported as an empty or successful result. One verification script reported success for a metric that did not exist. One counting script swallowed an authentication failure and reported "no data", and I nearly reported that as a finding. One test suite the coding agent helped me write passed while the integration under test was broken.
+「沒有找到」、「無法讀取」、「找錯地方」與「查得太早」，都產生同樣的空結果。代理人把這個結果當成上下文，所以無法分辨是請求真的沒有其他日誌，還是查詢失敗。只看結果的檢查，也同樣分不出來。
 
-### What I do now
+### 其他檢查也有同樣的問題
 
-What exposed this failure was a step made to report its own outcome, not an error. That shapes the rules I follow now:
+修復管線時，我發現其他檢查也以同樣方式失敗：錯誤被吞掉，回報成空結果或成功。一個驗證腳本對不存在的指標回報成功。一個計數腳本吞掉驗證身分失敗，回報「沒有資料」，我差點把它當成發現回報。還有一套由程式開發代理人協助撰寫的測試，在受測整合已經損壞時仍然通過。
 
-- Make each step that feeds the agent report success or failure explicitly, and alert on it.
-- Keep "no data" and "could not read" apart in every result the pipeline acts on, including what the agent receives.
-- Judge success by an explicit success signal, not by the absence of an error.
-- When permissions are a suspect, switch to a path that reports errors instead of one that skips what it cannot read.
+### 我現在怎麼做
 
-### The trade-off
+讓這次失敗曝光的，不是錯誤，而是一個會回報自身結果的步驟。這形成了我現在遵循的規則：
 
-A lookup that fails loudly would have exposed this sooner, but enrichment is optional context. Stopping the whole pipeline every time a log location is unreadable would trade a silent failure for an outage. The alert is my current middle ground: the pipeline keeps running, and a failed lookup is visible at once. I have not settled whether that is enough; see the open questions below.
+- 每個為代理人提供內容的步驟，都要明確回報成功或失敗，並據此設置警報。
+- 管線據以行動的每個結果，都要區分「沒有資料」與「無法讀取」，包括代理人收到的內容。
+- 依明確的成功訊號判斷成功，而不是因為沒有錯誤就視為成功。
+- 懷疑權限有問題時，改用會回報錯誤的路徑，而不是會略過無法讀取內容的路徑。
 
-## Course connections
+### 取捨
 
-These connections are my interpretation of the course notes, not claims made by the course.
+如果查詢會明確地失敗，就能更早揭露問題，但補充資訊屬於選用的上下文。每次有日誌位置無法讀取，就讓整條管線停止，等於用服務中斷換掉悄悄發生的失敗。警報是我目前的折衷：管線繼續執行，而查詢失敗能立刻看見。我還沒有確定這樣是否足夠；請見下方的未解問題。
 
-[Context engineering](../concepts/context-engineering.md#the-idea) asks what evidence an agent needs in its context for the current decision. This case adds a quieter failure: the selection was right, but the evidence never arrived, and the agent's context did not say so. Checking what reaches the context matters as much as choosing it.
+## 課程連結
 
-[Evaluating tool use](../concepts/evaluating-tool-use.md#evaluate-at-several-levels) separates call, trace, and outcome. Here the call was valid and the trace showed no errors, while the outcome, context that was actually read, was missing. [Lecture 5's advice on failures](../lectures/05-frameworks-and-orchestration.md#make-failures-visible-and-recoverable) asks for traces of errors; this error never reached the trace, because the query reported success. The alert on the step's outcome is what put it back in view.
+以下連結是我對課程筆記的詮釋，不是課程的主張。
 
-The [tool legibility](../concepts/tool-legibility.md#results-and-recovery) page reports an essay's recommendation that a tool result preserve the true execution status, with the example of a passing-looking output tail that hides an earlier failure. The project-wide query dropped that status: a denied read and an empty read looked identical. [Lecture 4's failure-mode table](../lectures/04-tool-use.md#failure-modes-to-test-explicitly) asks whether a chain responded to errors before acting; in this case the error was never visible to respond to.
+[上下文工程](../concepts/context-engineering.md#the-idea)問的是，代理人為了目前的決策，上下文中需要哪些證據。這個案例補充了一種更不容易察覺的失敗：選擇是對的，證據卻從未送達，代理人的上下文也沒有說明。檢查實際送進上下文的內容，與選擇內容同樣重要。
 
-Related field notes: [Bug-fixing agent](bug-fixing-agent.md) verifies whether an agent's fix is correct; this note looks one step earlier, at whether the agent received the evidence it needed. [Gates that keep coding agents from grading their own work](agent-pipeline-verification-gates.md) checks agent-produced evidence, including whether fewer tests ran than planned; this note covers the pipeline that builds the agent's input. [Agent video artifact validation](agent-video-artifact-validation.md) warns against treating a successful tool call as a substitute for reading back the result, and the enrichment failure is another case of that rule.
+[評估工具使用](../concepts/evaluating-tool-use.md#evaluate-at-several-levels)區分呼叫、執行紀錄與結果。這裡的呼叫有效，執行紀錄也沒有錯誤，但缺少了結果，也就是真正讀到的上下文。[第 5 講對失敗的建議](../lectures/05-frameworks-and-orchestration.md#make-failures-visible-and-recoverable)要求保留錯誤的執行紀錄；但這個錯誤從未進入執行紀錄，因為查詢回報成功。是步驟結果上的警報，讓它重新被看見。
 
-## Limits and open questions
+[工具的可讀性](../concepts/tool-legibility.md#results-and-recovery)頁面引述一篇文章的建議：工具結果應該保留真實的執行狀態，並舉例說明，輸出尾端看起來像是通過，卻可能掩蓋先前的失敗。搜尋整個專案的查詢就遺失了這個狀態：遭拒絕的讀取與空讀取看起來完全相同。[第 4 講的失敗模式表](../lectures/04-tool-use.md#failure-modes-to-test-explicitly)問道，一連串呼叫在行動前是否回應了錯誤；在這個案例中，錯誤根本不可見，也就無從回應。
 
-### Evidence boundary
+相關實務筆記：[修正錯誤的代理人](bug-fixing-agent.md)驗證代理人的修正是否正確；本文往前看一步，探討代理人是否收到所需證據。[讓程式開發代理人不能替自己打分數的關卡](agent-pipeline-verification-gates.md)檢查代理人產生的證據，包括執行的測試是否少於計畫；本文則涵蓋建立代理人輸入的管線。[代理人影片產出物的驗證](agent-video-artifact-validation.md)提醒，不要用成功的工具呼叫取代讀回結果，而這次補充資訊失敗，就是該原則的另一個案例。
 
-This is one pipeline and one repair. Names, figures, raw logs, and commands are omitted, so the timeline and query results cannot be checked from this note. "Enrichment started succeeding" is my observation after the fix, not a measured comparison, and I have not measured how much the missing context affected the agent's drafts. The rules above are lessons from this case, not tested against other pipelines.
+## 限制與未解問題
 
-### Open questions
+### 證據範圍
 
-Which steps in a pipeline should fail loudly, and which may return an empty result? A strict rule stops the pipeline on every unreadable source; a lenient one hides failures like this one.
+這是一條管線與一次修復。名稱、數字、原始日誌與指令都已省略，所以無法從本文查核時間線與查詢結果。「補充資訊開始成功」是我在修正後的觀察，不是量測比較；我也沒有量測缺少上下文對代理人草稿影響多大。上述規則是這個案例的經驗，沒有在其他管線上測試。
 
-Should the agent be told when its context is incomplete? Passing "context could not be read" instead of an empty context might let the agent lower its confidence or ask for help, but I have not tried it.
+### 未解問題
 
-An alert on the outcome only fires when lookups run. One untested idea is a known-answer probe: periodically look up a request that is known to have logs, and alert when it comes back empty. Would that catch a source that becomes unreadable between real errors?
+管線中哪些步驟應該明確失敗，哪些可以回傳空結果？嚴格的規則會因每個無法讀取的來源而停止管線；寬鬆的規則則會隱藏像這樣的失敗。
+
+代理人的上下文不完整時，是否應該告知它？傳入「無法讀取上下文」而不是空的上下文，也許能讓代理人降低信心或尋求協助，但我還沒有試過。
+
+針對結果的警報，只有在執行查詢時才會觸發。一個尚未測試的想法是已知答案探針：定期查詢一個已知有日誌的請求，若回傳空結果就發出警報。如果某個來源在兩次真實錯誤之間變得無法讀取，這樣能抓到嗎？

@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Ask a question or discuss the course
+  - name: 提問或討論課程
     url: https://github.com/bohr109/cs329z-learning-notes/discussions
-    about: For questions about the material or how to use the wiki, start a discussion.
+    about: 對教材內容或 wiki 的使用方式有疑問，請到英文原版 repo 發起討論。

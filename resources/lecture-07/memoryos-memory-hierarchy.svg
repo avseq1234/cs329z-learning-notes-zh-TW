@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="716" viewBox="0 0 640 716" role="img" aria-labelledby="title description">
-  <title id="title">MemoryOS: three memory tiers</title>
-  <desc id="description">MemoryOS, from Kang et al. A query retrieves from three tiers. Short-term memory (STM) keeps recent dialogue pages in a FIFO queue; when it is full, the oldest page moves into medium-term memory. Medium-term memory (MTM) groups pages into segments linked as dialogue chains; each segment has a heat score. A segment whose heat passes a threshold tau updates long-term persona memory, and cold segments are deleted. Long-term persona memory (LPM) holds a dynamic user knowledge base, user traits, and agent traits, and a static user profile and agent profile. Response generation combines the recent pages, the top-k medium-term pages, and the relevant persona memory to answer the query; the new exchange is then pushed into short-term memory.</desc>
+  <title id="title">MemoryOS：三層記憶</title>
+  <desc id="description">MemoryOS，出自 Kang et al.。查詢會從三個層級檢索。短期記憶（STM）把最近的對話頁保存在 FIFO 佇列中；佇列滿了，最舊的頁就移到中期記憶。中期記憶（MTM）把對話頁歸成區段，並串成對話鏈；每個區段都有熱度分數。熱度超過門檻 tau 的區段會更新長期人物設定記憶，冷的區段則刪除。長期人物設定記憶（LPM）保存動態的使用者知識庫、使用者特質和代理人特質，以及靜態的使用者個人檔案和代理人個人檔案。產生回應時，會結合最近的對話頁、前 k 個中期對話頁和相關的人物設定記憶來回答查詢；接著把新的對話推入短期記憶。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,59 +61,59 @@
   </style>
 
   <rect class="background" width="640" height="716" rx="8"/>
-  <text class="heading" x="24" y="46">MemoryOS: three memory tiers</text>
-  <text class="sub muted" x="24" y="80">Recent, medium-term, and persona memory.</text>
+  <text class="heading" x="24" y="46">MemoryOS：三層記憶</text>
+  <text class="sub muted" x="24" y="80">近期、中期與人物設定記憶。</text>
   <rect class="f-neutral" x="220" y="100" width="200" height="44" rx="8"/>
-  <text class="bodyb" x="320" y="128.3" text-anchor="middle">Query</text>
+  <text class="bodyb" x="320" y="128.3" text-anchor="middle">查詢</text>
   <path class="connector" d="M320 146 L320 164 L116 164 L116 188"/>
   <path class="connector" d="M110.5 179.0 L116 188 L121.5 179.0"/>
   <path class="connector" d="M320 164 L320 188"/>
   <path class="connector" d="M314.5 179.0 L320 188 L325.5 179.0"/>
   <path class="connector" d="M320 164 L524 164 L524 188"/>
   <path class="connector" d="M518.5 179.0 L524 188 L529.5 179.0"/>
-  <text class="small muted" x="330" y="180">retrieve</text>
+  <text class="small muted" x="330" y="180">檢索</text>
   <rect class="f-blue" x="34" y="190" width="164" height="268" rx="8"/>
-  <text class="bodyb" x="48" y="218">Short-term</text>
+  <text class="bodyb" x="48" y="218">短期記憶</text>
   <text class="tag muted" x="48" y="240">STM</text>
   <rect class="f-teal" x="238" y="190" width="164" height="268" rx="8"/>
-  <text class="bodyb" x="252" y="218">Medium-term</text>
+  <text class="bodyb" x="252" y="218">中期記憶</text>
   <text class="tag muted" x="252" y="240">MTM</text>
   <rect class="f-amber" x="442" y="190" width="164" height="268" rx="8"/>
-  <text class="bodyb" x="456" y="218">Persona</text>
+  <text class="bodyb" x="456" y="218">人物設定</text>
   <text class="tag muted" x="456" y="240">LPM</text>
   <rect class="f-neutral" x="48" y="256" width="104" height="26" rx="4"/>
   <rect class="f-neutral" x="48" y="290" width="104" height="26" rx="4"/>
   <rect class="f-neutral" x="48" y="324" width="104" height="26" rx="4"/>
   <rect class="f-neutral" x="48" y="358" width="104" height="26" rx="4"/>
-  <text class="small muted" x="56" y="274">newest</text>
+  <text class="small muted" x="56" y="274">最新</text>
   <path class="connector" d="M170 386 L170 260"/>
   <path class="connector" d="M175.5 269.0 L170 260 L164.5 269.0"/>
-  <text class="small muted" x="48" y="418">FIFO queue of</text>
-  <text class="small muted" x="48" y="438">recent pages</text>
+  <text class="small muted" x="48" y="418">FIFO 佇列：</text>
+  <text class="small muted" x="48" y="438">近期對話頁</text>
   <rect class="f-neutral" x="252" y="256" width="136" height="36" rx="4"/>
-  <text class="small" x="262" y="280">segment</text>
-  <text class="tag c-pink" x="378" y="280" text-anchor="end">hot</text>
+  <text class="small" x="262" y="280">區段</text>
+  <text class="tag c-pink" x="378" y="280" text-anchor="end">熱</text>
   <rect class="f-neutral" x="252" y="302" width="136" height="36" rx="4"/>
-  <text class="small" x="262" y="326">segment</text>
+  <text class="small" x="262" y="326">區段</text>
   <rect class="f-neutral" x="252" y="348" width="136" height="36" rx="4"/>
-  <text class="small" x="262" y="372">segment</text>
-  <text class="tag c-blue" x="378" y="372" text-anchor="end">cold</text>
-  <text class="small muted" x="252" y="418">dialogue chains, each</text>
-  <text class="small muted" x="252" y="438">with a heat score</text>
-  <text class="tag muted" x="456" y="266">DYNAMIC</text>
+  <text class="small" x="262" y="372">區段</text>
+  <text class="tag c-blue" x="378" y="372" text-anchor="end">冷</text>
+  <text class="small muted" x="252" y="418">對話鏈，各自</text>
+  <text class="small muted" x="252" y="438">附有熱度分數</text>
+  <text class="tag muted" x="456" y="266">動態</text>
   <rect class="f-neutral" x="456" y="276" width="136" height="28" rx="4"/>
-  <text class="small" x="524" y="295" text-anchor="middle">User knowledge</text>
+  <text class="small" x="524" y="295" text-anchor="middle">使用者知識</text>
   <rect class="f-neutral" x="456" y="310" width="136" height="28" rx="4"/>
-  <text class="small" x="524" y="329" text-anchor="middle">User traits</text>
+  <text class="small" x="524" y="329" text-anchor="middle">使用者特質</text>
   <rect class="f-neutral" x="456" y="344" width="136" height="28" rx="4"/>
-  <text class="small" x="524" y="363" text-anchor="middle">Agent traits</text>
-  <text class="tag muted" x="456" y="394">STATIC</text>
+  <text class="small" x="524" y="363" text-anchor="middle">代理人特質</text>
+  <text class="tag muted" x="456" y="394">靜態</text>
   <rect class="f-neutral" x="456" y="404" width="66" height="40" rx="4"/>
-  <text class="small" x="489" y="419.2" text-anchor="middle">User</text>
-  <text class="small" x="489" y="440" text-anchor="middle">profile</text>
+  <text class="small" x="489" y="419.2" text-anchor="middle">使用者</text>
+  <text class="small" x="489" y="440" text-anchor="middle">檔案</text>
   <rect class="f-neutral" x="526" y="404" width="66" height="40" rx="4"/>
-  <text class="small" x="559" y="419.2" text-anchor="middle">Agent</text>
-  <text class="small" x="559" y="440" text-anchor="middle">profile</text>
+  <text class="small" x="559" y="419.2" text-anchor="middle">代理人</text>
+  <text class="small" x="559" y="440" text-anchor="middle">檔案</text>
   <path class="connector" d="M200 330 L236 330"/>
   <path class="connector" d="M227.0 335.5 L236 330 L227.0 324.5"/>
   <circle class="c-blue" cx="217" cy="310" r="10"/>
@@ -125,28 +125,28 @@
   <path class="connector" d="M116 460 L116 542"/>
   <path class="connector" d="M110.5 533.0 L116 542 L121.5 533.0"/>
   <rect class="background" x="58.2" y="491" width="115.6" height="22" rx="4"/>
-  <text class="small muted" x="116" y="507.6" text-anchor="middle">recent pages</text>
+  <text class="small muted" x="116" y="507.6" text-anchor="middle">近期對話頁</text>
   <path class="connector" d="M320 460 L320 542"/>
   <path class="connector" d="M314.5 533.0 L320 542 L325.5 533.0"/>
   <rect class="background" x="266.6" y="491" width="106.8" height="22" rx="4"/>
-  <text class="small muted" x="320" y="507.6" text-anchor="middle">top-k pages</text>
+  <text class="small muted" x="320" y="507.6" text-anchor="middle">前 k 頁</text>
   <path class="connector" d="M524 460 L524 542"/>
   <path class="connector" d="M518.5 533.0 L524 542 L529.5 533.0"/>
   <rect class="background" x="448.6" y="491" width="150.8" height="22" rx="4"/>
-  <text class="small muted" x="524" y="507.6" text-anchor="middle">relevant persona</text>
+  <text class="small muted" x="524" y="507.6" text-anchor="middle">相關人物設定</text>
   <rect class="f-neutral" x="34" y="544" width="572" height="52" rx="8"/>
-  <text class="bodyb" x="320" y="576.3" text-anchor="middle">Response generation</text>
+  <text class="bodyb" x="320" y="576.3" text-anchor="middle">產生回應</text>
   <path class="connector dashed" d="M34 570 L16 570 L16 290 L32 290"/>
   <path class="connector" d="M23.0 295.5 L32 290 L23.0 284.5"/>
   <circle class="c-teal" cx="16" cy="430" r="10"/>
   <text class="tag on-accent" x="16" y="435.5" text-anchor="middle">3</text>
   <circle class="c-blue" cx="36" cy="628" r="10"/>
   <text class="tag on-accent" x="36" y="633.5" text-anchor="middle">1</text>
-  <text class="small muted" x="56" y="634">When STM is full, its oldest page moves to MTM.</text>
+  <text class="small muted" x="56" y="634">STM 滿了，最舊的頁就移到 MTM。</text>
   <circle class="c-pink" cx="36" cy="654" r="10"/>
   <text class="tag on-accent" x="36" y="659.5" text-anchor="middle">2</text>
-  <text class="small muted" x="56" y="660">A segment hotter than τ updates persona memory; cold ones are deleted.</text>
+  <text class="small muted" x="56" y="660">熱度高於 τ 的區段會更新人物設定記憶；冷的則刪除。</text>
   <circle class="c-teal" cx="36" cy="680" r="10"/>
   <text class="tag on-accent" x="36" y="685.5" text-anchor="middle">3</text>
-  <text class="small muted" x="56" y="686">The new exchange is pushed into STM.</text>
+  <text class="small muted" x="56" y="686">新的對話推入 STM。</text>
 </svg>

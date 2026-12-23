@@ -1,144 +1,146 @@
-# LLM inference and training: a dry run
+# LLM 推論與訓練：手算演練
 
-**Practical extension:** The candidate probabilities, small network, and two training updates are contributor-created teaching examples.
+**實務延伸：** 候選機率、小型網路與兩次訓練更新，都是貢獻者自行設計的教學範例。
 
-**Course connection:** [Lecture 2: LLMs for Builders](02-llms-for-builders.md), especially decoding and next-token training. See the [lecture slides](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf) and the shorter [Forward pass and backward pass](../concepts/forward-and-backward-pass.md) concept guide.
+**課程連結：** [第 2 講：寫給開發者的 LLM](02-llms-for-builders.md)，特別是解碼與預測下一個 token 的訓練。請見[課堂投影片](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf)，以及較短的概念指南[前向傳播與反向傳播](../concepts/forward-and-backward-pass.md)。
 
-**Reading time:** about 15 minutes.
+**閱讀時間：** 約 15 分鐘。
 
-## 1. How do inference and training differ?
+## 1. 推論與訓練有什麼不同？
 
-- **Inference:** Use the existing parameters to predict the next token, then select one and append it.
+- **推論（inference）**：用現有的參數預測下一個 token，再選出一個接上去。
 
-- **Training:** Use a target from the data to calculate an error, then adjust the parameters.
+- **訓練（training）**：用資料中的目標計算誤差，再調整參數。
 
-| Comparison | Inference | Training in this example |
+| 比較 | 推論 | 本例中的訓練 |
 |---|---|---|
-| Main purpose | Generate a continuation | Improve predictions |
-| Compute next-token probabilities? | Yes | Yes |
-| Need a target token from the data? | Not during generation | Yes |
-| Need to select a token? | Yes, during generation | Not to calculate this loss |
-| Update model parameters? | No, during ordinary generation | Yes |
+| 主要目的 | 產生接續的內容 | 改善預測 |
+| 計算下一個 token 的機率？ | 是 | 是 |
+| 需要資料中的目標 token？ | 生成時不需要 | 是 |
+| 需要選出一個 token？ | 生成時需要 | 計算這個損失時不需要 |
+| 更新模型參數？ | 一般生成時不會 | 是 |
 
-## 2. Inference: predict, then select
+<a id="2-inference-predict-then-select"></a>
 
-Suppose the input is:
+## 2. 推論：先預測，再選擇
+
+假設輸入是：
 
 > The class was about to
 
-### How does text become a prediction?
+### 文字如何變成預測？
 
 ```text
-Text: The class was about to
+文字：The class was about to
         ↓
-[Preprocessing | outside the model]
-  Tokenizer: split text into tokens and map them to IDs
+[前處理 | 在模型之外]
+  Tokenizer：把文字切成 token，並對應到 ID
         ↓
-  Sequence of token IDs
+  token ID 序列
         ↓
-[LLM itself | treating logits as the output boundary]
-  Embedding: look up a learnable vector for each ID
+[LLM 本體 | 以 logit 作為輸出邊界]
+  嵌入：為每個 ID 查出一個可學習的向量
         ↓
-  Vector representations and position information
-  (the way they are combined depends on the model)
+  向量表示與位置資訊
+  （兩者的結合方式依模型而定）
         ↓
-  Multiple Transformer layers
-    · Causal self-attention: incorporate the permitted context
-    · Feed-forward network: transform features at each position
-    (residual connections, normalization, and other details omitted)
+  多層 Transformer
+    · 因果自注意力：納入允許看到的上下文
+    · 前饋網路：轉換每個位置的特徵
+    （省略殘差連接、正規化與其他細節）
         ↓
-  Contextual representations at each position
+  每個位置的上下文表示
         ↓
-  Output projection (language-modeling head)
+  輸出投影（語言模型頭）
         ↓
-  Logits for tokens in the vocabulary
-        ↓ Take the logits at the last position in the current sequence
-[Generation control | usually handled by code outside the model]
-  Softmax: convert logits into next-token probabilities
+  詞彙表中各 token 的 logit
+        ↓ 取目前序列最後一個位置的 logit
+[生成控制 | 通常由模型外的程式碼處理]
+  Softmax：把 logit 轉成下一個 token 的機率
         ↓
-  Decoding strategy: select the next token
-  (for example, greedy decoding or sampling)
+  解碼策略：選出下一個 token
+  （例如貪婪解碼或取樣）
         ↓
-  Append the selected token ID to the sequence
-        ├─ Stopping condition not met: return to the model and predict again
-        └─ Display output: the tokenizer decodes the ID sequence into text
+  把選出的 token ID 接到序列後面
+        ├─ 未達停止條件：回到模型，再次預測
+        └─ 顯示輸出：tokenizer 把 ID 序列解碼成文字
 ```
 
-**Boundaries:**
+**邊界：**
 
-1. The tokenizer converts between text and token IDs.
+1. tokenizer 負責在文字與 token ID 之間轉換。
 
-2. Embedding converts discrete token IDs into vectors; the model produces logits.
+2. 嵌入（embedding）把離散的 token ID 轉成向量；模型產生 logit。
 
-3. Generation control selects a token according to the decoding strategy.
+3. 生成控制依解碼策略選出 token。
 
-### 2.1 The model predicts the next token
+### 2.1 模型預測下一個 token
 
-A token is a unit of text processed by the model. Text is first converted into token IDs. Given the context, the model computes raw scores for candidate next tokens, called **logits**. Softmax converts these scores into probabilities:
+token 是模型處理文字的單位。文字會先轉成 token ID。模型根據上下文，為下一個 token 的各個候選計算原始分數，稱為 **logit**。softmax 再把這些分數轉成機率：
 
 $$
 p_i=\frac{e^{z_i}}{\sum_j e^{z_j}}
 $$
 
-Here:
+其中：
 
-- Let $z_i$ be the logit for candidate token $i$.
+- $z_i$ 是候選 token $i$ 的 logit。
 
-- Let $p_i$ be its predicted probability.
+- $p_i$ 是它的預測機率。
 
-- The denominator sums the exponentiated scores of all candidates.
+- 分母是所有候選分數取指數後的總和。
 
-The lecture factors sequence probability into a product of token probabilities conditioned on their prefixes. That is the basis for predicting the next token from context; the candidates and probabilities below are this supplement's own example. [Lecture 2, PDF page 7](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=7).
+課堂把序列的機率，拆解成各個 token 在其前綴條件下的機率連乘。這就是根據上下文預測下一個 token 的基礎；下面的候選與機率則是這份補充教材自己的例子。[第 2 講，PDF 第 7 頁](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=7)。
 
-Suppose we obtain:
+假設我們得到：
 
-| Candidate token | Probability |
+| 候選 token | 機率 |
 |---|---|
 | ` start` | 50% |
 | ` begin` | 30% |
 | ` end` | 15% |
-| All other candidates combined | 5% |
+| 其他所有候選合計 | 5% |
 
-For illustration, assume each displayed word is one token, including the leading space shown. **At this point, we have a probability distribution; no output token has been selected.**
+為了說明，假設表中每個單字都是一個 token，並包含所示的前導空格。**此時我們有的是機率分布，還沒有選出任何輸出 token。**
 
-### 2.2 Greedy decoding: choose the highest probability
+### 2.2 貪婪解碼：選機率最高的
 
-Greedy decoding selects the most probable candidate at each step. See [Hugging Face: Greedy search](https://huggingface.co/docs/transformers/generation_strategies#greedy-search).
+貪婪解碼（greedy decoding）每一步都選擇機率最高的候選。請見 [Hugging Face: Greedy search](https://huggingface.co/docs/transformers/generation_strategies#greedy-search)。
 
-In our example, `start` has the highest probability, producing:
+在我們的例子中，`start` 的機率最高，因此產生：
 
 > The class was about to start
 
-### 2.3 Sampling: draw according to the probabilities
+### 2.3 取樣：依機率抽選
 
-Sampling draws from the probability distribution, so it does not always choose the most probable token. See [Hugging Face: Sampling](https://huggingface.co/docs/transformers/generation_strategies#sampling).
+取樣（sampling）從機率分布中抽選，所以不一定每次都選到機率最高的 token。請見 [Hugging Face: Sampling](https://huggingface.co/docs/transformers/generation_strategies#sampling)。
 
-For a uniformly drawn random number $r$ between 0 and 1:
+假設在 0 到 1 之間均勻抽出一個隨機數 $r$：
 
-| Range of $r$ | Selected token |
+| $r$ 的範圍 | 選出的 token |
 |---|---|
 | $0 \le r < 0.50$ | ` start` |
 | $0.50 \le r < 0.80$ | ` begin` |
 | $0.80 \le r < 0.95$ | ` end` |
-| $0.95 \le r < 1$ | Other candidates, each with its own interval |
+| $0.95 \le r < 1$ | 其他候選，各有自己的區間 |
 
-If $r=0.72$, select ` begin`:
+如果 $r=0.72$，就選出 ` begin`：
 
 > The class was about to begin
 
-Thus, even with identical predicted probabilities, sampling can produce different results.
+因此，即使預測的機率完全相同，取樣也可能產生不同的結果。
 
-### 2.4 Top-k, top-p, and temperature
+### 2.4 Top-k、top-p 與溫度
 
-These settings adjust the candidate set or the sampling weights. For parameter definitions, see  [PDF page 18-22](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=18) and [Hugging Face: GenerationConfig](https://huggingface.co/docs/transformers/main_classes/text_generation#transformers.GenerationConfig) .
+這些設定會調整候選集合或取樣權重。參數定義請見 [PDF 第 18-22 頁](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=18)與 [Hugging Face: GenerationConfig](https://huggingface.co/docs/transformers/main_classes/text_generation#transformers.GenerationConfig)。
 
-| Setting | Effect | Example |
+| 設定 | 效果 | 例子 |
 |---|---|---|
-| Top-k | Keep only the $k$ most probable candidates | With $k=2$, keep start and begin |
-| Top-p | Keep candidates in descending probability order until their cumulative probability reaches the threshold | With $p=0.9$, keep the first three, which total 95% |
-| Temperature | Adjust how concentrated the distribution is | Lower positive temperatures sharpen it; higher temperatures flatten it |
+| Top-k | 只保留機率最高的 $k$ 個候選 | $k=2$ 時，保留 start 與 begin |
+| Top-p | 依機率由高到低保留候選，直到累積機率達到門檻 | $p=0.9$ 時，保留前三個，合計 95% |
+| 溫度 | 調整分布的集中程度 | 較低的正溫度讓分布更尖銳；較高的溫度讓分布更平坦 |
 
-After removing candidates, renormalize the probabilities of those retained. For example, with top-k set to 2:
+移除候選之後，要把留下來的機率重新正規化。例如，把 top-k 設為 2 時：
 
 $$
 P(\text{start})=\frac{0.5}{0.5+0.3}=0.625
@@ -148,103 +150,105 @@ $$
 P(\text{begin})=\frac{0.3}{0.5+0.3}=0.375
 $$
 
-#### Temperature example: adjust logits, then compute probabilities
+#### 溫度範例：先調整 logit，再計算機率
 
-Temperature does not directly modify model weights. During generation, divide each candidate's logit by the same positive temperature $T$, then apply softmax:
+溫度（temperature）不會直接修改模型權重。生成時，把每個候選的 logit 除以同一個正溫度 $T$，再套用 softmax：
 
 $$
 p_i(T)=\frac{e^{z_i/T}}{\sum_j e^{z_j/T}}\qquad(T>0)
 $$
 
-Here $z_i$ is the original score, and $p_i(T)$ is the adjusted sampling probability. The steps are: original logits → divide by temperature → softmax → sample. See [Hugging Face: TemperatureLogitsWarper](https://huggingface.co/docs/transformers/internal/generation_utils#transformers.TemperatureLogitsWarper).
+其中 $z_i$ 是原始分數，$p_i(T)$ 是調整後的取樣機率。步驟是：原始 logit → 除以溫度 → softmax → 取樣。請見 [Hugging Face: TemperatureLogitsWarper](https://huggingface.co/docs/transformers/internal/generation_utils#transformers.TemperatureLogitsWarper)。
 
-This is a separate teaching example, not the earlier 50%, 30%, 15% distribution. Suppose there are only three candidates—start, begin, and end—with logits $[2,1,0]$. Applying the formula and rounding gives:
+這是另一個教學範例，不是前面 50%、30%、15% 的分布。假設只有三個候選：start、begin 與 end，logit 為 $[2,1,0]$。套用公式並四捨五入後得到：
 
-| Temperature $T$ | Logits divided by temperature | Probability of start | Probability of begin | Probability of end |
+| 溫度 $T$ | 除以溫度後的 logit | start 的機率 | begin 的機率 | end 的機率 |
 |---|---|---|---|---|
 | $0.5$ | $[4,2,0]$ | 86.7% | 11.7% | 1.6% |
 | $1$ | $[2,1,0]$ | 66.5% | 24.5% | 9.0% |
 | $2$ | $[1,0.5,0]$ | 50.6% | 30.7% | 18.6% |
 
-For example, at $T=0.5$:
+以 $T=0.5$ 為例：
 
 $$
 P(\text{start})=\frac{e^{2/0.5}}{e^{2/0.5}+e^{1/0.5}+e^{0/0.5}}=\frac{e^4}{e^4+e^2+1}\approx0.867
 $$
 
-- **Low temperature, $0<T<1$:** Amplify logit differences, giving the leading candidates a larger advantage and concentrating the distribution.
+- **低溫，$0<T<1$**：放大 logit 的差異，讓領先的候選優勢更大，分布更集中。
 
-- **$T=1$:** Leave the original logits and their softmax distribution unchanged.
+- **$T=1$**：原始 logit 與 softmax 分布維持不變。
 
-- **High temperature, $T>1$:** Reduce logit differences, giving trailing candidates more probability and flattening the distribution. A finite temperature does not necessarily make it uniform.
+- **高溫，$T>1$**：縮小 logit 的差異，讓落後的候選得到更多機率，分布更平坦。溫度只要是有限值，分布就不一定會變成均勻。
 
-**Temperature changes the size of the leader's advantage; it does not change which candidate ranks first.**
+**溫度改變的是領先者優勢的大小，不會改變哪個候選排第一。**
 
-> Greedy decoding picks the winner; sampling draws a lottery ticket. Top-k and top-p set the entry rules; temperature adjusts the lottery weights.
+> 貪婪解碼直接選出冠軍；取樣則像抽籤。top-k 與 top-p 訂定參賽資格；溫度調整中籤的權重。
 
-### 2.5 Append to the context and predict again
+### 2.5 接到上下文後面，再預測一次
 
-Suppose we selected `begin`. The next round uses:
+假設我們選了 `begin`。下一輪使用的是：
 
 > The class was about to begin
 
-It predicts the next token again. If the selected token is a period, we obtain:
+模型再次預測下一個 token。如果選出的 token 是句點，就得到：
 
 > The class was about to begin.
 
-The generation loop is:
+生成迴圈是：
 
 ```text
-Current context
+目前的上下文
     ↓
-Model computes logits
+模型計算 logit
     ↓
-Convert to a probability distribution
+轉成機率分布
     ↓
-Select the next token
+選出下一個 token
     ↓
-Append the token to the context
+把 token 接到上下文後面
     ↓
-Continue predicting
+繼續預測
 ```
 
-Generation stops at an end token, a stopping condition, or a length limit. See [Hugging Face: GenerationConfig](https://huggingface.co/docs/transformers/main_classes/text_generation#transformers.GenerationConfig).
+遇到結束 token、停止條件或長度上限時，生成就會停止。請見 [Hugging Face: GenerationConfig](https://huggingface.co/docs/transformers/main_classes/text_generation#transformers.GenerationConfig)。
 
-**During inference, the context changes, but ordinary generation does not update model parameters.**
+**推論期間，上下文會改變，但一般生成不會更新模型參數。**
 
-## 3. Training: where do those probabilities come from?
+<a id="3-training-where-do-those-probabilities-come-from"></a>
 
-The next question is:
+## 3. 訓練：那些機率從哪裡來？
 
-> Why does the model assign a higher probability to start?
+接下來的問題是：
 
-Training does not directly set a probability to a specified number. Instead:
+> 為什麼模型給 start 較高的機率？
 
-1. Compute predictions using the current parameters.
+訓練不會直接把某個機率設成指定的數字，而是：
 
-2. Calculate a loss using the target from the data.
+1. 用目前的參數計算預測。
 
-3. Use backpropagation to compute gradients.
+2. 用資料中的目標計算損失。
 
-4. Update the parameters using those gradients.
+3. 用反向傳播計算梯度。
 
-The probabilities change when we recompute them with the updated parameters. The small model below lets us work through this by hand.
+4. 用這些梯度更新參數。
 
-### 3.1 How do we turn source text into training examples?
+用更新後的參數重新計算時，機率就會改變。下面的小模型讓我們可以親手算一遍。
 
-Use the same sentence, assuming each word is one token:
+### 3.1 如何把原始文字變成訓練範例？
+
+使用同一個句子，並假設每個單字都是一個 token：
 
 ```text
-Source text: The class was about to start
+原始文字：The class was about to start
 
-Input position   1       2       3       4       5
-Input token      The     class   was     about   to
-Target token     class   was     about   to      start
+輸入位置         1       2       3       4       5
+輸入 token       The     class   was     about   to
+目標 token       class   was     about   to      start
 ```
 
-At each position, the task is to predict the following token:
+每個位置的任務，都是預測接下來的 token：
 
-| Prefix available to the model at that position | Target token |
+| 該位置上模型可用的前綴 | 目標 token |
 |---|---|
 | The | class |
 | The class | was |
@@ -252,9 +256,9 @@ At each position, the task is to predict the following token:
 | The class was about | to |
 | The class was about to | start |
 
-### 3.2 If the text is all there, can the model peek ahead?
+### 3.2 文字全都在那裡，模型能不能偷看後面？
 
-The key is the **causal mask**. A whole input sequence can be processed together, but self-attention at each position can use only that position and earlier tokens. In this matrix, rows are the positions being processed, and columns are the input positions they may attend to:
+關鍵在於**因果遮罩（causal mask）**。整段輸入序列可以一起處理，但每個位置的自注意力只能使用該位置與更早的 token。在這個矩陣中，列是正在處理的位置，欄是可以關注的輸入位置：
 
 ```text
            The  class  was  about  to
@@ -265,30 +269,30 @@ about       ✓     ✓     ✓     ✓    ×
 to          ✓     ✓     ✓     ✓    ✓
 ```
 
-### 3.3 Training and generation: known prefixes or your own continuation?
+### 3.3 訓練與生成：用已知的前綴，還是自己接續的內容？
 
-**During training**, we use the correct prefixes from the data, often called teacher forcing. Because the inputs at all positions are known, a Transformer can compute predictions for multiple positions in parallel in one forward pass, while still respecting the causal mask. Losses from valid positions can be aggregated before the backward pass and parameter update; we do not have to update after every predicted position.
+**訓練時**，我們使用資料中的正確前綴，這通常稱為 teacher forcing。因為所有位置的輸入都已知，Transformer 可以在一次前向傳播中平行計算多個位置的預測，同時仍遵守因果遮罩。可以先把各個有效位置的損失彙總起來，再做反向傳播與參數更新；不必每預測一個位置就更新一次。
 
-**During generation**, future content is unknown. We must first select a token, append it to the context, and predict again. Training therefore usually uses prefixes from the data, whereas generation encounters its own earlier outputs. See [Hugging Face: Generation strategies](https://huggingface.co/docs/transformers/generation_strategies).
+**生成時**，未來的內容是未知的。我們必須先選出一個 token，把它接到上下文後面，再繼續預測。因此，訓練通常使用資料中的前綴，生成時面對的則是模型自己先前的輸出。請見 [Hugging Face: Generation strategies](https://huggingface.co/docs/transformers/generation_strategies)。
 
-Next, reduce the candidates to start and end, and calculate a parameter update by hand.
+接著，我們把候選縮減為 start 與 end，親手計算一次參數更新。
 
-### 3.4 Define the input, target, and model
+### 3.4 定義輸入、目標與模型
 
-Our example is:
+我們的例子是：
 
-- Input: `The class was about to`
+- 輸入：`The class was about to`
 
-- Next token: `start`
+- 下一個 token：`start`
 
-For simplicity, assume only two candidates, start and end. Represent the target as a one-hot vector:
+為了簡化，假設只有 start 與 end 兩個候選，並用 one-hot 向量表示目標：
 
-| Candidate | Target value $y_i$ |
+| 候選 | 目標值 $y_i$ |
 |---|---|
 | start | 1 |
 | end | 0 |
 
-Suppose the context has already been converted into a fixed feature $x=2$, followed by this small network:
+假設上下文已經轉成固定的特徵 $x=2$，後面接著這個小型網路：
 
 $$
 a=wx
@@ -302,29 +306,31 @@ $$
 z_{\text{start}}=uh,\qquad z_{\text{end}}=0
 $$
 
-Here:
+其中：
 
-- $w$ and $u$ are trainable weights.
+- $w$ 與 $u$ 是可訓練的權重。
 
-- $a$ is the weighted input.
+- $a$ 是加權後的輸入。
 
-- $h$ is an intermediate feature.
+- $h$ 是中間特徵。
 
-- $z$ denotes the output scores.
+- $z$ 表示輸出分數。
 
-- $\operatorname{ReLU}(a)=\max(0,a)$.
+- $\operatorname{ReLU}(a)=\max(0,a)$。
 
-Initialize:
+初始值設為：
 
 $$
 w=0.5,\qquad u=0
 $$
 
-Here $x$ is a simplified context feature, not a token ID. The score for end is deliberately fixed at 0. This small network illustrates training mechanics; it is not a Transformer implementation.
+這裡的 $x$ 是簡化的上下文特徵，不是 token ID。end 的分數則刻意固定為 0。這個小型網路用來說明訓練機制，不是 Transformer 的實作。
 
-## 4. Forward: compute the current prediction
+<a id="4-forward-compute-the-current-prediction"></a>
 
-First compute the intermediate feature:
+## 4. 前向：計算目前的預測
+
+先計算中間特徵：
 
 $$
 a=0.5\times2=1
@@ -334,7 +340,7 @@ $$
 h=\operatorname{ReLU}(1)=1
 $$
 
-Then compute the logits:
+再計算 logit：
 
 $$
 z_{\text{start}}=0\times1=0
@@ -344,23 +350,23 @@ $$
 z_{\text{end}}=0
 $$
 
-Applying softmax:
+套用 softmax：
 
 $$
 p_{\text{start}}=\frac{e^0}{e^0+e^0}=0.5
 $$
 
-Both candidates therefore have probability 50%. **Training does not need to sample a token first; this probability distribution is enough to calculate the loss.**
+因此兩個候選的機率都是 50%。**訓練不需要先取樣出一個 token；有這個機率分布，就足以計算損失。**
 
-## 5. Loss: evaluate the prediction against the target
+## 5. 損失：對照目標評估預測
 
-Use cross-entropy:
+使用交叉熵：
 
 $$
 L=-\sum_i y_i\ln p_i
 $$
 
-Because the target is start:
+因為目標是 start：
 
 $$
 L=-[1\times\ln0.5+0\times\ln0.5]
@@ -370,45 +376,45 @@ $$
 L=-\ln0.5\approx0.6931
 $$
 
-The one-hot target acts like a switch, retaining only the target token's negative log-probability. For this example, a higher probability for start means a lower loss; a lower probability means a higher loss.
+one-hot 目標就像開關，只留下目標 token 的負對數機率。在這個例子中，start 的機率越高，損失越低；機率越低，損失越高。
 
-## 6. Backward: determine how to adjust the weights
+## 6. 反向：決定如何調整權重
 
-The loss measures how poor the current prediction is. A gradient answers:
+損失衡量目前的預測有多差。梯度回答的是：
 
-> If a parameter changes slightly, in which direction does the loss change?
+> 如果某個參數稍微改變，損失會往哪個方向變化？
 
-First distinguish three terms:
+先區分三個術語：
 
-- **Derivative:** The rate at which a function changes as a single input variable changes.
+- **導數（derivative）**：單一輸入變數改變時，函數的變化率。
 
-- **Partial derivative:** The effect of changing one variable while holding the others fixed.
+- **偏導數（partial derivative）**：其他變數固定不變時，改變其中一個變數的影響。
 
-- **Gradient:** A vector of partial derivatives.
+- **梯度（gradient）**：由偏導數組成的向量。
 
-Backpropagation follows the computation paths backward and uses the chain rule to calculate these gradients. See [Karpathy, building micrograd, 38:40](https://www.youtube.com/watch?v=VMj-3S1tku0&t=2320s).
+反向傳播沿著計算路徑往回走，用連鎖律計算這些梯度。請見 [Karpathy, building micrograd, 38:40](https://www.youtube.com/watch?v=VMj-3S1tku0&t=2320s)。
 
-### 6.1 Start with the gradient of loss with respect to the logit
+### 6.1 從損失對 logit 的梯度開始
 
-For brevity, write:
+為了簡潔，寫成：
 
 $$
 z=z_{\text{start}},\qquad p=p_{\text{start}}
 $$
 
-Because the score for end is fixed at 0:
+因為 end 的分數固定為 0：
 
 $$
 p=\frac{e^z}{e^z+1},\qquad L=-\ln p
 $$
 
-First, differentiate the loss with respect to the probability:
+第一步，求損失對機率的導數：
 
 $$
 \frac{\partial L}{\partial p}=-\frac{1}{p}=-2
 $$
 
-Second, differentiate the probability with respect to the score. Apply the quotient rule to $p=\frac{e^z}{e^z+1}$: derivative of numerator × denominator, minus numerator × derivative of denominator, all divided by the squared denominator:
+第二步，求機率對分數的導數。對 $p=\frac{e^z}{e^z+1}$ 套用商法則：分子的導數 × 分母，減去分子 × 分母的導數，再全部除以分母的平方：
 
 $$
 \frac{\partial p}{\partial z}
@@ -416,7 +422,7 @@ $$
 =\frac{e^z}{(e^z+1)^2}
 $$
 
-Since $p=\frac{e^z}{e^z+1}$ and $1-p=\frac{1}{e^z+1}$, rewrite this as:
+因為 $p=\frac{e^z}{e^z+1}$，且 $1-p=\frac{1}{e^z+1}$，可以改寫成：
 
 $$
 \frac{\partial p}{\partial z}
@@ -424,64 +430,64 @@ $$
 =p(1-p)
 $$
 
-In this round, $p=0.5$, so:
+這一輪的 $p=0.5$，所以：
 
 $$
 \frac{\partial p}{\partial z}=0.5(1-0.5)=0.25
 $$
 
-Multiply using the chain rule:
+用連鎖律相乘：
 
 $$
 \frac{\partial L}{\partial z}=\frac{\partial L}{\partial p}\frac{\partial p}{\partial z}=(-2)\times0.25=-0.5
 $$
 
-The negative sign means that, locally, increasing the score for start decreases the loss.
+負號表示在局部範圍內，提高 start 的分數會讓損失下降。
 
-### 6.2 Propagate the gradient back to $u$ and $h$
+### 6.2 把梯度傳回 $u$ 與 $h$
 
-Because $z=uh$:
+因為 $z=uh$：
 
 $$
 \frac{\partial L}{\partial u}=\frac{\partial L}{\partial z}\frac{\partial z}{\partial u}=(-0.5)\times h=-0.5
 $$
 
-And:
+而且：
 
 $$
 \frac{\partial L}{\partial h}=\frac{\partial L}{\partial z}\frac{\partial z}{\partial h}=(-0.5)\times u=0
 $$
 
-Notice that $h$ has value 1 but gradient 0. Because $u=0$, a change to $h$ is still multiplied by 0 and cannot affect the output score.
+注意，$h$ 的值是 1，但梯度是 0。因為 $u=0$，$h$ 的變化仍會乘以 0，無法影響輸出分數。
 
-### 6.3 Pass through ReLU and back to $w$
+### 6.3 通過 ReLU，回到 $w$
 
-Because $a=wx=1>0$, ReLU's derivative here is 1.
+因為 $a=wx=1>0$，ReLU 在這裡的導數是 1。
 
-Also:
+此外：
 
 $$
 \frac{\partial a}{\partial w}=x=2
 $$
 
-Therefore:
+因此：
 
 $$
 \frac{\partial L}{\partial w}=\frac{\partial L}{\partial h}\frac{\partial h}{\partial a}\frac{\partial a}{\partial w}=0\times1\times2=0
 $$
 
-**In this round, $w$ has zero gradient because $u=0$, not because ReLU blocks the gradient.**
+**這一輪 $w$ 的梯度為零，是因為 $u=0$，不是因為 ReLU 擋住了梯度。**
 
-### 6.4 What is the chain rule doing?
+### 6.4 連鎖律在做什麼？
 
-The full path is:
+完整的路徑是：
 
 ```text
-Forward:  w → a → h → z → p → L
-Backward: L → p → z → h → a → w
+前向：w → a → h → z → p → L
+反向：L → p → z → h → a → w
 ```
 
-To calculate the gradient for $w$, multiply the local derivatives along the path:
+要計算 $w$ 的梯度，就把沿途的局部導數相乘：
 
 $$
 \frac{\partial L}{\partial w}=\frac{\partial L}{\partial p}\frac{\partial p}{\partial z}\frac{\partial z}{\partial h}\frac{\partial h}{\partial a}\frac{\partial a}{\partial w}
@@ -491,17 +497,17 @@ $$
 =(-2)\times0.25\times0\times1\times2=0
 $$
 
-> Walk backward, multiplying by each local derivative. If one variable affects the loss through multiple paths, add the contributions from those paths.
+> 往回走，每一步都乘上局部導數。如果某個變數經由多條路徑影響損失，就把各條路徑的貢獻相加。
 
-## 7. Update: actually change the weights
+## 7. 更新：真正改變權重
 
-Only after computing the gradients do we update the parameters. Here we use basic gradient descent:
+算出梯度之後，我們才更新參數。這裡使用基本的梯度下降：
 
 $$
 \theta'=\theta-\eta\frac{\partial L}{\partial\theta}
 $$
 
-The learning rate $\eta$ controls the update size. Set $\eta=0.5$:
+學習率 $\eta$ 控制更新的幅度。設 $\eta=0.5$：
 
 $$
 u'=0-0.5(-0.5)=0.25
@@ -511,11 +517,11 @@ $$
 w'=0.5-0.5(0)=0.5
 $$
 
-Only $u$ changes in this round. **Calculate all gradients for a round using the parameters before the update. Do not update one parameter and then use its new value to calculate the remaining gradients.**
+這一輪只有 $u$ 改變。**同一輪的所有梯度，都要用更新前的參數計算。不要先更新某個參數，再用它的新值去算其餘的梯度。**
 
-## 8. Forward again: check whether the prediction improved
+## 8. 再次前向：檢查預測是否改善
 
-Recompute with the updated parameters:
+用更新後的參數重新計算：
 
 $$
 h'=\operatorname{ReLU}(0.5\times2)=1
@@ -525,35 +531,35 @@ $$
 z'_{\text{start}}=0.25\times1=0.25
 $$
 
-The new probability is:
+新的機率是：
 
 $$
 p'_{\text{start}}=\frac{e^{0.25}}{e^{0.25}+e^0}\approx0.5622
 $$
 
-The new loss is:
+新的損失是：
 
 $$
 L'=-\ln p'_{\text{start}}\approx0.5759
 $$
 
-| Quantity | Before update | After update |
+| 數值 | 更新前 | 更新後 |
 |---|---|---|
 | $u$ | 0 | 0.25 |
 | $w$ | 0.5 | 0.5 |
-| Logit for start | 0 | 0.25 |
-| Probability of start | 50% | About 56.22% |
-| Loss | About 0.6931 | About 0.5759 |
+| start 的 logit | 0 | 0.25 |
+| start 的機率 | 50% | 約 56.22% |
+| 損失 | 約 0.6931 | 約 0.5759 |
 
-The model's prediction on this example improved. In the next round, $u$ is no longer 0, so a gradient may reach $w$ as well.
+模型對這個範例的預測改善了。到了下一輪，$u$ 不再是 0，所以梯度也可能傳到 $w$。
 
-### 8.1 A second training round: the earlier weight starts learning too
+### 8.1 第二輪訓練：前面的權重也開始學習
 
-Use the same example, model, and learning rate $\eta=0.5$. Everything below is a hand calculation for this teaching model, not experimental data from the course. Subscripts count updates: initially $u_0=0$ and $w_0=0.5$; after the first update, $u_1=0.25$ and $w_1=0.5$. Keep extra precision during calculation and round only for display.
+使用同樣的範例、模型與學習率 $\eta=0.5$。以下全都是這個教學模型的手算結果，不是課程的實驗資料。下標表示更新次數：一開始 $u_0=0$、$w_0=0.5$；第一次更新後，$u_1=0.25$、$w_1=0.5$。計算過程保留較多位數，只在顯示時四捨五入。
 
-#### Step 1. Forward: start with the weights from the first update
+#### 步驟 1. 前向：從第一次更新後的權重開始
 
-The previous section's new forward pass is also the forward pass needed to compute gradients for the second round:
+前一節最後那次前向傳播，也就是計算第二輪梯度所需的前向傳播：
 
 $$
 a_1=w_1x=0.5\times2=1,\qquad h_1=\operatorname{ReLU}(a_1)=1
@@ -567,35 +573,35 @@ $$
 L_1=-\ln p_1\approx0.5759394
 $$
 
-#### Step 2. Backward: this time, the gradient passes through a nonzero u
+#### 步驟 2. 反向：這次梯度會通過非零的 u
 
-Apply the same chain rule, with start still the target:
+套用同樣的連鎖律，目標仍是 start：
 
 $$
 \frac{\partial L_1}{\partial z_1}=\left(-\frac{1}{p_1}\right)p_1(1-p_1)=p_1-1\approx-0.4378235
 $$
 
-Propagate to the output weight:
+傳到輸出權重：
 
 $$
 \frac{\partial L_1}{\partial u_1}=(p_1-1)h_1\approx-0.4378235
 $$
 
-Propagate to the intermediate feature:
+傳到中間特徵：
 
 $$
 \frac{\partial L_1}{\partial h_1}=(p_1-1)u_1\approx-0.1094559
 $$
 
-Because $a_1>0$, ReLU's local derivative is still 1:
+因為 $a_1>0$，ReLU 的局部導數仍是 1：
 
 $$
 \frac{\partial L_1}{\partial w_1}=\frac{\partial L_1}{\partial h_1}\times1\times x\approx-0.1094559\times2\approx-0.2189117
 $$
 
-**This time, $w$ has a nonzero gradient.** In the first round, $u_0=0$ made the gradient to the earlier part of the network zero. In the second round, $u_1=0.25$ allows the loss's dependence on the intermediate feature to propagate back to the earlier weight.
+**這次 $w$ 的梯度不是零。** 第一輪的 $u_0=0$ 讓傳到網路前段的梯度變成零。第二輪的 $u_1=0.25$，則讓損失對中間特徵的依賴能傳回前面的權重。
 
-#### Step 3. Update: calculate gradients with the same old weights, then update both
+#### 步驟 3. 更新：用同一組舊權重算出梯度，再更新兩者
 
 $$
 u_2=u_1-\eta\frac{\partial L_1}{\partial u_1}\approx0.25-0.5(-0.4378235)\approx0.4689117
@@ -605,9 +611,9 @@ $$
 w_2=w_1-\eta\frac{\partial L_1}{\partial w_1}\approx0.5-0.5(-0.2189117)\approx0.6094559
 $$
 
-Do not update $u$ first and then use $u_2$ to calculate this round's gradient for $w$. Both updates must use gradients calculated before either parameter changes.
+不要先更新 $u$，再用 $u_2$ 計算這一輪 $w$ 的梯度。兩次更新都必須使用任何參數改變之前算好的梯度。
 
-#### Step 4. Forward again: verify the second round's result
+#### 步驟 4. 再次前向：驗證第二輪的結果
 
 $$
 h_2=\operatorname{ReLU}(w_2x)\approx1.2189117
@@ -621,31 +627,31 @@ $$
 p_2=\frac{e^{z_2}}{e^{z_2}+1}\approx0.6391,\qquad L_2=-\ln p_2\approx0.4477
 $$
 
-| Quantity | Initial | After first update | After second update |
+| 數值 | 初始 | 第一次更新後 | 第二次更新後 |
 |---|---|---|---|
-| Weight $u$ | 0 | 0.25 | About 0.4689 |
-| Weight $w$ | 0.5 | 0.5 | About 0.6095 |
-| Intermediate feature $h$ | 1 | 1 | About 1.2189 |
-| Logit for start | 0 | 0.25 | About 0.5716 |
-| Probability of start | 50% | About 56.22% | About 63.91% |
-| Loss | About 0.6931 | About 0.5759 | About 0.4477 |
+| 權重 $u$ | 0 | 0.25 | 約 0.4689 |
+| 權重 $w$ | 0.5 | 0.5 | 約 0.6095 |
+| 中間特徵 $h$ | 1 | 1 | 約 1.2189 |
+| start 的 logit | 0 | 0.25 | 約 0.5716 |
+| start 的機率 | 50% | 約 56.22% | 約 63.91% |
+| 損失 | 約 0.6931 | 約 0.5759 | 約 0.4477 |
 
-**In the second round, both the output weight $u$ and the weight $w$ that produces the intermediate feature change.** This illustrates how backpropagation lets parameters in earlier layers learn, provided the local derivatives along the computation path allow a gradient through. Both rounds still use just one example. A lower loss on this example does not establish generalization to other sentences, and gradient descent does not guarantee a loss decrease on every step.
+**在第二輪中，輸出權重 $u$ 與產生中間特徵的權重 $w$ 都改變了。** 這說明只要計算路徑上的局部導數能讓梯度通過，反向傳播就能讓前面各層的參數學習。兩輪用的仍然只是同一個範例。這個範例的損失降低，不能證明模型能泛化到其他句子；梯度下降也不保證每一步的損失都會下降。
 
-## 9. Summary
+## 9. 總結
 
-Inference:
-
-```text
-Context → Forward → Probabilities → Select token → Append to context
-```
-
-The training procedure illustrated here:
+推論：
 
 ```text
-Context + target token → Forward → Loss → Backward → Update model parameters
+上下文 → 前向 → 機率 → 選出 token → 接到上下文後面
 ```
 
-> Inference uses parameters to make predictions; training uses targets to adjust parameters.
+這裡示範的訓練程序：
 
-The model does not simply store a fixed table of next-word probabilities. In this example, the quantities we actually modify are weights. Logits and probabilities are results recomputed using the new weights.
+```text
+上下文 + 目標 token → 前向 → 損失 → 反向 → 更新模型參數
+```
+
+> 推論用參數做預測；訓練用目標調整參數。
+
+模型並不是單純存著一張固定的下一個單字機率表。在這個例子中，我們真正修改的數值是權重。logit 與機率則是用新權重重新計算出來的結果。

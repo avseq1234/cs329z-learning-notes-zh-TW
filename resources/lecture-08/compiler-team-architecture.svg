@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="500" viewBox="0 0 640 500" role="img" aria-labelledby="title description">
-  <title id="title">Separate workspaces, one shared repository</title>
-  <desc id="description">The compiler team's architecture. A shared bare Git repository, /upstream, holds the code, the task claims in current_tasks/, and progress notes in README files. Three agent containers, A, B, and C, each hold an agent and its local clone in /workspace, and each pulls from and pushes to the shared repository. Agents choose their own work. The experiment used 16 agents; 3 are shown.</desc>
+  <title id="title">各自的工作區，共享一個 repo</title>
+  <desc id="description">編譯器團隊的架構。共享的 bare Git repo /upstream 存放程式碼、current_tasks/ 中的任務認領紀錄，以及 README 檔案中的進度筆記。A、B、C 三個代理人容器各有一個代理人，以及位於 /workspace 的本機 clone；每個容器都從共享的 repo 拉取，也推送到那裡。代理人自行選擇工作。實驗使用 16 個代理人；圖中顯示 3 個。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,59 +61,59 @@
   </style>
 
   <rect class="background" width="640" height="500" rx="8"/>
-  <text class="heading" x="24" y="46">Separate workspaces, one shared repository</text>
-  <text class="sub muted" x="24" y="80">16 agents in the experiment; 3 shown.</text>
+  <text class="heading" x="24" y="46">各自的工作區，共享一個 repo</text>
+  <text class="sub muted" x="24" y="80">實驗中有 16 個代理人；圖示 3 個。</text>
   <rect class="f-blue" x="24" y="104" width="592" height="128" rx="8"/>
-  <text class="bodyb" x="320" y="134" text-anchor="middle">Shared bare Git repository · /upstream</text>
+  <text class="bodyb" x="320" y="134" text-anchor="middle">共享的 bare Git repo · /upstream</text>
   <rect class="f-neutral" x="44" y="152" width="176" height="60" rx="8"/>
-  <text class="bodyb" x="132" y="188.3" text-anchor="middle">Code</text>
+  <text class="bodyb" x="132" y="188.3" text-anchor="middle">程式碼</text>
   <rect class="f-neutral" x="232" y="152" width="176" height="60" rx="8"/>
-  <text class="bodyb" x="320" y="177.9" text-anchor="middle">Task claims</text>
+  <text class="bodyb" x="320" y="177.9" text-anchor="middle">任務認領</text>
   <text class="small muted" x="320" y="199.3" text-anchor="middle">current_tasks/</text>
   <rect class="f-neutral" x="420" y="152" width="176" height="60" rx="8"/>
-  <text class="bodyb" x="508" y="177.9" text-anchor="middle">Progress notes</text>
-  <text class="small muted" x="508" y="199.3" text-anchor="middle">README files</text>
+  <text class="bodyb" x="508" y="177.9" text-anchor="middle">進度筆記</text>
+  <text class="small muted" x="508" y="199.3" text-anchor="middle">README 檔案</text>
   <path class="connector" d="M118 234 L118 286"/>
   <path class="connector" d="M112.5 277.0 L118 286 L123.5 277.0"/>
   <path class="connector" d="M123.5 243.0 L118 234 L112.5 243.0"/>
-  <text class="small muted" x="128" y="266">pull / push</text>
+  <text class="small muted" x="128" y="266">拉取／推送</text>
   <rect class="f-neutral" x="24" y="288" width="184" height="172" rx="8"/>
-  <text class="bodyb" x="116" y="316" text-anchor="middle">Container A</text>
+  <text class="bodyb" x="116" y="316" text-anchor="middle">容器 A</text>
   <rect class="f-teal" x="40" y="332" width="152" height="44" rx="8"/>
-  <text class="bodyb" x="116" y="360.3" text-anchor="middle">Agent</text>
+  <text class="bodyb" x="116" y="360.3" text-anchor="middle">代理人</text>
   <path class="connector" d="M116 378 L116 394"/>
   <path class="connector" d="M110.5 385.0 L116 394 L121.5 385.0"/>
   <path class="connector" d="M121.5 387.0 L116 378 L110.5 387.0"/>
   <rect class="f-neutral" x="40" y="396" width="152" height="52" rx="8"/>
-  <text class="small" x="116" y="417.2" text-anchor="middle">Local clone</text>
+  <text class="small" x="116" y="417.2" text-anchor="middle">本機 clone</text>
   <text class="small" x="116" y="438" text-anchor="middle">/workspace</text>
   <path class="connector" d="M322 234 L322 286"/>
   <path class="connector" d="M316.5 277.0 L322 286 L327.5 277.0"/>
   <path class="connector" d="M327.5 243.0 L322 234 L316.5 243.0"/>
-  <text class="small muted" x="332" y="266">pull / push</text>
+  <text class="small muted" x="332" y="266">拉取／推送</text>
   <rect class="f-neutral" x="228" y="288" width="184" height="172" rx="8"/>
-  <text class="bodyb" x="320" y="316" text-anchor="middle">Container B</text>
+  <text class="bodyb" x="320" y="316" text-anchor="middle">容器 B</text>
   <rect class="f-teal" x="244" y="332" width="152" height="44" rx="8"/>
-  <text class="bodyb" x="320" y="360.3" text-anchor="middle">Agent</text>
+  <text class="bodyb" x="320" y="360.3" text-anchor="middle">代理人</text>
   <path class="connector" d="M320 378 L320 394"/>
   <path class="connector" d="M314.5 385.0 L320 394 L325.5 385.0"/>
   <path class="connector" d="M325.5 387.0 L320 378 L314.5 387.0"/>
   <rect class="f-neutral" x="244" y="396" width="152" height="52" rx="8"/>
-  <text class="small" x="320" y="417.2" text-anchor="middle">Local clone</text>
+  <text class="small" x="320" y="417.2" text-anchor="middle">本機 clone</text>
   <text class="small" x="320" y="438" text-anchor="middle">/workspace</text>
   <path class="connector" d="M526 234 L526 286"/>
   <path class="connector" d="M520.5 277.0 L526 286 L531.5 277.0"/>
   <path class="connector" d="M531.5 243.0 L526 234 L520.5 243.0"/>
-  <text class="small muted" x="536" y="266">pull / push</text>
+  <text class="small muted" x="536" y="266">拉取／推送</text>
   <rect class="f-neutral" x="432" y="288" width="184" height="172" rx="8"/>
-  <text class="bodyb" x="524" y="316" text-anchor="middle">Container C</text>
+  <text class="bodyb" x="524" y="316" text-anchor="middle">容器 C</text>
   <rect class="f-teal" x="448" y="332" width="152" height="44" rx="8"/>
-  <text class="bodyb" x="524" y="360.3" text-anchor="middle">Agent</text>
+  <text class="bodyb" x="524" y="360.3" text-anchor="middle">代理人</text>
   <path class="connector" d="M524 378 L524 394"/>
   <path class="connector" d="M518.5 385.0 L524 394 L529.5 385.0"/>
   <path class="connector" d="M529.5 387.0 L524 378 L518.5 387.0"/>
   <rect class="f-neutral" x="448" y="396" width="152" height="52" rx="8"/>
-  <text class="small" x="524" y="417.2" text-anchor="middle">Local clone</text>
+  <text class="small" x="524" y="417.2" text-anchor="middle">本機 clone</text>
   <text class="small" x="524" y="438" text-anchor="middle">/workspace</text>
-  <text class="small muted" x="320" y="488" text-anchor="middle">Agents choose their own work.</text>
+  <text class="small muted" x="320" y="488" text-anchor="middle">代理人自行選擇工作。</text>
 </svg>

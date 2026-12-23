@@ -1,127 +1,127 @@
-# From screenshot specs to a UAT bottleneck in a two-person team
+# 兩人團隊從截圖規格走到 UAT 瓶頸
 
-**Contributor:** [@samantha-yu-chen](https://github.com/samantha-yu-chen)
+**貢獻者：** [@samantha-yu-chen](https://github.com/samantha-yu-chen)
 
-**Source type:** Firsthand account of an in-progress project and its harness workflow.
+**來源類型：** 一個進行中專案及其 harness 工作流程的第一手紀錄。
 
-**Evidence basis:** My account of reaching an MVP in one month with a coding-agent harness and what happened as we shipped more. It includes our observation that user acceptance testing (UAT) took more of our time than build or redesign, and the 31 issues the team filed in the first three days of UAT, 24 of them on day 1, with the kind each tester chose when filing. The project is anonymized; feature names and internal tooling details are withheld. The scope figures (feature flags, journeys, and roughly 900 TypeScript modules excluding tests) come from the prototype repository; the module graph behind them is not published. The harness itself is out of scope. We did not record time by stage for this account.
+**證據依據：** 我對於用程式開發代理人 harness（代理人執行框架）在一個月內做出 MVP，以及交付更多功能後發生什麼事的紀錄。其中包括我們的觀察：使用者驗收測試（UAT）花掉的時間比建置或重新設計更多；也包括團隊在 UAT 前三天提出的 31 個 issue，其中 24 個在第 1 天提出，類別由各測試者提出時自行選擇。專案已匿名處理，功能名稱和內部工具細節不公開。規模數字（feature flag、旅程，以及不含測試約 900 個 TypeScript 模組）來自原型 repo；背後的模組關係圖並未公開。harness 本身不在討論範圍內。我們沒有為這份紀錄記下各階段花費的時間。
 
-**Course connections:** [Lecture 8: Message boards and development artifacts](../lectures/08-multi-agent-systems.md#message-boards-publish-information-for-other-agents-to-consume) ; [Lecture 10: Specification → Evaluation](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#specification--evaluation) and [Verifiers](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#verifiers).
+**課程連結：** [第 8 講：留言板與開發產物](../lectures/08-multi-agent-systems.md#message-boards-publish-information-for-other-agents-to-consume)；[第 10 講：規格 → 評估](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#specification--evaluation)與[驗證器](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#verifiers)。
 
-## Case and context
+## 案例與背景
 
-There are two of us building a new product. My teammate represents the business side and brings design expertise. I am the engineer. We had a month to get an MVP ready. The MVP is an end-to-end product, not a demo of one screen: at least 10 features, each behind its own feature flag, at least 20 journeys across them, and roughly 900 modules. A module here is one TypeScript code file, not counting tests. The largest feature alone has more than 300, and I keep a graph of how the modules depend on each other.
+我們兩個人一起打造一個新產品。我的隊友代表業務端，並具備設計專長；我是工程師。我們有一個月的時間準備好 MVP。這個 MVP 是端對端的產品，不是單一畫面的示範：至少有 10 項功能，每項都有自己的 feature flag；橫跨這些功能至少有 20 段旅程，約 900 個模組。這裡的模組是指一個 TypeScript 程式碼檔案，不含測試。光是最大的一項功能就有超過 300 個模組，我也維護一張圖，記錄模組之間的相依關係。
 
-We built it with a harness we defined ourselves. This note is not about that harness's internals. It is about how the two of us organized the work around it: what we handed over, how we knew where the work was, and where the time went. The design system was evolving alongside the product. Our collaboration problem was how to get a working journey into UAT quickly while keeping the screens close to the design and the implementation aligned with the shared components.
+我們用自己定義的 harness 來建置。本筆記談的不是 harness 內部，而是我們兩人如何安排周邊的工作：交接了什麼、如何知道工作進行到哪裡，以及時間花在哪裡。設計系統與產品同時演進。我們的協作問題是：如何讓一段可用的旅程快速進入 UAT，同時讓畫面貼近設計，實作也與共用元件保持一致。
 
-I think of this pairing as a two-person version of forward-deployed engineering. When a finance or marketing team needs to automate a workflow, for example, one person knows the business process and can confirm how it should work. The other understands the systems involved and can build and integrate the automation. In our project, my teammate brought the business and design knowledge, and I worked with the harness to build the product.
+我把這種搭檔方式看成兩人版的前線部署工程（forward-deployed engineering）。舉例來說，財務或行銷團隊需要把某個工作流程自動化時，一個人了解業務流程，能確認應該如何運作；另一個人了解相關系統，能建置並整合自動化。在我們的專案中，隊友帶來業務與設計知識，我則與 harness 一起打造產品。
 
-We use a **journey** as the unit of the spec. A journey is an end-to-end workflow a user needs to complete. It can correspond to a feature and can span several screens or modules. The harness breaks that journey into tickets for implementation. This lets us describe the work in terms the business user can review while giving the builder a way to divide it up.
+我們以**旅程**（journey）作為規格的單位。旅程是使用者需要完成的一段端對端工作流程。它可以對應到一項功能，也可以橫跨好幾個畫面或模組。harness 會把旅程拆成實作用的工單。這讓我們能以業務使用者看得懂、審得了的方式描述工作，同時也給建置者一種拆分工作的方法。
 
-In this note, the **spec PR** is the agreed answer to "what should this journey look like and do, and why?" before any code exists. It is a package rather than one document. My business-side teammate, who is also our designer, prepares all of it:
+在本筆記中，**規格 PR** 是在任何程式碼存在之前，大家對「這段旅程應該長什麼樣子、做什麼、為什麼？」所同意的答案。它是一整包內容，而不是單一文件。全部由我的業務端隊友準備，她同時也是我們的設計師：
 
-- **Reference screenshots, one per component.** A single journey's spec PR can hold 40 to 50 of them.
-- **Design artifacts:**
-  - a **Storybook**: a catalogue that renders each UI component on its own, in each of its states, so people and the builder can see and try a component outside the full product;
-  - a **journey map**: the user's experience across the journey, stage by stage, including what they are trying to do and where it gets hard;
-  - a **user flow**: the screens and decisions a user moves through, and the transitions between them;
-  - a **service blueprint**: the journey with the business processes and systems behind each step.
-- **Written specs**, each a separate Markdown file:
-  - the **journey**: the steps a user takes and how the product should respond at each step;
-  - a **PRD** (product requirements document): what the product must do and why;
-  - a **PR-FAQ**, a working-backwards press release with frequently asked questions: the outcome the customer should get and the questions it raises;
-  - the **business context**: the process, rules, and constraints on the business side that the product has to fit.
+- **參考截圖，每個元件一張。** 單一旅程的規格 PR 可以有 40 到 50 張。
+- **設計產物：**
+  - **Storybook**：一份目錄，把每個 UI 元件在各種狀態下單獨呈現，讓人和建置者能在完整產品之外查看、試用元件；
+  - **旅程圖（journey map）**：使用者在整段旅程各階段的體驗，包括想做什麼，以及在哪裡會遇到困難；
+  - **使用者流程（user flow）**：使用者經過的畫面與決定，以及它們之間的轉換；
+  - **服務藍圖（service blueprint）**：整段旅程，以及每一步背後的業務流程與系統。
+- **書面規格**，每份都是獨立的 Markdown 檔案：
+  - **旅程**：使用者採取的步驟，以及產品在每一步應如何回應；
+  - **PRD**（產品需求文件）：產品必須做什麼，以及為什麼；
+  - **PR-FAQ**，也就是從結果倒推的新聞稿加上常見問題：客戶應該得到的成果，以及由此引出的問題；
+  - **業務背景**：產品必須配合的業務端流程、規則和限制。
 
-The **visual contract** is the visual part of this package: the screenshots, the Storybook, and the flows and maps that say how the components connect into a journey. The written specs and the service blueprint carry business intent and process that a picture of a screen cannot. The build later produces a separate **implementation PR**, which is what we compare against the spec PR.
+**視覺契約**（visual contract）是這包內容中的視覺部分：截圖、Storybook，以及說明元件如何串成旅程的流程與旅程圖。書面規格和服務藍圖則承載了畫面圖片無法表達的業務意圖與流程。之後的建置會產生另一個**實作 PR**，我們會拿它與規格 PR 比對。
 
-## Approach and evidence
+## 做法與證據
 
-### The business user and engineer agree on the visual contract before the build
+### 業務使用者與工程師在建置前先同意視覺契約
 
-In our case, my business-side teammate prepares the look and feel of the relevant components, and we agree on it as a team before I hand the journey to the build agent. We capture the expected appearance with a reference screenshot for each component and record them in the repository alongside the written specs. The **spec PR is the source of truth for the first implementation**. The builder uses each screenshot as a reference for recreating that component pixel by pixel. The written journey tells the builder how the user moves through the screens those components make up and how the product should respond at each step.
+在我們的案例中，業務端隊友準備相關元件的外觀與質感，我們以團隊身分達成共識後，我才把旅程交給建置代理人。我們用每個元件的參考截圖記下預期外觀，與書面規格一起存放在 repo 中。**規格 PR 是第一次實作的唯一依據**。建置者以每張截圖為參考，逐像素重現該元件。書面旅程則告訴建置者，使用者如何在這些元件組成的畫面之間移動，以及產品在每一步應如何回應。
 
-The design system develops alongside the journeys. The expected look and feel has to be clear enough for the builder to work from, even while shared components are still evolving. We can discuss a proposed experience by pointing to the same images and steps, and I can give the builder that same reference.
+設計系統與旅程同步發展。即使共用元件仍在演進，預期的外觀與質感也必須清楚到足以讓建置者照著做。我們可以指著同樣的圖片和步驟討論提議的體驗，我也可以把同一份參考交給建置者。
 
-### The engineer hands off the journey and the harness makes progress visible
+### 工程師交接旅程，harness 讓進度看得見
 
-Once the spec PR is merged, I give the journey to the lead agent in our harness. From my side, this is a one-shot prompt. I hand over the whole journey in one instruction. The lead agent then uses our workflow to break the journey into tickets and coordinate the build against the contract.
+規格 PR 合併之後，我把旅程交給 harness 中的主導代理人。從我這邊看，這是一次完成的提示詞：我用一條指令交接整段旅程。接著，主導代理人依照我們的工作流程，把旅程拆成工單，並依契約協調建置。
 
-A Slack app integrated with the harness posts to our shared team channel at two points. The app only notifies; it is not a channel the agents read from or reply in.
+有一個與 harness 整合的 Slack app，會在兩個時間點向團隊共用頻道發文。這個 app 只負責通知；代理人不會在這個頻道讀取或回覆訊息。
 
-- **Task start:** when the harness starts the worktree, the app posts the task's start information and the title of the PR it will produce. That tells the team the journey has been picked up, even if only one of us started the run.
-- **Task finish:** the task finishes when it opens the implementation PR, and the app posts again. At that point we have the proposed change to inspect against the spec PR, and both of us know it is ready.
+- **任務開始：** harness 啟動 worktree 時，app 會發布任務的開始資訊，以及它將產生的 PR 標題。這讓團隊知道旅程已有人接手，即使只有我們其中一人啟動執行。
+- **任務完成：** 任務開啟實作 PR 時就算完成，app 會再次發文。這時我們有了可與規格 PR 對照檢查的變更提案，兩個人也都知道它準備好了。
 
-### Keep design one or two journeys ahead of implementation
+### 讓設計領先實作一到兩段旅程
 
-The rhythm we aim for is to keep product and design one or two journeys ahead of the build. While the harness and I implement the current journey, my teammate can design the next one or improve an upcoming spec. We work together when preparing a journey for build and when a finding from implementation or review changes the experience or a shared component. That gives us a chance to update the current spec and any upcoming journey affected by the same decision.
+我們追求的節奏，是讓產品與設計領先建置一到兩段旅程。harness 和我實作目前的旅程時，隊友可以設計下一段，或改進即將到來的規格。準備旅程進入建置時，或實作與審查中的發現會改變體驗或共用元件時，我們就一起處理。這讓我們有機會更新目前的規格，以及任何受同一決定影響的後續旅程。
 
-If one person owns product, design, and engineering, a discovery during the build can send that person back to rethink the experience, redraw it, and revise the spec before returning to implementation. With two people, there is room to resolve the current decision while keeping some of the upcoming work moving. For our zero-to-one project, that is the reason to pair a business-side owner with an engineer even when an agent does much of the build. We have no measured comparison with a solo workflow.
+如果產品、設計和工程都由一個人負責，建置中的新發現可能讓他必須回頭重新思考體驗、重畫、修訂規格，然後再回到實作。兩個人合作時，就有餘裕一邊解決目前的決定，一邊讓部分後續工作繼續前進。對我們這個從零到一的專案來說，即使大部分建置由代理人完成，這仍是讓業務端負責人與工程師搭檔的理由。我們沒有與單人工作流程的量測比較。
 
-### UAT became the bottleneck as we shipped more
+### 交付愈多，UAT 就成了瓶頸
 
-We kept the development and integration cycle short and had an MVP ready within a month of starting from zero. I could launch a journey build with one prompt once the written spec and visual contract were ready. The harness got us to a working version quickly enough to start UAT.
+我們讓開發與整合週期保持很短，從零開始一個月內就準備好 MVP。書面規格和視覺契約準備好之後，我用一個提示詞就能啟動一段旅程的建置。harness 很快就做出可以開始 UAT 的版本。
 
-As we shipped more, we spent more time in UAT than on build or redesign. The team filed **31 issues in the first three days of UAT, 24 of them on day 1**. That count is what made us stop, review how we were working, and look for a better workflow.
+隨著交付愈來愈多，我們花在 UAT 的時間超過了建置或重新設計。團隊在 **UAT 前三天提出 31 個 issue，其中 24 個在第 1 天**。這個數字讓我們停下來檢討工作方式，並尋找更好的工作流程。
 
-Everyone on the team reports UAT findings in the same format: where they were in the journey, what they did, what they saw, and what the approved spec says that step should look like. Putting the approved spec beside the finding makes the tester decide which of three kinds it is:
+團隊每個人都用相同格式回報 UAT 發現：在旅程的哪個位置、做了什麼、看到什麼，以及核准的規格說該步驟應該是什麼樣子。把核准的規格放在發現旁邊，會讓測試者判斷它屬於三種類別中的哪一種：
 
-| Kind | Meaning | Issues |
+| 類別 | 意義 | Issue 數 |
 | --- | --- | --- |
-| Does not match the spec | The build differs from what was approved. | 3 |
-| Matches the spec, should change | The build does what was approved, but it should be different. | 26 |
-| New idea | Something no journey covers yet. | 2 |
+| 不符合規格 | 建置結果與核准內容不同。 | 3 |
+| 符合規格，但應該更改 | 建置結果照核准內容做了，但應該要不同。 | 26 |
+| 新想法 | 目前沒有任何旅程涵蓋的內容。 | 2 |
 
-This is a rough classification. Each tester chose the kind when filing, with the approved spec in front of them, and we have not verified the cause of each issue since. Read that way, only 3 of the 31 reported the build missing the spec. Most reported a build that did what the spec said and still was not what we wanted once we tried it.
+這是粗略的分類。每位測試者在提出時，對照眼前的核准規格選擇類別；之後我們並沒有驗證每個 issue 的原因。這樣看來，31 個中只有 3 個回報建置沒有達到規格。大多數回報的是：建置照規格做了，但我們實際試用之後，發現那仍不是我們想要的。
 
-Our working hypothesis is that most of these 26 are about how smoothly the user's workflow runs, rather than build errors or spec errors. The spec said what each step should do but did not spell out how moving through the steps should feel, and the testers wanted a flow that felt like common sense to them. For example, one kind of behavior testers wanted to change is how the page should scroll when a chat response arrives. We think this is likely, but it is not something we have verified: we have not checked what drove each report, or whether a person building from the same spec would have made different choices. If the hypothesis holds, we see two possible reasons the agent left that judgment out, and we have not tested either:
+我們目前的假設是，這 26 個大多與使用者的工作流程是否順暢有關，而不是建置錯誤或規格錯誤。規格說明了每一步該做什麼，卻沒有說清楚一步步走下來應該是什麼感受；測試者想要的，則是讓他們覺得合乎常理的流程。例如，測試者想改變的一類行為，是聊天回應到達時頁面應該如何捲動。我們認為這很有可能，但尚未驗證：我們沒有檢查每份回報背後的原因，也沒有檢查如果由人依同一份規格建置，是否會做出不同選擇。如果假設成立，我們認為代理人之所以漏掉這種判斷，可能有兩個原因，兩者都還沒測試：
 
-- **The journeys are too big.** One journey covers a lot of interaction, and we are still not sure what size a journey should be sliced to.
-- **The tickets are not sliced finely enough.** The harness splits each journey into tickets, but not yet finely enough to leave less of that judgment to the agent.
+- **旅程太大。** 一段旅程涵蓋很多互動，我們仍不確定旅程應該切到多大。
+- **工單切得不夠細。** harness 會把每段旅程拆成工單，但還沒細到能減少交給代理人判斷的部分。
 
-The 31 issues spread across six feature areas, and two areas account for 20 of them. Some describe the same problem. Our reporting process already looks for an existing report on the same feature and step before a new one is filed, but different testers described similar problems in different words, and those still became separate issues.
+這 31 個 issue 分布在六個功能區域，其中兩個區域就占了 20 個。有些描述的是同一個問題。我們的回報流程在提出新 issue 之前，已經會先尋找同一功能、同一步驟的既有回報；但不同的測試者用不同的說法描述相似問題，結果仍成了各自獨立的 issue。
 
-So UAT was doing two jobs at once: checking the build against the spec, and finding out what the spec should have said. Both produce issues and code changes, and the second kind can be large. Counting all 31 as agent failures would overstate what the agent got wrong. As we turn the prototype into a product, the team still has to walk each complete journey and check that decisions, transitions, and outcomes feel right, not only that they match what was written.
+所以，UAT 同時在做兩件事：對照規格檢查建置結果，以及找出規格原本該寫什麼。兩者都會產生 issue 和程式碼變更，而第二種變更可能很大。如果把 31 個全都算成代理人的失敗，就誇大了代理人做錯的部分。隨著我們把原型變成產品，團隊仍然必須走完每段完整的旅程，檢查決定、轉換和結果是否合理，而不只是與寫下的內容相符。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-The screenshot gives both people and the builder a concrete reference before any implementation exists. The journey supplies behavior that a still image leaves open. Keeping them together also gives me a way to check whether separately planned tickets add up to the user workflow we agreed on.
+截圖讓人和建置者在任何實作存在之前，就有具體的參考。旅程則補上靜態圖片沒有交代的行為。把兩者放在一起，也讓我有辦法檢查：分開規劃的工單，合起來是否就是我們同意的使用者工作流程。
 
-The handoff also gives us two useful moments for coordination. The start notification answers whether a journey has been picked up. The finish notification announces the implementation PR, which tells us where to inspect what was built. How much this reduces coordination time or rework is still open.
+交接也帶來兩個有用的協調時機。開始通知回答了旅程是否有人接手。完成通知宣布實作 PR 已開啟，告訴我們到哪裡檢查建置結果。這能減少多少協調時間或重工，仍沒有答案。
 
-Screenshots per component tie the reference to the design system's building blocks, but they leave two gaps. Each component can match its screenshot while the assembled screen does not, because no single image shows how the components sit together. A Storybook has the same boundary: it shows components on their own, not the journey they appear in. And a screenshot shows what a component looks like, not whether it came from the shared library. As the design system changes, a component can match its reference while the implementation uses a one-off copy where a shared component now exists. A journey can also use the right components and still miss a step or state in the spec.
+每個元件一張截圖，把參考資料連結到設計系統的基本組件，但仍留下兩個缺口。每個元件都可能符合自己的截圖，組合起來的畫面卻不符合，因為沒有任何一張圖片顯示元件如何放在一起。Storybook 也有同樣的界線：它單獨呈現元件，而不是元件所在的旅程。另外，截圖顯示元件長什麼樣子，卻看不出它是否來自共用元件庫。隨著設計系統改變，元件可能符合參考圖，但實作用的是一次性複本，而當時其實已有共用元件。旅程也可能用對了元件，卻仍漏掉規格中的某個步驟或狀態。
 
-Forty to fifty screenshots, four design artifacts, and four written specs per journey also give the builder a lot to reconcile in one launch. When the PRD, the user flow, and a screenshot disagree, the spec PR does not say which one wins.
+每段旅程有四十到五十張截圖、四種設計產物和四份書面規格，建置者在一次啟動中也有很多內容需要彼此對齊。如果 PRD、使用者流程和截圖互相矛盾，規格 PR 並沒有說明以哪一個為準。
 
-### Questions to ask before trying this in your team
+### 在你的團隊嘗試之前可以問的問題
 
-These are suggestions drawn from this one case, not a tested method.
+這些是從單一案例得到的建議，不是經過測試的方法。
 
-- **Who owns the artifacts and the outcome?** In our team, nobody signs off alone. The team owns the spec artifacts, the build, and UAT together, and we discuss what we find. Everyone is responsible for the outcome.
-- **What is the unit of handoff?** A journey the team can walk end to end is easier to accept or reject than a ticket. The harness can still split it into tickets underneath.
-- **What does "ready to build" mean?** For us it means the spec PR is merged. The merge tells the engineer the journey can go to the harness. This covers only the first implementation. Fixes after UAT do not go through the same path, and we have not settled on a workflow for them yet.
-- **How will people know where the work is?** This is a problem we still have. With many journeys moving at once and specs changing quickly, people get lost. The Slack start and finish notifications help. Our current approach adds a product journey status artifact that shows where each journey is, but it is not a complete solution yet.
-- **What kind of issue is this?** When filing a UAT issue, mark whether the build missed the spec or the spec itself needs to change. The first points at the handoff or the checks. The second points at the design and the evidence behind it.
+- **誰負責產物與結果？** 在我們團隊中，沒有人能獨自拍板。團隊共同負責規格產物、建置和 UAT，並一起討論發現。每個人都對結果負責。
+- **交接的單位是什麼？** 團隊能從頭到尾走一遍的旅程，比工單更容易決定接受或退回。harness 仍可在底下把它拆成工單。
+- **「可以建置」是什麼意思？** 對我們來說，就是規格 PR 已合併。合併告訴工程師，這段旅程可以交給 harness。這只涵蓋第一次實作。UAT 之後的修正並不走同一條路，我們也還沒有為它們確定工作流程。
+- **大家如何知道工作進行到哪裡？** 這是我們仍未解決的問題。同時有許多旅程在進行、規格又變得很快，大家就會跟丟。Slack 的開始與完成通知有幫助。我們目前的做法是再加上一份產品旅程狀態文件，顯示每段旅程的進度，但這還不是完整的解法。
+- **這是哪一種 issue？** 提出 UAT issue 時，請標明是建置沒有達到規格，還是規格本身需要更改。前者指向交接或檢查，後者則指向設計及其背後的證據。
 
-## Course connections
+## 課程連結
 
-[Lecture 8's MetaGPT example](../lectures/08-multi-agent-systems.md#message-boards-publish-information-for-other-agents-to-consume) shows software agents passing requirements, designs, and tasks as intermediate artifacts. In our case, the two people agree on the spec PR, I hand it to the harness, and Slack makes pickup visible to both of us. [MetaGPT paper](https://arxiv.org/abs/2308.00352v7) MetaGPT's SOP assigns the product manager, architect, engineer, and QA roles to agents. In our workflow, people still hold the product, design, and acceptance roles, and the harness mostly holds the engineering role. Our UAT bottleneck sits in the QA position of that pipeline. The lecture's [classroom Q&A on how agents use the board](../lectures/08-multi-agent-systems.md#message-boards-publish-information-for-other-agents-to-consume) notes that a Slack integration can serve as a message board if agents can read and write through it. Our Slack app is a narrower case. It is a one-way notification integration: the harness announces status to people, and no agent reads the channel. Coordination between people and the harness runs through the spec PR and the implementation PR, not through the channel.
+[第 8 講的 MetaGPT 例子](../lectures/08-multi-agent-systems.md#message-boards-publish-information-for-other-agents-to-consume)展示了軟體代理人把需求、設計和任務當作中間產物傳遞。在我們的案例中，兩個人先同意規格 PR，我把它交給 harness，Slack 則讓我們兩人都看得到工作已被接手。[MetaGPT 論文](https://arxiv.org/abs/2308.00352v7) MetaGPT 的 SOP 把產品經理、架構師、工程師和 QA 的角色都指派給代理人。在我們的工作流程中，產品、設計和驗收角色仍由人擔任，harness 則主要擔任工程角色。我們的 UAT 瓶頸，就位在那條管線的 QA 位置。本講的[代理人如何使用留言板課堂問答](../lectures/08-multi-agent-systems.md#message-boards-publish-information-for-other-agents-to-consume)指出，如果代理人能透過 Slack 整合讀寫，它就可以作為留言板。我們的 Slack app 用途更窄。它是單向的通知整合：harness 向人公布狀態，沒有代理人讀取頻道。人與 harness 之間的協調，是透過規格 PR 和實作 PR 進行，而不是透過頻道。
 
-[Lecture 10's "Specification → Evaluation" slides](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#specification--evaluation) equate the specifier with the software engineer and leave "Evaluator = ?" unanswered ([PDF page 28](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=28)). In our project, the whole team is the evaluator during UAT. When building got cheaper, the team's UAT time became the constraint. Evaluation also fed back into the specification: testers marked 26 of the first 31 UAT issues as changes to what had been approved, and 3 as builds that did not match it. The [Verifiers section](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#verifiers) maps verifiers to requirements in the task instructions. Applying that idea here would mean checking the rendered interface against the visual reference and checking the journey against its stated behavior before UAT starts. [Lecture 10 slides, PDF page 49](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=49)
+[第 10 講的「規格 → 評估」投影片](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#specification--evaluation)把制定規格的人等同於軟體工程師，並讓「評估者 = ？」保持沒有答案（[PDF 第 28 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=28)）。在我們的專案中，整個團隊在 UAT 期間就是評估者。建置變便宜之後，團隊的 UAT 時間就成了限制。評估也回過頭影響規格：測試者把前 31 個 UAT issue 中的 26 個標為對已核准內容的更改，3 個標為建置與規格不符。[驗證器一節](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#verifiers)把驗證器對應到任務指令中的需求。把這個概念用在這裡，就是在 UAT 開始之前，先對照視覺參考檢查呈現出來的介面，並對照寫明的行為檢查旅程。[第 10 講投影片，PDF 第 49 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=49)
 
-The [user-story boundaries field note](user-story-and-engineering-change-boundaries.md) looks at the step our harness automates: splitting a user-facing unit of work into engineering tickets. That note asks which shared context each ticket needs. Our UAT issues raise the matching question of whether the tickets, once built, still add up to the journey.
+[使用者故事邊界實務筆記](user-story-and-engineering-change-boundaries.md)探討的，正是我們的 harness 自動化的那一步：把面向使用者的工作單位拆成工程工單。該筆記問的是每張工單需要哪些共用背景。我們的 UAT issue 則引出相對應的問題：工單建置完成之後，合起來是否仍是原本的旅程。
 
-The [first-principles field note](first-principles-document-against-drift.md) covers the aim of the whole app. Here the spec PR gives the builder something more specific to follow for one journey. The [HTML slide layout field note](html-slide-layout-checks.md) considers which checks to apply to an already rendered artifact. Here screenshots enter the workflow earlier, as part of the design handoff.
+[第一性原理實務筆記](first-principles-document-against-drift.md)涵蓋整個 app 的目標。這裡的規格 PR，則針對單一旅程，給建置者更具體的依循內容。[HTML 投影片版面實務筆記](html-slide-layout-checks.md)探討對已呈現的產物該做哪些檢查。在這裡，截圖更早進入工作流程，作為設計交接的一部分。
 
-### Related research
+### 相關研究
 
-Lyu et al. (2026) interviewed 20 practitioners across 12 organizations and surveyed 80 practitioners about building software engineering agents. They found that review and evaluation became more central as implementation got cheaper. Our UAT experience is a product-level instance of a similar shift. The study concerns teams building agents, while our observation concerns two people using an agent to build a product. [How Do Practitioners Build SE Agents?](https://arxiv.org/abs/2607.10856)
+Lyu et al. (2026) 訪談了 12 個組織的 20 位實務工作者，並調查 80 位實務工作者建置軟體工程代理人的情況。他們發現，實作變得更便宜之後，審查與評估變得更為核心。我們的 UAT 經驗，是類似轉變在產品層級的一個例子。該研究關注的是建置代理人的團隊，我們的觀察則是兩個人使用代理人打造產品。[How Do Practitioners Build SE Agents?](https://arxiv.org/abs/2607.10856)
 
-The E2EDevBench study identified omitted requirements and inadequate self-verification as major failure modes in the end-to-end development tasks it tested. That makes coverage of the written journey a practical place for us to investigate, even when the visual contract is ready. The benchmark results apply to the systems and tasks the authors tested. [Benchmarking and Studying the LLM-based Agent System in End-to-End Software Development](https://arxiv.org/abs/2511.04064)
+E2EDevBench 研究發現，在其測試的端對端開發任務中，遺漏需求和自我驗證不足是主要的失敗模式。因此，即使視覺契約已準備好，書面旅程的涵蓋程度仍是值得我們調查的實際切入點。基準測試的結果適用於作者測試的系統與任務。[Benchmarking and Studying the LLM-based Agent System in End-to-End Software Development](https://arxiv.org/abs/2511.04064)
 
-## Limits and open questions
+## 限制與未解問題
 
-The one-month MVP is a project milestone. The 31 issues are those filed in the first three days of UAT. Their kinds are what each tester chose when filing, not a verified classification by cause, and we do not have a stage-by-stage timing comparison. That most reports that matched the spec but should change are about how smoothly the workflow runs is our hypothesis, and so are the two explanations for it, journey size and ticket slicing. How a person would have built the same spec is an open question. We still need to learn which issues better pre-UAT checks could have caught, which needed a person's judgment during UAT, and whether smaller journeys or finer tickets would leave less of that judgment to the agent.
+一個月完成的 MVP 是專案里程碑。31 個 issue 是 UAT 前三天提出的。它們的類別是各測試者提出時的選擇，不是依原因驗證過的分類，我們也沒有各階段的時間比較。「符合規格但應該更改」的回報大多與工作流程是否順暢有關，這是我們的假設；旅程大小和工單切分這兩種解釋也同樣是假設。同一份規格如果由人來建置會是什麼結果，仍是未解問題。我們還需要了解：哪些 issue 能靠更好的 UAT 前檢查抓到、哪些需要人在 UAT 中判斷，以及較小的旅程或更細的工單，是否能減少交給代理人判斷的部分。
 
-Some of the 31 issues describe the same problem in different words, even with that duplicate check. We have not counted them. How should we group related issues before fixing them, so that one root cause becomes one fix rather than several overlapping changes? And what should the workflow for fixes look like, given that the merged spec PR only starts the first implementation?
+即使已有重複檢查，31 個 issue 中仍有一些用不同說法描述同一個問題。我們沒有統計數量。修正之前，該如何把相關 issue 歸在一起，讓一個根因對應一次修正，而不是好幾個重疊的變更？此外，既然合併的規格 PR 只啟動第一次實作，修正的工作流程又該是什麼樣子？
 
-Keeping track of where each journey is remains open. Our journey status artifact helps, but people still lose track when many journeys and spec changes are moving at once.
+如何掌握每段旅程的進度，仍沒有完整答案。我們的旅程狀態文件有幫助，但同時有許多旅程和規格變更在進行時，大家仍會跟丟。

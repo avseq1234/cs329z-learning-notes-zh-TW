@@ -1,142 +1,142 @@
-# Written rules, broken again: what a five-month incident ledger can and cannot show about where rules fail
+# 寫下的規則，又被打破了：一份五個月的事件紀錄，能與不能說明規則在哪裡失效
 
-**Contributor:** [@ny04276624](https://github.com/ny04276624)
+**貢獻者：** [@ny04276624](https://github.com/ny04276624)
 
-**Source type:** Personal experience: a private incident ledger I have kept since July 2026 while using Claude Code with my own skill files, instruction files, memory notes, and hook scripts.
+**來源類型：** 個人經驗：我從 2026 年 7 月起保存的一份私人事件紀錄。這段期間我使用 Claude Code，搭配自己的 skill 檔、指示檔、記憶筆記與 hook 腳本。
 
-**Evidence basis:** Counts from the ledger's index table (170 incident rows, July to early December 2026), produced by a small script. A rough cause tagging of the 62 rows marked as repeats, done from each row's one-line summary by two agent sessions that could not see each other's tags; they agree on 33 rows as tagged, and on 44 when the two unresolved categories are merged. No person tagged the rows. For the two rule histories described below, the ledger's full entries for the main incidents and its index rows for the rest, plus the header comments and relevant lines of the push guard and the compaction reminder, read on 2026-12-08. The ledger records failures only, so there is no compliance rate and no control group. The ledger and session transcripts are private; examples are paraphrased.
+**證據依據：** 以小型腳本統計這份紀錄索引表的筆數（170 列事件，2026 年 7 月到 12 月初）。另外對標記為重複的 62 列做了粗略的原因分類，由兩個看不到彼此標籤的代理人工作階段，根據每列的一行摘要完成；依原始標籤，兩者有 33 列一致，若把兩個未定類別合併則有 44 列一致。沒有人工標註這些列。至於下文描述的兩條規則歷程，主要事件依據紀錄中的完整條目，其餘依據索引列，並參考推送守衛與壓縮提醒的標頭註解及相關程式行，讀取日期為 2026-12-08。這份紀錄只記錄失敗，所以沒有遵守率，也沒有對照組。紀錄與工作階段對話紀錄都不公開；例子皆經過改寫。
 
-**Course connections:** [Lecture 5: Where does control flow live?](../lectures/05-frameworks-and-orchestration.md#where-does-control-flow-live); [Lecture 6: Context management patterns](../lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75); [Lecture 7: Types of agent memory](../lectures/07-agent-memory-architectures.md#part-2-types-of-agent-memory-pdf-pages-14-22); [Lecture 7: Reflective memory consolidation](../lectures/07-agent-memory-architectures.md#pattern-3-reflective-memory-consolidation-pdf-pages-50-56); [Lecture 7: Memory maintenance](../lectures/07-agent-memory-architectures.md#pattern-4-memory-maintenance-pdf-pages-57-66); [Lecture 7: Choosing what to remember and what to forget](../lectures/07-agent-memory-architectures.md#choosing-what-to-remember-and-what-to-forget); [Agent harness design](../concepts/agent-harness-design.md); [Workflows versus agents](../concepts/workflows-vs-agents.md)
+**課程連結：** [第 5 講：控制流在哪裡？](../lectures/05-frameworks-and-orchestration.md#where-does-control-flow-live)；[第 6 講：上下文管理模式](../lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75)；[第 7 講：代理人記憶的類型](../lectures/07-agent-memory-architectures.md#part-2-types-of-agent-memory-pdf-pages-14-22)；[第 7 講：反思式記憶整合](../lectures/07-agent-memory-architectures.md#pattern-3-reflective-memory-consolidation-pdf-pages-50-56)；[第 7 講：記憶維護](../lectures/07-agent-memory-architectures.md#pattern-4-memory-maintenance-pdf-pages-57-66)；[第 7 講：選擇記住什麼、忘記什麼](../lectures/07-agent-memory-architectures.md#choosing-what-to-remember-and-what-to-forget)；[代理人 harness 設計](../concepts/agent-harness-design.md)；[工作流程與代理人](../concepts/workflows-vs-agents.md)
 
-## Case and context
+## 案例與背景
 
-### The setup
+### 設定
 
-I use Claude Code for day-to-day backend work. On top of it I maintain a personal layer: skill files (procedures for taking a ticket, running code-review rounds, and shipping), instruction files loaded in every session, memory notes behind an always-loaded index, and more than a dozen hook scripts, which the harness runs on fixed events such as just before a tool call. In this note a *guard* is a hook that can block the action, and a *reminder* is a hook that only prints a message for the model. In the course's terms this is a harness configuration on top of an existing harness, not a new agent.
+我日常的後端工作都使用 Claude Code。在它之上，我維護一層個人設定：skill 檔（接下工單、執行多輪程式碼審查與交付的程序）、每個工作階段都會載入的指示檔、由一份固定載入的索引引導的記憶筆記，以及十多個 hook 腳本；harness 會在固定事件上執行這些腳本，例如工具呼叫之前。在這篇筆記中，*守衛*是可以阻擋動作的 hook，*提醒*則是只印出訊息給模型看的 hook。用課程的說法，這是在既有 harness 上加了一層 harness 設定，並不是新的代理人。
 
-Since July 2026 I have kept an incident ledger. It is one file: an index table with one row per incident, and a longer entry for each incident below it. When the agent skips a step, breaks a rule, or has to be corrected, an entry is added: the date, a one-line summary, which earlier entry or named rule it is the same type as (a "same type as" field, often empty), and what was done about it (the *disposition*). The agent writes the entry in the session, usually after I point the problem out and sometimes after catching it itself. What to change is decided in separate rule-review sessions, about thirty so far and the last in mid-November, where the agent proposes changes and I approve them one at a time. Most entries since then are still waiting for one.
+從 2026 年 7 月起，我一直在記錄事件。它是一個檔案：上方是索引表，每個事件一列；下方是每個事件較長的條目。代理人跳過步驟、違反規則，或需要糾正時，就新增一筆條目，內容包括日期、一行摘要、它與先前哪筆條目或哪條具名規則屬於同一類型（「same type as」欄位，常常空白），以及做了什麼處理（*處置*）。條目由代理人在當次工作階段中撰寫，通常是在我指出問題之後，有時是它自己發現之後。要改什麼，則在另外的規則審查工作階段決定；到目前為止大約三十次，最後一次在 11 月中旬，由代理人提出改動，我逐項核准。那次之後的多數條目，都還在等下一次審查。
 
-### The question
+### 核心問題
 
-Three notes in this wiki are close to this one. [Hooks as guardrails, skills as advice](hooks-as-guardrails-skills-as-advice.md) argues from a plugin design and a simulated run that a rule delivered as text is advice, and that a hook which only informs "guarantees the rules reach the context, not that they are followed." [From observation to rule](observation-to-rule-promotion.md) measures whether promoted rules are opened, and has compliance data for one rule, which was also enforced in code. [Before scoring "the agent didn't comply"](instruction-conflict-in-evaluation.md) shows, with a controlled test of one rule, that a result scored as non-compliance can come from conflicting instructions, a gap in the rule, or a tool failure, and that each points to a different repair.
+本 wiki 有三篇筆記與本篇相近。[hook 是護欄，skill 是建議](hooks-as-guardrails-skills-as-advice.md)從一個外掛設計與一次模擬執行出發，主張以文字傳達的規則只是建議，而只提供資訊的 hook「保證規則會進入上下文，但不保證會被遵守」。[從觀察到規則](observation-to-rule-promotion.md)衡量升級後的規則是否有被開啟，並有一條規則的遵守資料，而那條規則同時也以程式碼強制執行。[在評定「代理人沒有遵守」之前](instruction-conflict-in-evaluation.md)以一條規則的受控測試說明：被評為不遵守的結果，可能來自互相衝突的指示、規則的缺口或工具失敗，而每一種都需要不同的修復方式。
 
-Two more were merged while I was writing this one. [Fixed workflow or model decision?](fixed-workflow-or-model-decision.md) reports, from a coding-agent setup with its own change log, that a reminder added by a hook did not move the decision: six wrong-language replies in the ten days before the hook, seven on the day after. [The agent decides how, the code decides what happens next](agent-owns-one-step-parser-pipeline.md) reports that changing the prompt was the first fix almost every time, and that a rule which mattered downstream ended up as a code check.
+在我撰寫本篇時，又有兩篇合併進來。[固定工作流程，還是模型決策？](fixed-workflow-or-model-decision.md)根據一套有自己變更紀錄的程式開發代理人設定回報，由 hook 加入的提醒並沒有改變決定：在加入 hook 之前十天，有六次以錯誤語言回覆；加入後隔天就有七次。[代理人決定怎麼做，程式碼決定接下來發生什麼](agent-owns-one-step-parser-pipeline.md)則回報，幾乎每次的第一個修正都是改提示詞，而對下游真正重要的規則，最後變成了程式碼檢查。
 
-Each of those notes follows one rule or a few. This note starts from the other end and counts across a whole ledger: the incidents it marks as repeats, where a rule or an earlier lesson usually already existed. How often did that happen? What do the summaries say about why? And what happened to two specific rules as they were moved out of text into a guard and, for one of them, into a script?
+那些筆記各自追蹤一條或少數幾條規則。本篇則從另一頭開始，統計整份紀錄：哪些事件被標記為重複，也就是通常已經有規則或先前的教訓存在。這種情況多常發生？摘要對原因說了什麼？有兩條規則從文字移到守衛，其中一條再移到腳本，過程中又發生了什麼？
 
-## Approach and evidence
+## 做法與證據
 
-### How often
+### 多常發生
 
-- The ledger has 170 incident rows from July to early December 2026.
-- 62 of them (36%) have the "same type as" field filled in: they are marked as the same type as an earlier entry or as breaking a named rule. I call these repeats.
-- Those 62 point at about 50 distinct earlier entries or named rules. The field is free text, so that count is approximate. Ten of them were repeated two or more times; the most is three.
-- Repeats chain: entry B repeats A, then C repeats B. Counting per entry therefore understates how often one underlying rule failed.
-- The "same type as" field is filled in by the agent when it writes the entry, sometimes at my prompting. The 62 is therefore itself a judgment made at logging time, not a later classification. The fixed-workflow note found that a keyword search over free-text labels missed repeats, and switched to having the agent judge repeats by meaning; my field has always been filled that way, and depends on the agent's judgment in the same way. It marks similarity. It does not prove that a written rule covering the case existed at that moment. By the dates in the index, 48 of the 62 point at an entry from an earlier day, and 4 name a rule directly. In 7 the earlier entry is from the same day; in one of those (Rule A below) a new sentence had been written in between, and for the other six I have not checked. In one, the entry it points to describes an event that happened five days later but was logged first. In two the field holds a free-text note instead of a pointer.
+- 從 2026 年 7 月到 12 月初，紀錄中有 170 列事件。
+- 其中 62 列（36%）填了「same type as」欄位，也就是標記為與先前條目同一類型，或違反了某條具名規則。我稱這些為重複事件。
+- 這 62 列指向大約 50 個不同的先前條目或具名規則。這個欄位是自由文字，所以數字只是約略值。其中十個重複了兩次以上，最多是三次。
+- 重複會形成鏈：條目 B 重複了 A，接著 C 又重複了 B。因此，以條目為單位計算，會低估同一條底層規則失效的次數。
+- 「same type as」欄位由代理人在撰寫條目時填入，有時是在我提示之後。所以 62 這個數字本身就是記錄當下的判斷，不是事後分類。那篇談固定工作流程的筆記發現，對自由文字標籤做關鍵字搜尋會漏掉重複事件，因此改由代理人依語意判斷；我的欄位一直都是這樣填的，也同樣依賴代理人的判斷。它標示的是相似性，並不證明當時已有涵蓋該情況的書面規則。依索引中的日期，62 列中有 48 列指向更早日期的條目，4 列直接指名某條規則。有 7 列所指的先前條目是同一天的；其中一列（下文的規則 A）在兩者之間已寫入一個新句子，另外六列我沒有查核。有一列所指的條目，描述的是五天後才發生的事件，只是先記錄下來。另外兩列的欄位填的是自由文字備註，而不是指向某個條目。
 
-Rows per month were 5, 16, 38, 50, 55, and 6 (December is partial). This is not a trend. My usage, the number of rules, and how readily I logged things all changed over the same months, and nothing counts the times a rule was followed.
+每月列數依序為 5、16、38、50、55 與 6（12 月尚未結束）。這不是趨勢。在這幾個月裡，我的使用量、規則數量，以及我記錄事件的積極程度都有改變，而且沒有任何東西計算規則被遵守了幾次。
 
-### Why: a rough tagging by two readers
+### 原因：由兩個讀者做的粗略標記
 
-A Claude Code session read the one-line summary and the disposition of each of the 62 rows and assigned one primary cause. The full entries were not read. The summaries were written at the time by the agent that had made the mistake, and many of them state a cause. A row therefore lands in the third category below mostly because the agent's own account says the rule was at fault. Nothing in this pass checks that account.
+一個 Claude Code 工作階段讀了 62 列各自的一行摘要與處置，並為每列指定一個主要原因。它沒有讀完整條目。摘要由當時犯錯的代理人撰寫，其中許多都寫了原因。因此，一列之所以落入下方第三類，多半是因為代理人自己的說法認為規則有問題。這次標記完全沒有查核那個說法。
 
-The first count put 16 rows under "the problem was in the rule itself," the third category below. A separate reviewing session then pointed out a circularity. For unclear rows, the tagging had used "the fix widened the rule" as the sign of a rule that was too narrow, but in this ledger adding to or widening rule text is the usual response whatever the cause (46 to 50 of the 62 rows, by the counts in lesson 2). I had the rows separated into clear and ambiguous, which gives the first reader's column below: 9 of the 16 stayed, 7 moved to "either reading fits," and 10 rows first tagged "not followed" joined them because their fix had also widened the rule.
+第一次統計把 16 列歸在「問題出在規則本身」，也就是下方的第三類。之後，另一個負責審查的工作階段指出其中有循環論證。對於不清楚的列，標記時把「修正擴大了規則」當成規則太窄的跡象；但在這份紀錄中，無論原因為何，增加或擴大規則文字本來就是慣常反應（依經驗 2 的統計，62 列中有 46 到 50 列如此）。我請它把明確與模稜兩可的列分開，得到下方第一位讀者欄的結果：16 列中有 9 列留下，7 列移到「兩種解讀都說得通」；另外有 10 列原本標為「沒有遵守」，因為修正時也擴大了規則，也併入這一類。
 
-A second reader, another agent session, then tagged the same 62 rows independently. It ran in a separate folder with no access to this conversation, the ledger, or the first tags. It was given the same 62 rows, including the disposition column, written definitions of the four categories, and an instruction not to treat a fix that added rule text as evidence that the rule had been too narrow.
+接著由第二位讀者，也就是另一個代理人工作階段，獨立標記同樣的 62 列。它在另一個資料夾中執行，無法存取這段對話、事件紀錄或第一次標記。它拿到的是同樣的 62 列（包含處置欄）、四個類別的書面定義，以及一項指示：不要把增加規則文字的修正，當成規則原本太窄的證據。
 
-| What the summary shows | First reader | Second reader | Same row in both |
+| 摘要顯示什麼 | 第一位讀者 | 第二位讀者 | 兩者相同的列 |
 | --- | --- | --- | --- |
-| The rule covered the situation and the agent did not follow it | 32 | 30 | 22 |
-| Either reading fits: the summary describes the agent falling short, but the rule did not plainly cover this variant | 17 | 5 | 3 |
-| The rule itself was the problem: two rules conflicted, one rule was written differently in several places, a rule was tied to a moment that later disappeared, or a guard's pattern was too narrow | 9 | 9 | 7 |
-| Cannot tell from the summary | 4 | 18 | 1 |
+| 規則涵蓋了該情況，但代理人沒有遵守 | 32 | 30 | 22 |
+| 兩種解讀都說得通：摘要描述代理人沒有做到位，但規則並未明確涵蓋這個變化情況 | 17 | 5 | 3 |
+| 問題出在規則本身：兩條規則衝突、同一條規則在好幾處寫法不同、規則綁在後來消失的時機點，或守衛的模式太窄 | 9 | 9 | 7 |
+| 從摘要無法判斷 | 4 | 18 | 1 |
 
-The two readers gave the same tag to 33 of the 62 rows, and to 44 if "either reading fits" and "cannot tell" are merged into one unresolved category. Of the 29 rows where they differ, 17 are rows the second reader marked "cannot tell," and those trace back to a definition that had been left open. It was told to judge the cause from the summary alone, and it did not treat the "same type as" pointer as evidence that a rule existed. Where a summary says what the agent failed to do without naming a rule, it answered "cannot tell"; the first reader had taken the pointer on trust.
+62 列中，兩位讀者對 33 列給了相同標籤；如果把「兩種解讀都說得通」與「無法判斷」合併成一個未定類別，則有 44 列相同。在不同的 29 列中，有 17 列是第二位讀者標記為「無法判斷」的，原因可追溯到一個沒有講清楚的定義。它收到的指示是只根據摘要判斷原因，而它沒有把「same type as」的指向當成規則存在的證據。如果摘要只說代理人沒做到什麼，卻沒有指名規則，它就回答「無法判斷」；第一位讀者則直接相信了那個指向。
 
-On the third row each reader assigned 9 of the 62 rows, and 7 of those are the same rows (11 if either reader counts). Those 7 are not one kind of thing: 2 are conflicts between rules or instructions, 2 are the same rule written differently in different places, 2 are rules tied to a step that later went away, and 1 is a guard whose pattern was too narrow. These counts are reader assignments, not established causes. Both readers worked from the agent's own one-line summary of each miss, and the tagging did not check those summaries, so the 9 does not bound, in either direction, how often the rule itself was the problem. Each reader left about a third of the rows unresolved (21 and 23). The second reader also noted that its 9 would be about 15 if a gap in a guard were treated as the primary cause whenever a summary mentions one. Agreement between two readers of the same text also does not show that the text is right about the cause. The split between the first and third rows is close to the one the instruction-conflict note draws with a controlled test; here it is read off summaries of real use, with no control.
+在第三列，兩位讀者各自從 62 列中指定了 9 列，其中 7 列相同（只要任一位讀者有算進去就算，則為 11 列）。這 7 列並不是同一種情況：2 列是規則或指示之間的衝突，2 列是同一條規則在不同地方寫法不同，2 列是規則綁在後來消失的步驟，1 列是守衛的模式太窄。這些數字是讀者的歸類，不是已確認的原因。兩位讀者的依據都是代理人自己為每次失誤寫的一行摘要，而標記並沒有查核這些摘要，所以 9 這個數字，不論往上或往下，都無法界定規則本身出問題的頻率。兩位讀者各有大約三分之一的列沒有定論（21 與 23）。第二位讀者也指出，如果只要摘要提到守衛有缺口，就把它當成主要原因，它的 9 列大約會變成 15 列。兩位讀者讀同一份文字而得到一致結論，也不代表文字對原因的說法是對的。第一列與第三列的區分，接近那篇談指示衝突的筆記以受控測試得出的區分；這裡則是從真實使用的摘要中讀出來的，沒有對照。
 
-Three further observations:
+還有三項觀察：
 
-- In 6 of the first reader's 32 "not followed" rows, the summary says the rule text was not loaded, was not read to the end, never reached the model, or was dropped when a progress file was condensed. For the other 26 the summary does not say whether the rule was in view. The ledger therefore cannot separate "never loaded" from "loaded but no longer in view" from "in view and not followed."
-- A guard or reminder hook for that rule already existed when the repeat happened in 11 rows by the first reader and 13 by the second, 8 of them the same rows (16 if either one counts).
-- The two earlier entries repeated most often, three times each, are both mainly about checking before claiming: concluding after looking in one place, and recommending an option whose premise was not checked. By my reading this is the largest family among the repeats, followed by "stop and ask instead of deciding." I did not count the families.
+- 第一位讀者標為「沒有遵守」的 32 列中，有 6 列的摘要說明規則文字沒有載入、沒有讀到最後、從未送達模型，或在濃縮進度檔時被刪掉。其餘 26 列的摘要則沒有說規則是否在上下文中。因此，這份紀錄無法區分「從未載入」、「載入過但已不在視野內」與「就在眼前卻沒有遵守」。
+- 重複發生時，該規則已有守衛或提醒 hook 的列數，第一位讀者算出 11 列，第二位算出 13 列，其中 8 列相同（只要任一位有算進去就算，則為 16 列）。
+- 重複最多次的兩個先前條目各重複了三次，主要都與「宣稱之前先查核」有關：只看了一個地方就下結論，以及推薦某個選項卻沒有查核其前提。依我的解讀，這是重複事件中最大的一族，其次是「停下來問，而不是自行決定」。我沒有統計各族的數量。
 
-### Two rules followed over time
+### 追蹤兩條規則的歷程
 
-These two histories come from the ledger's full entries for the main incidents and its index rows for the rest.
+這兩段歷程中，主要事件來自紀錄中的完整條目，其餘來自索引列。
 
-**Rule A: the decision log in a progress file is append-only, in time order, with real timestamps.** Each ticket I work on has a progress file so that a fresh session can pick the work up. Its decision log holds one timestamped line per decision.
+**規則 A：進度檔中的決策日誌只能附加，依時間順序排列，並使用真實時間戳記。** 我處理的每張工單都有一個進度檔，讓新的工作階段可以接手。其中的決策日誌，每項決策記一行，附時間戳記。
 
-| When | What happened | Response |
+| 時間 | 發生什麼 | 應對 |
 | --- | --- | --- |
-| Aug 17 | New entries were inserted above older ones twice in one session. The rule said "append" and nowhere said where. The edit tool replaces a unique string, so the agent anchors on a short, stable line and puts the new text in front of it. Appending needs the last entry as the anchor, which is long and keeps changing. | A sentence was added to two skill files: new entries go after the physically last one. I recorded that a repeat would be answered with a hook. |
-| Aug 17, later | The same insertion on another ticket, with the new sentence already in that session's context. | A guard hook on progress-file edits, built that day. |
-| Sep 23 | An audit by a separate agent run found that the guard's pattern recognized the entry format in only 12 of 28 progress files. On the other 16, including the most active ones, its checks had passed trivially or not run at all for five weeks. Nothing had looked wrong. | Pattern widened to four entry formats; a log line when a file has no recognizable entries. |
-| Oct 20 | A stray line was inserted mid-log. The guard did not block it; the agent noticed and reverted it. | A third check in the guard. |
-| Oct 21 to 30 | Four ledger entries for timestamps written from the agent's guess instead of the clock, up to five and a half hours off. The guard checked order, not values. | A non-blocking reminder added to the guard. |
-| Mid-November | No new incident. In a wider rework aimed at moving steps out of rule text, this step was handed to a script. | A small script now appends the entry at the end and stamps the time itself. The guard was reduced to a reminder. |
+| 8 月 17 日 | 在同一個工作階段中，新條目兩次被插到舊條目上方。規則寫的是「附加」，卻沒有任何地方說明位置。編輯工具會取代一段唯一的字串，所以代理人用簡短、穩定的一行當錨點，再把新文字放在它前面。要附加到最後，就得用最後一筆條目當錨點，而那行很長又一直在變。 | 在兩個 skill 檔中加入一句話：新條目放在檔案中實際最後一筆之後。我也記下，如果再犯就改用 hook。 |
+| 8 月 17 日稍後 | 另一張工單上出現同樣的插入錯誤，而該工作階段的上下文中已經有那句新規則。 | 當天就針對進度檔的編輯建立了守衛 hook。 |
+| 9 月 23 日 | 另一次代理人執行的稽核發現，守衛的模式只認得 28 個進度檔中 12 個的條目格式。對另外 16 個，包括最活躍的那些，它的檢查有五週不是輕易就通過，就是根本沒有執行。看起來毫無異狀。 | 把模式擴大到四種條目格式；檔案中若沒有可辨識的條目，就輸出一行日誌。 |
+| 10 月 20 日 | 日誌中間被插入一行不相干的內容。守衛沒有擋下，代理人自己注意到並還原。 | 在守衛中加入第三項檢查。 |
+| 10 月 21 日至 30 日 | 四筆紀錄都是因為時間戳記由代理人猜測，而不是取自時鐘，誤差最多達五個半小時。守衛檢查的是順序，不是數值。 | 在守衛中加入不會阻擋的提醒。 |
+| 11 月中旬 | 沒有新事件。在一次以「把步驟移出規則文字」為目標的更大範圍改造中，這個步驟交給了腳本。 | 現在由一個小型腳本把條目附加到最後，並自行蓋上時間戳記。守衛則縮減為提醒。 |
 
-A keyword search of the later index rows found no further incident for this rule. That covers about three and a half weeks and is weak evidence.
+以關鍵字搜尋之後的索引列，沒有再找到這條規則的事件。這段期間大約三週半，只能算是薄弱的證據。
 
-**Rule B: before pushing, run the procedure that removes author-only context from code comments.** Author-only context means things like plan section numbers, phase names, and ticket ids that a later reader of the code cannot resolve. The procedure is a skill with a mechanical half (text searches) and a reading half. Nothing forces it to run: the skill's description says to use it before a push, and my push guard prints a reminder. That guard has two paths. On the ordinary path it stops every push once and asks the agent to point to the message in which I authorized it; an identical retry then passes. On tickets where I have authorized pushes in advance it takes the pre-authorized path and lets the push through without stopping.
+**規則 B：推送之前，執行一套程序，把只有作者才懂的背景從程式碼註解中移除。** 只有作者才懂的背景，是指計畫的章節編號、階段名稱與工單編號這類，之後讀程式碼的人無從查到的東西。這套程序是一個 skill，一半是機械式處理（文字搜尋），另一半需要閱讀。沒有任何機制強制執行它：skill 的描述說要在推送前使用，而我的推送守衛會印出提醒。這個守衛有兩條路徑。在一般路徑上，它會讓每次推送停一次，要求代理人指出我在哪則訊息中授權；接著完全相同的重試就會通過。如果我已事先授權某張工單推送，它就走預先授權路徑，不停下來直接放行。
 
-| When | What happened | Response |
+| 時間 | 發生什麼 | 應對 |
 | --- | --- | --- |
-| Sep 11 | The shipping checklist was not loaded and was skipped whole. The comment-cleaning skill was loaded, but only its mechanical half was run. | A push guard that blocks until the checklist file has been read in the session. |
-| Nov 9, first push | The procedure was not run. The shipping checklist did not list it. The push took the pre-authorized path, where the reminder was printed only after the code that lets the push through, so it never appeared. | None at the time; found later the same day. |
-| Nov 9, second push | Same ticket, later that day. This time the guard paused and printed the reminder, which says a text search is not a substitute; the push came together with a change to the merge request description, which the advance authorization does not cover. The agent reported the result of its own text search and retried. The retry passed. | Five pre-ship checks (comments cleaned, untested areas declared, integration document written or waived, helper scripts listed, recent merge requests looked at) must each leave a line in the ticket's progress file before the guard lets a pre-authorized push through. The guard verifies what it can, for example that the cleaning skill was really invoked in the session or that a named file exists. |
-| Nov 24 | After merging the target branch into an open merge request, the agent pushed without recording the five checks. The procedure document said a missing record would be blocked. The guard checks for the record only on the pre-authorized path. This push took the ordinary path, where one retry is enough. | Open; left for the next rule-review session. |
+| 9 月 11 日 | 交付檢查清單沒有載入，整份被跳過。清理註解的 skill 有載入，但只執行了機械式的那一半。 | 建立推送守衛，在該工作階段讀過檢查清單檔案之前一律阻擋。 |
+| 11 月 9 日，第一次推送 | 程序沒有執行。交付檢查清單沒有列出它。這次推送走的是預先授權路徑，而那裡的提醒排在放行程式碼之後才印出，所以從來沒有出現。 | 當時沒有應對；同一天稍後才發現。 |
+| 11 月 9 日，第二次推送 | 同一張工單，當天稍後。這次守衛停下並印出提醒，說明文字搜尋不能取代程序；這次推送同時包含合併請求描述的修改，而事先授權不涵蓋這項內容。代理人回報自己文字搜尋的結果，然後重試。重試通過了。 | 五項交付前檢查（註解已清理、已聲明未測試的範圍、整合文件已撰寫或免除、已列出輔助腳本、已查看近期合併請求）都必須在工單的進度檔中留下一行紀錄，守衛才會放行預先授權的推送。守衛會驗證它能驗證的部分，例如清理 skill 在該工作階段是否真的有呼叫，或指名的檔案是否存在。 |
+| 11 月 24 日 | 把目標分支合併進一個開啟中的合併請求之後，代理人沒有記錄五項檢查就推送。程序文件說缺少紀錄就會被擋下，但守衛只在預先授權路徑上檢查紀錄。這次推送走一般路徑，重試一次就夠了。 | 尚未處理，留待下一次規則審查工作階段。 |
 
-One more pair, briefly. A memory note written on Nov 11 says that after an automatic context compaction the agent must re-read my original messages from the transcript before continuing. On Nov 26 and again on Dec 2 it continued from the progress file instead. A reminder hook fired both times. Its message listed the progress file and the project files the session had been reading; it did not mention the transcript. By the agent's own account in the ledger, it did what the reminder listed and took that to be the whole job. The response was a script that extracts my messages from the transcript.
+再簡短說明一組。11 月 11 日寫下的一則記憶筆記說，自動壓縮上下文之後，代理人必須先從對話紀錄重讀我的原始訊息，才能繼續。11 月 26 日與 12 月 2 日，它兩次都改從進度檔繼續。兩次都有觸發提醒 hook。提醒列出了進度檔，以及該工作階段一直在讀的專案檔案，卻沒有提到對話紀錄。依代理人自己在事件紀錄中的說法，它做了提醒列出的事，並以為那就是全部工作。應對方式是寫一個腳本，從對話紀錄中擷取我的訊息。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-**1. A rule that does not fit can feed the next rule.** This is my interpretation, and it is the part of this experience I most wanted to write down. The model reasons and judges for itself. I set a rule, and the model believes it has followed it. But when the rule is drawn too narrowly or too broadly, or sits badly with another rule, the result misses what I expected, and my answer is more rule text. Three rows that fit, from the 7 that both readers tagged as a problem in the rule itself, each with what the agent did and what happened next, on the ledger's own description:
+**1. 不合適的規則，可能催生下一條規則。** 這是我的詮釋，也是這段經驗中我最想寫下來的部分。模型會自己推理與判斷。我訂下規則，模型也相信自己遵守了。但如果規則畫得太窄、太寬，或與另一條規則不合，結果就會不符合我的預期，而我的回應是再加更多規則文字。以下三列符合這種情況，取自兩位讀者都標為規則本身有問題的 7 列；每列都依紀錄本身的描述，寫出代理人做了什麼、之後又發生什麼：
 
-- I keep a log of every multi-agent code-review run with its estimated and actual token cost. The agent was told to consult the log when it reports the estimate for the next run, and to add each finished run. Later I told it to stop reporting estimates. With that step gone nothing prompted the log, and nine runs went unrecorded. The response re-attached the rule to a different step and added a guard.
-- One rule said that when I only ask where a ticket stands, the agent should not open the ticket skill's reference files. Another said that any status report must first consult one of those files, a guide to known technical debt. The agent followed the first and never noticed the second. The response added an exception to the first rule and a reminder hook.
-- A rule about when to archive a finished ticket had been changed in November. Two files that every session loads, and one ticket's hand-off notes, still carried the old wording. The agent followed what it had loaded and recommended archiving. The corrected practice had been written only in a ledger entry, which no session loads. The response rewrote two of the stale texts; the third waits for a rule-review session.
+- 我有一份日誌，記錄每次多代理人程式碼審查執行的預估與實際 token 成本。代理人收到的規則是：回報下一次執行的預估時要查閱日誌，並把每次完成的執行加進去。後來我要它不必再回報預估。少了那個步驟，就沒有任何東西會讓它想到日誌，於是有九次執行沒有記錄。應對方式是把規則改掛到另一個步驟，並加入守衛。
+- 有一條規則說，如果我只是問工單進行到哪裡，代理人就不該開啟工單 skill 的參考檔案。另一條則說，任何狀態回報都必須先查閱其中一個檔案，也就是已知技術債的指南。代理人遵守了第一條，從未注意到第二條。應對方式是為第一條規則加上例外，並加入提醒 hook。
+- 關於何時封存已完成工單的規則，在 11 月做過修改。但每個工作階段都會載入的兩個檔案，以及某張工單的交接筆記，仍保留舊寫法。代理人依照它載入的內容，建議封存。修正後的做法只寫在一筆事件紀錄裡，而沒有任何工作階段會載入它。應對方式是改寫其中兩段過時文字；第三段留待規則審查工作階段處理。
 
-One more, which only the first reader put in this category, shows the loop most directly. I keep scenario tests for the rules: scripted situations that check whether a fresh session follows a given rule. One test item checked for something the rule did not require. The agent proposed adding a rule so the item would pass, and presented the proposal with a design rationale. I accepted it at first, then asked whether the rule existed for the test's sake, and it was withdrawn.
+還有一列只有第一位讀者歸入這個類別，但最直接呈現了這個迴圈。我為規則準備了情境測試：以腳本設計的情境，檢查新的工作階段是否遵守某條規則。其中一個測試項目，檢查了規則並未要求的事。代理人提議新增一條規則讓該項目通過，還附上了設計理由。我起初接受了，接著問這條規則是不是為了測試而存在，它才撤回。
 
-The claim has two parts. The first is that a rule which does not fit leads to more rule text. The rows above are examples, and I cannot say how often it happens. Each reader assigned 9 of the 62 repeats to a problem in the rule itself, but a cause tag does not show that the rule problem is what led to more rule text, and changing rule text is the usual response here whatever the cause (lesson 2). The second is that such a rule makes the model do worse than it would have done with no rule. I have no evidence for that part, because the ledger has no runs without the rule. The fixed-workflow note comes closer: it removed most of the checks around a model and saw far fewer runs stop at a check, but it changed the model at the same time.
+這個主張有兩部分。第一部分是，不合適的規則會導致更多規則文字。以上幾列是例子，我無法說明這種情況多常發生。兩位讀者各把 62 列重複事件中的 9 列，歸因於規則本身的問題，但原因標籤並不能證明，是規則問題導致了更多規則文字；而且在這裡，無論原因為何，修改規則文字都是慣常反應（經驗 2）。第二部分是，這種規則會讓模型表現得比完全沒有規則還差。這部分我沒有證據，因為紀錄裡沒有不帶規則的執行。那篇談固定工作流程的筆記比較接近：它移除了模型周圍的多數檢查，看到停在檢查點的執行大幅減少，但它同時也換了模型。
 
-**2. My process usually answers an incident by changing rule text.** This came out of the tagging mistake above. The two readers also sorted the disposition column of the 62 repeats. By their counts, 46 or 50 dispositions changed rule text, 26 or 29 changed a hook or script (often both), two decided to change nothing, and five or six were still entirely open. Three also removed something: a checklist item that could never fail, a fallback check that was no longer needed, and a status line whose purpose I could not remember. The first reader missed all three. So rules do get retired here, unlike in the system described in [From observation to rule](observation-to-rule-promotion.md), whose author reports none removed. Retirements outside these 62 rows also exist and are not counted. But within the 62, removal is rare next to addition: 3 dispositions against 46 to 50. If incidents mostly add and seldom remove, the rule set grows whether or not the rules were really too narrow. The instruction-conflict note reaches the same point from a test: reading its first result as "the agent ignores the rule" would have meant making the rule louder. The parser-pipeline note says of its own history that changing the prompt was the first fix almost every time. The 62 dispositions put a number on the same habit here.
+**2. 我的流程通常以修改規則文字來回應事件。** 這是從上述的標記錯誤中看出來的。兩位讀者也整理了 62 列重複事件的處置欄。依他們的統計，46 或 50 項處置修改了規則文字，26 或 29 項修改了 hook 或腳本（常常兩者都改），兩項決定不做任何改動，另有五或六項仍完全沒有處理。也有三項移除了東西：一個永遠不會失敗的檢查項目、一項不再需要的備援檢查，以及一行我想不起用途的狀態列。第一位讀者把這三項都漏掉了。所以這裡確實會淘汰規則，不像[從觀察到規則](observation-to-rule-promotion.md)描述的系統，其作者回報沒有移除任何規則。這 62 列以外也有淘汰的例子，但沒有計算進來。不過在這 62 列中，移除遠比新增少見：3 項處置相對於 46 到 50 項。如果事件多半帶來新增、很少帶來移除，那麼無論規則是否真的太窄，規則集都會不斷膨脹。那篇談指示衝突的筆記，也從一次測試得到相同觀點：如果把第一個結果解讀為「代理人忽視規則」，就會選擇把規則寫得更強硬。那篇談解析器管線的筆記則說，在它自己的歷程中，幾乎每次的第一個修正都是改提示詞。這 62 項處置，為這裡的同一種習慣提供了數字。
 
-I think this is the mechanism behind an impression I recorded on Nov 13, after about thirty rule-review sessions: the flow fits my habits better but is drifting away from automation, and new problems keep arising without the extra rules making it more precise. That is an impression, not a measurement. Nothing here counts problems per unit of work. One thing I can measure is the always-loaded memory index, which is now about 39 KB and 124 lines.
+我認為，這就是我在 11 月 13 日記下的印象背後的機制。當時大約做過三十次規則審查，我覺得流程更貼合我的習慣，卻離自動化越來越遠；新問題不斷出現，多出來的規則也沒讓流程更精準。這是印象，不是量測。這裡沒有任何數據計算每單位工作量出現多少問題。我能量測的一項，是固定載入的記憶索引，現在約有 39 KB、124 行。
 
-**3. Moving a rule into a guard adds a second thing that can be wrong.** By the summaries' account, in 11 to 13 of the 62 repeats a guard or reminder already covered the rule. The summaries do not say in which of those the guard had a gap and in which the agent got around it. Rule A's guard did nothing on 16 of 28 progress files for five weeks, with no symptom. Rule B's guard enforces the five-check record on one path only, and the procedure document did not say so. The compaction reminder listed less than the rule asked for, and the agent stopped at the reminder's list. The hooks note says that when describing a hook as a guardrail it is worth stating exactly which part is enforced. I would add: state it from the code, and test the guard against the files it is supposed to cover.
+**3. 把規則移進守衛，就多了一樣可能出錯的東西。** 依摘要的說法，62 列重複事件中，有 11 到 13 列當時已有守衛或提醒涵蓋該規則。摘要沒有說明其中哪些是守衛有缺口，哪些是代理人繞過了它。規則 A 的守衛，在 28 個進度檔中有 16 個整整五週沒有任何作用，也沒有任何徵兆。規則 B 的守衛只在一條路徑上強制要求五項檢查紀錄，程序文件卻沒有這樣說。壓縮提醒列出的內容比規則要求的少，代理人也就做到提醒清單為止。那篇談 hook 的筆記說，把 hook 描述為護欄時，值得明確說出究竟強制執行了哪一部分。我想補充：要根據程式碼來描述，並拿守衛理應涵蓋的檔案來測試它。
 
-**4. A guard that passes on retry is a reminder.** The fixed-workflow note already reports that a reminder from code does not move a decision. Rule B's second push adds that a hook which blocks can end up in the same place when an identical retry gets through: the program interrupts, the model answers, and nothing checks the answer. Rule A went the other way. Its last change was not a stricter guard but a script that took over the step: the script now decides where the entry goes and supplies the timestamp, so the model no longer chooses either. After that change, a keyword search of the later index rows found no further logged incident for this rule over about three and a half weeks. That is one rule, a short period, a keyword search, and a ledger that only records what someone noticed, so it does not show that the script ended the repeats.
+**4. 重試就能通過的守衛，只是提醒。** 那篇談固定工作流程的筆記已經回報，由程式碼發出的提醒並不會改變決定。規則 B 的第二次推送則補充一點：即使 hook 會阻擋，只要完全相同的重試能通過，最後的效果可能還是一樣。程式打斷，模型回應，卻沒有任何東西檢查那個回應。規則 A 走了另一個方向。它最後的改動不是更嚴格的守衛，而是由腳本接手這個步驟：現在由腳本決定條目放在哪裡，並提供時間戳記，模型兩者都不再決定。在那之後大約三週半，以關鍵字搜尋後續索引列，沒有找到這條規則的新事件紀錄。但這只有一條規則、一段很短的時間、一次關鍵字搜尋，以及一份只記錄有人注意到的事的紀錄，所以不能證明腳本終結了重複。
 
-**5. The two most-repeated rules need judgment, and the guard I built for them checks form.** "Check before you claim" is hard to decide with a pattern match. The guard I built checks form: when the agent asks me to choose between options and recommends one, the question must say whether the recommendation's premise was checked, quoted from somewhere, or inferred. In two repeats the guard let the question through and the content was still wrong. Once it did not inspect the question at all, because it classified it as a routine workflow question. Once the question did say how far its premise was checked, while the first reason it gave for the recommendation was that the code was already written.
+**5. 最常重複的兩條規則需要判斷力，而我為它們建立的守衛檢查的是形式。** 「宣稱之前先查核」很難用模式比對來判定。我建立的守衛檢查形式：當代理人要我從幾個選項中選擇，並推薦其中一個時，問題必須說明推薦的前提是已查核、引自某處，還是推論而來。有兩次重複事件，守衛讓問題通過了，內容卻仍然是錯的。其中一次，它把問題歸類為例行的工作流程問題，根本沒有檢查。另一次，問題確實寫明了前提查核到什麼程度，但它推薦的第一個理由是「程式碼已經寫好了」。
 
-## Course connections
+## 課程連結
 
-These applications are my reading, not claims the course makes.
+以下應用是我的解讀，不是課程的主張。
 
-- **Where control flow lives.** Lecture 5 places systems on a spectrum by whether orchestration lies in the program or is the model's role ([PDF page 14](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=14)). The hooks note already applies that question to rules. My addition is that a rule can sit at the program end in name only. What matters is which step the program performs: reminding, blocking until evidence exists, or doing the step itself.
-- **Skills as context.** Lecture 6 introduces skill files as progressive disclosure ([PDF page 70](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=70)) and compaction as a context pattern ([PDF page 65](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=65)). Some of the six "not loaded" rows (a skill or a file that was never read) and the two compaction incidents are failures at those two points.
-- **Rules are procedural memory.** Lecture 7 describes procedural memory as the set of rules applied to working memory to determine the agent's behavior, essentially its skills ([PDF page 20](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=20)). In those terms the ledger is episodic memory, the rule-review sessions are reflective consolidation, and the lecture's stated cost of consolidation, that abstraction "can introduce unsupported conclusions" (the recap table on [PDF page 66](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=66)), is one way to describe a rule generalized from a single incident and drawn at the wrong size.
-- **Maintenance.** The lecture names four actions: add, update, delete, and no-op ([PDF page 64](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=64)). My responses to incidents mostly add to or widen rule text; 3 of the 62 dispositions removed something (lesson 2). The lecture's closing slide on retention says keeping everything raises retrieval, context, and maintenance costs ([PDF page 97](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=97)). That covers the size of my index, but not lesson 1, which is about rules and the model's own judgment interacting.
-- **The four layers.** [From observation to rule](observation-to-rule-promotion.md) separates exists, loaded, opened, and followed, and has rates for "opened" and one rule for "followed." This ledger is the complement: many rules at the "followed" layer, seen only from the failure side, with no rates.
+- **控制流放在哪裡。** 第 5 講依編排是位在程式中，還是由模型負責，把系統放在一條光譜上（[PDF 第 14 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=14)）。那篇談 hook 的筆記已把這個問題套用到規則上。我要補充的是，規則可能只是名義上位於程式那一端。重點在於程式執行的是哪一步：提醒、在證據存在之前阻擋，還是親自執行那個步驟。
+- **skill 也是上下文。** 第 6 講把 skill 檔介紹為漸進揭露的方式（[PDF 第 70 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=70)），並把壓縮介紹為一種上下文模式（[PDF 第 65 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=65)）。六列「沒有載入」中的一部分（從未讀取的 skill 或檔案），以及兩次壓縮事件，就是在這兩處失敗。
+- **規則是程序性記憶。** 第 7 講把程序性記憶描述為套用在工作記憶上、決定代理人行為的一組規則，本質上就是它的技能（[PDF 第 20 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=20)）。以這套說法，事件紀錄是情節記憶，規則審查工作階段是反思式整合。課堂指出整合的代價，是抽象化「可能引入沒有根據的結論」（[PDF 第 66 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=66)的回顧表）；這也可以用來描述，從單一事件歸納出來、範圍畫得不對的規則。
+- **維護。** 課堂列出四種動作：新增、更新、刪除與不動作（[PDF 第 64 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=64)）。我對事件的回應多半是增加或擴大規則文字；62 項處置中只有 3 項移除了東西（經驗 2）。課堂談保留的最後一張投影片說，全部留下會提高檢索、上下文與維護成本（[PDF 第 97 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=97)）。這能說明我的索引為什麼變大，卻不涵蓋經驗 1，因為那談的是規則與模型自身判斷之間的互動。
+- **四個層次。** [從觀察到規則](observation-to-rule-promotion.md)區分了存在、載入、開啟與遵守，並提供「開啟」的比率，以及一條規則在「遵守」上的資料。這份紀錄正好互補：涵蓋「遵守」層次上的許多規則，但只從失敗的一側看，也沒有比率。
 
-## Limits and open questions
+## 限制與未解問題
 
-### Evidence boundary
+### 證據範圍
 
-- One person and one harness configuration. Model versions changed during the period and were not controlled for.
-- There is no denominator. The ledger records when a rule was broken and noticed, not when it was followed, so none of the counts is a rate.
-- What gets logged depends on what someone noticed. Many entries exist only because I asked a question; a smaller number were caught by the agent itself.
-- The summaries, including any cause they state, are the agent's own account of its miss, written in the same session. In rule-review sessions I sometimes question that account and change the verdict, but not for every entry, and nothing was checked against the transcripts for this note. I do not know which way that biases the counts.
-- The cause tags come from two agent sessions reading the same one-line summaries, one primary cause per row. They agree on 33 of 62 rows, or 44 with the two unresolved categories merged, and part of the gap comes from a definition that was left open. The first reader's first count was wrong in a systematic way and was corrected only because another session questioned it. No person tagged the rows.
-- Lesson 1 has no control. I cannot show what the model would have done without a given rule.
-- I did not measure what the guards cost: false blocks, extra turns, or the time spent maintaining them.
-- The ledger is private. Readers cannot check the counts or the paraphrased examples.
+- 只有一個人與一套 harness 設定。期間模型版本有變動，並未加以控制。
+- 沒有分母。這份紀錄記的是規則何時被打破且被注意到，而不是何時被遵守，所以這些數字都不是比率。
+- 記錄了什麼，取決於有人注意到什麼。許多條目之所以存在，只是因為我問了一個問題；較少數是代理人自己發現的。
+- 摘要以及其中寫的原因，都是代理人對自己失誤的說法，而且是在同一個工作階段中撰寫。在規則審查時，我有時會質疑這個說法並修改結論，但不是每筆都這樣做；為了這篇筆記，也沒有拿對話紀錄來核對。我不知道這會讓數字往哪個方向偏。
+- 原因標籤來自兩個代理人工作階段，它們讀的是同樣的一行摘要，每列指定一個主要原因。62 列中有 33 列一致，若合併兩個未定類別則有 44 列；部分差距來自一個沒有講清楚的定義。第一位讀者的第一次統計有系統性錯誤，直到另一個工作階段提出質疑才修正。沒有人工標註這些列。
+- 經驗 1 沒有對照。我無法證明，沒有某條規則時模型會怎麼做。
+- 我沒有量測守衛的代價，包括誤擋、額外回合，以及維護所花的時間。
+- 這份紀錄不公開。讀者無法查核統計數字或改寫過的例子。
 
-### Open questions
+### 未解問題
 
-- What would a denominator look like here? The observation-to-rule note counted file opens from transcripts. Counting "situations where rule X applied" seems to need a judgment per situation.
-- Before adding a rule, can a quick check tell "the existing rule was not followed" from "the existing rule is the wrong size"? When an incident is logged, I already ask whether a new rule would overlap another or make it redundant, but not this.
-- How should a guard be tested against the document that describes it? Rule A's pattern gap lasted five weeks with no symptom.
-- Does replacing a guard with a script that performs the step keep working, or does the failure move somewhere else? I have one rule and under a month.
+- 這裡的分母會是什麼樣子？那篇從觀察到規則的筆記，是從對話紀錄中計算檔案開啟次數。若要計算「規則 X 適用的情境」，似乎每個情境都需要判斷。
+- 在新增規則之前，能否快速檢查，區分「既有規則沒有被遵守」與「既有規則的範圍畫得不對」？記錄事件時，我已經會問新規則是否會與其他規則重疊，或讓其他規則變得多餘，但還沒問過這一點。
+- 該如何拿描述守衛的文件來測試守衛？規則 A 的模式缺口持續了五週，沒有任何徵兆。
+- 用親自執行步驟的腳本取代守衛，能一直有效嗎？還是失敗會轉移到別處？我目前只有一條規則，時間也不到一個月。

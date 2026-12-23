@@ -1,169 +1,169 @@
-# qmd: tracing a local hybrid-search pipeline up to the agent handoff
+# qmd：追蹤本地混合搜尋管線，直到交接給代理人
 
-**Contributor:** [@wiasliaw](https://github.com/wiasliaw)
+**貢獻者：** [@wiasliaw](https://github.com/wiasliaw)
 
-**Source type:** Open-source implementation study.
+**來源類型：** 開源實作研究。
 
-**Evidence basis:** Reading of qmd's [README][readme], [`docs/SYNTAX.md`][syntax], and the source files `src/store.ts`, `src/llm.ts`, `src/ast.ts`, `src/cli/qmd.ts`, `src/mcp/server.ts`, and `src/index.ts` at one pinned commit. No evaluation was run to test each stage of qmd's pipeline. Behaviors inferred from the code are listed under Limits and open questions.
+**證據依據：** 閱讀 qmd 某個固定 commit 的 [README][readme]、[`docs/SYNTAX.md`][syntax]，以及原始碼檔案 `src/store.ts`、`src/llm.ts`、`src/ast.ts`、`src/cli/qmd.ts`、`src/mcp/server.ts` 和 `src/index.ts`。沒有執行評估來測試 qmd 管線的各個階段。從程式碼推論的行為，列在「限制與未解問題」中。
 
-**Upstream snapshot:** [qmd commit `86d2365`](https://github.com/tobi/qmd/tree/86d2365d17fc682e491c2c53d1e4a884aee8682a) (October 14, 2026; `package.json` reports version 2.8.3). README and SYNTAX were accessed on November 2, 2026, and the source on November 9, 2026. Code links below use this commit so the described path stays fixed.
+**上游快照：** [qmd commit `86d2365`](https://github.com/tobi/qmd/tree/86d2365d17fc682e491c2c53d1e4a884aee8682a)（2026 年 10 月 14 日；`package.json` 標示版本 2.8.3）。README 和 SYNTAX 於 2026 年 11 月 2 日取用，原始碼於 2026 年 11 月 9 日取用。以下程式碼連結都指向這個 commit，讓文中描述的路徑保持固定。
 
-**Course connections:** [Lecture 3: the four-stage view](../lectures/03-rag-and-agents.md#an-operational-four-stage-view), [chunking](../lectures/03-rag-and-agents.md#chunking-changes-what-can-be-found), [contextual retrieval](../lectures/03-rag-and-agents.md#give-isolated-chunks-enough-context), [hybrid search and reranking](../lectures/03-rag-and-agents.md#hybrid-search-and-reranking), [who decides when to search](../lectures/03-rag-and-agents.md#who-decides-when-to-search), and [where RAG fails](../lectures/03-rag-and-agents.md#part-5-where-rag-fails-pdf-page-63); [Lecture 4: MCP](../lectures/04-tool-use.md#mcp-host-client-server). See also [lexical, dense, and hybrid retrieval](../concepts/lexical-dense-and-hybrid-retrieval.md) and [agentic retrieval and stopping](../concepts/agentic-retrieval-and-stopping.md).
+**課程連結：** [第 3 講：四階段觀點](../lectures/03-rag-and-agents.md#an-operational-four-stage-view)、[切塊](../lectures/03-rag-and-agents.md#chunking-changes-what-can-be-found)、[上下文檢索](../lectures/03-rag-and-agents.md#give-isolated-chunks-enough-context)、[混合搜尋與重新排序](../lectures/03-rag-and-agents.md#hybrid-search-and-reranking)、[誰決定何時搜尋](../lectures/03-rag-and-agents.md#who-decides-when-to-search)，以及 [RAG 在哪裡失敗](../lectures/03-rag-and-agents.md#part-5-where-rag-fails-pdf-page-63)；[第 4 講：MCP](../lectures/04-tool-use.md#mcp-host-client-server)。另請參閱[詞彙、密集與混合檢索](../concepts/lexical-dense-and-hybrid-retrieval.md)和[代理人式檢索與停止](../concepts/agentic-retrieval-and-stopping.md)。
 
-## Case and context
+## 案例與背景
 
-### The question this implementation helps answer
+### 這個實作有助於回答的問題
 
-qmd is a search engine for Markdown files that runs on the user's machine. Its [README][readme] calls it "ideal for your agentic flows" and says its `--json` and `--files` output formats are ["designed for agentic workflows"][readme-agents]. Given a question, qmd returns the most relevant documents and passages in a format an agent can read.
+qmd 是在使用者電腦上執行的 Markdown 檔案搜尋引擎。它的 [README][readme] 說它「很適合你的代理式流程」，並說 `--json` 和 `--files` 輸出格式是[「為代理式工作流程設計」][readme-agents]。給它一個問題，qmd 就會以代理人能讀的格式，回傳最相關的文件和段落。
 
-Lecture 3's [operational four-stage view](../lectures/03-rag-and-agents.md#an-operational-four-stage-view) divides a RAG system into ingestion, retrieval, augmentation, and generation. This note asks which of the four stages qmd implements and how, where qmd hands results to the agent and what the agent still has to do, and which settings change the pipeline's behavior.
+第 3 講的[實務運作四階段觀點](../lectures/03-rag-and-agents.md#an-operational-four-stage-view)把 RAG 系統分成擷取建檔（ingestion）、檢索（retrieval）、增強（augmentation）和生成（generation）。本筆記要問的是：qmd 實作了四個階段中的哪些、如何實作；qmd 在哪裡把結果交給代理人，代理人還要做什麼；以及哪些設定會改變管線的行為。
 
-The stage framework comes from the Lecture 3 note. qmd's documentation does not use it.
+這個階段框架來自第 3 講筆記，qmd 的文件並沒有使用它。
 
-### Where qmd's boundary falls
+### qmd 的邊界在哪裡
 
-| Stage | Done by | What happens |
+| 階段 | 由誰完成 | 發生什麼事 |
 | --- | --- | --- |
-| Ingestion | qmd (`qmd update`, `qmd embed`) | Store each file in SQLite, build a keyword index, split files into chunks, and embed each chunk. |
-| Retrieval | qmd (`qmd query`) | Rewrite the question, run keyword and vector searches, merge the ranked lists, and rerank the top candidates. |
-| Augmentation | Split | qmd chooses which results to return and in what form: full documents or snippets, Markdown or JSON, with the user's path descriptions attached. The agent places them in a prompt. |
-| Generation | The agent | qmd writes no answers. Its generative model only writes sub-queries for query expansion. The README's pipeline diagram [ends at "Final Results"][readme-fusion-diagram]. |
+| 擷取建檔 | qmd（`qmd update`、`qmd embed`） | 把每個檔案存進 SQLite、建立關鍵字索引、把檔案切成文件區塊，再為每個區塊產生嵌入。 |
+| 檢索 | qmd（`qmd query`） | 改寫問題、執行關鍵字搜尋和向量搜尋、合併排名清單，再為前幾名候選重新排序。 |
+| 增強 | 分工 | qmd 選擇回傳哪些結果、用什麼形式：完整文件或摘錄、Markdown 或 JSON，並附上使用者對路徑的描述。代理人再把它們放進提示詞。 |
+| 生成 | 代理人 | qmd 不撰寫答案。它的生成式模型只為查詢擴展撰寫子查詢。README 的管線圖[止於「Final Results」][readme-fusion-diagram]。 |
 
 ```mermaid
 flowchart LR
-  subgraph IDX["Ingestion: qmd update / qmd embed"]
-    F["Markdown files<br/>collection + glob"] --> I["1. Store<br/>title, hash, docid"]
+  subgraph IDX["擷取建檔：qmd update / qmd embed"]
+    F["Markdown 檔案<br/>collection + glob"] --> I["1. 儲存<br/>標題、雜湊、docid"]
     I --> FTS[("documents_fts<br/>FTS5")]
-    I --> C["2. Chunk<br/>≤900 tokens, 15% overlap<br/>break-point score x distance decay"]
-    C --> E["3. Embed<br/>title prefix + chunk text"]
-    E --> V[("sqlite-vec<br/>chunk vectors")]
+    I --> C["2. 切塊<br/>≤900 tokens，15% 重疊<br/>斷點分數 x 距離衰減"]
+    C --> E["3. 嵌入<br/>標題前綴 + 區塊文字"]
+    E --> V[("sqlite-vec<br/>區塊向量")]
   end
 
-  subgraph QRY["Retrieval: qmd query"]
-    Q["Question"] --> X["4. Transform<br/>expansion to lex / vec / hyde<br/>or a handwritten query document"]
-    X -- "lex + original question" --> B["5. BM25 search<br/>metadata filter applied"]
-    X -- "vec / hyde + original question" --> S["5. Vector search<br/>metadata filter applied"]
+  subgraph QRY["檢索：qmd query"]
+    Q["問題"] --> X["4. 轉換<br/>擴展成 lex / vec / hyde<br/>或手寫的查詢文件"]
+    X -- "lex + 原始問題" --> B["5. BM25 搜尋<br/>套用中繼資料篩選"]
+    X -- "vec / hyde + 原始問題" --> S["5. 向量搜尋<br/>套用中繼資料篩選"]
     FTS -.-> B
     V -.-> S
-    B --> R["6. RRF fusion<br/>k=60, weights, top-rank bonus"]
+    B --> R["6. RRF 融合<br/>k=60、權重、前段名次加分"]
     S --> R
-    R --> RR["7. Rerank<br/>cross-encoder + position-aware blend"]
+    R --> RR["7. 重排序<br/>cross-encoder + 依名次混合"]
   end
 
-  RR --> O["8. Handoff<br/>--json / --files / --md --full<br/>get / multi-get, context, MCP"]
+  RR --> O["8. 交接<br/>--json / --files / --md --full<br/>get / multi-get、context、MCP"]
 
-  subgraph AG["Outside qmd: the agent"]
-    O --> P["Augmentation: build the prompt"] --> G["Generation: write the answer"]
+  subgraph AG["qmd 之外：代理人"]
+    O --> P["增強：組出提示詞"] --> G["生成：撰寫答案"]
   end
 ```
 
-## Approach and evidence
+## 做法與證據
 
-### What was read
+### 閱讀了什麼
 
-Where the documents and the code disagree, this note follows the code and says so next to the claim. Terms used below:
+文件和程式碼不一致時，本筆記以程式碼為準，並在該項說法旁註明。以下是文中使用的詞彙：
 
-| Term | Meaning |
+| 詞彙 | 意義 |
 | --- | --- |
-| Chunk | A piece of a document produced by splitting. Vector search compares chunks. |
-| Break point | A position where a chunk may end, such as a heading or a blank line. Each kind has a base score. |
-| Query document | A multi-line query in which each line starts with a type (`lex`, `vec`, or `hyde`). |
-| HyDE (Hypothetical Document Embeddings) | Searching with an embedded hypothetical answer instead of the question. |
-| Intent | Background text that disambiguates a question. It does not search on its own. |
-| Position-aware blend | qmd's name for how it mixes the fused rank with the reranker's score. |
+| 文件區塊（chunk） | 切分文件後得到的一個片段。向量搜尋比較的就是文件區塊。 |
+| 斷點（break point） | 文件區塊可以結束的位置，例如標題或空白行。每一種都有基礎分數。 |
+| 查詢文件（query document） | 多行查詢，每一行以類型開頭（`lex`、`vec` 或 `hyde`）。 |
+| HyDE（Hypothetical Document Embeddings） | 不用問題，而是用假設答案的嵌入來搜尋。 |
+| 意圖（intent） | 用來消除問題歧義的背景文字。它本身不會用來搜尋。 |
+| 依名次混合（position-aware blend） | qmd 對自己混合方式的稱呼：把融合後的名次與重排序器分數混在一起。 |
 
-### 1. Ingestion: one SQLite file
+### 1. 擷取建檔：一個 SQLite 檔案
 
-`qmd update` reads each collection (a directory and a glob pattern), parses each file's title, hashes its content, and stores the document. It writes [four kinds of records][tables]:
+`qmd update` 讀取每個 collection（一個目錄加上一個 glob 模式），解析每個檔案的標題、為內容計算雜湊，再儲存文件。它會寫入[四種紀錄][tables]：
 
-- `documents`: one row per file with its collection, path, title, and content hash.
-- `content`: the full text, keyed by hash.
-- `document_metadata`: optional typed metadata.
-- `documents_fts`: the keyword index, an SQLite FTS5 table with [`filepath`, `title`, and `body` columns][fts-ddl]. BM25 search reads this index.
+- `documents`：每個檔案一列，包含 collection、路徑、標題和內容雜湊。
+- `content`：全文，以雜湊為鍵。
+- `document_metadata`：選用的具型別中繼資料。
+- `documents_fts`：關鍵字索引，是一張 SQLite FTS5 表格，有 [`filepath`、`title` 和 `body` 欄位][fts-ddl]。BM25 搜尋讀取這份索引。
 
-The short document ID (docid) is the [first six characters of the hash][docid] and is not stored separately. Chunking and embedding are separate steps, done by `qmd embed`.
+簡短的文件 ID（docid）是[雜湊的前六個字元][docid]，不會另外儲存。切塊和嵌入是獨立的步驟，由 `qmd embed` 執行。
 
-FTS5's `unicode61` tokenizer does not split Chinese, Japanese, or Korean (CJK) text into words. qmd therefore [puts a space between every CJK character][cjk] before indexing, so each character becomes a token.
+FTS5 的 `unicode61` 斷詞器不會把中文、日文或韓文（CJK）切成詞。因此 qmd 在建立索引前，會[在每個 CJK 字元之間加上空格][cjk]，讓每個字元成為一個 token。
 
-A document can declare typed metadata in a `qmd.metadata` frontmatter block. A document with [invalid metadata][readme-metadata] is still indexed, but searches with a metadata filter leave it out until it is fixed. The BM25 query does this with an [`extraction_error IS NULL` condition][search-fts].
+文件可以在 frontmatter 的 `qmd.metadata` 區塊宣告具型別的中繼資料。[中繼資料無效][readme-metadata]的文件仍會建立索引，但帶有中繼資料篩選的搜尋會排除它，直到修正為止。BM25 查詢是用 [`extraction_error IS NULL` 條件][search-fts]做到這一點。
 
-Everything lives in one SQLite file: `~/.cache/qmd/index.sqlite` by default, or `.qmd/` inside a project after `qmd init`. Besides the tables above, `content_vectors` records each chunk's location (hash, sequence number, start position), the embedding model, and an embedding fingerprint. The fingerprint is a [hash of the model name, the prompt formats, the chunk size, and the overlap][fingerprint]. The vectors themselves are stored in a sqlite-vec table. `llm_cache` caches model outputs for query expansion and reranking.
+所有內容都存在一個 SQLite 檔案中：預設是 `~/.cache/qmd/index.sqlite`，執行 `qmd init` 後則是在專案內的 `.qmd/`。除了上述表格，`content_vectors` 會記錄每個文件區塊的位置（雜湊、序號、起始位置）、嵌入模型，以及一個嵌入指紋。這個指紋是[由模型名稱、提示詞格式、區塊大小和重疊量計算出的雜湊][fingerprint]。向量本身存在 sqlite-vec 表格中。`llm_cache` 則快取查詢擴展和重排序的模型輸出。
 
-The configuration file `index.yml` lists the directories to index and the models to use. According to the [README][readme-config], editing it does not rebuild the index. After changing what is indexed, run `qmd update`. After changing the embedding model, run `qmd embed`.
+設定檔 `index.yml` 列出要建立索引的目錄和要使用的模型。根據 [README][readme-config]，編輯它不會重建索引。改了索引範圍後，要執行 `qmd update`；換了嵌入模型後，要執行 `qmd embed`。
 
-### 2. Chunking: scored break points
+### 2. 切塊：有分數的斷點
 
-`qmd embed` splits each document into chunks of [at most 900 tokens, with an overlap set at 15% (135 tokens)][chunk-constants]. Each chunk records its content hash, its sequence number within the document (starting at 0), and its starting character position.
+`qmd embed` 把每份文件切成[最多 900 token 的文件區塊，重疊設為 15%（135 token）][chunk-constants]。每個區塊都會記錄內容雜湊、在文件中的序號（從 0 開始），以及起始字元位置。
 
-qmd scores Markdown break points and cuts at the best one near the target length, so that a section, a paragraph, or a code block tends to stay in one chunk. The [base scores][break-patterns] rise with structural level:
+qmd 為 Markdown 的斷點評分，並在接近目標長度的地方選最好的斷點切開，讓同一節、同一段或同一個程式碼區塊盡量留在同一個文件區塊裡。[基礎分數][break-patterns]隨結構層級提高：
 
-| Break point | Base score |
+| 斷點 | 基礎分數 |
 | --- | --- |
-| `#` heading | 100 |
-| `##` heading | 90 |
-| `###` heading, code fence boundary | 80 |
-| `####` heading | 70 |
-| `#####` heading, horizontal rule | 60 |
-| `######` heading | 50 |
-| Blank line (paragraph boundary) | 20 |
-| List item | 5 |
-| Line break | 1 |
+| `#` 標題 | 100 |
+| `##` 標題 | 90 |
+| `###` 標題、程式碼圍欄邊界 | 80 |
+| `####` 標題 | 70 |
+| `#####` 標題、水平分隔線 | 60 |
+| `######` 標題 | 50 |
+| 空白行（段落邊界） | 20 |
+| 清單項目 | 5 |
+| 換行 | 1 |
 
-The [embedding path][token-chunking] works in two stages. The first stage chooses boundaries by character position. It converts the token settings to characters at an estimated 3 characters per token, giving a 2,700-character limit, a 405-character overlap, and a 600-character window:
+[嵌入路徑][token-chunking]分成兩個階段。第一階段依字元位置選擇邊界。它以每個 token 約 3 個字元，把 token 設定換算成字元，得到 2,700 字元的上限、405 字元的重疊，以及 600 字元的視窗：
 
-1. Scan the document and record every break point with its base score.
-2. When the current chunk approaches 2,700 characters, look for break points in the 600 characters before the target position (the window).
-3. Discount each break point by its distance from the target: `finalScore = baseScore × (1 - (distance / window)² × 0.7)`, with distance and window in characters.
-4. [Cut at the break point with the highest final score][best-cutoff].
+1. 掃描文件，記錄每個斷點及其基礎分數。
+2. 目前的區塊接近 2,700 字元時，在目標位置之前的 600 個字元（即視窗）中尋找斷點。
+3. 依斷點與目標的距離折減分數：`finalScore = baseScore × (1 - (distance / window)² × 0.7)`，其中 distance 和 window 都以字元計算。
+4. [在最終分數最高的斷點切開][best-cutoff]。
 
-The squared distance discounts nearby break points only slightly. At the far edge of the window, the multiplier is 0.3. A `#` heading 600 characters back (about 30) still beats a line break at the target (1), and a nearer heading beats a farther one.
+距離取平方，使得附近的斷點只會稍微被折減。在視窗最遠端，乘數是 0.3。往回 600 個字元的 `#` 標題（約 30 分）仍勝過目標位置的換行（1 分），而較近的標題也會勝過較遠的標題。
 
-Break points inside code fences are skipped, so code is usually not split. If the window contains no usable break point, qmd [cuts at the target position][chunk-loop]. The README says an oversized code block is ["kept whole when possible"][readme-chunking]. In the code, if every break point in the window lies inside the fence, the cut falls at the target position, inside the code block.
+程式碼圍欄內的斷點會跳過，所以程式碼通常不會被切開。如果視窗內沒有可用的斷點，qmd 會[在目標位置切開][chunk-loop]。README 說，過大的程式碼區塊會[「盡可能保持完整」][readme-chunking]。但在程式碼中，如果視窗內所有斷點都落在圍欄裡，切點就會是目標位置，也就是在程式碼區塊內部。
 
-The second stage checks each chunk with the embedding model's tokenizer. A chunk of at most 900 tokens is kept. A longer chunk is split again, with a limit based on its own characters-per-token ratio and with regex break points only, until every piece fits. A chunk that still cannot be split is halved and, as a last resort, truncated to 900 tokens. The 900 tokens are therefore a ceiling, and the overlap and window do not always come to exactly 135 and 200 tokens. The code's comment estimates prose at about 4 characters per token and code at about 2: a 2,700-character chunk of prose comes to roughly 675 tokens, while one of code exceeds the limit and is split again.
+第二階段用嵌入模型的斷詞器（tokenizer）檢查每個區塊。最多 900 token 的區塊會保留。更長的區塊會再切一次，上限依該區塊自己的字元與 token 比例計算，而且只使用正規表示式斷點，直到每一段都符合大小。仍然切不開的區塊會對半切，最後的手段則是截斷到 900 token。因此 900 token 是上限，重疊和視窗也不一定剛好是 135 和 200 token。程式碼註解估計，一般文字每個 token 約 4 個字元，程式碼約 2 個：2,700 字元的一般文字大約是 675 token，同樣長度的程式碼則會超過上限，需要再切一次。
 
 ```mermaid
 flowchart LR
-  A["Scan the document<br/>record break points and base scores"] --> B["Count characters from the last cut<br/>about 3 per token"]
-  B --> C{"Near 2,700 characters?"}
-  C -->|"No"| B
-  C -->|"Yes"| D["Take the 600-character window before the target<br/>skip break points inside code fences"]
-  D --> E["Score each break point<br/>baseScore × (1 − (d/600)² × 0.7)"]
-  E --> F["Cut at the highest final score"]
-  F --> G{"Text remaining?"}
-  G -->|"Yes"| B
-  G -->|"No"| T["Tokenize each chunk"]
-  T --> K{"Over 900 tokens?"}
-  K -->|"Yes"| RS["Re-split with the chunk's own<br/>characters-per-token ratio"]
+  A["掃描文件<br/>記錄斷點與基礎分數"] --> B["從上次切點計算字元<br/>每個 token 約 3 個"]
+  B --> C{"接近 2,700 字元？"}
+  C -->|"否"| B
+  C -->|"是"| D["取目標前 600 字元的視窗<br/>跳過程式碼圍欄內的斷點"]
+  D --> E["為每個斷點評分<br/>baseScore × (1 − (d/600)² × 0.7)"]
+  E --> F["在最終分數最高處切開"]
+  F --> G{"還有文字？"}
+  G -->|"是"| B
+  G -->|"否"| T["計算每個區塊的 token"]
+  T --> K{"超過 900 tokens？"}
+  K -->|"是"| RS["依該區塊自己的<br/>字元/token 比例再切"]
   RS --> T
-  K -->|"No"| H["Store hash / seq / pos for each chunk"]
+  K -->|"否"| H["儲存每個區塊的 hash / seq / pos"]
 ```
 
-For code files, `--chunk-strategy auto` adds syntax boundaries found by tree-sitter, a code parser, such as classes, functions, and imports, and [merges them with the regex scores][ast-scores]. The README lists `.ts`, `.tsx`, `.js`, `.jsx`, `.py`, `.go`, and `.rs`; the [extension map][ast-extensions] also accepts `.mts`, `.cts`, `.mjs`, and `.cjs`. Markdown always uses the default `regex` strategy.
+對程式碼檔案，`--chunk-strategy auto` 會加入程式碼解析器 tree-sitter 找到的語法邊界，例如類別、函式和匯入，並[把它們與正規表示式的分數合併][ast-scores]。README 列出 `.ts`、`.tsx`、`.js`、`.jsx`、`.py`、`.go` 和 `.rs`；[副檔名對照表][ast-extensions]也接受 `.mts`、`.cts`、`.mjs` 和 `.cjs`。Markdown 一律使用預設的 `regex` 策略。
 
-### 3. Embedding: a title prefix on every chunk
+### 3. 嵌入：每個文件區塊都加上標題前綴
 
-`qmd embed` turns each chunk into a vector, a list of numbers in which texts with similar meanings land close together. Vector search can therefore find passages that use different words with the same meaning.
+`qmd embed` 把每個文件區塊轉成向量，也就是一串數字，意義相近的文字在其中距離也相近。因此向量搜尋能找到用字不同、意思相同的段落。
 
-Before a chunk is embedded, qmd [prepends the document title][embed-format] in the form `title: {title} | text: {content}`, so every chunk's vector carries its document's title. At query time, the question is embedded with the same model in the form `task: search result | query: {query}`. These are the formats for the default model, EmbeddingGemma. When a Qwen3-Embedding model is configured, qmd switches automatically: the document becomes `{title}\n{content}`, and the query gets an instruction prefix.
+產生嵌入之前，qmd 會以 `title: {title} | text: {content}` 的形式[在前面加上文件標題][embed-format]，讓每個區塊的向量都帶有文件標題。查詢時，問題會用同一個模型，以 `task: search result | query: {query}` 的形式產生嵌入。這些是預設模型 EmbeddingGemma 的格式。如果設定的是 Qwen3-Embedding 模型，qmd 會自動切換：文件變成 `{title}\n{content}`，查詢則加上指令前綴。
 
-The [default embedding model][default-models] is `embeddinggemma-300M-Q8_0`, about 300MB according to the [README's model table][readme-models]. It is downloaded from HuggingFace on first use and runs locally. The README recommends Qwen3-Embedding-0.6B for multilingual collections, including CJK text. Changing the embedding model requires re-embedding every document, because vectors from different models cannot be compared.
+[預設嵌入模型][default-models]是 `embeddinggemma-300M-Q8_0`，根據 [README 的模型表][readme-models]約 300MB。它會在第一次使用時從 HuggingFace 下載，並在本地執行。README 建議多語言的 collection（包括 CJK 文字）使用 Qwen3-Embedding-0.6B。更換嵌入模型後，每份文件都要重新產生嵌入，因為不同模型的向量無法互相比較。
 
-### 4. Query transformation: typed sub-queries
+### 4. 查詢轉換：有類型的子查詢
 
-`qmd query` turns the question into typed sub-queries before searching. Each type is routed to one kind of search:
+`qmd query` 會先把問題轉成有類型的子查詢，再進行搜尋。每種類型會送往一種搜尋：
 
-| Type | Search | Purpose |
+| 類型 | 搜尋 | 用途 |
 | --- | --- | --- |
-| `lex` | Keyword search (BM25) | Match exact words. |
-| `vec` | Vector search | Find passages with a similar meaning. |
-| `hyde` | Vector search | Compare documents with a hypothetical answer. |
+| `lex` | 關鍵字搜尋（BM25） | 比對完全相同的字詞。 |
+| `vec` | 向量搜尋 | 找出意義相近的段落。 |
+| `hyde` | 向量搜尋 | 用假設的答案與文件比較。 |
 
-Sub-queries come from qmd's expansion model or from the user, and a query cannot mix the two. A single line with no type prefix, or with an `expand:` prefix, goes to the expansion model, which writes `lex`, `vec`, and `hyde` sub-queries.
+子查詢可以來自 qmd 的擴展模型，也可以來自使用者，但同一個查詢不能混用兩者。沒有類型前綴的單行文字，或以 `expand:` 開頭的文字，會送到擴展模型，由它寫出 `lex`、`vec` 和 `hyde` 子查詢。
 
-The expansion model is `qmd-query-expansion-1.7B-q4_k_m`, about 1.1GB, fine-tuned for this task. qmd [skips expansion][strong-signal-check] when the original question's BM25 result is already decisive: the top score is at least 0.85, it leads the second result by at least 0.15, and no intent was given. Only documents within the query's collections and metadata filter count toward this check. If the model's output contains no usable lines, or the model call fails, qmd [falls back][expansion-fallback] to sub-queries built from the original question itself.
+擴展模型是 `qmd-query-expansion-1.7B-q4_k_m`，約 1.1GB，針對這項任務微調過。如果原始問題的 BM25 結果已經很明確，qmd 就會[略過擴展][strong-signal-check]，條件是：最高分至少 0.85、比第二名至少高 0.15，而且沒有提供意圖。只有在查詢的 collection 範圍內、並符合中繼資料篩選的文件，才會納入這項檢查。如果模型輸出中沒有可用的行，或模型呼叫失敗，qmd 會[退回][expansion-fallback]使用原始問題本身建立的子查詢。
 
-A user can also skip the expansion model by writing a query document, one typed sub-query per line:
+使用者也可以撰寫查詢文件，跳過擴展模型，每行寫一個有類型的子查詢：
 
 ```
 lex: rate limiter algorithm
@@ -171,147 +171,147 @@ vec: how does rate limiting work in the API
 hyde: The API implements rate limiting using a token bucket algorithm...
 ```
 
-[SYNTAX.md][syntax] covers the `lex` forms for prefixes, exact phrases, and exclusions, and asks for `hyde` lines of 50–100 words written like the expected answer.
+[SYNTAX.md][syntax] 說明了 `lex` 的前綴、精確片語和排除語法，並要求 `hyde` 行以預期答案的寫法撰寫，長度為 50–100 個字。
 
-A query document can include one `intent:` line that says what the question is about, next to at least one typed line. The CLI's `--intent` flag and the MCP `intent` parameter do the same. In the [SYNTAX example][syntax-intent], "performance" with the intent "web page load times" should rank web-performance content first. Intent affects reranking, chunk selection, and snippet extraction. It is [not sent to the expansion model][expand-query]; a [deprecation note in the SDK][expand-intent-deprecated] says intent text was being reproduced verbatim as sub-queries. SYNTAX.md still says intent "steers query expansion." In the code, intent affects expansion only indirectly: a query with an intent never takes the strong-signal shortcut, so expansion always runs.
+查詢文件可以包含一行 `intent:`，說明問題在談什麼，但至少要搭配一行有類型的查詢。CLI 的 `--intent` 旗標和 MCP 的 `intent` 參數效果相同。在 [SYNTAX 的例子][syntax-intent]中，查詢「performance」加上意圖「web page load times」，應該會把網頁效能的內容排在前面。意圖會影響重排序、文件區塊的選擇和摘錄。它[不會送到擴展模型][expand-query]；[SDK 中的棄用說明][expand-intent-deprecated]指出，先前意圖文字會被原封不動地重現為子查詢。SYNTAX.md 仍說意圖會「引導查詢擴展」。在程式碼中，意圖只會間接影響擴展：帶有意圖的查詢永遠不會走強訊號捷徑，所以一定會執行擴展。
 
-Under automatic expansion, each `lex` sub-query produces one BM25 list, and each `vec` or `hyde` sub-query produces one vector list. The original question is searched both ways, and [both of its lists get double weight][hybrid-weights] in fusion. Expansion lists keep weight 1.
+自動擴展時，每個 `lex` 子查詢產生一份 BM25 清單，每個 `vec` 或 `hyde` 子查詢產生一份向量清單。原始問題則兩種搜尋都做，而且融合時[它的兩份清單都有雙倍權重][hybrid-weights]。擴展產生的清單維持權重 1。
 
-A query document is weighted differently. qmd runs every `lex` line first, then the `vec` and `hyde` lines, and drops lists with no results. The [first remaining list gets double weight][structured-weights], which is usually the first `lex` line's list.
+查詢文件的加權方式不同。qmd 先執行所有 `lex` 行，再執行 `vec` 和 `hyde` 行，並丟掉沒有結果的清單。[剩下的第一份清單得到雙倍權重][structured-weights]，通常就是第一個 `lex` 行的清單。
 
-Through MCP, the [`query` tool][mcp-query-schema] takes either a plain-text `query`, which the server expands, or a `searches` array of 1–10 typed sub-queries. The HTTP `/query` endpoint [requires `searches`][mcp-http-query]. Both `searches` paths follow the query-document route and its weighting. The tool description and the [README's MCP table][readme-mcp-params] say "First gets 2x weight." In the code, the double weight goes to the first sub-query, in `lex`-then-`vec`/`hyde` order, whose search returns results. A `vec` item listed first keeps it when no `lex` item returns results, and loses it when a later `lex` item does.
+透過 MCP 時，[`query` 工具][mcp-query-schema]接受純文字的 `query`，由伺服器擴展；或接受 `searches` 陣列，內含 1–10 個有類型的子查詢。HTTP 的 `/query` 端點則[必須提供 `searches`][mcp-http-query]。兩種 `searches` 途徑都採用查詢文件的流程和加權方式。工具描述和 [README 的 MCP 表格][readme-mcp-params]說「First gets 2x weight」（第一個得到 2 倍權重）。但在程式碼中，雙倍權重會給依照先 `lex`、後 `vec`／`hyde` 的順序，第一個有搜尋結果的子查詢。列在最前面的 `vec` 項目，在沒有任何 `lex` 項目回傳結果時會保有雙倍權重；如果後面的 `lex` 項目有結果，就會失去它。
 
-### 5. Retrieval: BM25 and vector search
+### 5. 檢索：BM25 與向量搜尋
 
-Each sub-query produces one ranked list from one kind of search. The original question, under automatic expansion, produces two. Every search in `qmd query` requests [20 results][hybrid-query]. qmd also offers single-search commands: `qmd search` runs only BM25, and `qmd vsearch` runs only vector search, still with query expansion but keeping only `vec` and `hyde` sub-queries.
+每個子查詢透過一種搜尋，產生一份排名清單。自動擴展時，原始問題會產生兩份。`qmd query` 中的每次搜尋都要求 [20 筆結果][hybrid-query]。qmd 也提供只做單一搜尋的命令：`qmd search` 只執行 BM25；`qmd vsearch` 只執行向量搜尋，仍會做查詢擴展，但只保留 `vec` 和 `hyde` 子查詢。
 
-Both searches can apply a metadata filter based on frontmatter. Every result satisfies the filter, and filtering happens before fusion and reranking. A strict filter can return fewer results than requested.
+兩種搜尋都可以套用以 frontmatter 為依據的中繼資料篩選。每筆結果都會符合篩選條件，而且篩選發生在融合和重排序之前。條件嚴格時，回傳的結果可能少於要求的數量。
 
-BM25 search reads `documents_fts`. A term scores higher when it appears often in a document and rarely across the collection, adjusted for document length. qmd [weights the three columns][search-fts] at title 4, path 1.5, and body 1, so a match in the title counts most. FTS5 returns negative BM25 values. qmd takes the absolute value `|x|` and maps it to `|x| / (1 + |x|)`, a score from 0 up to (but not including) 1, where higher is better. The `lex` syntax for prefixes, phrases, and exclusions works only here. A CJK term in the query becomes an exact phrase over the character tokens created at indexing. With a filter, the filter runs over the complete match set before the top results are taken.
+BM25 搜尋讀取 `documents_fts`。一個詞在文件中越常出現、在整個 collection 中越少見，分數就越高，並依文件長度調整。qmd [為三個欄位加權][search-fts]：標題 4、路徑 1.5、內文 1，所以標題中的相符影響最大。FTS5 回傳負的 BM25 值，qmd 取絕對值 `|x|`，再轉換成 `|x| / (1 + |x|)`，也就是從 0 到 1（不含 1）的分數，越高越好。`lex` 的前綴、片語和排除語法只在這裡有效。查詢中的 CJK 詞會變成對建立索引時產生的字元 token 所做的精確片語比對。有篩選條件時，會先對完整的相符集合做篩選，再取前幾名。
 
-Vector search compares the query vector with every chunk vector in an [exact top-k cosine scan][knn-filter]. A metadata filter is applied inside the scan, so a selective filter still gets a full top-k of its own rows. [Results are collapsed][search-vec] to one per document, at its closest chunk, and scored as `1 - distance`, the cosine similarity. A `hyde` sub-query is embedded and compared the same way.
+向量搜尋用[精確的 top-k 餘弦掃描][knn-filter]，把查詢向量和每個區塊向量比較。中繼資料篩選在掃描過程中套用，所以即使篩選條件很嚴，仍能從符合條件的列中取得完整的 top-k。[結果會收斂][search-vec]成每份文件一筆，取距離最近的區塊，分數為 `1 - distance`，也就是餘弦相似度。`hyde` 子查詢也以同樣方式產生嵌入並比較。
 
-### 6. Fusion: RRF, list weights, and a top-rank bonus
+### 6. 融合：RRF、清單權重與前段名次加分
 
-qmd merges the ranked lists with [reciprocal rank fusion (RRF)][rrf], which uses only each document's rank in each list:
+qmd 用[倒數排名融合（reciprocal rank fusion，RRF）][rrf]合併排名清單，只用到每份文件在各清單中的名次：
 
-1. A document at a given rank in one list scores `weight / (60 + rank)`: 1/61 for first place, 1/62 for second, and so on. Under automatic expansion, the original question's two lists have weight 2, and the others weight 1.
-2. A document's scores from all lists are added. A list that does not contain the document contributes 0.
-3. Each document then receives a top-rank bonus from its best rank in any list: +0.05 for first place, +0.02 for second or third place.
+1. 文件在某份清單中的名次為 rank 時，得分是 `weight / (60 + rank)`：第一名是 1/61，第二名是 1/62，依此類推。自動擴展時，原始問題的兩份清單權重為 2，其他為 1。
+2. 把文件在所有清單中的分數相加。清單中沒有該文件，則貢獻 0。
+3. 每份文件再依它在任一清單中的最佳名次，得到前段名次加分：第一名 +0.05，第二或第三名 +0.02。
 
-A hypothetical example with three documents under automatic expansion:
+以下是自動擴展時三份文件的假設例子：
 
-| Document | Appears in | Sum | Best rank | Bonus | Total |
+| 文件 | 出現在哪裡 | 總和 | 最佳名次 | 加分 | 合計 |
 | --- | --- | --- | --- | --- | --- |
-| A | 1st in the original question's BM25 list (weight 2) | 2/61 ≈ 0.0328 | 1 | +0.05 | 0.0828 |
-| B | 2nd in the original question's vector list (weight 2), 4th in one `lex` list (weight 1) | 2/62 + 1/64 ≈ 0.0479 | 2 | +0.02 | 0.0679 |
-| C | 5th in four lists (two of weight 2, two of weight 1) | 2/65 × 2 + 1/65 × 2 ≈ 0.0923 | 5 | 0 | 0.0923 |
+| A | 原始問題的 BM25 清單第 1 名（權重 2） | 2/61 ≈ 0.0328 | 1 | +0.05 | 0.0828 |
+| B | 原始問題的向量清單第 2 名（權重 2），一份 `lex` 清單第 4 名（權重 1） | 2/62 + 1/64 ≈ 0.0479 | 2 | +0.02 | 0.0679 |
+| C | 四份清單的第 5 名（兩份權重 2，兩份權重 1） | 2/65 × 2 + 1/65 × 2 ≈ 0.0923 | 5 | 0 | 0.0923 |
 
-The bonus lifts A above B, but C, which appears in many lists, still ranks first.
+加分讓 A 超過 B，但出現在許多清單中的 C 仍排第一。
 
-The [README explains][readme-fusion] the double weight and the bonus: "Pure RRF can dilute exact matches when expanded queries don't match. The top-rank bonus preserves documents that score #1 for the original query." With weight 1, a document that ranks first in only one list scores 1/61 ≈ 0.016, while a document that ranks fifth in two lists scores 2/65 ≈ 0.031.
+[README 說明][readme-fusion]了雙倍權重和加分的理由：「如果擴展後的查詢沒有相符，單純的 RRF 可能會稀釋精確相符的結果。前段名次加分能保住在原始查詢中得分 #1 的文件。」權重為 1 時，只在一份清單排第一的文件得分是 1/61 ≈ 0.016，而在兩份清單排第五的文件得分是 2/65 ≈ 0.031。
 
-The fused list is sorted, and the top 40 go to reranking. [`RERANK_CANDIDATE_LIMIT`][strong-signal] sets this default, and `--candidate-limit` overrides it. The README's [fusion steps][readme-fusion] differ from the code at this commit in three ways: they describe one LLM variation of the original question, every query searched in both indexes, and 30 candidates sent to reranking.
+融合後的清單會排序，前 40 名送去重排序。預設值由 [`RERANK_CANDIDATE_LIMIT`][strong-signal] 設定，可用 `--candidate-limit` 覆寫。README 的[融合步驟][readme-fusion]和這個 commit 的程式碼有三處不同：README 說會產生一個原始問題的 LLM 變體、每個查詢都搜尋兩種索引，以及把 30 個候選送去重排序。
 
-`qmd query --explain` prints each result's scoring: backend scores, RRF rank, weight, bonus, and every list's contribution. In the [README example][readme-explain], the original question's BM25 list ranks a document first with weight 2, contributing 2/61 ≈ 0.0328. The document's RRF base score is 0.123, and adding 0.05 gives 0.173.
+`qmd query --explain` 會印出每筆結果的評分過程：後端分數、RRF 名次、權重、加分，以及每份清單的貢獻。在 [README 的例子][readme-explain]中，原始問題的 BM25 清單以權重 2 把某份文件排在第一，貢獻 2/61 ≈ 0.0328。該文件的 RRF 基礎分數是 0.123，加上 0.05 後為 0.173。
 
-### 7. Reranking and score blending
+### 7. 重排序與分數混合
 
-The reranker, `qwen3-reranker-0.6b-q8_0` (about 640MB), is a cross-encoder. It reads the question and a candidate together and outputs a relevance score. It does not read whole documents. For each of the 40 candidates, qmd [re-chunks the document at query time and picks one chunk][chunk-select]: the chunk containing the most question terms. Question terms are the question split on whitespace, keeping words longer than two characters. Intent terms count at [half weight][intent-weights]. If no chunk contains a term, the first chunk is used. Only that chunk goes to the reranker, and an intent, if given, is prepended to the question.
+重排序器是 `qwen3-reranker-0.6b-q8_0`（約 640MB），屬於 cross-encoder。它同時讀取問題和一個候選，輸出相關性分數。它不會讀整份文件。對 40 個候選中的每一個，qmd 會[在查詢時重新切塊，並選出一個文件區塊][chunk-select]：含有最多問題詞的那一個。問題詞是以空白切開問題，並保留超過兩個字元的詞。意圖詞以[一半的權重][intent-weights]計算。如果沒有任何區塊含有問題詞，就用第一個區塊。只有這個區塊會送到重排序器；如果有提供意圖，會加在問題前面。
 
-Reranker scores are [cached in `llm_cache`][rerank-cache], keyed by the rerank query (intent plus question), the model name, and the chunk text. If qmd cannot create a reranking context, every candidate [receives 0.5][rerank-fallback], marked internally as a `fallback` result. The caching code does not check that mark, so 0.5 is written to the cache under the same key as a real score. From the code, once the reranker works again, a repeated query with the same rerank query, model, and chunk would read the cached 0.5 instead of calling the model. This was not reproduced.
+重排序器的分數會[快取在 `llm_cache`][rerank-cache]，鍵由重排序查詢（意圖加問題）、模型名稱和區塊文字組成。如果 qmd 無法建立重排序 context，每個候選都會[得到 0.5][rerank-fallback]，並在內部標記為 `fallback` 結果。快取程式碼不會檢查這個標記，所以 0.5 會以和真實分數相同的鍵寫入快取。依程式碼來看，等重排序器恢復後，如果再次查詢時的重排序查詢、模型和區塊都相同，就會讀到快取的 0.5，而不會呼叫模型。這一點沒有實際重現過。
 
-The final score [mixes two scores][blend]. The position score is `1 / rank` in the fused list: 1 for first place, 0.5 for second, 0.1 for tenth. The other is the reranker's score. The mix depends on the fused rank:
+最終分數[混合兩種分數][blend]。名次分數是融合清單中的 `1 / rank`：第一名是 1，第二名 0.5，第十名 0.1。另一個則是重排序器的分數。混合比例取決於融合後的名次：
 
-| Fused rank | Position-score weight | Reranker weight |
+| 融合後名次 | 名次分數的權重 | 重排序器的權重 |
 | --- | --- | --- |
 | 1–3 | 75% | 25% |
 | 4–10 | 60% | 40% |
-| 11 and below | 40% | 60% |
+| 11 名以後 | 40% | 60% |
 
-The README says position-aware blending ["prevents the reranker from destroying high-confidence retrieval results"][readme-fusion]. In its `--explain` example, the fused first place ends with 0.89 = 0.75 × 1 + 0.25 × reranker score, so the reranker scored about 0.56.
+README 說，依名次混合可以[「避免重排序器毀掉高信心的檢索結果」][readme-fusion]。在它的 `--explain` 例子中，融合後第一名的最後得分是 0.89 = 0.75 × 1 + 0.25 × 重排序器分數，可見重排序器給了約 0.56。
 
-With reranker scores between 0 and 1, the fused first place always scores at least 0.75 × 1 = 0.75. Every other position scores at most about 0.636, at 11th place (0.4 × 1/11 + 0.6 × 1). Reranking reorders positions 2 and below but never moves the first. The README's [score table][readme-scores] reads 0.8–1.0 as "highly relevant," yet the fused first place reaches 0.75 even when the reranker scores it 0.
+重排序器分數在 0 到 1 之間時，融合後的第一名得分一定至少是 0.75 × 1 = 0.75。其他名次最高只有約 0.636，出現在第 11 名（0.4 × 1/11 + 0.6 × 1）。重排序會改變第 2 名以後的順序，但永遠不會動到第一名。README 的[分數對照表][readme-scores]把 0.8–1.0 解讀為「高度相關」，但即使重排序器給 0 分，融合後的第一名也有 0.75。
 
-`--no-rerank` skips the reranker and scores each candidate `1 / rank`, which is faster on a CPU. The MCP `query` tool has a `rerank` parameter, true by default.
+`--no-rerank` 會略過重排序器，以 `1 / rank` 為每個候選評分，在 CPU 上比較快。MCP 的 `query` 工具有 `rerank` 參數，預設為 true。
 
 ```mermaid
 flowchart LR
-  L1["BM25 list for the original question"] --> RRF
-  L2["Vector list for the original question"] --> RRF
-  L3["Lists for expansion sub-queries"] --> RRF
-  RRF["RRF fusion<br/>weight / (60 + rank)<br/>original question's lists ×2"] --> BON["Top-rank bonus<br/>best rank 1: +0.05<br/>best rank 2–3: +0.02"]
-  BON --> TOP["Top 40<br/>--candidate-limit"]
-  TOP --> CH["One chunk per candidate<br/>most question terms"]
-  CH --> RER["Cross-encoder rerank<br/>Qwen3-Reranker-0.6B"]
-  RER --> BL{"Blend by fused rank"}
-  BL -->|"1–3"| M1["75% position + 25% reranker"]
-  BL -->|"4–10"| M2["60% position + 40% reranker"]
-  BL -->|"11+"| M3["40% position + 60% reranker"]
-  M1 --> OUT["Final order"]
+  L1["原始問題的 BM25 清單"] --> RRF
+  L2["原始問題的向量清單"] --> RRF
+  L3["擴展子查詢的清單"] --> RRF
+  RRF["RRF 融合<br/>weight / (60 + rank)<br/>原始問題的清單 ×2"] --> BON["前段名次加分<br/>最佳名次 1：+0.05<br/>最佳名次 2–3：+0.02"]
+  BON --> TOP["前 40 名<br/>--candidate-limit"]
+  TOP --> CH["每個候選一個區塊<br/>問題詞最多者"]
+  CH --> RER["Cross-encoder 重排序<br/>Qwen3-Reranker-0.6B"]
+  RER --> BL{"依融合後名次混合"}
+  BL -->|"1–3"| M1["75% 名次 + 25% 重排序器"]
+  BL -->|"4–10"| M2["60% 名次 + 40% 重排序器"]
+  BL -->|"11+"| M3["40% 名次 + 60% 重排序器"]
+  M1 --> OUT["最終順序"]
   M2 --> OUT
   M3 --> OUT
   TOP -.->|"--no-rerank"| OUT
 ```
 
-### 8. The handoff to the agent
+### 8. 交接給代理人
 
-qmd decides what to return and in what form. The agent builds the prompt and writes the answer.
+qmd 決定回傳什麼、用什麼形式。代理人則組出提示詞並撰寫答案。
 
-The [README][readme-agents] presents `--json` (structured results) and `--files` (a list of relevant files) as the agent-oriented formats. `--full` returns whole documents instead of snippets. A JSON result carries the path, docid, title, context, score, and either the full body or a snippet around the match.
+[README][readme-agents] 把 `--json`（結構化結果）和 `--files`（相關檔案清單）列為適合代理人的格式。`--full` 會回傳整份文件，而不是摘錄。JSON 結果包含路徑、docid、標題、context、分數，以及完整內文或相符處附近的摘錄。
 
-Context is a description the user attaches to a path with `qmd context add`, for example `qmd context add qmd://notes "Personal notes and ideas"`. The README calls context ["the key feature of QMD"][readme-context] because it helps an LLM judge what a document is for. The [code that attaches context to search results][context-for-file] joins the global context with every matching path prefix, from general to specific. Context is added only when results are assembled. Expansion, search, and reranking do not use it.
+context 是使用者用 `qmd context add` 附加到路徑上的描述，例如 `qmd context add qmd://notes "Personal notes and ideas"`。README 稱 context 是[「QMD 的關鍵功能」][readme-context]，因為它能幫助 LLM 判斷文件的用途。[把 context 附加到搜尋結果的程式碼][context-for-file]，會把全域 context 和每個相符的路徑前綴，從一般到具體串接起來。context 只在組裝結果時加入，擴展、搜尋和重排序都不會用到。
 
-To read full text, the agent calls `qmd get` for one document by path or docid, optionally a line range, or `qmd multi-get` for a glob or a comma-separated list. `multi-get` [skips files over 64KB][multi-get] unless `--max-bytes` raises the limit. The MCP server offers the same operations as tools: `query`, `get`, `multi_get`, `status`, and `metadata`.
+要閱讀全文時，代理人可以用 `qmd get` 依路徑或 docid 取得一份文件，也可以指定行號範圍；或用 `qmd multi-get` 搭配 glob 或以逗號分隔的清單。除非用 `--max-bytes` 提高上限，否則 `multi-get` 會[略過超過 64KB 的檔案][multi-get]。MCP 伺服器以工具形式提供相同的操作：`query`、`get`、`multi_get`、`status` 和 `metadata`。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-### Fusion weights, the bonus, and the blend
+### 融合權重、加分與混合
 
-RRF sidesteps comparing BM25 scores with cosine similarities. Plain RRF favors documents that appear in many lists, though, and query expansion creates many lists. qmd counters this with double weight on the original question's lists and the top-rank bonus. Document C in the fusion example shows how far that protection goes. Both constants act relative to `k = 60`, so changing `k` or the number of expansion lists changes how much they protect.
+RRF 避開了直接比較 BM25 分數和餘弦相似度的問題。但單純的 RRF 偏好出現在許多清單中的文件，而查詢擴展會產生許多清單。qmd 用原始問題清單的雙倍權重和前段名次加分來抵銷這種偏好。融合例子中的文件 C，說明了這種保護能做到什麼程度。這兩個常數的作用都是相對於 `k = 60`，所以改變 `k` 或擴展清單的數量，就會改變保護的力道。
 
-The blend then protects the fused first place completely, as worked out in section 7. An agent that stops on `minScore`, or reads 0.8 as "highly relevant," can accept the top result for a question the collection cannot answer.
+接著，混合步驟會完全保護融合後的第一名，如第 7 節的計算所示。如果代理人根據 `minScore` 停止，或把 0.8 解讀為「高度相關」，即使 collection 根本無法回答某個問題，它也可能接受排名第一的結果。
 
-### What the reranker sees
+### 重排序器看到什麼
 
-qmd keeps cross-encoder cost down with 40 candidates, one chunk each, and a chunk picked by literal term overlap rather than by a model. The comment in the [chunk-selection code][chunk-select] calls reranking full bodies "the critical perf lesson that motivated this refactor." The reranker judges only the chunk it receives. If the answer sits in another chunk of the same document, the reranker scores the wrong text.
+為了壓低 cross-encoder 的成本，qmd 只取 40 個候選，每個只用一個區塊，並依字面詞彙的重疊來選區塊，而不是用模型選。[選擇區塊的程式碼][chunk-select]中的註解說，重排序完整內文是「促成這次重構的關鍵效能教訓」。重排序器只評判它收到的區塊。如果答案在同一份文件的另一個區塊裡，重排序器評分的就是錯誤的文字。
 
-### Cached fallback scores
+### 快取的退回分數
 
-The fallback score of 0.5 looks like a real score and goes into the same cache. A temporary reranker failure can therefore keep shaping later results without an error message.
+退回分數 0.5 看起來像真實分數，也會進入同一個快取。因此，重排序器的暫時失敗可能持續影響後來的結果，而且不會有錯誤訊息。
 
-## Course connections
+## 課程連結
 
-These connections are the contributor's reading. They are not claims made by the course or by qmd.
+以下連結是貢獻者的解讀，不是課程或 qmd 的主張。
 
-### Lecture 3: indexing and ranking
+### 第 3 講：索引與排名
 
-qmd's chunker uses two strategies from the [lecture's chunking table](../lectures/03-rag-and-agents.md#chunking-changes-what-can-be-found): splitting by structure and overlapping neighboring chunks. Its 900-token limit is larger than the slide's example range of 100–500 tokens, which the lecture gives as examples. Its overlap is set at 15%, inside the slide's 10–20%, though qmd estimates it in characters. The title prefix resembles [contextual retrieval](../lectures/03-rag-and-agents.md#give-isolated-chunks-enough-context) in adding identifying text before embedding, but no LLM writes a description: qmd adds only the title, which BM25 already indexes as its own weighted column. Whether the title alone captures part of the slide's measured gains is untested.
+qmd 的切塊器使用了[課堂切塊表格](../lectures/03-rag-and-agents.md#chunking-changes-what-can-be-found)中的兩種策略：依結構切分，以及讓相鄰區塊重疊。它的 900 token 上限大於投影片示例的 100–500 token 範圍，而課堂只把那個範圍當成例子。它的重疊設為 15%，落在投影片的 10–20% 之內，不過 qmd 是以字元估算。標題前綴和[上下文檢索](../lectures/03-rag-and-agents.md#give-isolated-chunks-enough-context)相似，都是在產生嵌入前加入識別文字，但沒有 LLM 撰寫描述：qmd 只加上標題，而 BM25 早已把標題當成獨立加權的欄位來建立索引。光靠標題能不能得到投影片量測到的部分增益，尚未測試。
 
-For ranking, qmd implements the [hybrid-search slide's](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=49) RRF formula, `1 / (60 + rank)`, and adds list weights and a top-rank bonus that the slide does not show. Its reranker follows the [cross-encoder trade-off](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=50): it reads the question and a passage together, and only for a short list. The position-aware blend is qmd's own design.
+在排名方面，qmd 實作了[混合搜尋投影片](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=49)的 RRF 公式 `1 / (60 + rank)`，並加入投影片沒有提到的清單權重和前段名次加分。它的重排序器符合 [cross-encoder 的取捨](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=50)：同時讀取問題和段落，而且只用於簡短的候選清單。依名次混合則是 qmd 自己的設計。
 
-### Lecture 3: what qmd leaves to the agent
+### 第 3 講：qmd 留給代理人的工作
 
-The [four-stage view](../lectures/03-rag-and-agents.md#an-operational-four-stage-view) notes that augmentation "is easy to overlook: finding the right passage does not help if it is omitted from the generator's context or stripped of its source." qmd does half of augmentation. It picks snippets or full documents and attaches paths, docids, and context. The agent decides what enters the prompt.
+[四階段觀點](../lectures/03-rag-and-agents.md#an-operational-four-stage-view)提醒，增強階段「很容易被忽略：即使找到正確的段落，如果沒有放進生成器的上下文，或失去了來源資訊，也沒有幫助」。qmd 做了一半的增強工作：選擇摘錄或完整文件，並附上路徑、docid 和 context。哪些內容要進入提示詞，則由代理人決定。
 
-[Agentic RAG](../lectures/03-rag-and-agents.md#who-decides-when-to-search) names three decisions: whether to retrieve, what query to issue, and whether the results are good enough. qmd leaves the first to the agent. The second belongs to qmd's expansion model with a plain `query`, and to the agent with `searches`. For the third, the 0.75 floor means qmd's score cannot settle it. The [knowledge-gap case in Part 5](../lectures/03-rag-and-agents.md#what-the-categories-change-in-an-investigation) says the same: "A high rank only means 'best among these candidates.'" The [agentic retrieval and stopping concept](../concepts/agentic-retrieval-and-stopping.md) covers this stopping decision. Part 5's stale-index failure applies too: editing `index.yml` changes nothing until `qmd update` or `qmd embed` runs.
+[代理式 RAG](../lectures/03-rag-and-agents.md#who-decides-when-to-search) 列出三項決定：要不要檢索、送出什麼查詢，以及結果夠不夠好。qmd 把第一項留給代理人。第二項，在使用一般 `query` 時由 qmd 的擴展模型決定，使用 `searches` 時則由代理人決定。至於第三項，因為有 0.75 的下限，qmd 的分數無法決定結果夠不夠好。[第 5 部分的知識缺口案例](../lectures/03-rag-and-agents.md#what-the-categories-change-in-an-investigation)也說了同樣的事：「排名高，只表示『在這些候選中最好』。」[代理式檢索與停止的概念頁](../concepts/agentic-retrieval-and-stopping.md)說明了這項停止決策。第 5 部分的索引過期失敗在這裡也適用：編輯 `index.yml` 之後，要等執行 `qmd update` 或 `qmd embed` 才會有任何改變。
 
-### Lecture 4: MCP tool descriptions
+### 第 4 講：MCP 工具描述
 
-An MCP client reads each tool's description through [`tools/list`](../lectures/04-tool-use.md#mcp-host-client-server). qmd's `query` description says "First gets 2x weight," but `lex` items run first. An agent that puts its most important `vec` sub-query first, followed by a `lex` sub-query that returns results, gives the double weight to the `lex` list instead.
+MCP 用戶端透過 [`tools/list`](../lectures/04-tool-use.md#mcp-host-client-server) 讀取每個工具的描述。qmd 的 `query` 描述說「First gets 2x weight」，但實際上會先執行 `lex` 項目。如果代理人把最重要的 `vec` 子查詢放在最前面，後面接著一個有回傳結果的 `lex` 子查詢，雙倍權重反而會給 `lex` 清單。
 
-## Limits and open questions
+## 限制與未解問題
 
-### Boundaries
+### 範圍
 
-This is a reading of one upstream commit. No evaluation tested qmd's stages one by one, so recall, latency, and answer quality were not measured at any stage. Model sizes and the score table come from the README. Three behaviors are inferred from the code and were not reproduced: the cached fallback score, the cut inside an oversized code block, and the chunk choice for questions without spaces. Snippet extraction, the metadata filter grammar, qmd's response to a changed embedding fingerprint, and the per-collection update commands were not traced.
+這是對一個上游 commit 的閱讀。沒有評估逐一測試 qmd 的各個階段，所以各階段的召回率、延遲和答案品質都沒有量測。模型大小和分數對照表來自 README。有三種行為是從程式碼推論而來，沒有重現過：快取的退回分數、在過大程式碼區塊內切開，以及問題中沒有空格時的區塊選擇。摘錄的產生方式、中繼資料篩選語法、嵌入指紋改變時 qmd 的反應，以及個別 collection 的更新命令，都沒有追蹤。
 
-### Open questions
+### 未解問題
 
-- BM25 turns a CJK term into an exact character phrase, and chunk selection splits the question on whitespace, so a Chinese question without spaces is one long term in both places. Does BM25 then miss paraphrased Chinese questions, and does the reranker usually get the first chunk? How much does Qwen3-Embedding change this?
-- For documents with uninformative titles, does the title prefix help or add noise?
-- Do agents that stop on `minScore` accept unanswerable results because of the 0.75 floor?
-- Does the cached 0.5 show up after real reranker failures, and do later qmd versions mark or skip it?
+- BM25 會把 CJK 詞轉成精確的字元片語，而區塊選擇會以空白切開問題，所以沒有空格的中文問題，在這兩處都是一個很長的詞。這樣一來，BM25 會不會漏掉換句話說的中文問題？重排序器是否通常只會拿到第一個區塊？Qwen3-Embedding 能改變多少？
+- 如果文件標題沒什麼資訊，標題前綴是有幫助，還是增加雜訊？
+- 根據 `minScore` 停止的代理人，會不會因為 0.75 的下限，而在無法回答的問題上接受結果？
+- 重排序器真的失敗後，快取的 0.5 會不會出現？後來的 qmd 版本會不會標記或略過它？
 
 [readme]: https://github.com/tobi/qmd/blob/86d2365d17fc682e491c2c53d1e4a884aee8682a/README.md
 [readme-context]: https://github.com/tobi/qmd/blob/86d2365d17fc682e491c2c53d1e4a884aee8682a/README.md#L45

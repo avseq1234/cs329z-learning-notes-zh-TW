@@ -1,42 +1,42 @@
-# Forward pass and backward pass in training
+# 訓練中的前向傳遞與反向傳遞
 
-**Course source:** [Lecture 2: Language model training](../lectures/02-llms-for-builders.md#part-3-language-model-training-slides-92-118) | [PDF pages 93-100](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=93)
+**課程來源：** [第 2 講：語言模型訓練](../lectures/02-llms-for-builders.md#part-3-language-model-training-slides-92-118) | [PDF 第 93-100 頁](https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=93)
 
-## The question
+## 核心問題
 
-"Forward pass" and "backward pass" appear by name once the lecture reaches inference and self-consistency, but the slides never define either term (verified by a full-text search of the deck) -- even though the steps that make them up are each taught individually, earlier. What belongs to each?
+課堂談到推論和自我一致性時，出現了「前向傳遞（forward pass）」和「反向傳遞（backward pass）」這兩個名稱，但投影片從未定義它們（已對整份投影片做全文搜尋確認），雖然構成它們的各個步驟在前面都分別教過。那麼，每一種傳遞各包含什麼？
 
-## Forward pass: the pipeline already taught in Parts 1-3
+## 前向傳遞：第 1-3 部分已經教過的管線
 
-A **forward pass** is pushing input all the way through the model to get an output. Each of these steps was already covered on its own:
+**前向傳遞**是把輸入一路送過整個模型，得到輸出。以下每個步驟都已經分別介紹過：
 
-1. Token embedding plus position information (Part 2).
-2. The stacked Transformer blocks, each doing attention (query-key scores, softmax, weighted sum of values) and a feed-forward step (Part 2).
-3. The language-model head (Part 2).
-4. Softmax, producing a probability distribution over the next token (Part 2).
-5. What happens to that distribution differs by context: during **training**, the next token is already known from the text, so the distribution is only used to read off the probability assigned to that known token, which feeds `-log(probability)` as the loss (Part 3); during **generation**, there is no known next token, so the distribution is handed to a decoding method, which selects one (Part 1).
+1. token 嵌入，加上位置資訊（第 2 部分）。
+2. 堆疊的 Transformer 區塊，每個區塊都做注意力（查詢與鍵的分數、softmax、值的加權總和）和前饋步驟（第 2 部分）。
+3. 語言模型輸出頭（第 2 部分）。
+4. softmax，產生下一個 token 的機率分布（第 2 部分）。
+5. 接下來如何使用這個分布，要看情境：**訓練**時，文字已經提供了下一個 token，所以只從分布讀出該已知 token 的機率，用 `-log(probability)` 算出損失（第 3 部分）；**生成**時，沒有已知的下一個 token，所以把分布交給解碼方法，由它選出一個（第 1 部分）。
 
-Steps 1-4 are identical whether the model is training or generating -- only step 5 differs. That is why both training and inference run a forward pass, and why generation runs *only* a forward pass.
+不論模型是在訓練還是生成，步驟 1-4 都完全相同，只有步驟 5 不同。這就是為什麼訓練和推論都會執行前向傳遞，而生成*只*執行前向傳遞。
 
-## Backward pass: only during training
+## 反向傳遞：只在訓練時發生
 
-A **backward pass** (backpropagation) starts from the loss computed after a forward pass and works backward through the model to compute, for every weight, a gradient -- how much and in which direction adjusting that weight would reduce the loss. The lecture describes the outcome ("adjust the model's weights to make the prediction better") without naming this step or detailing it. The backward pass only produces the gradients; an optimizer then applies the actual weight update.
+**反向傳遞**（反向傳播，backpropagation）從前向傳遞之後算出的損失開始，在模型中往回走，為每個權重計算梯度，也就是把該權重往哪個方向調整、調整多少，才能降低損失。課堂描述了結果（「調整模型權重，讓預測更好」），但沒有說出這個步驟的名稱，也沒有詳細說明。反向傳遞只產生梯度；真正更新權重的是最佳化器（optimizer）。
 
-## Forward pass vs. backward pass
+## 前向傳遞與反向傳遞的比較
 
-| | Forward pass | Backward pass |
+| | 前向傳遞 | 反向傳遞 |
 | --- | --- | --- |
-| Direction | Input to output | Loss to a gradient for each weight |
-| Used during training | Yes | Yes |
-| Used during generation | Yes -- the only one of the two | No |
-| Changes weights | No | Computes the adjustment; an optimizer applies it |
+| 方向 | 從輸入到輸出 | 從損失到每個權重的梯度 |
+| 訓練時使用 | 是 | 是 |
+| 生成時使用 | 是，而且兩者中只用這一個 | 否 |
+| 改變權重 | 否 | 計算要調整多少，由最佳化器套用 |
 
-## Why it matters for agents
+## 為什麼對代理人重要
 
-During ordinary inference with frozen weights, generation does not update the model's parameters -- better responses within a conversation do not, by themselves, demonstrate weight updates. (Some systems deliberately break this by training during serving -- see [test-time training](https://arxiv.org/abs/2305.18466), which fine-tunes on retrieved examples for each test input -- but that is a particular design choice, not something ordinary inference does.) It also explains a cost asymmetry: inference (forward pass only) is cheaper than training (forward plus backward), part of why using a model is far cheaper than training one.
+在權重凍結的一般推論中，生成不會更新模型的參數。對話中的回應變得更好，本身並不能證明權重有更新。（有些系統會刻意打破這一點，在提供服務時訓練，請見[測試時訓練（test-time training）](https://arxiv.org/abs/2305.18466)，它會針對每個測試輸入，用檢索到的範例做微調。但這是特定的設計選擇，一般推論不會這樣做。）這也解釋了成本的不對稱：推論（只有前向傳遞）比訓練（前向加反向）便宜，這也是使用模型遠比訓練模型便宜的部分原因。
 
-**Practical extension:** For a numerical walkthrough, see the [Lecture 2 inference and training dry run](../lectures/02b-inference-and-training-dry-run.md#4-forward-compute-the-current-prediction), which calculates the forward pass, loss, chain-rule gradients, and two weight updates in a small teaching network.
+**實務延伸：** 想看實際的數字演算，請見[第 2 講的推論與訓練演算](../lectures/02b-inference-and-training-dry-run.md#4-forward-compute-the-current-prediction)，它用一個小型教學網路計算前向傳遞、損失、鏈鎖律梯度和兩次權重更新。
 
-## Check your understanding
+## 檢查你的理解
 
-A teammate says "the model learned something new during this conversation, because its later responses got better." Using the forward-pass/backward-pass distinction, what would you ask them to check before accepting that claim?
+隊友說：「模型在這次對話中學到了新東西，因為它後面的回應變好了。」利用前向傳遞和反向傳遞的區分，在接受這個說法之前，你會請他檢查什麼？

@@ -1,59 +1,59 @@
-# History of agents: negotiation, minds, and definitions
+# 代理人的歷史：協商、心智與定義
 
-**Course connection:** [Lecture 1, slides 20-21][lecture-slides], "History of Agents"; [Lecture 1: From agents to LLM agents](01-introduction-to-agentic-systems.md#from-agents-to-llm-agents).
+**課程連結：** [第 1 講第 20-21 張投影片][lecture-slides]，「History of Agents」；[第 1 講：從代理人到 LLM 代理人](01-introduction-to-agentic-systems.md#from-agents-to-llm-agents)。
 
-Slide references below use PDF page numbers.
+以下引用投影片時使用 PDF 頁碼。
 
-**Reading time:** about 5 minutes.
+**閱讀時間：** 約 5 分鐘。
 
-## In brief
+## 重點摘要
 
-The history slides place LLM agents in a longer line. In the 1980s, work asked how agents split tasks (the Contract Net Protocol) and what minds are made of (the Society of Mind). In the 1990s, work defined and designed agents: Maes on building autonomous agents, Wooldridge and Jennings on what counts as intelligent, and Russell and Norvig on the agent as the organizing idea for all of AI.
+歷史投影片把 LLM 代理人放在更長的脈絡中。1980 年代的研究問的是代理人如何分配任務（Contract Net Protocol），以及心智由什麼構成（Society of Mind）。1990 年代的研究則定義並設計代理人：Maes 談建構自主代理人，Wooldridge 和 Jennings 談什麼才算智慧，Russell 和 Norvig 則把代理人當成組織整個 AI 領域的概念。
 
-The slides give each item about one line. The expansions below are outside material and are marked as **practical extensions**, following the [lecture-notes guide](README.md).
+投影片對每個項目大約只寫一行。以下的補充是外部資料，依照[課堂筆記指南](README.md)標示為**實務延伸**。
 
-## Before 1990: splitting tasks, societies of mind
+## 1990 年之前：分配任務、心智的社會
 
-[Slide 20](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=20) adds two items to the pre-1990 timeline. (The preceding [slide 19](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=19) traces "agent" to the Latin *agens*, "one who acts," and dates the first indexed AI use to Hewitt, Bishop, and Steiger's Actor formalism, IJCAI 1973.)
+[第 20 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=20)在 1990 年之前的時間軸上加入兩個項目。（前一張[第 19 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=19)把「agent」追溯到拉丁文 *agens*，意思是「行動者」，並把 AI 領域第一次編入索引的用法，定在 Hewitt、Bishop 和 Steiger 的 Actor 形式體系，IJCAI 1973。）
 
-- **Contract Net Protocol (1980).** The slide's line is "agents negotiating tasks."
-- **Marvin Minsky, the Society of Mind (1986).**
+- **Contract Net Protocol（1980）。** 投影片的說明是「代理人協商任務」。
+- **Marvin Minsky，Society of Mind（1986）。**
 
-### Practical extension: what each contributed
+### 實務延伸：各自的貢獻
 
-| Item | Contribution | Why it still matters |
+| 項目 | 貢獻 | 為什麼現在仍然重要 |
 | --- | --- | --- |
-| Smith, "The Contract Net Protocol" (1980) | A protocol for decentralized task allocation: a manager announces a task, candidate contractors bid on it, the manager awards the contract, and the winner executes and reports back. | The ancestor of auction-style allocation and delegate-to-subagent patterns in multi-agent systems: who does the work is negotiated, not fixed in advance. |
-| Minsky, *The Society of Mind* (1986) | A theory of intelligence: the mind is a society of many simple, mindless "agents," each doing a small job, with memory, learning, and thought emerging from their interaction rather than from one central reasoner. | The ancestor of modular, compound views of agents: capability comes from how parts interact, not from one monolithic component. |
+| Smith, "The Contract Net Protocol" (1980) | 一種去中心化的任務分配協定：管理者公告任務，候選承包者投標，管理者決定把合約交給誰，得標者執行後回報。 | 它是多代理人系統中拍賣式分配，以及委派給子代理人這類模式的前身：由誰來做，是協商出來的，不是事先固定的。 |
+| Minsky, *The Society of Mind* (1986) | 一種智慧理論：心智是由許多簡單、沒有心智的「代理人」組成的社會，每個都做一小件事；記憶、學習和思考從它們的互動中浮現，而不是來自單一的中央推理者。 | 它是模組化、複合式代理人觀點的前身：能力來自各部分如何互動，不是來自單一龐大的元件。 |
 
-## The 1990s: defining and designing agents
+## 1990 年代：定義和設計代理人
 
-[Slide 21](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=21) shows three landmarks that turned "agent" from a research idea into textbook material.
+[第 21 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=21)列出三個里程碑，讓「代理人」從研究想法變成教科書內容。
 
-- **Pattie Maes, *Designing Autonomous Agents* (1994).**
-- **Wooldridge and Jennings (1995):** an agent defined by *autonomy, social ability, reactivity, and proactivity*.
-- **Russell and Norvig's textbook (1995):** an agent defined as *anything that perceives through sensors and acts through actuators*.
+- **Pattie Maes，*Designing Autonomous Agents*（1994）。**
+- **Wooldridge 和 Jennings（1995）：** 以*自主性、社交能力、反應性和主動性*定義代理人。
+- **Russell 和 Norvig 的教科書（1995）：** 把代理人定義為*任何透過感測器感知，並透過致動器行動的事物*。
 
-### Practical extension: what each contributed
+### 實務延伸：各自的貢獻
 
-| Item | Contribution |
+| 項目 | 貢獻 |
 | --- | --- |
-| Maes (ed.), *Designing Autonomous Agents* (1991; the slide says 1994) | An edited volume subtitled "from Biology to Engineering and back." Its theme is building agents bottom-up: situated, embodied, behavior-based agents inspired by biology, whose complex behavior emerges from simple interacting modules rather than from top-down symbolic planning. Year note: MIT Press catalogs the book as 1991, while slide 21 says 1994; the slide's year is kept where the slide is described. |
-| Wooldridge and Jennings, "Intelligent agents: theory and practice" (1995) | A survey that formalized the field. Autonomy means operating without direct intervention; social ability means communicating and negotiating with other agents; reactivity means perceiving the environment and responding in time; proactivity means taking initiative toward goals rather than merely reacting. The paper splits the field into agent theory, architectures (deliberative, reactive, hybrid, BDI), and languages. |
-| Russell and Norvig, *Artificial Intelligence: A Modern Approach* (1995) | Makes the agent the organizing concept for all of AI. The definition is deliberately broad — a thermostat, a human, a robot, and a software agent all qualify — and the focus shifts to the agent function mapping percept sequences to actions, with rationality as the goal. Introduces the taxonomy of simple reflex, model-based, goal-based, utility-based, and learning agents. |
+| Maes (ed.), *Designing Autonomous Agents*（1991；投影片寫 1994） | 一本論文集，副標題是「from Biology to Engineering and back」。主題是由下而上建構代理人：受生物學啟發、置身於環境中、具有實體、以行為為基礎的代理人，複雜行為來自簡單模組之間的互動，而不是由上而下的符號規劃。年份說明：MIT Press 的書目把本書列為 1991 年，第 21 張投影片則寫 1994；描述投影片時，保留投影片的年份。 |
+| Wooldridge and Jennings, "Intelligent agents: theory and practice" (1995) | 一篇讓這個領域有正式定義的綜述。自主性是指不需要直接介入就能運作；社交能力是指與其他代理人溝通和協商；反應性是指感知環境並及時回應；主動性是指主動朝目標採取行動，而不只是做出反應。論文把領域分成代理人理論、架構（深思式、反應式、混合式、BDI）和語言。 |
+| Russell and Norvig, *Artificial Intelligence: A Modern Approach* (1995) | 把代理人當成組織整個 AI 領域的概念。定義刻意很廣：恆溫器、人類、機器人和軟體代理人都符合。焦點轉向把感知序列對應到動作的代理人函式，並以理性為目標。它還提出分類：簡單反射、以模型為基礎、以目標為基礎、以效用為基礎，以及學習型代理人。 |
 
-## Practical extension: how to read these today
+## 實務延伸：今天該如何閱讀這些內容
 
-Each item maps onto a Lecture 1 design question:
+每個項目都能對應到第 1 講的一個設計問題：
 
-- **Contract Net → delegation.** When a task is split across agents, which parts are fixed in code and which are negotiated at run time? Compare [who chooses the steps](../concepts/workflows-vs-agents.md).
-- **Society of Mind → compound systems.** Lecture 1 frames an agent as a model plus memory, tools, and control ([compound systems](01-introduction-to-agentic-systems.md#compound-systems-and-control)). Minsky's point previews that framing: intelligence lives in the interaction of the parts.
-- **Wooldridge and Jennings → autonomy as a design choice.** Their four properties are separable dials, not a single label — the same point the lecture makes about how much responsibility the model has for deciding what to do next.
-- **Russell and Norvig → the agent loop.** Their perceive-and-act definition is the loop the course builds on: [observe → decide → act → observe again](01-introduction-to-agentic-systems.md#the-agent-loop-and-its-components).
+- **Contract Net → 委派。** 任務由多個代理人分工時，哪些部分固定在程式碼中，哪些在執行期協商？請對照[由誰選擇步驟](../concepts/workflows-vs-agents.md)。
+- **Society of Mind → 複合系統。** 第 1 講把代理人描述為模型加上記憶、工具和控制（[複合系統](01-introduction-to-agentic-systems.md#compound-systems-and-control)）。Minsky 的觀點預示了這種說法：智慧存在於各部分的互動之中。
+- **Wooldridge 和 Jennings → 自主性是設計選擇。** 他們的四項特性是可以分別調整的旋鈕，不是單一標籤。這和課堂談模型在決定下一步時承擔多少責任，是同一個重點。
+- **Russell 和 Norvig → 代理人迴圈。** 他們「感知並行動」的定義，就是課程建構的迴圈：[觀察 → 決定 → 行動 → 再次觀察](01-introduction-to-agentic-systems.md#the-agent-loop-and-its-components)。
 
-## Sources
+## 資料來源
 
-- [Lecture 1 slides][lecture-slides], PDF pages 19-21.
+- [第 1 講投影片][lecture-slides]，PDF 第 19-21 頁。
 - Smith, R. G., "The Contract Net Protocol: High-Level Communication and Control in a Distributed Problem Solver," *IEEE Transactions on Computers*, 1980.
 - Minsky, M., *The Society of Mind*, Simon and Schuster, 1986.
 - Maes, P. (ed.), *Designing Autonomous Agents: Theory and Practice from Biology to Engineering and Back*, MIT Press, 1991.

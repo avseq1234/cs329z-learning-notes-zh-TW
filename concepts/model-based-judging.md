@@ -1,54 +1,56 @@
-# Model-based judging
+# 以模型為評審
 
-**Course source:** [Lecture 15: LM-as-a-judge](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#part-3-lm-as-a-judge-pdf-pages-24-68) | [PDF pages 24-68](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=24)
+**課程來源：** [第 15 講：LLM 評審](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#part-3-lm-as-a-judge-pdf-pages-24-68) | [PDF 第 24-68 頁](https://web.stanford.edu/class/cs329z/slides/lecture15.pdf#page=24)
 
-## The question
+## 核心問題
 
-How can a model assess answers, preferences, or agent actions, and what does its score mean?
+模型如何評量答案、偏好或代理人的動作？它給的分數又代表什麼？
 
-## Specify the judgment before choosing a model
+<a id="specify-the-judgment-before-choosing-a-model"></a>
 
-A model judge receives criteria and evidence, then produces an assessment. A **rubric** states the criteria and how ratings correspond to them. The model's ability to generate fluent feedback does not establish that its assessment is correct.
+## 選擇模型之前，先指明要判斷什麼
 
-| Format | Question | Important limit |
+模型評審收到標準和證據，然後產生評量。**評分標準**（rubric）寫明各項標準，以及評分如何與之對應。模型能產生流暢的回饋，並不能確立它的評量是正確的。
+
+| 形式 | 問題 | 重要限制 |
 | --- | --- | --- |
-| Pointwise | How well does one response meet the rubric? | A numeric rating is not automatically a probability of correctness. |
-| Pairwise | Which of two responses is better, or are they tied? | The better candidate can still fail the task. |
-| Reference-guided | How does the candidate compare with a supplied reference? | The reference can be incomplete or unsuitable; this format can accompany pointwise or pairwise grading. |
-| Assertion-based | Does the output satisfy a specified statement? | The judge needs evidence for that statement. |
+| 單點式（pointwise） | 一個回應符合評分標準的程度如何？ | 數字評分不會自動等於正確的機率。 |
+| 成對式（pairwise） | 兩個回應中哪個較好，還是平手？ | 較好的候選仍可能無法完成任務。 |
+| 參考引導式（reference-guided） | 候選與提供的參考答案相比如何？ | 參考答案可能不完整或不合適；這種形式可以搭配單點式或成對式評分。 |
+| 斷言式（assertion-based） | 輸出是否滿足指定的陳述？ | 評審需要與該陳述相關的證據。 |
 
-A model assessing response wording is not checking database state unless the relevant state evidence is available. Start with [grader design and evidence](grader-design-and-evidence.md) to choose what the judge should inspect.
+評量回應措辭的模型，並沒有在檢查資料庫狀態，除非它能取得相關的狀態證據。請先從[評分器設計與證據](grader-design-and-evidence.md)開始，選擇評審應該檢視什麼。
 
-## Different scoring mechanisms are not interchangeable
+## 不同的評分機制不能互換
 
-The lecture uses G-Eval and GPTScore to distinguish two mechanisms:
+課堂用 G-Eval 和 GPTScore 區分兩種機制：
 
-- **Rating-based scoring:** G-Eval generates evaluation steps, requests a rating, and uses probabilities of rating tokens to refine the score. The distribution is over ratings, not over whether the task truly succeeded.
-- **Candidate-likelihood scoring:** GPTScore scores how probable the candidate text is under an instruction describing the task and desired quality. It does not simply generate a rating token.
+- **以評分為基礎的計分：** G-Eval 產生評估步驟、要求給出評分，再用評分 token 的機率細修分數。這個分布是針對評分，而不是針對任務是否真的成功。
+- **以候選可能性計分：** GPTScore 給定描述任務和期望品質的指示，計算候選文字在該條件下的機率有多高，以此評分。它不只是產生一個評分 token。
 
-The [lecture walkthrough](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#phase-1-nlp-metrics-pdf-pages-26-35) explains both. A favorable model probability remains a proxy to validate against the quality we intended to measure.
+[課堂導讀](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#phase-1-nlp-metrics-pdf-pages-26-35)對兩者都有說明。模型給出有利的機率，仍然只是一種代理訊號，必須與我們原本想測量的品質比對驗證。
 
-## Prompting a judge and training a judge are different
+## 用提示詞設定評審，和訓練評審不同
 
-Some systems prompt a general model with a rubric. Others train an evaluator on examples of judgments or human preferences. A **reward model** predicts a score used to approximate preference; it need not generate a critique.
+有些系統以評分標準提示通用模型。有些則用判斷或人類偏好的範例訓練評估器。**獎勵模型**（reward model）預測一個用來近似偏好的分數；它不一定會產生評語。
 
-The score can serve two roles:
+這個分數可以扮演兩種角色：
 
-- **Evaluation:** compare or report behavior.
-- **Optimization:** supply feedback or reward that changes a policy or reusable system.
+- **評估：** 比較或回報行為。
+- **最佳化：** 提供回饋或獎勵，用來改變策略或可重複使用的系統。
 
-Training the reward model and optimizing the policy with its scores are separate steps. Prometheus illustrates specialized rubric-based evaluator training; InstructGPT illustrates demonstrations, reward-model training, and policy optimization. The detailed studies remain in [Lecture 15's preference section](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#phase-2-human-preferences-pdf-pages-36-53). See [rewards and relative advantages](rewards-and-relative-advantages.md) for the training signal and [reward hacking](reward-hacking-and-proxy-objectives.md) for its limits.
+訓練獎勵模型，和用它的分數最佳化策略，是兩個分開的步驟。Prometheus 示範了以評分標準為基礎的專用評估器訓練；InstructGPT 則示範了人類示範、獎勵模型訓練和策略最佳化。詳細的研究內容見[第 15 講的偏好一節](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#phase-2-human-preferences-pdf-pages-36-53)。關於訓練訊號，見[獎勵與相對優勢](rewards-and-relative-advantages.md)；關於它的限制，見[獎勵作弊](reward-hacking-and-proxy-objectives.md)。
 
-## An agent judge can gather evidence
+## 代理人評審可以收集證據
 
-Screenshot-based judges assess recorded observations. Agent-as-a-Judge adds tools for locating files, searching, and inspecting a workspace or trajectory. This changes the evidence-gathering process, not the requirement to validate the final verdict.
+以螢幕截圖為基礎的評審，評量的是記錄下來的觀察。Agent-as-a-Judge 則加上工具，用來尋找檔案、搜尋，以及檢視工作區或軌跡。這改變的是收集證據的過程，最終判定仍然需要驗證。
 
-**Practical extension:** A report evaluator that sees only the final message can judge that message. Reading the saved report enables artifact checks; accessing its source data enables comparison with the underlying records. Even then, missed files or incorrect interpretation can produce a wrong verdict. Tool access does not itself establish complete verification.
+**實務延伸：** 報告評估器如果只看得到最終訊息，就只能評判那則訊息。讀取儲存的報告，才能檢查成品；存取其來源資料，才能與底層紀錄比對。即使如此，漏看檔案或解讀錯誤，仍可能產生錯誤的判定。能使用工具，本身並不能確立驗證是完整的。
 
-## Read the result with its validation method
+## 解讀結果時，連同驗證方法一起看
 
-Spearman correlation measures ranking association; Pearson correlation measures linear association between scores; verdict agreement counts matching labels. None is interchangeable with agent task success or proof that each judgment is correct. See [judge biases and validation](judge-biases-and-validation.md) and [evaluation uncertainty and cost](evaluation-uncertainty-and-cost.md).
+Spearman 相關衡量排序的關聯；Pearson 相關衡量分數之間的線性關聯；判定一致率計算相符的標籤數量。它們都不能與代理人的任務成功互換，也不能證明每項判斷都正確。見[評審偏誤與驗證](judge-biases-and-validation.md)和[評估的不確定性與成本](evaluation-uncertainty-and-cost.md)。
 
-## Check your understanding
+## 檢查你的理解
 
-How does probability over G-Eval rating tokens differ from GPTScore's candidate likelihood? What changes when a judge can inspect files, and what remains unverified even if it returns a detailed rationale?
+G-Eval 評分 token 的機率，與 GPTScore 的候選可能性有何不同？評審如果能檢視檔案，會有什麼改變？即使它回傳詳細的理由，又有什麼仍未經驗證？

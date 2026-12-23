@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="432" viewBox="0 0 720 432" role="img" aria-labelledby="approval-wait-12-07-title approval-wait-12-07-desc">
-  <title id="approval-wait-12-07-title">12-07: a sub-agent was stuck, not the director</title>
-  <desc id="approval-wait-12-07-desc">Timeline of 12-07. At 01:42 one sub-agent in a workflow sat on a permission prompt until the director stopped the workflow at 01:52, about 10 minutes later, with no one pressing Allow. The director&#x27;s main conversation was not blocked: it dispatched another workflow at 01:43 and then sat idle until I asked. The other seven sub-agents finished normally. From 01:53 the unfinished part was rerun with no further permission prompt. The watchdog notified me at 01:48, and I asked the director at 01:51.</desc>
+  <title id="approval-wait-12-07-title">12-07：卡住的是子代理人，不是總監</title>
+  <desc id="approval-wait-12-07-desc">12-07 的時間軸。01:42，工作流程中的一個子代理人停在權限提示上，直到總監在 01:52 停止工作流程，前後約 10 分鐘，期間沒有人按下 Allow。總監的主對話並沒有被卡住：它在 01:43 派出另一個工作流程，之後閒置到我詢問為止。其他七個子代理人都正常完成。從 01:53 起重新執行未完成的部分，沒有再出現權限提示。監看程式在 01:48 通知我，我在 01:51 詢問總監。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -36,7 +36,7 @@
     }
   </style>
   <rect class="background" width="720" height="432" rx="8"/>
-  <text class="heading" x="16" y="40">12-07: a sub-agent was stuck, not the director</text>
+  <text class="heading" x="16" y="40">12-07：卡住的是子代理人，不是總監</text>
   <line class="tick" x1="184" y1="88" x2="184" y2="376"/>
   <text class="small muted" x="184" y="80" text-anchor="middle">01:40</text>
   <line class="tick" x1="312" y1="88" x2="312" y2="376"/>
@@ -48,30 +48,30 @@
   <line class="tick" x1="696" y1="88" x2="696" y2="376"/>
   <text class="small muted" x="696" y="80" text-anchor="middle">01:56</text>
   <line class="rule" x1="16" y1="88" x2="696" y2="88"/>
-  <text class="lane" x="16" y="129">Me</text>
+  <text class="lane" x="16" y="129">我</text>
   <circle class="dot" cx="444" cy="124" r="3.5"/>
-  <text class="small" x="454" y="128">Notice</text>
+  <text class="small" x="454" y="128">通知</text>
   <circle class="dot" cx="544" cy="124" r="3.5"/>
-  <text class="small" x="554" y="128">I ask</text>
+  <text class="small" x="554" y="128">我詢問</text>
   <line class="rule" x1="16" y1="152" x2="696" y2="152"/>
-  <text class="laneb" x="16" y="185">Director (main)</text>
+  <text class="laneb" x="16" y="185">總監（主）</text>
   <rect class="f-run" x="184" y="164" width="512" height="32" rx="6"/>
-  <text class="bar c-run" x="194" y="185">Not stuck: new workflow at 01:43, then idle until I ask</text>
+  <text class="bar c-run" x="194" y="185">沒卡住：01:43 派出新工作流程，之後閒置到我詢問</text>
   <line class="rule" x1="16" y1="208" x2="696" y2="208"/>
-  <text class="lane" x="16" y="241">Stuck sub-agent</text>
+  <text class="lane" x="16" y="241">卡住的子代理人</text>
   <rect class="f-stuck" x="264" y="220" width="332" height="32" rx="6"/>
-  <text class="bar c-stuck" x="274" y="241">Waiting ~10 min, no one pressed Allow</text>
+  <text class="bar c-stuck" x="274" y="241">等了約 10 分鐘，沒人按 Allow</text>
   <line class="rule" x1="16" y1="264" x2="696" y2="264"/>
-  <text class="lane" x="16" y="297">Other 7 sub-agents</text>
+  <text class="lane" x="16" y="297">其他 7 個子代理人</text>
   <rect class="f-run" x="264" y="276" width="304" height="32" rx="6"/>
-  <text class="bar c-run" x="274" y="297">Finish normally</text>
+  <text class="bar c-run" x="274" y="297">正常完成</text>
   <line class="rule" x1="16" y1="320" x2="696" y2="320"/>
-  <text class="lane" x="16" y="353">Rerun</text>
+  <text class="lane" x="16" y="353">重跑</text>
   <rect class="f-run" x="612" y="332" width="84" height="32" rx="6"/>
-  <text class="small" x="604" y="352" text-anchor="end">01:53 rerun, no further permission prompt</text>
+  <text class="small" x="604" y="352" text-anchor="end">01:53 重跑，沒有再出現權限提示</text>
   <line class="rule" x1="16" y1="376" x2="696" y2="376"/>
   <rect class="f-stuck" x="16" y="392" width="28" height="16" rx="4"/>
-  <text class="small muted" x="52" y="405">On a permission prompt</text>
+  <text class="small muted" x="52" y="405">停在權限提示上</text>
   <rect class="f-run" x="224" y="392" width="28" height="16" rx="4"/>
-  <text class="small muted" x="260" y="405">Not stuck</text>
+  <text class="small muted" x="260" y="405">沒卡住</text>
 </svg>

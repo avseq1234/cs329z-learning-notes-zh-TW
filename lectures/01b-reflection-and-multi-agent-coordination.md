@@ -1,153 +1,155 @@
-# Reflection and multi-agent coordination
+# 反思與多代理人協調
 
-**Course connection:** [Lecture 1, slides 39-43][lecture-slides]; [Lecture 1: ReAct compared with chain-of-thought](01-introduction-to-agentic-systems.md#react-compared-with-chain-of-thought).
+**課程連結：** [第 1 講，第 39-43 張投影片][lecture-slides]；[第 1 講：ReAct 與思維鏈的比較](01-introduction-to-agentic-systems.md#react-compared-with-chain-of-thought)。
 
-Slide references below use PDF page numbers.
+以下投影片編號使用 PDF 頁碼。
 
-**Reading time:** about 10 minutes.
+**閱讀時間：** 約 10 分鐘。
 
-## In brief
+## 重點摘要
 
-After ReAct and self-consistency (slides 35-38), the lecture shows three more ways to improve an agent's decisions. **Reflexion** lets an agent learn across attempts by writing down what went wrong. **Multi-agent debate** lets several model instances check each other's reasoning. **An orchestrator** plans a task and hands each step to a specialized agent. The last two are the lecture's first examples of LLM-based agents working together.
+在 ReAct 與自我一致性（第 35-38 張投影片）之後，課堂又介紹三種改善代理人決策的方法。**Reflexion** 讓代理人寫下哪裡出錯，從而在多次嘗試之間學習。**多代理人辯論**讓數個模型實例互相檢查推理。**編排者**負責規劃任務，並把每個步驟交給專門的代理人。後兩者是課堂中首批以 LLM 為基礎的代理人彼此合作的例子。
 
-Each section walks through the slide's example, then adds details from the original paper, marked as **practical extension** following the [lecture-notes guide](README.md).
+每一節都先走過投影片的例子，再補充原始論文的細節，並依照[課堂筆記指南](README.md)標為**實務延伸**。
 
-## Reflexion: learn from failed attempts
+<a id="reflexion-learn-from-failed-attempts"></a>
 
-[Slide 39](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=39) describes Reflexion agents as agents that "verbally reflect on task feedback signals, then maintain their own reflective text to induce better decision-making." The diagram has three language-model roles and two kinds of memory:
+## Reflexion：從失敗的嘗試中學習
 
-| Part | Job |
+[第 39 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=39)描述 Reflexion 代理人會「以語言反思任務的回饋訊號，再維護自己的反思文字，以促成更好的決策」。圖中有三個語言模型角色與兩種記憶：
+
+| 部分 | 工作 |
 | --- | --- |
-| Actor | Acts in the environment. Slide 40's results use a ReAct agent as the actor. |
-| Evaluator | Judges the attempt and produces internal feedback, for example from a rule or LM heuristic, or from self-generated unit tests. |
-| Self-reflection | Writes a short explanation of the failure and what to do differently, using the evaluator's internal feedback and external feedback (observations or rewards) from the environment. |
-| Trajectory (short-term memory) | The steps of the current attempt. |
-| Experience (long-term memory) | The reflections kept for later attempts. |
+| 執行者（Actor） | 在環境中行動。第 40 張投影片的結果使用 ReAct 代理人作為執行者。 |
+| 評估者（Evaluator） | 評判這次嘗試並產生內部回饋，例如來自規則、語言模型啟發式方法，或自行產生的單元測試。 |
+| 自我反思（Self-reflection） | 利用評估者的內部回饋，以及來自環境的外部回饋（觀察或獎勵），寫下簡短說明，指出失敗原因與下次該有什麼不同做法。 |
+| 軌跡（短期記憶） | 目前這次嘗試的步驟。 |
+| 經驗（長期記憶） | 為之後的嘗試保留的反思。 |
 
-The slide's two examples follow the same five steps: task, trajectory, evaluation, reflection, next trajectory.
+投影片的兩個例子依循相同的五個步驟：任務、軌跡、評估、反思、下一條軌跡。
 
-| Step | Decision making | Programming |
+| 步驟 | 決策 | 程式設計 |
 | --- | --- | --- |
-| Task | Clean a pan and put it on the countertop. | Decide whether two strings of parentheses can be joined into a valid string. |
-| Trajectory | Takes "pan 1" from stove burner 1; nothing happens. | Writes a function that only compares the counts of `(` and `)`. |
-| Evaluation | A rule or LM heuristic flags hallucination. | Self-generated unit tests fail. |
-| Reflection | The pan was not on stove burner 1. | Counting is not enough; the order of the parentheses matters. |
-| Next trajectory | Takes the pan from stove burner 2 and succeeds. | Returns `'Yes'` if `check(S1) or check(S2)`, which reads as checking both concatenation orders. |
+| 任務 | 把平底鍋洗乾淨，放到流理台上。 | 判斷兩個括號字串能否接成有效字串。 |
+| 軌跡 | 從爐口 1 拿「pan 1」，什麼都沒發生。 | 寫出一個只比較 `(` 與 `)` 數量的函式。 |
+| 評估 | 規則或語言模型啟發式方法標出幻覺。 | 自行產生的單元測試失敗。 |
+| 反思 | 平底鍋不在爐口 1 上。 | 只計數不夠，括號的順序也很重要。 |
+| 下一條軌跡 | 從爐口 2 拿平底鍋，成功了。 | 如果 `check(S1) or check(S2)` 成立就傳回 `'Yes'`，看來是在檢查兩種串接順序。 |
 
-[Slide 40](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=40) summarizes the goal: distill "long, failed trajectories into relevant experiences that can be used as 'self-hints' in the future." Its two charts come from ALFWorld, a set of text-based household tasks:
+[第 40 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=40)總結了目標：把「冗長、失敗的軌跡，提煉成未來可當作『自我提示』的相關經驗」。它的兩張圖來自 ALFWorld，這是一組以文字呈現的家務任務：
 
-- **Success rate across trials.** ReAct alone rises from about 0.63 and levels off near 0.75. With Reflexion, success keeps rising to about 0.97 when a heuristic decides when to reflect, and about 0.94 when GPT decides.
-- **Failure reasons.** Both runs start with about 0.32 of environments failing from hallucination. With Reflexion, that share falls to near 0.03; ReAct alone falls to about 0.21 by trial 6 and stops improving. With Reflexion, failures from inefficient planning reach zero by trial 4.
+- **各次試驗的成功率。** 單獨使用 ReAct 時，從約 0.63 上升，在接近 0.75 處持平。使用 Reflexion 時，成功率持續上升；由啟發式規則決定何時反思時達到約 0.97，由 GPT 決定時約 0.94。
+- **失敗原因。** 兩種執行一開始都有約 0.32 的環境因幻覺而失敗。使用 Reflexion 後，這個比例降到接近 0.03；單獨使用 ReAct 則到第 6 次試驗降到約 0.21，之後不再改善。使用 Reflexion 時，因規劃效率不佳造成的失敗，到第 4 次試驗降為零。
 
-### Practical extension: details from the Reflexion paper
+### 實務延伸：Reflexion 論文中的細節
 
-The paper is [Shinn et al., 2023](https://arxiv.org/abs/2303.11366). It explains what the slide's labels mean:
+論文是 [Shinn et al., 2023](https://arxiv.org/abs/2303.11366)。它解釋了投影片標籤的意思：
 
-- **What "Heuristic" means.** The agent reflects if it repeats the same action and receives the same response more than three times, or takes more than 30 actions in one environment.
-- **What the ReAct-only baseline does.** It also resets the environment and tries again, but skips the reflection step. The two curves therefore differ only in whether the agent writes and reuses a reflection. The paper reports that the baseline stops improving between trials 6 and 7, while Reflexion solves 130 of the 134 tasks.
-- **A typical hallucination.** The agent believes it holds an item it does not have, then takes a long series of actions on that false belief without being able to trace the mistake.
-- **Memory is bounded.** To fit the model's context limit, the paper usually keeps one to three reflections; the ALFWorld runs keep the last three.
+- **「Heuristic」是什麼意思。** 如果代理人重複相同動作並收到相同回應超過三次，或在一個環境中採取超過 30 個動作，就會進行反思。
+- **只有 ReAct 的基準線怎麼做。** 它也會重設環境再試一次，但跳過反思步驟。因此，兩條曲線的差別只在於代理人是否寫下並重用反思。論文報告，基準線在第 6 與第 7 次試驗之間停止改善，而 Reflexion 解決了 134 個任務中的 130 個。
+- **典型的幻覺。** 代理人以為自己拿著其實沒有的物品，接著根據這個錯誤信念採取一長串動作，卻無法追溯錯在哪裡。
+- **記憶有上限。** 為了符合模型的上下文上限，論文通常保留一到三則反思；ALFWorld 的執行則保留最後三則。
 
-### Practical extension: within versus across attempts
+### 實務延伸：單次嘗試之內與多次嘗試之間
 
-Reflexion is the first method in this part of the lecture that improves **across attempts**. ReAct revises within one attempt using new observations; Reflexion carries a written lesson into the next one. Nothing is retrained: the lesson is text placed in the next prompt. The diagram below is an interpretation, not a reproduction of slides.
+Reflexion 是課堂這一部分中，第一個能**在多次嘗試之間**改善的方法。ReAct 利用新的觀察，在一次嘗試之內修正；Reflexion 則把寫下的教訓帶進下一次。沒有任何東西重新訓練：教訓只是放進下一次提示詞的文字。下圖是詮釋，不是複製投影片。
 
-**ReAct** revises within one attempt; **Reflexion** carries a lesson across attempts.
+**ReAct** 在一次嘗試之內修正；**Reflexion** 把教訓帶到之後的嘗試。
 
-![ReAct loops through thought, act, and observe within one attempt. Reflexion runs an attempt, and on failure self-reflection writes a lesson into a bounded list that the next attempt reads.](../resources/react-vs-reflexion.svg)
+![ReAct 在一次嘗試之內反覆思考、行動與觀察。Reflexion 執行一次嘗試，失敗時由自我反思把教訓寫進有上限的清單，供下一次嘗試讀取。](../resources/react-vs-reflexion.svg)
 
-## Multi-agent debate: check each other's reasoning
+## 多代理人辯論：互相檢查推理
 
-[Slides 41](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=41) and [42](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=42) show two agents solving one word problem: 175 diamonds, 35 fewer rubies than diamonds, and twice as many emeralds as rubies. The correct total is 175 + 140 + 280 = 595. After each round, every agent receives the others' solutions and is asked for an updated response.
+[第 41 張](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=41)與[第 42 張](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=42)投影片呈現兩個代理人解一道應用題：鑽石 175 顆，紅寶石比鑽石少 35 顆，綠寶石是紅寶石的兩倍。正確總數是 175 + 140 + 280 = 595。每一輪之後，每個代理人都會收到其他代理人的解法，並被要求提出更新後的回應。
 
-| Round | Agent 1 | Agent 2 |
+| 輪次 | 代理人 1 | 代理人 2 |
 | --- | --- | --- |
-| 1 | Writes emeralds as 2(x − 35) and answers 225. | Computes 140 rubies and 280 emeralds; answers 595. |
-| 2 | Corrects the rubies to 140, but still computes emeralds as 2 × 140 − 35 = 245; answers 560. | Keeps 595. |
-| 3 | Agrees with 595. | Agrees with 595. |
+| 1 | 把綠寶石寫成 2(x − 35)，答案是 225。 | 算出 140 顆紅寶石與 280 顆綠寶石，答案是 595。 |
+| 2 | 把紅寶石更正為 140，但仍把綠寶石算成 2 × 140 − 35 = 245，答案是 560。 | 維持 595。 |
+| 3 | 同意 595。 | 同意 595。 |
 
-Round 2 is worth reading closely. Agent 1 correctly names the flaw behind the 225 answer, treating emeralds as twice the rubies minus 35. The 225 was its own Round 1 answer, though it refers to it as another agent's. It then applies that same flawed assumption in its own calculation. The correction arrives over two rounds, not all at once.
+第 2 輪值得仔細看。代理人 1 正確指出 225 這個答案背後的缺陷：把綠寶石當成紅寶石的兩倍再減 35。225 其實是它自己在第 1 輪的答案，但它說成是另一個代理人的。接著，它又在自己的計算中套用同一個錯誤假設。更正是分兩輪完成的，不是一次到位。
 
-### Practical extension: details from the debate paper
+### 實務延伸：辯論論文中的細節
 
-The paper is [Du et al., 2023](https://arxiv.org/abs/2305.14325). The slides' example shows two agents over three rounds, but most of the paper's experiments use three ChatGPT-based agents and two rounds of debate. Its Table 1 compares debate with simpler alternatives; the values below are means, and the paper also reports standard deviations:
+論文是 [Du et al., 2023](https://arxiv.org/abs/2305.14325)。投影片的例子是兩個代理人辯論三輪，但論文大部分實驗使用三個以 ChatGPT 為基礎的代理人，辯論兩輪。論文的表 1 把辯論與較簡單的替代方案比較；以下是平均值，論文也報告了標準差：
 
-| Method | Arithmetic | Grade school math |
+| 方法 | 算術 | 小學數學 |
 | --- | --- | --- |
-| Single agent | 67.0% | 77.0% |
-| Single agent with reflection | 72.1% | 75.0% |
-| Multiple agents, majority vote | 69.0% | 81.0% |
-| Multiple agents, debate | 81.8% | 85.0% |
+| 單一代理人 | 67.0% | 77.0% |
+| 單一代理人加反思 | 72.1% | 75.0% |
+| 多代理人，多數決 | 69.0% | 81.0% |
+| 多代理人，辯論 | 81.8% | 85.0% |
 
-The "single agent with reflection" row is the debate paper's own baseline, which cites both Reflexion and [Self-Refine](https://arxiv.org/abs/2303.17651). One agent critiques and revises its answer within the same attempt; it has no stored reflections carried across attempts, so the table is not a direct Reflexion-versus-debate comparison.
+「單一代理人加反思」那一列，是辯論論文自己的基準線，同時引用了 Reflexion 與 [Self-Refine](https://arxiv.org/abs/2303.17651)。由一個代理人在同一次嘗試之內批評並修訂自己的答案；它沒有跨嘗試保留的反思，所以這張表並不是 Reflexion 與辯論的直接比較。
 
-The majority-vote row is close to [self-consistency (slide 38)](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=38): several answers, no exchange of reasoning. Debate differs because each agent reads and critiques the others' reasoning before answering again. The paper also reports cases where every agent starts with a wrong answer and the debate still reaches the right one.
+多數決那一列接近[自我一致性（第 38 張投影片）](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=38)：有多個答案，但不交換推理。辯論的不同之處在於，每個代理人再次回答之前，會先閱讀並批評其他代理人的推理。論文也報告，有些案例中每個代理人一開始都答錯，辯論後仍得到正確答案。
 
-The paper names three limitations:
+論文指出三項限制：
 
-- Debate costs more: several agents and several rounds.
-- In long debates, models tend to focus on the most recent responses.
-- Debates usually converge, but the shared answer is not necessarily correct, and the models may confidently affirm a wrong answer.
+- 辯論成本較高：需要多個代理人與多輪。
+- 在長時間的辯論中，模型往往只關注最近的回應。
+- 辯論通常會收斂，但共同的答案不一定正確，而且模型可能很有把握地肯定錯誤的答案。
 
-## Coordinating with an orchestrator
+## 用編排者協調
 
-[Slide 43](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=43) shows a different arrangement. Instead of peers answering the same question, a team of specialized agents divides one task. The task: an attached image contains a Python script; run it on a list of strings, follow the resulting URL to C++ source code, compile and run that code, and return the sum of the third and fifth integers.
+[第 43 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=43)呈現另一種安排。不是由對等的代理人回答相同問題，而是由一組專門的代理人分工完成一個任務。任務是：附上的圖片含有一段 Python 腳本；用一串字串執行它，依照得到的 URL 找到 C++ 原始碼，編譯並執行該程式碼，最後傳回第三與第五個整數的和。
 
-The orchestrator "creates a dynamic/task-specific plan" and delegates six steps:
+編排者「建立動態／任務專屬的計畫」，並委派六個步驟：
 
-| Step | Agent | Work |
+| 步驟 | 代理人 | 工作 |
 | --- | --- | --- |
-| 1 | FileSurfer | Reads the image and extracts the Python code. |
-| 2 | Coder | Analyzes the Python code. |
-| 3 | ComputerTerminal | Runs it and gets a URL for a C++ Quicksort example. |
-| 4 | WebSurfer | Opens the URL and extracts the C++ code. |
-| 5 | Coder | Analyzes the C++ code. |
-| 6 | ComputerTerminal | Runs it; the output is `5 8 12 21 35 99`, so the sum is 12 + 35 = 47. |
+| 1 | FileSurfer | 讀取圖片並萃取 Python 程式碼。 |
+| 2 | Coder | 分析 Python 程式碼。 |
+| 3 | ComputerTerminal | 執行程式碼，得到一個 C++ Quicksort 範例的 URL。 |
+| 4 | WebSurfer | 開啟 URL 並萃取 C++ 程式碼。 |
+| 5 | Coder | 分析 C++ 程式碼。 |
+| 6 | ComputerTerminal | 執行程式碼；輸出是 `5 8 12 21 35 99`，所以和為 12 + 35 = 47。 |
 
-### Practical extension: two ways to arrange agents
+### 實務延伸：安排代理人的兩種方式
 
-No single agent has every capability the task needs. The order of steps is not fixed in code; the orchestrator chooses it after reading the task. In the terms of [workflows versus agents](../concepts/workflows-vs-agents.md) and [slide 56](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=56), where an agent means the LLM decides the steps, the coordination itself is agent-like.
+沒有任何單一代理人具備任務所需的全部能力。步驟順序不是寫死在程式碼裡，而是由編排者讀過任務後選擇。依照[工作流程與代理人](../concepts/workflows-vs-agents.md)與[第 56 張投影片](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=56)的說法，代理人是指由 LLM 決定步驟，所以這裡的協調本身就具有代理人性質。
 
-Debate and an orchestrator arrange agents differently. The diagram below is an interpretation of slides 41-43; "tracks progress" comes from the Magentic-One paper rather than the slide.
+辯論與編排者以不同方式安排代理人。下圖是對第 41-43 張投影片的詮釋；「追蹤進度」來自 Magentic-One 論文，不是投影片。
 
-**Debate:** peers answer the same question and revise after reading each other. **Orchestrator:** specialists each do part of one task and report back.
+**辯論：** 對等的代理人回答相同問題，讀過彼此的答案後修訂。**編排者：** 專門的代理人各做一個任務的一部分，再回報結果。
 
-![Two arrangements. Debate: two agents get the same question, read each other's answers, revise, and converge on a shared answer. Orchestrator: an orchestrator plans, assigns steps, and tracks progress, exchanging steps and results with FileSurfer, WebSurfer, Coder, and ComputerTerminal.](../resources/debate-vs-orchestrator.svg)
+![兩種安排。辯論：兩個代理人收到相同問題，閱讀彼此的答案、修訂，並收斂到共同答案。編排者：由編排者規劃、分派步驟並追蹤進度，與 FileSurfer、WebSurfer、Coder 及 ComputerTerminal 交換步驟與結果。](../resources/debate-vs-orchestrator.svg)
 
-### Practical extension: details from the Magentic-One paper
+### 實務延伸：Magentic-One 論文中的細節
 
-The slide's source is Microsoft's Magentic-One ([Fourney et al., 2024](https://arxiv.org/abs/2411.04468)), and the slide's task comes from the GAIA benchmark. The paper describes the orchestrator as running two loops:
+投影片的來源是 Microsoft 的 Magentic-One（[Fourney et al., 2024](https://arxiv.org/abs/2411.04468)），投影片中的任務則來自 GAIA 基準測試。論文描述編排者執行兩個迴圈：
 
-- An **outer loop** maintains a *task ledger*: known facts, guesses, and the plan.
-- An **inner loop** maintains a *progress ledger*: current progress and which agent should act next.
+- **外層迴圈**維護一份*任務帳本（task ledger）*：已知事實、猜測與計畫。
+- **內層迴圈**維護一份*進度帳本（progress ledger）*：目前進度，以及下一個該行動的代理人。
 
-When progress stalls, the orchestrator runs a reflection step, citing Reflexion, then revises the plan; it also decides when the task is complete. The paper describes the initial plan as a guide that "may not be followed exactly." It reports results on GAIA, AssistantBench, and WebArena that it calls statistically competitive with other state-of-the-art systems at the time.
+進度停滯時，編排者會執行一個反思步驟（論文在此引用 Reflexion），再修訂計畫；任務何時完成也由它決定。論文把初始計畫描述為一份指引，「不一定會完全照著執行」。論文報告了在 GAIA、AssistantBench 與 WebArena 上的結果，並稱在統計上與當時其他最先進的系統具有競爭力。
 
-## Practical extension: comparing the methods
+## 實務延伸：比較各種方法
 
-| Method | Slides | Uses external observations? | Improves across attempts? | Who decides the next step? |
+| 方法 | 投影片 | 使用外部觀察？ | 在多次嘗試之間改善？ | 由誰決定下一步？ |
 | --- | --- | --- | --- | --- |
-| Chain-of-thought | 35 | No | No | One model, in one pass |
-| Self-consistency | 38 | No | No | One model, sampled several times, then a vote |
-| ReAct | 36 | Yes | No | One model, step by step |
-| Reflexion | 39-40 | Yes | Yes, through stored reflections | The actor acts; an evaluator (heuristic or LM) decides when to reflect |
-| Multi-agent debate | 41-42 | No, only other agents' answers | Within one question, over rounds | Each agent revises its own answer |
-| Orchestrator | 43 | Yes, through specialized agents | No; within one task, it revises the plan when stalled | The orchestrator |
+| 思維鏈 | 35 | 否 | 否 | 一個模型，一次完成 |
+| 自我一致性 | 38 | 否 | 否 | 一個模型，取樣數次後投票 |
+| ReAct | 36 | 是 | 否 | 一個模型，逐步決定 |
+| Reflexion | 39-40 | 是 | 是，透過儲存的反思 | 執行者行動；由評估者（啟發式規則或語言模型）決定何時反思 |
+| 多代理人辯論 | 41-42 | 否，只有其他代理人的答案 | 在同一個問題內，逐輪改善 | 每個代理人修訂自己的答案 |
+| 編排者 | 43 | 是，透過專門的代理人 | 否；在同一任務內，停滯時會修訂計畫 | 編排者 |
 
-Two questions carry forward:
+有兩個問題會延續到後面：
 
-- **Who judges success?** Reflexion depends on its evaluator, and debate on agreement between agents; neither guarantees correctness. [Lecture 4's evaluation section](04-tool-use.md#part-5-evaluating-tool-use-pdf-pages-58-68) returns to checking an agent's result.
-- **Where does coordination live?** An orchestrator is a model making routing decisions. [Lecture 5's LangGraph section](05-frameworks-and-orchestration.md#part-3-langgraph---state-nodes-and-edges-pdf-pages-52-77) shows how a graph makes those decisions explicit, and which ones can be fixed in code.
+- **由誰判斷成功？** Reflexion 依賴它的評估者，辯論依賴代理人之間的共識；兩者都不保證正確。[第 4 講的評估一節](04-tool-use.md#part-5-evaluating-tool-use-pdf-pages-58-68)會再談如何檢查代理人的結果。
+- **協調在哪裡發生？** 編排者是負責路由決策的模型。[第 5 講的 LangGraph 一節](05-frameworks-and-orchestration.md#part-3-langgraph---state-nodes-and-edges-pdf-pages-52-77)說明圖如何讓這些決策變得明確，以及哪些決策可以固定在程式碼中。
 
-## Check your understanding
+## 檢查你的理解
 
-1. A coding agent fails the same test on every retry and makes the same mistake each time. Which Reflexion component addresses this, and what would it store?
-2. A task requires reading a PDF, searching the web, and running code to compute a result. Would you use debate or an orchestrator, and why?
-3. Three agents debate and all agree on an answer. What, according to the debate paper, does that agreement not tell you?
+1. 某個程式開發代理人每次重試都在同一個測試失敗，而且每次都犯同樣的錯。Reflexion 的哪個元件能處理這個問題？它會儲存什麼？
+2. 某個任務需要讀 PDF、搜尋網頁，並執行程式碼來計算結果。你會使用辯論還是編排者？為什麼？
+3. 三個代理人經過辯論，全都同意某個答案。根據辯論論文，這項共識沒有告訴你什麼？
 
-## Sources
+## 資料來源
 
-- [Lecture 1 slides][lecture-slides], PDF pages 39-43.
+- [第 1 講投影片][lecture-slides]，PDF 第 39-43 頁。
 - Shinn, N., Cassano, F., Berman, E., Gopinath, A., Narasimhan, K., and Yao, S., "[Reflexion: Language Agents with Verbal Reinforcement Learning](https://arxiv.org/abs/2303.11366)," arXiv:2303.11366, 2023.
 - Du, Y., Li, S., Torralba, A., Tenenbaum, J. B., and Mordatch, I., "[Improving Factuality and Reasoning in Language Models through Multiagent Debate](https://arxiv.org/abs/2305.14325)," arXiv:2305.14325, 2023.
 - Fourney, A., et al., "[Magentic-One: A Generalist Multi-Agent System for Solving Complex Tasks](https://arxiv.org/abs/2411.04468)," arXiv:2411.04468, 2024.

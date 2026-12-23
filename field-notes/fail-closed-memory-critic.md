@@ -1,81 +1,85 @@
-# When the critic fails: gating memory writes fail-closed
+# 批評者失敗時：以失效關閉把關記憶寫入
 
-**Contributor:** [@Lung-Yu](https://github.com/Lung-Yu)
+**貢獻者：** [@Lung-Yu](https://github.com/Lung-Yu)
 
-**Source type:** Personal experience; experiment or comparison.
+**來源類型：** 個人經驗；實驗或比較。
 
-**Evidence basis:** A production incident from the contributor's own agent project (personal experience, not independently verified) and a small supplementary experiment: one local 7B model (`qwen2.5-coder:7b` through Ollama), 48 critic calls across 16 items, with 25% of calls marked as simulated failures via a fixed-seed coin. The [code and raw results](../examples/fail-closed-critic/README.md) are in this repository; every count below was checked row by row against them. The experiment is not production data.
+**證據依據：** 貢獻者自己的代理人專案發生的一起正式環境事件（個人經驗，未經獨立驗證），以及一個小型補充實驗：一個本機 7B 模型（透過 Ollama 執行的 `qwen2.5-coder:7b`）、橫跨 16 個項目的 48 次批評者呼叫，其中 25% 的呼叫用固定種子的隨機擲幣標為模擬失敗。[程式碼與原始結果](../examples/fail-closed-critic/README.md)在本 repo 中；以下每個次數都已逐列核對。這個實驗不是正式環境資料。
 
-**Course connections:** [Lecture 6: evaluator-optimizer](../lectures/06-agent-design-patterns-and-scaffolds.md#five-ways-to-organize-model-calls); [Workflow composition patterns](../concepts/workflow-composition-patterns.md); [Structured output and validation](../concepts/structured-output-and-validation.md); [Appropriate use of personal memory](../concepts/appropriate-use-of-personal-memory.md); [Lecture 7: Pattern 4, memory maintenance](../lectures/07-agent-memory-architectures.md#pattern-4-memory-maintenance-pdf-pages-57-66)
+**課程連結：** [第 6 講：評估者-最佳化者](../lectures/06-agent-design-patterns-and-scaffolds.md#five-ways-to-organize-model-calls)；[工作流程組合模式](../concepts/workflow-composition-patterns.md)；[結構化輸出與驗證](../concepts/structured-output-and-validation.md)；[個人記憶的適當使用](../concepts/appropriate-use-of-personal-memory.md)；[第 7 講：模式 4，記憶維護](../lectures/07-agent-memory-architectures.md#pattern-4-memory-maintenance-pdf-pages-57-66)
 
-## Case and context
+## 案例與背景
 
-### The question
+### 這個問題
 
-An agent writes a result into long-term memory only after a critic approves it. What should happen when the critic itself fails: it times out, raises an error, or returns output that cannot be parsed?
+代理人只有在批評者核准之後，才會把結果寫入長期記憶。如果批評者自己失敗了，例如逾時、引發錯誤，或回傳無法剖析的輸出，該怎麼辦？
 
-### What I ran into
+<a id="what-i-ran-into"></a>
 
-In an agent project of mine, an evaluator-optimizer loop used a critic to score each result. When the critic raised an exception or returned output that could not be parsed, the wrapper returned a score of 7 and a pass verdict. The code comment said this avoided an infinite loop. Approved results were written to episodic memory, and later tasks retrieved similar ones as successful examples. A critic failure became an approval, and the approval became a memory that later tasks trusted.
+### 我遇到的情況
 
-Lecture 6 presents the evaluator-optimizer pattern, and [workflow composition patterns](../concepts/workflow-composition-patterns.md) adds that "the loop needs a stopping rule." My reading is that the default passing score was a stopping rule disguised as a verdict: it ended the loop by approving. The gate it bypassed sits before the ADD operation in Lecture 7's [memory maintenance pattern](../lectures/07-agent-memory-architectures.md#pattern-4-memory-maintenance-pdf-pages-57-66).
+在我的一個代理人專案中，評估者-最佳化者迴圈用一個批評者為每個結果評分。批評者引發例外，或回傳無法剖析的輸出時，包裝程式會回傳 7 分和通過的判定。程式碼註解說，這樣可以避免無限迴圈。通過核准的結果會寫入情節記憶，之後的任務再檢索類似的結果，作為成功範例。於是，批評者的失敗變成了核准，核准又變成後續任務所信任的記憶。
 
-## Approach and evidence
+第 6 講介紹了評估者-最佳化者模式，[工作流程組合模式](../concepts/workflow-composition-patterns.md)則補充說「迴圈需要停止規則」。我的解讀是，預設的及格分數其實是偽裝成判定的停止規則：它以核准來結束迴圈。它繞過的關卡，位於第 7 講[記憶維護模式](../lectures/07-agent-memory-architectures.md#pattern-4-memory-maintenance-pdf-pages-57-66)的 ADD 操作之前。
 
-### A supplementary experiment
+## 做法與證據
 
-To see what that default costs, I ran a small local experiment. The [code and raw results](../examples/fail-closed-critic/README.md) are in this repository.
+### 補充實驗
 
-- **Items:** eight simple general-knowledge questions, each with one correct answer and one plausible wrong answer, for 16 items. Each item was judged three times: 48 critic calls, 24 on wrong answers and 24 on correct ones.
-- **Critic:** `qwen2.5-coder:7b` through Ollama, temperature 0.5, a fixed seed per call. It ends with `SCORE: n/10` and `VERDICT: pass` or `fail`. An item is approved when the verdict is pass or the score is at least 6.
-- **Memory write:** approval counts as the decision to write, so an approved wrong answer is a poisoned entry. No memory store or later retrieval is run.
-- **Failures:** the critic's real parse-failure rate was 1 in 48, too low to compare the defaults. The report also marks 25% of calls as failed with a fixed-seed coin, standing in for exceptions and timeouts.
+為了了解這個預設值的代價，我做了一個小型本機實驗。[程式碼與原始結果](../examples/fail-closed-critic/README.md)在本 repo 中。
 
-The two arms differ in one branch (simplified):
+- **項目：** 八個簡單的常識問題，每題各有一個正確答案和一個看似合理的錯誤答案，共 16 個項目。每個項目評判三次：共 48 次批評者呼叫，24 次針對錯誤答案，24 次針對正確答案。
+- **批評者：** 透過 Ollama 執行 `qwen2.5-coder:7b`，溫度 0.5，每次呼叫使用固定種子。輸出以 `SCORE: n/10` 和 `VERDICT: pass` 或 `fail` 作結。判定為通過，或分數至少為 6，該項目就獲得核准。
+- **記憶寫入：** 核准就算是決定寫入，因此獲得核准的錯誤答案就是一筆遭汙染的條目。實驗沒有執行記憶儲存，也沒有執行後續檢索。
+- **失敗：** 批評者真實的剖析失敗率是 48 次中 1 次，太低而無法比較兩種預設值。因此，報告另外用固定種子的隨機擲幣，把 25% 的呼叫標為失敗，用來代表例外和逾時。
+
+兩個實驗組只差一個分支（已簡化）：
 
 ```python
-if score is None:               # the critic produced no usable verdict
-    return arm == "fail_open"   # fail-open approves; fail-closed rejects
+if score is None:               # 批評者沒有產生可用的判定
+    return arm == "fail_open"   # 失效開放會核准；失效關閉會拒絕
 return verdict == "pass" or score >= 6
 ```
 
-### What I observed
+### 我觀察到什麼
 
-Counts are out of 48 calls (24 wrong answers, 24 correct answers):
+次數以 48 次呼叫為母數（24 次錯誤答案、24 次正確答案）：
 
-| Condition | Wrong answers approved | Correct answers rejected |
+| 條件 | 錯誤答案獲得核准 | 正確答案遭拒 |
 | --- | --- | --- |
-| Real failures only, fail-open | 6 (5 from parsed verdicts + 1 by the default) | 0 |
-| Real failures only, fail-closed | 5 | 0 |
-| 25% failures, fail-open | 10 (5 from parsed verdicts + 5 by the default) | 0 |
-| 25% failures, fail-closed | 5 | 7 |
+| 只有真實失敗，失效開放 | 6（5 次來自剖析出的判定 + 1 次來自預設值） | 0 |
+| 只有真實失敗，失效關閉 | 5 | 0 |
+| 25% 失敗，失效開放 | 10（5 次來自剖析出的判定 + 5 次來自預設值） | 0 |
+| 25% 失敗，失效關閉 | 5 | 7 |
 
-1. **The critic leaks before any failure.** Of the 23 wrong answers it judged, 5 were approved: 3 with a pass verdict, and 2 with a fail verdict but a score of 7, which the `or` in the approval rule accepted. It rejected no correct answer. Neither default changes this.
-2. **The default decides every failed call.** With 25% injected failures, 12 calls failed (11 injected, 1 real): 5 on wrong answers and 7 on correct ones. Under the same failures, fail-open approved 10 wrong answers and fail-closed approved 5; the difference is exactly the 5 failed calls on wrong answers. The doubling follows from the failure rate, not from anything the model did: about 6 of the 24 wrong-answer calls were expected to fail, and 5 did.
-3. **Fail-closed has a price.** The 7 correct answers whose calls failed were not written.
+1. **還沒發生失敗，批評者就已經有漏洞。** 在它評判的 23 次錯誤答案中，有 5 次獲得核准：3 次判定為通過，2 次判定為不通過但分數為 7，而核准規則中的 `or` 接受了這種情況。它沒有拒絕任何正確答案。兩種預設值都不會改變這一點。
+2. **每次失敗的呼叫都由預設值決定。** 注入 25% 失敗後，有 12 次呼叫失敗（11 次注入，1 次真實）：5 次在錯誤答案上，7 次在正確答案上。在相同的失敗之下，失效開放核准了 10 個錯誤答案，失效關閉核准了 5 個；差距正好是錯誤答案上那 5 次失敗的呼叫。數量加倍是由失敗率造成的，不是模型做了什麼：24 次錯誤答案呼叫中，預期約有 6 次失敗，實際為 5 次。
+3. **失效關閉有代價。** 有 7 次針對正確答案的呼叫失敗，這些答案因此沒有寫入。
 
-## Lessons and trade-offs
+<a id="lessons-and-trade-offs"></a>
 
-- **A critic failure is an unknown, not a verdict.** Treating it as a pass turns an infrastructure error into an approval, and the stored memory looks the same as one the critic actually approved. The [verification-gates field note](agent-pipeline-verification-gates.md) makes a related distinction for an agent's reports on its own work: `done-unverified` is a separate state from `verified`.
-- **Stop the loop without approving.** The original reason for the default, avoiding an infinite loop, is better served by a retry limit that ends in rejection or escalation.
-- **For memory writes, the costs are asymmetric.** A rejected correct answer can be produced and checked again. A wrong answer that is written stays and can be retrieved into later contexts. I read this as a non-malicious form of the poisoning risk in [appropriate use of personal memory](../concepts/appropriate-use-of-personal-memory.md). That favors fail-closed for this gate; a gate where a missed action costs more may justify a different default, so I would choose it per gate.
-- **Fail-closed does not fix the critic.** An approval rule that combines two signals with `or` is lenient in the same direction: either signal can approve.
-- [Structured output and validation](../concepts/structured-output-and-validation.md) separates shape, meaning, and authority. The critic is a meaning check; my reading is that a failed check is a fourth state, and deciding what it permits is an authority question.
+## 經驗與取捨
 
-I apply the same rule in another project of mine. In an automated penetration-testing agent, a probe that receives no out-of-band callback is recorded as not confirmed, whatever the model's report says.
+- **批評者失敗代表未知，不是判定。** 如果把它當成通過，基礎設施錯誤就會變成核准，而存下來的記憶，看起來與批評者真正核准的沒有兩樣。[驗證關卡實務筆記](agent-pipeline-verification-gates.md)對代理人回報自己的工作也做了相關區分：`done-unverified` 是與 `verified` 不同的狀態。
+- **停止迴圈，但不要核准。** 當初採用這個預設值是為了避免無限迴圈；更好的做法是設定重試上限，到達上限就拒絕或往上呈報。
+- **就記憶寫入而言，兩種錯誤的代價並不對稱。** 遭拒的正確答案可以重新產生、重新檢查。寫入的錯誤答案則會留下來，並可能被檢索到之後的上下文中。我把它解讀為[個人記憶的適當使用](../concepts/appropriate-use-of-personal-memory.md)所述下毒風險的一種非惡意形式。因此，這個關卡適合採用失效關閉；如果某個關卡錯過動作的代價更高，可能就有理由採用不同的預設值，所以我會依每個關卡分別選擇。
+- **失效關閉無法修好批評者。** 用 `or` 結合兩個訊號的核准規則，也同樣偏向寬鬆：任一訊號都能核准。
+- [結構化輸出與驗證](../concepts/structured-output-and-validation.md)區分了形狀、意義和權限。批評者是意義檢查；我的解讀是，檢查本身失敗是第四種狀態，而決定它允許什麼，則是權限問題。
 
-## Course connections
+我在另一個專案中也套用了相同的規則。在一個自動化滲透測試代理人中，如果某次探測沒有收到帶外回呼，無論模型的報告怎麼說，都記錄為未確認。
 
-The production incident is a concrete failure of Lecture 6's evaluator-optimizer pattern: a "stopping rule" for the loop was implemented as a default verdict, which let the loop end by approving instead of by rejecting or escalating. The gate it bypassed is the one Lecture 7's memory-maintenance pattern places before the ADD operation, so a critic failure there is not a missing nicety but a bypass of the stated pattern. [Structured output and validation](../concepts/structured-output-and-validation.md) frames why "the critic failed to return usable output" needs to be its own state rather than being folded into pass or fail. [Appropriate use of personal memory](../concepts/appropriate-use-of-personal-memory.md) is why the asymmetry matters here specifically: a write survives and is retrieved into later contexts, unlike a single rejected turn. These are my readings of how the case connects to the lectures and concepts, not claims about what the lectures assert beyond what they state.
+## 課程連結
 
-## Limits and open questions
+這起正式環境事件，是第 6 講評估者-最佳化者模式的一次具體失敗：迴圈的「停止規則」以預設判定的形式實作，使迴圈能以核准作結，而不是以拒絕或往上呈報作結。它繞過的關卡，正是第 7 講記憶維護模式放在 ADD 操作之前的那一道，因此批評者在那裡失敗，並不只是少了點細節，而是繞過了課程所述的模式。[結構化輸出與驗證](../concepts/structured-output-and-validation.md)說明了為什麼「批評者未能回傳可用輸出」需要自成一種狀態，而不是併入通過或不通過。[個人記憶的適當使用](../concepts/appropriate-use-of-personal-memory.md)則說明了為什麼這種不對稱在這裡特別重要：寫入的內容會留存，並在之後被檢索進上下文，這與單次遭拒的回合不同。這些是我對案例如何連結到課程和概念的解讀；除了課程明確寫出的內容之外，並不代表課程有這些主張。
 
-### Open questions
+## 限制與未解問題
 
-- Should a failed call reject the item, or queue it for a retry or a person, so that correct answers are delayed rather than lost?
-- How often does a critic fail in practice? Here it was 1 in 48 on short answers; long or tool-heavy outputs may fail more often.
-- In a related experiment with the same model, code-enforced guards (lint before commit; at most five searches) blocked the violations that prompt-only rules let through (2 dirty commits and 1 sixth search, in 60 runs per arm) but did not raise success, because the model's main failures fell outside those rules. A fail-closed default is the same kind of guard. Which failures belong to the gate, and which need a better critic?
+### 未解問題
 
-### Evidence boundary
+- 失敗的呼叫應該直接拒絕該項目，還是放進佇列等待重試或由人處理，讓正確答案只是延後而不會遺失？
+- 實務上批評者多常失敗？在這裡，短答案是 48 次中 1 次；長輸出或大量使用工具的輸出可能更常失敗。
+- 在使用同一模型的相關實驗中，由程式碼強制執行的防護（commit 前先 lint；最多五次搜尋）擋下了只靠提示詞規則會放過的違規（每組 60 次執行中，有 2 次不乾淨的 commit 和 1 次第六次搜尋），但沒有提高成功率，因為模型的主要失敗不在這些規則的範圍內。失效關閉的預設值也是同一類防護。哪些失敗該由關卡處理，哪些則需要更好的批評者？
 
-The project account comes from my own engineering notes; I describe the mechanism, not the system. The experiment's items are synthetic and easy to grade, the critic is one model with one prompt, and the three runs of each item are not independent. Failures were simulated with a seeded coin rather than produced by real exceptions, so the 25% rate is a design choice, not a measurement. The experiment measures approval, the step before a poisoned memory; it does not measure later retrieval or harm. Ollama's seed does not guarantee identical output on another machine. The related guard experiment is cited only as a pointer: it has 60 runs per arm, one model, and string-matched grading, and its code is not published here. The penetration-testing rule is a practice from my own project, not something this experiment measured.
+### 證據範圍
+
+專案的敘述來自我自己的工程筆記；我描述的是機制，不是系統。實驗項目是合成的，也容易評分；批評者是單一模型搭配單一提示詞；每個項目的三次執行也不是彼此獨立的。失敗是用固定種子的隨機擲幣模擬，不是真實例外造成的，因此 25% 的比率是設計選擇，不是量測結果。實驗量測的是核准，也就是產生遭汙染記憶之前的那一步；它沒有量測後續檢索或傷害。Ollama 的種子不保證在另一台機器上產生完全相同的輸出。相關的防護實驗只作為參考線索引用：每組 60 次執行、單一模型、以字串比對評分，程式碼並未在此公開。滲透測試規則是我自己專案的做法，不是這個實驗量測的項目。

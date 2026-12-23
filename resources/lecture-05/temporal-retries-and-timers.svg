@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="470" viewBox="0 0 640 470" role="img" aria-labelledby="title description">
-  <title id="title">Retries and durable waits in Temporal</title>
-  <desc id="description">Drawn for this guide from the demos on Lecture 5, PDF pages 107 to 117. Top: in the flaky-activity demo, extract event succeeds, select emoji fails twice and succeeds on its third attempt, then add to calendar runs; only the failed activity is retried, not the whole workflow. Bottom: in the timer demo, a reminder workflow runs a child calendar workflow, then waits on workflow.sleep. The worker is stopped during the wait but the workflow keeps running; when a worker returns, the reminder finishes without calling the earlier model steps again.</desc>
+  <title id="title">Temporal 的重試與持久等待</title>
+  <desc id="description">本導讀根據第 5 講 PDF 第 107 到 117 頁的示範繪製。上方是不穩定 activity 的示範：擷取事件成功，選擇 emoji 失敗兩次、第三次嘗試成功，接著執行加入行事曆；只重試失敗的 activity，不會重試整個 workflow。下方是計時器示範：提醒 workflow 執行子行事曆 workflow，再用 workflow.sleep 等待。等待期間 worker 停止，但 workflow 仍在執行；worker 恢復後，提醒順利完成，不必再次呼叫先前的模型步驟。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,38 +61,38 @@
   </style>
 
   <rect class="background" width="640" height="470" rx="8"/>
-  <text class="heading" x="24" y="46">Retries and durable waits</text>
-  <text class="sub muted" x="24" y="80">What Temporal's demos show over time</text>
-  <text class="bodyb" x="24" y="118">A flaky activity is retried on its own</text>
+  <text class="heading" x="24" y="46">重試與持久等待</text>
+  <text class="sub muted" x="24" y="80">Temporal 的示範隨時間呈現了什麼</text>
+  <text class="bodyb" x="24" y="118">不穩定的 activity 會單獨重試</text>
   <text class="mono" x="24" y="155" xml:space="preserve">extract_event</text>
   <rect class="f-teal" x="170" y="138" width="60" height="24" rx="4"/>
   <text class="mono" x="24" y="193" xml:space="preserve">select_emoji</text>
   <rect class="f-pink" x="240" y="176" width="56" height="24" rx="4"/>
-  <text class="small c-pink" x="268" y="193" text-anchor="middle">fail</text>
+  <text class="small c-pink" x="268" y="193" text-anchor="middle">失敗</text>
   <rect class="f-pink" x="306" y="176" width="56" height="24" rx="4"/>
-  <text class="small c-pink" x="334" y="193" text-anchor="middle">fail</text>
+  <text class="small c-pink" x="334" y="193" text-anchor="middle">失敗</text>
   <rect class="f-teal" x="372" y="176" width="56" height="24" rx="4"/>
   <text class="small c-teal" x="400" y="193" text-anchor="middle">ok</text>
   <text class="mono" x="24" y="231" xml:space="preserve">add_to_calendar</text>
   <rect class="f-teal" x="438" y="214" width="70" height="24" rx="4"/>
-  <text class="small muted" x="240" y="266">attempts 1, 2, 3</text>
+  <text class="small muted" x="240" y="266">第 1、2、3 次嘗試</text>
   <path class="connector" d="M170 284 L612 284"/>
   <path class="connector" d="M603.0 289.5 L612 284 L603.0 278.5"/>
-  <text class="small muted" x="612" y="304" text-anchor="end">time</text>
+  <text class="small muted" x="612" y="304" text-anchor="end">時間</text>
   <path class="rule" d="M24 322 L616 322"/>
-  <text class="bodyb" x="24" y="356">A durable wait outlives the worker</text>
+  <text class="bodyb" x="24" y="356">持久等待不受 worker 停止影響</text>
   <text class="mono" x="24" y="393" xml:space="preserve">workflow</text>
   <rect class="f-teal" x="170" y="376" width="90" height="24" rx="4"/>
   <text class="small c-teal" x="215" y="393" text-anchor="middle">calendar</text>
   <rect class="f-amber" x="264" y="376" width="268" height="24" rx="4"/>
-  <text class="small c-amber" x="398" y="393" text-anchor="middle">workflow.sleep: still running</text>
+  <text class="small c-amber" x="398" y="393" text-anchor="middle">workflow.sleep：仍在執行</text>
   <rect class="f-teal" x="536" y="376" width="76" height="24" rx="4"/>
-  <text class="small c-teal" x="574" y="393" text-anchor="middle">finish</text>
+  <text class="small c-teal" x="574" y="393" text-anchor="middle">完成</text>
   <text class="mono" x="24" y="431" xml:space="preserve">worker</text>
   <rect class="f-blue" x="170" y="414" width="160" height="24" rx="4"/>
   <rect class="f-neutral" x="330" y="414" width="140" height="24" rx="4" stroke-dasharray="6 5"/>
-  <text class="small muted" x="400" y="431" text-anchor="middle">stopped</text>
+  <text class="small muted" x="400" y="431" text-anchor="middle">停止</text>
   <rect class="f-blue" x="470" y="414" width="142" height="24" rx="4"/>
-  <text class="small c-blue" x="541" y="431" text-anchor="middle">back</text>
-  <text class="small muted" x="24" y="462">The earlier model steps are not re-run just to recover the workflow.</text>
+  <text class="small c-blue" x="541" y="431" text-anchor="middle">恢復</text>
+  <text class="small muted" x="24" y="462">不會只為了復原 workflow，就重跑先前的模型步驟。</text>
 </svg>

@@ -1,726 +1,772 @@
-# Lecture 7: Agent Memory Architectures
+# 第 7 講：代理人記憶架構
 
-**Course material:** [Lecture 7 slides][lecture-slides] | [Lecture video](https://youtu.be/qh5tP6PBZ6U) | [Course schedule](https://cs329z.stanford.edu/)
+**課程教材：** [第 7 講投影片][lecture-slides] | [課堂錄影](https://youtu.be/qh5tP6PBZ6U) | [課程時程表](https://cs329z.stanford.edu/)
 
-**Reading time:** about 65 minutes. **Helpful first:** [Lecture 1: The agent loop](01-introduction-to-agentic-systems.md#the-agent-loop-and-its-components) and [Lecture 6, Part 4: Context management](06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75).
+**閱讀時間：** 約 65 分鐘。**建議先讀：** [第 1 講：代理人迴圈](01-introduction-to-agentic-systems.md#the-agent-loop-and-its-components)與[第 6 講第 4 部分：上下文管理](06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75)。
 
-The five parts follow the lecture's sequence: why agents need memory, types of memory, memory architectures, evaluation, and challenges ([PDF page 7](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=7)).
+全文五個部分依照課堂順序排列：代理人為什麼需要記憶、記憶的類型、記憶架構、評估，以及挑戰（[PDF 第 7 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=7)）。
 
 <details>
-<summary>How this page cites sources</summary>
+<summary>本頁如何引用資料來源</summary>
 
-Slide links below use PDF page numbers.
+以下投影片連結使用 PDF 頁碼。
 
-Spoken explanations and classroom Q&A are cited with timestamp links such as "lecture video, 11:49". These additions paraphrase the video's automatic captions, which can contain recognition errors. Each link starts near the relevant explanation; follow the discussion from that point for context. Practical extensions remain labeled separately. Opinions, recollections, and proposed extensions are attributed to the lecturer rather than treated as verified implementation details or universal results.
+口頭講解與課堂問答會附上時間戳記連結，例如「課堂錄影，11:49」。這些補充內容改寫自影片的自動字幕，字幕可能有辨識錯誤。每個連結都從相關講解附近開始播放，想了解前後脈絡，請從該處繼續往下看。實務延伸仍會另外標示。意見、回憶與延伸提案都註明出自講者，不當作已查證的實作細節，也不當作普遍成立的結果。
 
 </details>
 
-## Part 1: Why agents need memory (PDF pages 8-13)
+<a id="part-1-why-agents-need-memory-pdf-pages-8-13"></a>
 
-### What needs to survive between sessions?
+## 第 1 部分：代理人為什麼需要記憶（PDF 第 8-13 頁）
 
-The lecture motivates memory for agents that work over long periods or across multiple conversations ([PDF pages 5-6](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=5)). A **session** is one stretch of interaction with the agent. When work continues in another session, the agent needs relevant information from the earlier one. Memory lets information from past interactions inform later decisions.
+<a id="what-needs-to-survive-between-sessions"></a>
 
-The [problems on PDF page 9](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=9) distinguish three things an agent can lose:
+### 哪些東西需要跨工作階段保留下來？
 
-| What is lost? | What the agent no longer has | Consequence for continuing work |
+課堂以長時間工作、或跨越多次對話的代理人來說明記憶的必要（[PDF 第 5-6 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=5)）。**工作階段**（session）是指與代理人的一段連續互動。工作延續到另一個工作階段時，代理人需要先前那一段的相關資訊。有了記憶，過去互動中的資訊才能影響之後的決策。
+
+[PDF 第 9 頁列出的問題](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=9)區分了代理人可能遺失的三種東西：
+
+| 遺失了什麼？ | 代理人手上不再有什麼 | 對後續工作的影響 |
 | --- | --- | --- |
-| **Procedure** | How to carry out a task | The user has to teach the procedure again. |
-| **Knowledge** | Facts, rules, and preferences | Later responses may overlook information supplied earlier. |
-| **Progress** | Earlier goals, instructions, and completed work | A long task can lose continuity, even within a growing session. |
+| **程序** | 執行任務的方法 | 使用者得重新教一次。 |
+| **知識** | 事實、規則與偏好 | 之後的回應可能忽略先前提供過的資訊。 |
+| **進度** | 先前的目標、指示與已完成的工作 | 長任務可能失去連貫性，即使只是在同一個不斷變長的工作階段裡。 |
 
-These are different needs. Keeping a user's preferences does not necessarily preserve the steps of an unfinished task; keeping a task log does not necessarily produce a reusable procedure. The lecture's [benefits on PDF page 10](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=10) give three reasons to build memory: personalization, learning from experience, and statefulness.
+這三種需求並不相同。留住使用者的偏好，不代表留住了未完成任務的步驟；留住任務日誌，也不代表就有了可重用的程序。課堂在 [PDF 第 10 頁列出的好處](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=10)提出三個建構記憶的理由：個人化、從經驗中學習，以及狀態延續。
 
-### Personalization: use the user's current preferences
+### 個人化：採用使用者目前的偏好
 
-**Personalization** means adapting assistance to what is known about a particular user. The [example on PDF page 11](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=11), credited to Jiang et al. (2025), shows why remembering a fact is only part of the problem. In an earlier session, the user likes Italian food, especially pizza. Later, they report a gluten allergy and an interest in Mediterranean seafood. When they eventually ask for a recipe, the useful response accounts for the newer information instead of simply recalling the old preference.
+**個人化**（personalization）是指依照對特定使用者的了解來調整協助方式。[PDF 第 11 頁的範例](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=11)出自 Jiang et al. (2025)，說明記住事實只解決了一部分問題。在較早的工作階段裡，使用者喜歡義大利菜，尤其是披薩。後來他提到自己對麩質過敏，並且對地中海海鮮感興趣。等到他最後來要食譜時，有用的回應會考慮較新的資訊，而不是單純想起舊偏好。
 
-![Three sessions show an initial Italian-food preference, a later gluten allergy and Mediterranean-food preference, and recommendations that either account for or overlook the update](../resources/lecture-07/personalization-example.svg)
+![三個工作階段依序呈現：最初偏好義大利菜、後來提到麩質過敏與偏好地中海料理，以及有考慮或忽略這項更新的推薦結果](../resources/lecture-07/personalization-example.svg)
 
-*Redrawn from the illustration on [PDF page 11](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=11). The slide credits [Jiang et al. (2025), paper page 2](https://arxiv.org/pdf/2504.14225v2#page=2).*
+*重繪自 [PDF 第 11 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=11)的插圖。投影片註明出處為 [Jiang et al. (2025)，論文第 2 頁](https://arxiv.org/pdf/2504.14225v2#page=2)。*
 
-The important distinction is between **remembering something the user once said** and **using the information relevant to their present request**. In this example, the agent must account for a change over time. A stale memory can make a response less useful even though the recalled statement is historically accurate.
+這裡的關鍵區別在於，**記得使用者說過某件事**，和**採用與當前請求相關的資訊**，是兩回事。在這個例子裡，代理人必須考慮隨時間發生的變化。想起來的那句話就算在當時完全正確，過時的記憶仍可能讓回應變得比較沒用。
 
-### Learning from experience: reuse a useful procedure
+### 從經驗中學習：重用有用的程序
 
-The [example on PDF page 12](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=12), credited to Wang et al. (2024), moves from finding a place on a map to finding that place's ZIP code. Both tasks begin by searching for the location and opening the result. The second task can reuse those initial steps, then add the step needed to find the ZIP code.
+[PDF 第 12 頁的範例](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=12)出自 Wang et al. (2024)，從「在地圖上找到某個地點」進展到「找出該地點的郵遞區號」。兩個任務開頭都要搜尋地點並打開搜尋結果。第二個任務可以重用這些起始步驟，再加上查郵遞區號所需的步驟。
 
-A **trajectory** is the sequence of actions and observations from a run. Learning from experience here means using a useful part of an earlier trajectory to help with a later task. The reusable information is a procedure for finding a location, rather than just the final answer to the earlier request. Part 3 will examine the Agent Workflow Memory architecture behind this example and how procedures are extracted and reused.
+**軌跡**（trajectory）是一次執行中動作與觀察的序列。這裡的從經驗中學習，是指拿先前軌跡中有用的部分來協助之後的任務。可重用的資訊是找到地點的程序，而不只是先前請求的最終答案。第 3 部分會探討這個例子背後的 Agent Workflow Memory 架構，以及程序如何萃取與重用。
 
-### Statefulness: continue unfinished work
+### 狀態延續：接續未完成的工作
 
-**Statefulness** means carrying forward information about ongoing work so the next interaction can continue it. The [example on PDF page 13](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=13), credited to Du et al. (2025), compares continuing a flight reservation with and without multi-session memory. Without it, the assistant asks again for previously discussed details. With it, a retriever brings forward the origin, destination, airline, and seating class so the conversation can move to confirmation.
+**狀態延續**（statefulness）是指把進行中工作的資訊帶到下一次互動，讓工作得以接續。[PDF 第 13 頁的範例](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=13)出自 Du et al. (2025)，比較在有、沒有跨工作階段記憶的情況下如何接續訂機票。沒有這種記憶時，助理會重新詢問先前談過的細節。有的話，檢索器會帶出出發地、目的地、航空公司與艙等，對話就能直接進到確認階段。
 
-A **retriever** selects stored information relevant to the current request. In this illustration, memory reduces the need to repeat information; the assistant still asks the user to confirm. The figure is an example of conversation continuity, not evidence that every reservation task will require the same number of turns.
+**檢索器**（retriever）負責選出與當前請求相關的已儲存資訊。在這張插圖中，記憶減少了重複提供資訊的需要，但助理仍會請使用者確認。這張圖是對話連貫性的例子，並不能證明每個訂位任務都會需要相同的回合數。
 
-### Three benefits, three questions
+### 三種好處，三個問題
 
-The examples give us a way to ask what memory is for before choosing an architecture:
+這些例子讓我們在選擇架構之前，能先問清楚記憶的用途：
 
-| Benefit | Question for the agent's memory |
+| 好處 | 要問代理人記憶的問題 |
 | --- | --- |
-| Personalization | What relevant facts or preferences do we know about this user, including updates? |
-| Learning from experience | Which earlier procedure can help with this new task? |
-| Statefulness | What was already established, and where should this task resume? |
+| 個人化 | 關於這位使用者，我們知道哪些相關事實或偏好，包括後來的更新？ |
+| 從經驗中學習 | 先前的哪個程序能幫上這個新任務？ |
+| 狀態延續 | 哪些事情已經確立？這個任務該從哪裡接續？ |
 
-**What to carry forward:** Agent memory supports continuity of knowledge, procedures, and progress. Useful memory must make the right past information available for the current task. The next part introduces memory types; the architecture section later asks what to store, when to store or retrieve it, and how to organize it.
+**帶著走的重點：** 代理人記憶支撐知識、程序與進度的連貫性。有用的記憶必須讓正確的過往資訊能供當前任務使用。下一部分介紹記憶類型；之後的架構小節則討論要儲存什麼、何時儲存或檢索，以及如何組織。
 
-**Learning check:** A travel assistant remembers that a user prefers window seats, remembers how to look up a flight, but asks again for the destination of an unfinished booking. Which two benefits are present, and which is missing? If the user later changes their seat preference, what should the assistant account for on the next request?
+**學習檢核：** 一個旅遊助理記得使用者偏好靠窗座位，也記得怎麼查航班，卻重新詢問某筆未完成訂位的目的地。它具備哪兩種好處，又缺了哪一種？如果使用者後來改變座位偏好，助理在下一次請求時應該考慮什麼？
 
-## Part 2: Types of agent memory (PDF pages 14-22)
+<a id="part-2-types-of-agent-memory-pdf-pages-14-22"></a>
 
-Reusable reference: [agent memory types and representations](../concepts/agent-memory-types-and-representations.md).
+## 第 2 部分：代理人記憶的類型（PDF 第 14-22 頁）
 
-### A map of the agent's memories
+可重複查閱的參考頁：[代理人記憶的類型與表示方式](../concepts/agent-memory-types-and-representations.md)。
 
-Part 1 asked what an agent needs to preserve. The lecture now introduces **Cognitive Architectures for Language Agents (CoALA)**, credited to Sumers et al. (2024), as a framework for locating different memory roles in an agent ([PDF pages 15-16](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=15)). Here, an *architecture* is an arrangement of components and their interactions.
+<a id="a-map-of-the-agents-memories"></a>
 
-![CoALA diagram connects procedural, semantic, and episodic memory to working memory and a decision procedure, which exchanges actions and observations with the environment](../resources/lecture-07/coala-memory-types.svg)
+### 代理人記憶的地圖
 
-*Redrawn from the CoALA diagram on [PDF page 16](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=16). The slide credits [Sumers et al., Cognitive Architectures for Language Agents](https://arxiv.org/pdf/2309.02427).*
+第 1 部分問的是代理人需要保留什麼。課堂接著介紹 **Cognitive Architectures for Language Agents（CoALA）**，出自 Sumers et al. (2024)。這個框架用來定位代理人中各種記憶的角色（[PDF 第 15-16 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=15)）。這裡的*架構*是指元件的安排方式及其互動。
 
-Read the diagram from the current decision outward. **Working memory** holds information available for reasoning now. **Episodic, semantic, and procedural memory** supply past experience, knowledge, and ways to act. The decision procedure uses available information to choose actions; observations from the environment return to the agent. The arrows distinguish retrieving existing memories from learning or updating them. The diagram is a conceptual map, not a requirement to implement four separate databases.
+![CoALA 圖：程序性、語意與情節記憶連到工作記憶與決策程序，決策程序再與環境交換動作與觀察](../resources/lecture-07/coala-memory-types.svg)
 
-### Working memory: what is available now
+*重繪自 [PDF 第 16 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=16)的 CoALA 圖。投影片註明出處為 [Sumers et al., Cognitive Architectures for Language Agents](https://arxiv.org/pdf/2309.02427)。*
 
-The lecture describes working memory as **typically the context window**: the information the agent currently sees and reasons over, including observations, goals, user input, and internal reasoning ([PDF page 17](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=17)). A context window is the bounded amount of input and generated text a model can work with in a call.
+看這張圖時，從目前的決策往外讀。**工作記憶**保存現在可供推理的資訊。**情節、語意與程序性記憶**分別提供過去經驗、知識與行動方法。決策程序利用可取得的資訊選擇動作，來自環境的觀察再回到代理人。箭頭區分了「檢索既有記憶」與「學習或更新記憶」。這張圖是概念地圖，並不要求實作四個獨立的資料庫。
 
-Working memory is therefore the agent's current workspace. Storing something elsewhere does not automatically make it available in that workspace. A context manager selects and assembles information for the model. This connects to Lecture 6's distinction between [stored history and model context](../concepts/stored-history-and-model-context.md): the retained record can be much larger than the selected view used for the next decision.
+<a id="working-memory-what-is-available-now"></a>
 
-### Episodic memory: what happened
+### 工作記憶：現在有什麼可用
 
-**Episodic memory** records past experiences. The slides describe sequences of agent behavior, or trajectories, and the prior conversations of a chatbot; these are typically raw logs of what occurred ([PDF page 18](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=18)). Such a record can preserve which actions were taken and which observations followed, rather than only an extracted conclusion.
+課堂描述工作記憶**通常就是上下文視窗**：代理人目前看得到、並據以推理的資訊，包括觀察、目標、使用者輸入與內部推理（[PDF 第 17 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=17)）。上下文視窗（context window）是模型在一次呼叫中能處理的輸入與生成文字量，有其上限。
 
-The useful beginner's question is **what happened in that earlier interaction?** A conversation record and a general fact drawn from it serve different purposes. The former preserves the episode; the latter belongs to the next category.
+因此，工作記憶就是代理人目前的工作區。把東西存到別處，並不會讓它自動出現在這個工作區裡。上下文管理器負責為模型選取並組合資訊。這與第 6 講對[儲存的歷史與模型上下文](../concepts/stored-history-and-model-context.md)的區分相呼應：保留下來的紀錄，可以遠大於為下一個決策所選出的內容。
 
-**Classroom Q&A: Why keep raw episodes after extracting facts and procedures?** The lecturer points out that extraction is lossy: the system may choose not to retain a detail that later matters. Keeping the original record provides another opportunity to search for that detail. An exact example can also communicate a procedure more effectively than an abstract description in some cases ([lecture video, 11:49](https://youtu.be/qh5tP6PBZ6U?t=709)). He explicitly treats the category boundaries as fuzzy. This motivates retaining evidence alongside abstractions, without establishing that every system should keep every record forever.
+### 情節記憶：發生過什麼
 
-### Semantic memory: what is known
+**情節記憶**（episodic memory）記錄過去的經驗。投影片舉的例子包括代理人行為的序列（也就是軌跡），以及聊天機器人先前的對話；這些通常是記錄實際經過的原始日誌（[PDF 第 18 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=18)）。這樣的紀錄能保留採取了哪些動作、隨後得到哪些觀察，而不只是萃取出的結論。
 
-**Semantic memory** stores facts and knowledge, including user details, preferences, and general knowledge ([PDF page 19](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=19)). In this terminology, *semantic* refers to knowledge of facts and meanings; it does not require a semantic-search or vector-database implementation.
+對初學者有用的問法是：**那次互動發生了什麼？** 對話紀錄和從中得出的一般事實，用途並不相同。前者保留了那段情節，後者屬於下一個類別。
 
-The useful question is **what do we know that matters to this task?** The personalization example in Part 1 uses this kind of memory: the user's food preferences and reported allergy are facts that can inform a later recommendation. The history of the conversations in which they were reported is episodic memory.
+**課堂問答：萃取出事實與程序之後，為什麼還要保留原始情節？** 講者指出萃取會損失資訊：系統可能選擇不保留某個細節，而它之後卻變得重要。保留原始紀錄，就多一次搜尋該細節的機會。在某些情況下，一個確切的範例也可能比抽象描述更能傳達程序（[課堂錄影，11:49](https://youtu.be/qh5tP6PBZ6U?t=709)）。他明確表示各類別的界線是模糊的。這說明了為何要在抽象內容之外一併保留證據，但並未證明每個系統都該永久保留每筆紀錄。
 
-### Procedural memory: how to do something
+### 語意記憶：知道什麼
 
-**Procedural memory** contains rules and skills for carrying out tasks. The lecture describes rules applied to working memory to determine behavior and illustrates a skill file containing instructions ([PDF page 20](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=20)). The useful question is **how should this task be performed?**
+**語意記憶**（semantic memory）儲存事實與知識，包括使用者的個人細節、偏好以及一般知識（[PDF 第 19 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=19)）。在這套術語裡，*語意*指的是關於事實與意義的知識，不要求用語意搜尋或向量資料庫來實作。
 
-The CoALA diagram includes both the language model and agent code under procedural memory. The slide's skill file is one way to supply a procedure, rather than the only form it can take. Part 3 will examine how agents can obtain reusable procedures from earlier experience.
+有用的問法是：**我們知道哪些與這個任務有關的事？** 第 1 部分的個人化範例用的就是這種記憶：使用者的飲食偏好與提到的過敏是事實，可以影響之後的推薦。使用者說出這些事的對話歷史，則是情節記憶。
 
-### Practical extension: classify one interaction in four ways
+### 程序性記憶：怎麼做一件事
 
-Consider a travel assistant. This example applies the lecture's categories; it is not an additional slide example.
+**程序性記憶**（procedural memory）包含執行任務的規則與技能。課堂描述了套用在工作記憶上、用來決定行為的規則，並以一個含有指示的技能檔為例（[PDF 第 20 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=20)）。有用的問法是：**這個任務該怎麼做？**
 
-| Memory role | Example | Question it answers |
+CoALA 圖把語言模型與代理人程式碼都歸在程序性記憶底下。投影片中的技能檔是提供程序的一種方式，不是唯一可能的形式。第 3 部分會探討代理人如何從先前經驗取得可重用的程序。
+
+### 實務延伸：用四種方式為一次互動分類
+
+以旅遊助理為例。這個例子套用了課堂的分類，並非投影片額外提供的範例。
+
+| 記憶角色 | 例子 | 回答的問題 |
 | --- | --- | --- |
-| **Working** | The current request, selected reservation details, and latest flight-search result in the model's context | What can I use for this decision now? |
-| **Episodic** | Last week's conversation and the recorded search actions and results | What happened last time? |
-| **Semantic** | The user's stated preference for window seats | What relevant fact do I know? |
-| **Procedural** | Instructions for searching flights and checking booking details | How do I perform the task? |
+| **工作** | 模型上下文中的當前請求、選取的訂位細節，以及最新的航班搜尋結果 | 這個決策現在能用什麼？ |
+| **情節** | 上週的對話，以及記錄下來的搜尋動作與結果 | 上次發生了什麼？ |
+| **語意** | 使用者說過偏好靠窗座位 | 我知道哪個相關事實？ |
+| **程序性** | 搜尋航班與檢查訂位細節的指示 | 這個任務該怎麼做？ |
 
-A retrieved conversation excerpt remains episodic information by content while also becoming part of working memory when included in the next model input. Similarly, a retrieved preference or skill becomes available in working memory. These labels describe roles; they need not be mutually exclusive labels for every piece of text.
+檢索出來的對話片段，內容上仍是情節資訊；一旦放進下一次的模型輸入，就同時成為工作記憶的一部分。同樣地，檢索到的偏好或技能也會進入工作記憶供使用。這些標籤描述的是角色，不必當成每段文字互斥的分類。
 
-### Parametric versus context memory: how knowledge reaches the model
+### 參數記憶與上下文記憶：知識如何到達模型
 
-The [comparison on PDF page 21](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=21) adds a second distinction:
+[PDF 第 21 頁的比較](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=21)加入了第二種區分：
 
-| Mechanism | Meaning | Examples in the slide |
+| 機制 | 意義 | 投影片中的例子 |
 | --- | --- | --- |
-| **Parametric memory** | Information encoded in model weights, the numerical parameters learned during training | Pretrained knowledge and instruction-following abilities; fine-tuning can add knowledge or skills |
-| **Context memory** | Information supplied in the model's current context | Retrieved facts, skills, and conversations, selected by a context manager |
+| **參數記憶** | 編碼在模型權重中的資訊；權重是訓練時學到的數值參數 | 預訓練知識與遵循指示的能力；微調可以增加知識或技能 |
+| **上下文記憶** | 在模型當前上下文中提供的資訊 | 檢索到的事實、技能與對話，由上下文管理器選取 |
 
-This distinction asks **how the model gets access to information**, while episodic, semantic, and procedural categories ask **what kind of information it is**. Semantic knowledge and procedural abilities can be represented in model weights or supplied through context. The slide marks episodic memory as not applicable on its parametric side and places retrieved conversations on the context side; it does not treat model weights as a searchable session log.
+這種區分問的是**模型如何取得資訊**，情節、語意與程序性的分類問的則是**這是哪一種資訊**。語意知識與程序性能力可以表現在模型權重中，也可以透過上下文提供。投影片在參數這一側把情節記憶標為不適用，並把檢索到的對話放在上下文那一側；它並未把模型權重當成可搜尋的工作階段日誌。
 
-**Classroom Q&A: What happens when retrieved context conflicts with model knowledge?** The lecturer says the outcome is not guaranteed. Context can often override parametric knowledge, but strongly learned behavior or knowledge may resist it ([lecture video, 18:39](https://youtu.be/qh5tP6PBZ6U?t=1119)). This is a description of possible model behavior, not an authority rule saying that retrieved text should always win. Supplying an updated fact does not itself establish that the model will use it correctly.
+**課堂問答：檢索到的上下文與模型本身的知識衝突時會怎樣？** 講者說結果沒有保證。上下文往往可以蓋過參數知識，但學得很牢的行為或知識可能會抗拒（[課堂錄影，18:39](https://youtu.be/qh5tP6PBZ6U?t=1119)）。這是在描述模型可能的行為，而不是一條「檢索到的文字永遠優先」的權威規則。提供了更新後的事實，本身並不代表模型會正確使用它。
 
-**Classroom Q&A: When would we change weights instead of supplying memory in context?** The lecturer distinguishes supplying a small collection of facts from teaching a model to perform a task. He favors context for limited semantic information, while suggesting that suitable task data and a training environment can make weight updates useful for procedural ability ([lecture video, 19:24](https://youtu.be/qh5tP6PBZ6U?t=1164)). These are task-dependent guidelines, not a universal data threshold or a claim that fine-tuning reliably stores an exact, editable fact database.
+**課堂問答：什麼時候該改變權重，而不是在上下文中提供記憶？** 講者區分了「提供少量事實」與「教模型執行任務」。語意資訊有限時，他偏好使用上下文；若有合適的任務資料與訓練環境，他認為更新權重對程序性能力可能有用（[課堂錄影，19:24](https://youtu.be/qh5tP6PBZ6U?t=1164)）。這些是視任務而定的指引，並非通用的資料量門檻，也不是主張微調能可靠地儲存一個精確、可編輯的事實資料庫。
 
-**Classroom Q&A: Do RAG and large context windows make memory unnecessary?** The lecturer says RAG is often an underlying mechanism for memory, rather than a competing category. A larger context window also leaves the questions of which history to include and whether the model can use it reliably ([lecture video, 13:14](https://youtu.be/qh5tP6PBZ6U?t=794)). His view is that memory management remains useful for long-running work; the discussion does not prove that one external-memory architecture is necessary for every task.
+**課堂問答：有了 RAG 與大型上下文視窗，是否就不需要記憶？** 講者說 RAG 常常是記憶底層的機制，而不是與記憶競爭的類別。即使上下文視窗更大，仍然要決定納入哪些歷史，以及模型能否可靠地使用它（[課堂錄影，13:14](https://youtu.be/qh5tP6PBZ6U?t=794)）。他的看法是，記憶管理對長時間執行的工作依然有用；這段討論並未證明每個任務都必須採用某一種外部記憶架構。
 
-**Does learning from experience require retraining the model?** No. Part 1's reusable procedure can be stored and supplied in context on a later task. That changes the information available to the model without changing its weights. Fine-tuning is a separate mechanism for changing weights.
+**從經驗中學習，需要重新訓練模型嗎？** 不需要。第 1 部分的可重用程序可以儲存起來，在之後的任務中放進上下文。這會改變模型可用的資訊，而不改變權重。微調則是另一種機制，用來改變權重。
 
-**If a conversation is saved, does the model remember all of it?** Saving the record makes it available to the surrounding system. The relevant material still has to reach the model's working context, for example through retrieval. Retaining a record, selecting it, and using it correctly are separate responsibilities.
+**對話存下來之後，模型就全部記得嗎？** 儲存紀錄，是讓周邊系統能取用它。相關內容仍然必須進到模型的工作上下文，例如透過檢索。保留紀錄、選取紀錄、正確使用紀錄，是三項不同的責任。
 
-**What to carry forward:** Working memory is the current workspace; episodic memory records experience; semantic memory holds knowledge; procedural memory supplies ways to act. Separately, distinguish information encoded in model weights from information supplied in context. The next part asks how to store, retrieve, organize, and update these memories.
+**帶著走的重點：** 工作記憶是目前的工作區；情節記憶記錄經驗；語意記憶保存知識；程序性記憶提供行動方法。另外，也要區分編碼在模型權重中的資訊與在上下文中提供的資訊。下一部分討論如何儲存、檢索、組織與更新這些記憶。
 
-**Learning check:** An assistant saves a conversation about a user's window-seat preference, extracts that preference into a profile, and retrieves it alongside a booking skill for the next request. Which items are episodic, semantic, and procedural? What becomes working memory? Did retrieving them change the model's weights?
+**學習檢核：** 助理存下一段談到使用者偏好靠窗座位的對話，把這項偏好萃取到個人檔案，並在下一次請求時連同訂位技能一起檢索出來。哪些項目屬於情節、語意與程序性記憶？哪些成為工作記憶？檢索它們有沒有改變模型的權重？
 
-## Part 3: Agent memory architectures (PDF pages 23-66)
+## 第 3 部分：代理人記憶架構（PDF 第 23-66 頁）
 
-### Foundations: what, when, and how? (PDF pages 23-29)
+### 基礎：什麼、何時、如何？（PDF 第 23-29 頁）
 
-Part 2 classified the information an agent can remember. An architecture also needs decisions about how that information is managed. The lecture starts with [three questions on PDF page 24](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=24):
+第 2 部分把代理人能記住的資訊做了分類。架構還需要決定如何管理這些資訊。課堂從 [PDF 第 24 頁的三個問題](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=24)開始：
 
-| Decision | Question | Options introduced in the lecture |
+| 決策 | 問題 | 課堂介紹的選項 |
 | --- | --- | --- |
-| **What** | What should be stored, and what should be retrieved? | Specific or general facts, procedures, and conversation progress |
-| **When** | What triggers storage or retrieval? | On-demand agent tools, background workers, and events |
-| **How** | How is information stored and found again? | Filesystems, databases, and knowledge graphs |
+| **什麼** | 該儲存什麼，又該檢索什麼？ | 特定或一般的事實、程序，以及對話進度 |
+| **何時** | 什麼會觸發儲存或檢索？ | 隨需使用的代理人工具、背景工作程式，以及事件 |
+| **如何** | 資訊如何儲存，又如何再找出來？ | 檔案系統、資料庫，以及知識圖譜 |
 
-Choosing a storage system answers only part of the design problem. A vector database does not itself decide which facts deserve to be retained or when a changed preference should replace an older one.
+選好儲存系統，只回答了一部分的設計問題。向量資料庫本身並不會決定哪些事實值得保留，也不會決定何時該用改變後的偏好取代舊的。
 
-### When: who initiates a memory operation?
+<a id="when-who-initiates-a-memory-operation"></a>
 
-The slide's timing options assign responsibility differently. **On-demand tools** let the agent request a memory operation while working on a task. A **background worker** performs memory work outside the immediate response path. An **event-driven** operation starts when a defined event occurs. These choices concern when to read or write memory; they do not specify which storage system must be used.
+### 何時：由誰發起記憶操作？
 
-**Practical extension:** For a travel assistant, an on-demand search could retrieve details when the user asks to resume a reservation. A background worker could extract useful facts from completed conversations. An event handler could update the user's profile after a confirmed preference change. These are illustrative design choices, not implementations or results reported in the slides. A background worker can itself be triggered by an event, so the options need not be exclusive.
+投影片中的各種時機選項，把責任分派給不同對象。**隨需工具**讓代理人在執行任務時自行要求記憶操作。**背景工作程式**（background worker）在即時回應路徑之外處理記憶工作。**事件驅動**的操作則在某個定義好的事件發生時啟動。這些選擇談的是何時讀寫記憶，並未指定必須使用哪種儲存系統。
 
-### How: files and folders
+**實務延伸：** 以旅遊助理來說，使用者要求接續訂位時，可以用隨需搜尋檢索細節。背景工作程式可以從已完成的對話中萃取有用的事實。使用者確認變更偏好後，事件處理程式可以更新其個人檔案。這些是用來說明的設計選擇，不是投影片報告的實作或結果。背景工作程式本身也可以由事件觸發，所以這些選項不必互斥。
 
-In the [filesystem approach on PDF page 26](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=26), memories are files and folders provide a hierarchy. The agent can manage those files using familiar tools: `ls` lists directory contents, and `grep` searches text for matching patterns. The slide illustrates instructions, knowledge files, and conversation records in a filesystem.
+### 如何：檔案與資料夾
 
-For a beginner, think of an organized notebook: separate pages hold information, folders group related pages, and search helps find a relevant passage. A file can hold a fact, a conversation, or a procedure; its location on disk does not determine its memory type. The agent still needs to locate and read the relevant content before it can use it in a model decision.
+在 [PDF 第 26 頁的檔案系統做法](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=26)中，記憶就是檔案，資料夾則提供階層。代理人可以用熟悉的工具管理這些檔案：`ls` 列出目錄內容，`grep` 在文字中搜尋符合的模式。投影片示範了檔案系統中的指示、知識檔案與對話紀錄。
 
-### How: databases and retrieval
+初學者可以想像一本整理好的筆記本：不同頁面存放資訊，資料夾把相關頁面歸在一起，搜尋則幫忙找到相關段落。一個檔案可以存放事實、對話或程序，它在磁碟上的位置並不決定它屬於哪種記憶。代理人仍然要先找到並讀取相關內容，才能用在模型決策中。
 
-The [database slide on PDF page 27](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=27) recalls the RAG lecture and introduces three ways to find stored information:
+### 如何：資料庫與檢索
 
-| Method | Beginner's explanation | What the lookup uses |
+[PDF 第 27 頁的資料庫投影片](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=27)回顧了 RAG 那一講，並介紹三種尋找已儲存資訊的方法：
+
+| 方法 | 給初學者的說明 | 查找時依據什麼 |
 | --- | --- | --- |
-| **Vector retrieval** | Represent text with numerical vectors and search for similar representations | Similarity between a query and stored memories |
-| **SQLite and metadata queries** | Store records with fields that can be filtered or queried | Attributes such as dates, identifiers, or categories |
-| **BM25** | Rank documents using the query's terms | Lexical matches, useful when particular words or identifiers matter |
+| **向量檢索** | 用數值向量表示文字，再搜尋相似的表示 | 查詢與已儲存記憶之間的相似度 |
+| **SQLite 與中繼資料查詢** | 以帶有欄位的形式儲存紀錄，可以篩選或查詢 | 日期、識別碼或類別等屬性 |
+| **BM25** | 依查詢中的詞為文件排序 | 詞彙比對，在特定字詞或識別碼很重要時有用 |
 
-**Metadata** is information describing a stored item, such as its date or source. BM25 is a keyword-ranking method rather than a database by itself; vector search is also a retrieval mechanism. These can be used alongside structured storage and filtering. The lecture groups them here as ways to find memories, not as mutually exclusive database products.
+**中繼資料**（metadata）是描述已儲存項目的資訊，例如日期或來源。BM25 是關鍵字排序方法，本身不是資料庫；向量搜尋同樣是一種檢索機制。它們可以搭配結構化儲存與篩選一起使用。課堂在這裡把它們歸為一組，是當成尋找記憶的方法，而不是互斥的資料庫產品。
 
-Memory retrieval therefore reuses ideas from RAG: store information, find a relevant subset, and make it available to the model. The choice of retrieval method does not establish that the returned information is current or sufficient for the task.
+因此，記憶檢索沿用了 RAG 的概念：儲存資訊、找出相關的子集，再提供給模型。選用哪種檢索方法，並不代表取回的資訊是最新的，或足以完成任務。
 
-### How: knowledge graphs
+### 如何：知識圖譜
 
-A **knowledge graph** represents entities and their relationships. An entity is a thing we want to describe, such as a person, company, or topic; a relationship connects two entities. The [illustration on PDF page 28](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=28) includes relationships such as a person working at a company or caring about a topic. A time annotation on the employment relationship illustrates that a relationship can also have a period of validity.
+**知識圖譜**（knowledge graph）表示實體及其關係。實體是我們想描述的對象，例如人、公司或主題；關係則連接兩個實體。[PDF 第 28 頁的插圖](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=28)包含某人在某公司任職、某人關心某個主題等關係。任職關係上的時間註記說明，關係也可以有有效期間。
 
-![Knowledge graph connects a person to a company, topic, product, and other people, with an employment relationship annotated by time](../resources/lecture-07/knowledge-graph-example.svg)
+![知識圖譜把一個人連到公司、主題、產品與其他人，其中任職關係附有時間註記](../resources/lecture-07/knowledge-graph-example.svg)
 
-*Redrawn from the graph illustration on [PDF page 28](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=28). The slide credits [Zep](https://www.getzep.com/).*
+*重繪自 [PDF 第 28 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=28)的圖譜插圖。投影片註明出處為 [Zep](https://www.getzep.com/)。*
 
-The useful distinction is that relationships are explicit, rather than only expressed within a paragraph of text. This slide introduces the representation; it does not establish that a graph always retrieves better than files or a database. A graph can itself be stored in a database, and an application can combine these approaches.
+值得注意的差別是，關係在這裡是明確表示的，而不是只寫在一段文字裡。這張投影片介紹的是表示方式，並未證明圖譜的檢索效果一定優於檔案或資料庫。圖譜本身也可以存在資料庫中，應用程式也可以結合這些做法。
 
-**Classroom Q&A: Which storage approach is fastest or most effective?** The lecturer says it depends on the application. His preference is to start with a simple filesystem when it fits, while noting that an agent's successive search commands and model decisions can add lookup latency. Tighter latency requirements may motivate another retrieval design ([lecture video, 27:25](https://youtu.be/qh5tP6PBZ6U?t=1645)). This is practical advice, not a controlled comparison establishing a universal filesystem advantage. Storage simplicity and end-to-end retrieval speed are separate properties.
+**課堂問答：哪種儲存方式最快或最有效？** 講者說要看應用。他偏好在合適時先從簡單的檔案系統開始，同時指出代理人連續的搜尋命令與模型決策會增加查找延遲。延遲要求更嚴格時，可能就需要另一種檢索設計（[課堂錄影，27:25](https://youtu.be/qh5tP6PBZ6U?t=1645)）。這是實務建議，不是證明檔案系統普遍較優的對照比較。儲存方式簡單與端到端檢索速度，是兩種不同的性質。
 
-### From storage systems to architecture patterns
+### 從儲存系統到架構模式
 
-**Are memory types the same as storage systems?** No. Episodic, semantic, and procedural describe what information is retained. Files, databases, and graphs describe ways to organize and access it. A conversation log can be stored in a file or database; a user fact can be stored as a text note, database field, or graph relationship.
+**記憶類型和儲存系統是同一件事嗎？** 不是。情節、語意與程序性描述的是保留了什麼資訊。檔案、資料庫與圖譜描述的是組織與存取資訊的方式。對話日誌可以存成檔案或放進資料庫；使用者的一項事實可以存成文字筆記、資料庫欄位或圖譜關係。
 
-The [overview on PDF page 29](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=29) now introduces four patterns built around memory behavior:
+[PDF 第 29 頁的總覽](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=29)接著介紹四種圍繞記憶行為的模式：
 
-| Pattern | Main idea | Upcoming slide range |
+| 模式 | 核心想法 | 接下來的投影片範圍 |
 | --- | --- | --- |
-| **Learning procedures from experience** | Reuse useful procedures from past successful trajectories | PDF pages 30-41 |
-| **Tiered memory hierarchy** | Organize memory across short- and long-term tiers | PDF pages 42-49 |
-| **Reflective memory consolidation** | Reflect on experiences to produce memories | PDF pages 50-56 |
-| **Memory maintenance** | Update, clean up, or remove memories | PDF pages 57-64; comparison on pages 65-66 |
+| **從經驗中學習程序** | 重用過去成功軌跡中的有用程序 | PDF 第 30-41 頁 |
+| **分層記憶階層** | 把記憶安排在短期與長期的層級中 | PDF 第 42-49 頁 |
+| **反思式記憶整合** | 反思經驗，產生記憶 | PDF 第 50-56 頁 |
+| **記憶維護** | 更新、清理或移除記憶 | PDF 第 57-64 頁；比較在第 65-66 頁 |
 
-The following subsections develop each pattern separately. The foundations above identify the storage and trigger choices; the patterns describe how a system uses and manages memory over time.
+以下各小節分別說明每種模式。前面的基礎部分釐清了儲存與觸發的選擇；這些模式則描述系統如何隨時間使用與管理記憶。
 
-**Foundation takeaway:** Specify what to retain and retrieve, what initiates each operation, and how the information is organized and found. Memory content, storage systems, and management patterns answer different design questions.
+**基礎重點：** 說清楚要保留與檢索什麼、每項操作由什麼發起，以及資訊如何組織與尋找。記憶內容、儲存系統與管理模式，回答的是不同的設計問題。
 
-**Learning check:** A travel assistant saves conversations as files and searches them only when asked to resume a booking. What are its "what," "when," and "how" choices? If we move the same records into a vector database, have we also decided when to update an outdated seat preference?
+**學習檢核：** 旅遊助理把對話存成檔案，只在使用者要求接續訂位時才搜尋。它在「什麼」、「何時」與「如何」上各做了什麼選擇？如果把同樣的紀錄搬進向量資料庫，我們是否也就決定了何時更新過時的座位偏好？
 
-### Pattern 1: Learning procedures from experience (PDF pages 30-41)
+<a id="pattern-1-learning-procedures-from-experience-pdf-pages-30-41"></a>
 
-Reusable reference: [learning and reusing procedures](../concepts/learning-and-reusing-procedures.md).
+### 模式 1：從經驗中學習程序（PDF 第 30-41 頁）
 
-The first pattern preserves useful ways of doing things so a later task can reuse them. The distinction from episodic memory is what gets carried forward: a record says what happened on one run; a reusable procedure describes how to perform a related task. The lecture develops this through Voyager, Agent Workflow Memory, and skill files.
+可重複查閱的參考頁：[學習與重用程序](../concepts/learning-and-reusing-procedures.md)。
 
-### Voyager: build a library of executable skills
+第一種模式保留有用的做事方法，讓之後的任務能重用。它與情節記憶的差別在於留下來的是什麼：紀錄說明某次執行發生了什麼，可重用的程序則描述如何執行同類任務。課堂以 Voyager、Agent Workflow Memory 與技能檔來展開這個概念。
 
-Voyager is a Minecraft agent credited to Wang et al. (2023). The [overview on PDF page 31](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=31) connects three components:
+<a id="voyager-build-a-library-of-executable-skills"></a>
 
-1. An **automatic curriculum** proposes tasks as exploration progresses. A curriculum is a sequence of tasks used to develop capabilities.
-2. An **iterative prompting mechanism** generates code as actions and revises it using environmental feedback, execution errors, and self-verification.
-3. A **skill library** stores successful skills for later retrieval and reuse.
+### Voyager：建立可執行技能的函式庫
 
-The [library diagram on PDF page 32](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=32) shows how code becomes retrievable memory. A model produces a description of the program. An **embedding**, a numerical representation of that description, is used as a search key; the program itself is the stored value. For a new task, a task description and environmental feedback help form a query that retrieves relevant skills. The diagram shows five retrieved skills for crafting an iron pickaxe, including smelting iron and crafting sticks.
+Voyager 是出自 Wang et al. (2023) 的 Minecraft 代理人。[PDF 第 31 頁的總覽](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=31)連接了三個元件：
 
-![Voyager stores program code with an embedding of its description, then uses a new task and environmental feedback to retrieve relevant skills](../resources/lecture-07/voyager-skill-library.svg)
+1. **自動課程**（automatic curriculum）隨著探索進展提出任務。課程是用來發展能力的一連串任務。
+2. **迭代提示機制**產生程式碼作為動作，並根據環境回饋、執行錯誤與自我驗證加以修改。
+3. **技能庫**儲存成功的技能，供之後檢索與重用。
 
-*Redrawn from the skill-library diagram on [PDF page 32](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=32). The slide credits [Wang et al., Voyager](https://arxiv.org/pdf/2305.16291).*
+[PDF 第 32 頁的技能庫圖](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=32)說明程式碼如何成為可檢索的記憶。模型會為程式產生一段描述。該描述的**嵌入（embedding）**，也就是數值表示，用來當作搜尋的鍵；程式本身則是儲存的值。遇到新任務時，任務描述與環境回饋會一起組成查詢，用來檢索相關技能。圖中顯示製作鐵鎬時檢索到五個技能，包括冶煉鐵與製作木棍。
 
-This separates **finding a skill** from **executing it**. Search uses a description of what the code does; the retained procedure is executable code. Earlier skills can support later, more involved tasks instead of requiring every action to be rediscovered.
+![Voyager 儲存程式碼及其描述的嵌入，再利用新任務與環境回饋檢索相關技能](../resources/lecture-07/voyager-skill-library.svg)
 
-**Classroom Q&A: Does similarity search prevent duplicate skills?** The lecturer confirms that the query need not exactly match a stored description: embeddings supply the similarity lookup. He then describes a narrower duplicate-name safeguard, while acknowledging that differently named skills can still do essentially the same thing ([lecture video, 34:47](https://youtu.be/qh5tP6PBZ6U?t=2087)). Treat that safeguard as his description of the system, not proof of semantic deduplication. Similar descriptions, unique names, and equivalent behavior are different checks.
+*重繪自 [PDF 第 32 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=32)的技能庫圖。投影片註明出處為 [Wang et al., Voyager](https://arxiv.org/pdf/2305.16291)。*
 
-The [result on PDF page 33](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=33) reports diamond-tool acquisition at 102 prompting iterations with the skill library; the displayed ablation without it does not achieve that goal. An **ablation** removes a component to investigate its contribution. Read the trial counts too: the full system succeeds in one of three trials for diamond tools, while the version without the library succeeds in zero of three. This supports the library's usefulness in that experiment, not guaranteed success or a universal 102-iteration requirement. [PDF page 34](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=34) provides further task-progress comparisons.
+這樣就把**尋找技能**與**執行技能**分開了。搜尋用的是程式碼功能的描述，保留下來的程序則是可執行的程式碼。先前的技能可以支援之後更複雜的任務，不必每個動作都重新摸索。
 
-### Agent Workflow Memory: extract reusable action sequences
+**課堂問答：相似度搜尋能避免技能重複嗎？** 講者確認查詢不必與儲存的描述完全相同，相似度查找由嵌入提供。接著他描述了一項範圍較窄、防止名稱重複的保護措施，同時承認名稱不同的技能仍可能做著本質上相同的事（[課堂錄影，34:47](https://youtu.be/qh5tP6PBZ6U?t=2087)）。這項保護措施應視為他對系統的描述，而不是語意去重的證明。描述相似、名稱唯一、行為等價，是三種不同的檢查。
 
-**Agent Workflow Memory (AWM)**, credited to Wang et al. (2024), turns successful task experience into reusable workflow descriptions. The [overview on PDF page 35](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=35) shows an agent obtaining a trajectory, evaluating whether the query was solved, and inducing a workflow from a successful result. Here, **inducing** means extracting a more general procedure from examples.
+[PDF 第 33 頁的結果](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=33)報告，有技能庫時在第 102 次提示迭代取得鑽石工具；圖中移除技能庫的消融版本則未達成該目標。**消融**（ablation）是指移除某個元件，以探究它的貢獻。試驗次數也要一起看：在鑽石工具上，完整系統三次試驗成功一次，沒有技能庫的版本三次都沒有成功。這支持技能庫在該實驗中有用，但不代表保證成功，也不代表普遍需要 102 次迭代。[PDF 第 34 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=34)提供更多任務進度的比較。
 
-The [induction prompt on PDF page 36](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=36) asks the model to identify recurring action sequences and replace changing details with descriptive variables. For example, a procedure should refer to the relevant field identifier and new value rather than preserve only the identifiers and value from one old task.
+<a id="agent-workflow-memory-extract-reusable-action-sequences"></a>
 
-The [examples on PDF page 37](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=37) include browsing a product category and editing and saving a field. They combine descriptions with action patterns such as clearing a field, filling its new value, and clicking Save. The lecture explicitly says these workflows are included in the **system prompt as context** when solving a task.
+### Agent Workflow Memory：萃取可重用的動作序列
 
-**Does "workflow" here mean code fixes every next action?** Not by itself. AWM's stored workflows guide the agent through context. That differs from the code-controlled workflow category in Lecture 6, where application logic determines the route. A remembered action sequence can inform an agent without turning its entire execution into a fixed program.
+**Agent Workflow Memory**（AWM）出自 Wang et al. (2024)，把成功的任務經驗轉成可重用的工作流程描述。[PDF 第 35 頁的總覽](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=35)顯示代理人取得一條軌跡、評估查詢是否已解決，再從成功的結果歸納出工作流程。這裡的**歸納**（inducing）是指從例子中萃取出更一般化的程序。
 
-**Classroom Q&A: Who loads the workflows, and is this reinforcement learning?** The lecturer describes the demonstrated AWM setup as updating the system prompt between sessions, rather than requiring the model to request each workflow through a retrieval tool. He notes that putting the accumulated workflows directly in context has scaling limits ([lecture video, 40:35](https://youtu.be/qh5tP6PBZ6U?t=2435)). Asked about reinforcement learning, he draws an analogy to improving from experience and points ahead to text-based optimization ([lecture video, 39:54](https://youtu.be/qh5tP6PBZ6U?t=2394)). The mechanism here changes the supplied procedural context, not the model weights; the comparison does not establish a general sample-efficiency advantage over all RL methods.
+[PDF 第 36 頁的歸納提示詞](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=36)要求模型找出反覆出現的動作序列，並把會變動的細節換成有描述性的變數。例如，程序應該指稱「相關欄位的識別碼」與「新值」，而不是只留下某個舊任務的識別碼與數值。
 
-The [results on PDF page 38](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=38) compare WebArena task success and show a learning curve on its maps split. AWM's displayed total success rate is 32.5%, versus 23.2% for AutoEval and 20.5% for BrowserGym in the autonomous-agent group. The website-specific scores vary, so the aggregate does not mean AWM wins on every website. The curve illustrates improvement from accumulated examples in the shown setting, rather than a general guarantee that a particular number of examples is sufficient.
+[PDF 第 37 頁的範例](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=37)包括瀏覽產品類別，以及編輯並儲存欄位。它們結合了描述與動作模式，例如清空欄位、填入新值、點擊 Save。課堂明確指出，解任務時，這些工作流程是**作為上下文放進系統提示詞**。
 
-### Skill files: package instructions for selective loading
+**這裡的「工作流程」是指由程式碼固定每個下一步動作嗎？** 光憑這個名稱並不是。AWM 儲存的工作流程透過上下文引導代理人。這與第 6 講中由程式碼控制的工作流程類別不同，後者由應用程式邏輯決定路徑。記住的動作序列可以供代理人參考，而不必把整個執行過程變成固定程式。
 
-The lecture next shows a skill directory containing a `SKILL.md` file and supporting resources ([PDF page 39](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=39)). The file has metadata describing the skill and a body containing instructions. Supporting files can supply additional documentation, templates, or code.
+**課堂問答：工作流程由誰載入？這算強化學習嗎？** 講者描述，示範的 AWM 設定是在工作階段之間更新系統提示詞，而不是要求模型透過檢索工具逐一索取工作流程。他指出，把累積的工作流程直接放進上下文，在規模擴大時會有限制（[課堂錄影，40:35](https://youtu.be/qh5tP6PBZ6U?t=2435)）。被問到強化學習時，他以「從經驗中改進」作類比，並預告之後會談到以文字為基礎的最佳化（[課堂錄影，39:54](https://youtu.be/qh5tP6PBZ6U?t=2394)）。這裡的機制改變的是提供給模型的程序性上下文，不是模型權重；這個類比並未證明它在樣本效率上普遍優於所有強化學習方法。
 
-The [loading sequence on PDF page 40](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=40) keeps short skill descriptions in the initial context. After a user supplies a PDF task, the agent chooses to read the PDF skill, then follows a reference to more specific form instructions. This is selective loading: make a capability discoverable, then load the relevant detail when needed. It connects to Lecture 6's [context management patterns](06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75).
+[PDF 第 38 頁的結果](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=38)比較 WebArena 的任務成功率，並顯示其地圖子集上的學習曲線。在自主代理人這一組中，AWM 顯示的總成功率為 32.5%，AutoEval 為 23.2%，BrowserGym 為 20.5%。各網站的分數有高有低，所以總分並不代表 AWM 在每個網站都勝出。這條曲線說明在所示設定下，累積範例帶來了改善，並不普遍保證某個數量的範例就足夠。
 
-![Claude starts with short skill descriptions, reads the PDF SKILL.md for a form-filling request, then loads the referenced forms.md instructions into context](../resources/lecture-07/claude-skill-loading.svg)
+<a id="skill-files-package-instructions-for-selective-loading"></a>
 
-*Redrawn from Anthropic's skill-loading diagram on [PDF page 40](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=40). The slide credits the [Claude Agent Skills overview](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview).*
+### 技能檔：包裝指示，選擇性載入
 
-**Does a skill file prove the agent learned it from experience?** No. It is a way to package procedural information; the file may be authored or revised separately. Voyager and AWM illustrate how procedures can be obtained from experience, while the skill-file slides illustrate how instructions can be organized and supplied to an agent.
+課堂接著展示一個技能目錄，裡面有 `SKILL.md` 檔與輔助資源（[PDF 第 39 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=39)）。這個檔案有描述技能的中繼資料，以及包含指示的本文。輔助檔案可以提供額外的文件、範本或程式碼。
 
-### Compare the representations and their limits
+[PDF 第 40 頁的載入順序](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=40)在初始上下文中只放簡短的技能描述。使用者提出 PDF 任務後，代理人選擇讀取 PDF 技能，再依照其中的引用讀取更具體的表單指示。這就是選擇性載入：先讓某項能力能被發現，需要時再載入相關細節。這與第 6 講的[上下文管理模式](06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75)相呼應。
 
-| Approach | What is retained? | How the slides show it being reused |
+![Claude 一開始只有簡短的技能描述，收到填寫表單的請求後讀取 PDF 的 SKILL.md，再把其中引用的 forms.md 指示載入上下文](../resources/lecture-07/claude-skill-loading.svg)
+
+*重繪自 [PDF 第 40 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=40)中 Anthropic 的技能載入圖。投影片註明出處為 [Claude Agent Skills 總覽](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview)。*
+
+**有技能檔，就證明代理人是從經驗中學會的嗎？** 不是。它是包裝程序性資訊的一種方式，檔案可以另外撰寫或修訂。Voyager 與 AWM 說明如何從經驗取得程序，技能檔的投影片則說明如何組織指示並提供給代理人。
+
+### 比較各種表示方式及其限制
+
+| 做法 | 保留了什麼？ | 投影片如何展示重用 |
 | --- | --- | --- |
-| **Voyager** | Executable skills with descriptions used for retrieval | Retrieve relevant skills to help construct actions for a new task |
-| **AWM** | Generalized workflow descriptions and action sequences | Include workflows in the system prompt to guide task execution |
-| **Skill files** | Instructions and supporting resources | Discover skills through brief descriptions, then read relevant files |
+| **Voyager** | 可執行的技能，附有供檢索用的描述 | 檢索相關技能，協助為新任務組出動作 |
+| **AWM** | 一般化的工作流程描述與動作序列 | 把工作流程放進系統提示詞，引導任務執行 |
+| **技能檔** | 指示與輔助資源 | 透過簡短描述發現技能，再讀取相關檔案 |
 
-The [limitation on PDF page 41](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=41) is robustness to **dynamic environments**, meaning environments whose behavior or conditions change. A procedure that worked before may no longer apply. The lecture also notes that skill files can be updated; updateability does not by itself establish that a file is current or correct.
+[PDF 第 41 頁提到的限制](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=41)是對**動態環境**的穩健性，也就是行為或條件會改變的環境。以前有效的程序，可能已不再適用。課堂也指出技能檔可以更新；但可以更新，本身並不代表檔案是最新或正確的。
 
-**Practical extension:** If a booking website changes its form, a remembered procedure may refer to controls that no longer exist. An agent needs to inspect the present page and respond to failures rather than assume a past success establishes present applicability. This is an illustrative application of the slide's limitation, not a reported failure from the cited experiments.
+**實務延伸：** 如果訂位網站改了表單，記住的程序可能會指向已不存在的控制項。代理人需要檢查目前的頁面並處理失敗，而不是假定過去成功就代表現在適用。這是套用投影片所述限制的說明例子，不是所引實驗報告的失敗。
 
-**What to carry forward:** Procedural memory can preserve executable code, generalized action sequences, or written instructions. Inspect how the procedure was obtained, how it is found and supplied, and whether it still applies. Retrieval and reuse can improve an agent without changing its model weights.
+**帶著走的重點：** 程序性記憶可以保留可執行的程式碼、一般化的動作序列，或書面指示。要檢視程序是怎麼取得的、如何被找到與提供，以及是否仍然適用。檢索與重用可以讓代理人變得更好，而不改變模型權重。
 
-**Learning check:** An assistant saves the exact clicks from one successful booking, including a particular flight ID. What must be generalized before those steps can help with another booking? How would reuse differ if the memory were executable code versus instructions in the prompt, and what could break if the website changed?
+**學習檢核：** 助理存下某次成功訂位的確切點擊，包括特定的航班 ID。要讓這些步驟能幫上另一次訂位，必須先把什麼一般化？如果記憶是可執行的程式碼，而不是提示詞中的指示，重用方式會有什麼不同？網站改版時，又可能壞在哪裡？
 
-### Pattern 2: Tiered memory hierarchy (PDF pages 42-49)
+<a id="pattern-2-tiered-memory-hierarchy-pdf-pages-42-49"></a>
 
-The previous pattern asked how to preserve reusable procedures. A **tiered memory hierarchy** asks which information should be immediately available and which can remain outside the current context until needed. A *tier* is a level with a particular role in storage or access. The lecture illustrates this pattern through MemGPT and MemoryOS.
+### 模式 2：分層記憶階層（PDF 第 42-49 頁）
 
-### MemGPT: give the model memory-management tools
+前一種模式問的是如何保留可重用的程序。**分層記憶階層**（tiered memory hierarchy）問的則是：哪些資訊應該立即可用，哪些可以留在當前上下文之外，需要時再取。*層級*是在儲存或存取上扮演特定角色的一層。課堂以 MemGPT 與 MemoryOS 說明這種模式。
 
-The key idea in [MemGPT, credited to Packer et al. (2024), on PDF pages 43-44](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=43) is to give the language model tools to manage its own memory. The model still has a finite context window. The system maintains additional storage outside that window and exposes functions to move useful information into the active context.
+<a id="memgpt-give-the-model-memory-management-tools"></a>
 
-![MemGPT divides its finite context into system instructions, working context, a message queue, and output space, with tools connecting it to archival and recall storage](../resources/lecture-07/memgpt-memory-hierarchy.svg)
+### MemGPT：給模型管理記憶的工具
 
-*Redrawn from the MemGPT architecture diagram on [PDF page 43](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=43). The slide credits [Packer et al., MemGPT](https://arxiv.org/pdf/2310.08560).*
+[PDF 第 43-44 頁介紹的 MemGPT，出自 Packer et al. (2024)](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=43)，核心想法是給語言模型工具，讓它管理自己的記憶。模型的上下文視窗仍然有限。系統在視窗之外維護額外的儲存空間，並提供函式，把有用的資訊移進作用中的上下文。
 
-| Component | Role in the slide's architecture | How it is managed |
+![MemGPT 把有限的上下文分成系統指示、工作上下文、訊息佇列與輸出空間，並以工具連到歸檔儲存與回溯儲存](../resources/lecture-07/memgpt-memory-hierarchy.svg)
+
+*重繪自 [PDF 第 43 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=43)的 MemGPT 架構圖。投影片註明出處為 [Packer et al., MemGPT](https://arxiv.org/pdf/2310.08560)。*
+
+| 元件 | 在投影片架構中的角色 | 如何管理 |
 | --- | --- | --- |
-| **System instructions** | Supply the fixed MemGPT instructions in the prompt | Read-only in the diagram |
-| **Working context** | Keep selected information directly in the prompt | The model can request writes and replacements through functions |
-| **FIFO message queue** | Keep recent conversation messages in the active context | A queue manager handles messages; FIFO means first in, first out |
-| **Recall storage** | Retain conversation history outside the active context | The queue manager writes it; the model can search it by strings or dates |
-| **Archival storage** | Hold additional information outside the active context | Functions support reading and writing; the lecture labels its retrieval as vector-database search |
+| **系統指示** | 在提示詞中提供固定的 MemGPT 指示 | 圖中標為唯讀 |
+| **工作上下文** | 把選定的資訊直接留在提示詞裡 | 模型可以透過函式要求寫入與取代 |
+| **FIFO 訊息佇列** | 把最近的對話訊息留在作用中的上下文 | 由佇列管理器處理訊息；FIFO 是先進先出 |
+| **回溯儲存（recall storage）** | 在作用中的上下文之外保留對話歷史 | 由佇列管理器寫入；模型可以用字串或日期搜尋 |
+| **歸檔儲存（archival storage）** | 在作用中的上下文之外存放額外資訊 | 以函式支援讀寫；課堂把它的檢索標為向量資料庫搜尋 |
 
-Here, **working context** names a particular editable region of MemGPT's prompt. In Part 2, **working memory** referred more broadly to what is available for the current decision. MemGPT's full prompt also contains system instructions and recent messages; it is not only that editable region.
+這裡的**工作上下文**（working context）是指 MemGPT 提示詞中某個可編輯的區域。第 2 部分的**工作記憶**（working memory）則是較廣義的說法，指當前決策可用的內容。MemGPT 的完整提示詞還包含系統指示與最近訊息，不只有那個可編輯區域。
 
-The hierarchy makes a useful distinction: information can leave the message queue without being lost from the conversation record. Recall storage makes older exchanges searchable. Archival storage is a separate place for information the agent can retain and retrieve beyond the active prompt. Searching either store brings selected results into context; it does not make the whole store visible to the model at once.
+這個階層帶出一項有用的區分：資訊可以離開訊息佇列，而不會從對話紀錄中消失。回溯儲存讓較舊的對話仍可搜尋。歸檔儲存則是另一個地方，讓代理人在作用中的提示詞之外保留並檢索資訊。搜尋任一個儲存區，都是把選出的結果帶進上下文，並不會讓模型一次看到整個儲存區。
 
-**Why separate working context, the message queue, and external storage?** They have different jobs. The queue carries the recent exchange; working context keeps selected facts visible even after their original messages leave the queue. Recall storage preserves the conversation record, while archival storage holds information accessed on demand. Putting everything in the prompt would consume the finite context budget; keeping everything outside it would require retrieval even for frequently needed facts.
+**為什麼要把工作上下文、訊息佇列與外部儲存分開？** 它們各有各的工作。佇列承載最近的對話；工作上下文讓選定的事實保持可見，即使原始訊息已離開佇列。回溯儲存保留對話紀錄，歸檔儲存則存放需要時才取用的資訊。全部放進提示詞，會耗掉有限的上下文預算；全部放在外面，則連經常用到的事實都得檢索。
 
-**Are both external stores vector databases?** The lecture annotates archival storage as a vector database and recall storage as string/date lookup ([PDF page 44](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=44)). Recall searches answer "what did we say?" over message history. Archival searches locate retained text or documents by relevance. The editable working context is prompt text, not a third external vector database. These are logical roles and access methods; the diagram does not require a particular database vendor or deployment layout.
+**兩種外部儲存都是向量資料庫嗎？** 課堂把歸檔儲存標為向量資料庫，把回溯儲存標為字串／日期查找（[PDF 第 44 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=44)）。回溯搜尋在訊息歷史中回答「我們說過什麼？」。歸檔搜尋則依相關性找出保留的文字或文件。可編輯的工作上下文是提示詞文字，不是第三個外部向量資料庫。這些是邏輯角色與存取方式，圖中並未要求特定的資料庫廠商或部署配置。
 
-**Classroom Q&A: Is a hidden named-entity recognizer choosing the recall query?** In the Six Flags example, the lecturer says that, to his knowledge, the LLM chooses the entity to search for, and the recall lookup can then use exact text matching. A separate named-entity recognition pipeline is not required by that explanation ([lecture video, 48:23](https://youtu.be/qh5tP6PBZ6U?t=2903)). Separate the model's choice of search terms from the store's matching mechanism; recognizing what to look up does not require every lookup to be vector search.
+**課堂問答：背後是否有隱藏的具名實體辨識器在決定回溯查詢？** 在 Six Flags 的例子中，講者說就他所知，是 LLM 選擇要搜尋的實體，之後回溯查找可以使用精確的文字比對。依照這個說明，並不需要另外的具名實體辨識管線（[課堂錄影，48:23](https://youtu.be/qh5tP6PBZ6U?t=2903)）。請把「模型選擇搜尋詞」與「儲存區的比對機制」分開看；能辨識該查什麼，並不表示每次查找都必須是向量搜尋。
 
-**Classroom Q&A: What happens to the KV cache when memory is rewritten?** The lecturer acknowledges that editing earlier context is not especially cache-friendly ([lecture video, 48:47](https://youtu.be/qh5tP6PBZ6U?t=2927)). More precisely, an unchanged prefix may remain reusable, while the changed portion and its dependent suffix need fresh computation. Improving the information in active memory and preserving cached computation are distinct objectives; more useful memory can still add inference cost.
+**課堂問答：記憶改寫時，KV cache 會怎樣？** 講者承認，編輯較早的上下文對快取並不特別友善（[課堂錄影，48:47](https://youtu.be/qh5tP6PBZ6U?t=2927)）。更精確地說，未改變的前綴可能仍可重用，而改變的部分及依賴它的後續內容則需要重新計算。改善作用中記憶裡的資訊，與保留已快取的計算，是兩個不同的目標；更有用的記憶仍可能增加推論成本。
 
-**What do the function executor and queue manager do?** The model requests a memory operation through a function call. The **function executor** runs the requested operation; the **queue manager** maintains the message queue and recall record and assembles material for the next model call. A generated tool request is not itself a completed read or write.
+**函式執行器與佇列管理器做什麼？** 模型透過函式呼叫要求記憶操作。**函式執行器**執行所要求的操作；**佇列管理器**維護訊息佇列與回溯紀錄，並為下一次模型呼叫組合材料。模型產生工具請求，並不等於讀取或寫入已經完成。
 
-**How should we follow the arrows?** The diagram contains a response loop and optional memory operations, not one pass through every store:
+**箭頭該怎麼讀？** 圖中包含一個回應迴圈與可選的記憶操作，並不是依序走過每個儲存區一次：
 
-| Stage | Path through the diagram | Meaning |
+| 階段 | 圖中的路徑 | 意義 |
 | --- | --- | --- |
-| **1. Receive input** | Incoming message → queue manager → FIFO queue | Add the new exchange to the active history and maintain its recall record. |
-| **2. Run the model** | System instructions + working context + queue → model output buffer | The model generates output from the assembled prompt. The output buffer is generated text, not long-term storage. |
-| **3. Dispatch a memory request** | Output → function executor | If the output requests a memory function, the runtime executes that operation. A direct response does not require visiting both stores. |
-| **4a. Edit active information** | Function executor → working context | Append or replace a selected fact so it is present on a later call. |
-| **4b. Access archival information** | Function executor ↔ archival storage | Search retained material or write information outside the active prompt. |
-| **4c. Recover history** | Recall storage → runtime → queue | Retrieve relevant old messages and make the returned material available in context. Recall writes belong to the queue manager. |
-| **5. Continue with results** | Function result → queue manager → FIFO queue → next model call | The model can reason over the returned text or error, request another operation, or respond. |
+| **1. 接收輸入** | 傳入訊息 → 佇列管理器 → FIFO 佇列 | 把新的對話加入作用中的歷史，並維護其回溯紀錄。 |
+| **2. 執行模型** | 系統指示＋工作上下文＋佇列 → 模型輸出緩衝區 | 模型依組合好的提示詞產生輸出。輸出緩衝區是生成的文字，不是長期儲存。 |
+| **3. 派送記憶請求** | 輸出 → 函式執行器 | 如果輸出要求呼叫記憶函式，執行環境就執行該操作。直接回應時不必走訪兩個儲存區。 |
+| **4a. 編輯作用中的資訊** | 函式執行器 → 工作上下文 | 附加或取代某項選定的事實，讓它在之後的呼叫中出現。 |
+| **4b. 存取歸檔資訊** | 函式執行器 ↔ 歸檔儲存 | 搜尋保留的材料，或把資訊寫到作用中的提示詞之外。 |
+| **4c. 找回歷史** | 回溯儲存 → 執行環境 → 佇列 | 檢索相關的舊訊息，讓取回的材料可在上下文中使用。回溯儲存的寫入由佇列管理器負責。 |
+| **5. 帶著結果繼續** | 函式結果 → 佇列管理器 → FIFO 佇列 → 下一次模型呼叫 | 模型可以根據傳回的文字或錯誤推理、要求另一項操作，或作出回應。 |
 
-Stages 4a–4c are alternatives or repeated operations as needed, not mandatory steps in that order. Retrieval cannot inform a model decision until its result is included in a subsequent call.
+階段 4a–4c 是視需要擇一或重複的操作，並非必須依序執行的步驟。檢索結果要放進之後的呼叫，才可能影響模型決策。
 
-**Practical extension: runtime details from the paper.** [MemGPT, Sections 2.1–2.4, PDF pages 2-4](https://arxiv.org/pdf/2310.08560#page=2), explains that the queue manager records incoming messages and outputs in recall storage. Under context pressure it warns the model, evicts older queue entries, and maintains a recursive summary; evicted messages remain retrievable. Function results and errors return through context. A requested heartbeat can trigger another model call after a function completes, enabling multi-step retrieval without waiting for another user message. These are runtime details beyond the slide's component labels; example warning thresholds in the paper are not universal requirements.
+**實務延伸：論文中的執行細節。** [MemGPT 第 2.1–2.4 節，PDF 第 2-4 頁](https://arxiv.org/pdf/2310.08560#page=2)說明，佇列管理器會把傳入訊息與輸出記錄到回溯儲存。上下文空間吃緊時，它會警告模型、逐出較舊的佇列項目，並維護一份遞迴摘要；被逐出的訊息仍可檢索。函式的結果與錯誤會透過上下文傳回。模型要求的 heartbeat 可以在函式完成後觸發另一次模型呼叫，因此能做多步驟檢索，不必等下一則使用者訊息。這些執行細節超出投影片的元件標籤範圍；論文中舉例的警告門檻並非通用要求。
 
-**Practical extension: walk through an old booking.** If a user asks which hotel they discussed last month, the model can request recall search, receive matching messages, and use those results on the next call. If the user supplies a lasting preference, the model may instead edit working context. Moving the preference into working context preserves a current note; it does not authorize rewriting the old conversation or automatically verify the preference's scope.
+**實務延伸：走一遍舊訂位的例子。** 如果使用者問上個月討論過哪間飯店，模型可以要求回溯搜尋，收到符合的訊息，並在下一次呼叫中使用這些結果。如果使用者提供的是長期偏好，模型可能改為編輯工作上下文。把偏好移進工作上下文，保留的是一則反映現況的筆記；這並不授權改寫舊對話，也不會自動查證該偏好的適用範圍。
 
-### Writing, replacing, and searching are different operations
+### 寫入、取代與搜尋是不同的操作
 
-The [examples on PDF page 45](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=45) show the model appending facts to working context after a memory-pressure alert, then replacing an outdated relationship fact when the user supplies an update. A **memory-pressure alert** signals that available context space is becoming limited. The point is to preserve selected information explicitly instead of depending on its original message staying in the recent queue.
+[PDF 第 45 頁的範例](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=45)顯示，模型在收到記憶壓力警示後把事實附加到工作上下文，之後在使用者提供更新時，取代一項過時的感情狀態事實。**記憶壓力警示**表示可用的上下文空間正在變少。重點是明確保留選定的資訊，而不是指望原始訊息一直留在最近訊息的佇列中。
 
-The slide notes similar write tools for archival memory, but not recall memory. In this architecture, the model's editable notes and the conversation record have different write paths: the queue manager maintains recall storage. Updating a current fact therefore need not mean rewriting what the user historically said.
+投影片指出歸檔記憶也有類似的寫入工具，但回溯記憶沒有。在這個架構裡，模型可編輯的筆記與對話紀錄走不同的寫入路徑：回溯儲存由佇列管理器維護。因此，更新一項現況事實，不必改寫使用者過去說過的話。
 
-The [search examples on PDF page 46](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=46) retrieve an older conversation from recall storage and search uploaded documents in archival storage. The archival example uses **pagination**, meaning results arrive in manageable pages and another call can request the next page. The lecture says there is no need for a separate search call over working context because it is already in the prompt. Being present in context still does not guarantee that the model will interpret a fact correctly.
+[PDF 第 46 頁的搜尋範例](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=46)從回溯儲存檢索較舊的對話，並在歸檔儲存中搜尋上傳的文件。歸檔的例子使用**分頁（pagination）**，也就是結果以適量的頁面分批傳回，再次呼叫可以要求下一頁。課堂說，工作上下文不需要另外的搜尋呼叫，因為它已經在提示詞裡。不過，出現在上下文中，仍不保證模型會正確解讀某項事實。
 
-**Does this enlarge the model's context window?** It lets the system use more stored information over time while each model call still fits within the model's context limit. The model accesses outside information through tools; it does not see all stored history simultaneously.
+**這樣會擴大模型的上下文視窗嗎？** 它讓系統能隨時間使用更多已儲存的資訊，而每次模型呼叫仍在模型的上下文上限之內。模型透過工具存取外部資訊，並不會同時看到所有儲存的歷史。
 
-The [results on PDF page 47](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=47), credited to CS224N, show improvements on a deep-memory-retrieval task: for example, the GPT-4 row rises from 32.1% accuracy to 92.5% with MemGPT. A separate document-retrieval plot shows MemGPT's displayed accuracy staying level across the tested retrieval counts. These are results for the shown tasks and configurations, not evidence that memory management always succeeds or that performance is independent of context size on every task.
+[PDF 第 47 頁的結果](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=47)出自 CS224N，顯示深層記憶檢索任務有所改善：例如 GPT-4 那一列，加上 MemGPT 後準確率從 32.1% 升到 92.5%。另一張文件檢索圖顯示，在測試的各種檢索數量下，MemGPT 呈現的準確率維持平穩。這些是所示任務與設定下的結果，並不證明記憶管理總會成功，也不證明效能在每個任務上都與上下文大小無關。
 
-### MemoryOS: short-term, medium-term, and persona memory
+### MemoryOS：短期、中期與人物設定記憶
 
-The [MemoryOS diagram on PDF pages 48-49](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=48), credited to Kang et al. (2025), organizes memory into three named tiers:
+[PDF 第 48-49 頁的 MemoryOS 圖](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=48)出自 Kang et al. (2025)，把記憶組織成三個具名層級：
 
-![MemoryOS retrieves from short-term, medium-term, and long-term persona memory for response generation, with update paths between the tiers](../resources/lecture-07/memoryos-memory-hierarchy.svg)
+![MemoryOS 從短期、中期與長期人物設定記憶檢索資訊來產生回應，各層級之間有更新路徑](../resources/lecture-07/memoryos-memory-hierarchy.svg)
 
-*Redrawn from the MemoryOS architecture diagram on [PDF page 48](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=48). The slide credits [Kang et al., MemoryOS](https://arxiv.org/pdf/2506.06326).*
+*重繪自 [PDF 第 48 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=48)的 MemoryOS 架構圖。投影片註明出處為 [Kang et al., MemoryOS](https://arxiv.org/pdf/2506.06326)。*
 
-| Tier | What the diagram emphasizes |
+| 層級 | 圖中強調的內容 |
 | --- | --- |
-| **Short-term memory (STM)** | Recent dialogue pages managed in a FIFO queue |
-| **Medium-term memory (MTM)** | Dialogue chains organized into segments, with retrieval and activity-based management |
-| **Long-term persona memory (LPM)** | User and agent persona information, including knowledge, traits, and profiles |
+| **短期記憶（STM）** | 以 FIFO 佇列管理的最近對話頁 |
+| **中期記憶（MTM）** | 組織成區段的對話鏈，附有檢索與依活躍度的管理 |
+| **長期人物設定記憶（LPM）** | 使用者與代理人的人物設定資訊，包括知識、特質與個人檔案 |
 
-A **persona** is a representation of characteristics of a user or agent. A **segment** groups related material in the medium-term store. The diagram shows a segment's "heat" being compared with a threshold before an update to persona memory, and a deletion path for other segments. It also shows a query retrieving information from all three tiers for response generation. The slides introduce this organization without spelling out the heat calculation or all update rules, so the diagram alone should not be read as a complete implementation specification.
+**人物設定**（persona）是對使用者或代理人特徵的表示。**區段**（segment）把中期儲存中相關的材料歸在一起。圖中顯示，更新人物設定記憶之前，會先拿區段的「熱度」（heat）與門檻比較，其他區段則有一條刪除路徑。圖中也顯示一個查詢從三個層級取回資訊來產生回應。投影片介紹了這種組織方式，但沒有詳述熱度如何計算，也沒有列出所有更新規則，所以不該只憑這張圖就當成完整的實作規格。
 
-The response is fed back into short-term memory, while update paths carry information between tiers. This combines recent interaction, organized history, and longer-lived persona information rather than simply appending every exchange to one ever-growing prompt.
+回應會送回短期記憶，更新路徑則在層級之間傳遞資訊。這種做法結合了最近互動、整理過的歷史與留存較久的人物設定資訊，而不只是把每次對話都附加到一個不斷變長的提示詞。
 
-### What the two systems have in common
+### 兩個系統的共同點
 
-MemGPT emphasizes model-accessible tools for managing in-context and external memory. MemoryOS emphasizes three stores and the retrieval and update paths between them. Both separate what is stored from what is supplied for the next response. Their tier names are architecture choices, not replacements for episodic, semantic, and procedural memory types.
+MemGPT 強調讓模型能用工具管理上下文內與外部的記憶。MemoryOS 強調三個儲存區，以及它們之間的檢索與更新路徑。兩者都把「儲存了什麼」與「為下一個回應提供什麼」分開。它們的層級名稱是架構選擇，並不取代情節、語意與程序性這些記憶類型。
 
-**Classroom Q&A: Is the main difference simply two tiers versus three?** The lecturer says that who manages memory is an important additional distinction. In his comparison, MemGPT's model requests operations such as archival writes, while MemoryOS uses a surrounding management workflow to make decisions based on how information is used ([lecture video, 53:30](https://youtu.be/qh5tP6PBZ6U?t=3210)). Recall queue management in MemGPT is already handled by the runtime, so this is a difference in emphasis, not a claim that one system is entirely model-controlled and the other contains no model decisions.
+**課堂問答：主要差別只是兩層與三層嗎？** 講者說，由誰管理記憶是另一項重要區別。在他的比較中，MemGPT 由模型要求歸檔寫入等操作，MemoryOS 則由周邊的管理工作流程依資訊的使用情形作決策（[課堂錄影，53:30](https://youtu.be/qh5tP6PBZ6U?t=3210)）。MemGPT 的回溯佇列管理本來就由執行環境處理，所以這是側重點不同，並不是主張其中一個系統完全由模型控制，而另一個沒有任何模型決策。
 
-**Practical extension:** In a travel assistant, the latest flight-search result could remain in recent context, older booking discussions could stay searchable, and an enduring seat preference could be represented in a compact user profile. If the preference changes, both updating the profile and preserving the historical conversation can be useful. This example applies the hierarchy idea; it is not a reported deployment of either system.
+**實務延伸：** 在旅遊助理中，最新的航班搜尋結果可以留在最近的上下文，較舊的訂位討論可以保持可搜尋，長期的座位偏好則可以寫在精簡的使用者檔案裡。如果偏好改變，更新檔案與保留歷史對話都可能有用。這個例子套用的是階層概念，並不是任一系統經報告的部署案例。
 
-**What to carry forward:** A memory hierarchy keeps selected information readily available while retaining other information for retrieval. Its quality depends on which information is kept active, what is updated or removed, and whether the system retrieves the right material when needed. Adding storage capacity alone does not resolve those decisions.
+**帶著走的重點：** 記憶階層讓選定的資訊隨手可用，同時保留其他資訊供檢索。它的品質取決於哪些資訊保持在作用中、更新或移除了什麼，以及系統能否在需要時檢索到正確的材料。光是增加儲存容量，並不能解決這些決策。
 
-**Learning check:** A user changes their seat preference during a long conversation. The message later leaves the active queue. What should be updated in editable memory, what should remain in the conversation record, and how could the agent recover the original exchange? Why does adding archival storage not mean every model call can see all stored information?
+**學習檢核：** 使用者在一段長對話中改變了座位偏好，那則訊息後來離開了作用中的佇列。可編輯的記憶應該更新什麼？對話紀錄應該保留什麼？代理人又如何找回原本的對話？為什麼增加歸檔儲存，並不表示每次模型呼叫都能看到所有儲存的資訊？
 
-### Pattern 3: Reflective memory consolidation (PDF pages 50-56)
+<a id="pattern-3-reflective-memory-consolidation-pdf-pages-50-56"></a>
 
-Reusable reference: [observations and inferred memories](../concepts/observations-and-inferred-memories.md).
+### 模式 3：反思式記憶整合（PDF 第 50-56 頁）
 
-The third pattern asks what an agent can learn by interpreting its experiences before reusing them. **Reflective memory consolidation** turns experiences into lessons or higher-level insights that can be stored for later decisions. It adds derived information, rather than only retaining the original record or choosing which records to retrieve. The lecture illustrates this through Reflexion and Generative Agents.
+可重複查閱的參考頁：[觀察與推論出的記憶](../concepts/observations-and-inferred-memories.md)。
 
-### Reflexion: turn feedback into a lesson for the next attempt
+第三種模式問的是，代理人在重用經驗之前先加以詮釋，能學到什麼。**反思式記憶整合**（reflective memory consolidation）把經驗轉成教訓或更高層次的洞見，存起來供之後的決策使用。它加入的是衍生資訊，而不只是保留原始紀錄，或選擇檢索哪些紀錄。課堂以 Reflexion 與 Generative Agents 來說明。
 
-The [refresher on PDF page 51](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=51), credited to Shinn et al. (2023), shows three roles:
+### Reflexion：把回饋變成下次嘗試的教訓
 
-| Role | What it does |
+[PDF 第 51 頁的複習](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=51)出自 Shinn et al. (2023)，呈現三個角色：
+
+| 角色 | 做什麼 |
 | --- | --- |
-| **Actor** | Attempts the task and produces a trajectory of actions and observations |
-| **Evaluator** | Assesses the attempt and supplies feedback |
-| **Self-reflection** | Uses the experience and feedback to produce reflective text for memory |
+| **執行者（Actor）** | 嘗試任務，產生由動作與觀察構成的軌跡 |
+| **評估者（Evaluator）** | 評估這次嘗試並提供回饋 |
+| **自我反思（Self-reflection）** | 利用經驗與回饋產生反思文字，存入記憶 |
 
-The next attempt can use the stored reflection to change its behavior. In the diagram, the trajectory is short-term memory and reflective experience is long-term memory. The distinction is between retaining the attempted actions and retaining a lesson about that attempt. The loop also needs a stopping condition, such as success or a trial limit.
+下一次嘗試可以利用儲存的反思來改變行為。圖中的軌跡是短期記憶，反思經驗是長期記憶。兩者的差別在於，一個保留嘗試過的動作，另一個保留關於那次嘗試的教訓。這個迴圈也需要停止條件，例如成功或達到試驗次數上限。
 
-**Does "learning" here mean updating the model weights?** No. The reflection becomes information available to later attempts through memory and context. This revisits Lecture 6's [feedback-grounded revision](../concepts/feedback-grounded-revision.md): the usefulness of a lesson depends on the evidence behind its feedback, rather than how convincing its wording sounds.
+**這裡的「學習」是指更新模型權重嗎？** 不是。反思透過記憶與上下文，成為之後嘗試可用的資訊。這呼應第 6 講的[以回饋為依據的修訂](../concepts/feedback-grounded-revision.md)：教訓有沒有用，取決於回饋背後的證據，而不是措辭聽起來多有說服力。
 
-The [HotPotQA plot on PDF page 52](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=52) compares chain-of-thought alone, chain-of-thought with episodic memory, and episodic memory plus Reflexion. The reflection condition improves across the displayed trials and reaches a higher proportion of solved tasks than the other two conditions. This supports an additional benefit from reflection in the shown setup; it does not show that any self-critique improves any task or that further trials always help.
+[PDF 第 52 頁的 HotPotQA 圖](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=52)比較三種條件：只有思維鏈、思維鏈加情節記憶，以及情節記憶加 Reflexion。在所示的各次試驗中，反思條件持續進步，解出任務的比例也高於另外兩種。這支持在所示設定下，反思帶來了額外好處；但並未顯示任何自我批評都能改善任何任務，也未顯示增加試驗次數總是有幫助。
 
-### Generative Agents: observations, plans, and reflections in one stream
+### Generative Agents：觀察、計畫與反思匯入同一條串流
 
-The lecture next introduces [Generative Agents, credited to Park et al. (2023), on PDF page 53](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=53). These agents inhabit a simulated town, carry out daily activities, and interact with one another. The simulation provides experiences that the agents can retain and use later.
+課堂接著介紹 [PDF 第 53 頁的 Generative Agents，出自 Park et al. (2023)](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=53)。這些代理人住在模擬小鎮裡，從事日常活動並彼此互動。模擬環境提供了各種經驗，代理人可以保留下來，之後再使用。
 
-The [architecture on PDF page 54](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=54) connects perception, memory, retrieval, planning, reflection, and action:
+[PDF 第 54 頁的架構](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=54)連接了感知、記憶、檢索、規劃、反思與動作：
 
-![Generative Agents stores perceptions in a memory stream, retrieves memories for action, and adds plans and higher-level reflections back into the stream](../resources/lecture-07/generative-agents-memory-loop.svg)
+![Generative Agents 把感知存進記憶串流，檢索記憶以採取動作，並把計畫與更高層次的反思加回串流](../resources/lecture-07/generative-agents-memory-loop.svg)
 
-*Redrawn from the Generative Agents architecture diagram on [PDF page 54](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=54). The slide credits [Park et al., Generative Agents](https://arxiv.org/pdf/2304.03442).*
+*重繪自 [PDF 第 54 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=54)的 Generative Agents 架構圖。投影片註明出處為 [Park et al., Generative Agents](https://arxiv.org/pdf/2304.03442)。*
 
-Read the diagram as a loop:
+把這張圖當成迴圈來讀：
 
-1. **Perceive:** Record observations in the memory stream, a retained collection of experiences.
-2. **Retrieve:** Select memories relevant to the current situation.
-3. **Act and plan:** Use retrieved information for immediate behavior and longer-term plans.
-4. **Reflect:** Derive higher-level insights from retrieved memories and add those insights to the stream for future use. Plans also feed back into the stream.
+1. **感知：** 把觀察記錄到記憶串流，也就是保留下來的經驗集合。
+2. **檢索：** 選出與目前情境相關的記憶。
+3. **行動與規劃：** 用檢索到的資訊決定眼前的行為與較長期的計畫。
+4. **反思：** 從檢索到的記憶推導更高層次的洞見，並把這些洞見加進串流供日後使用。計畫也會回到串流中。
 
-The original observations are already stored before reflection. Consolidation here does not mean that every raw record is replaced by a summary. The system adds another level of interpretation that can itself be retrieved later.
+原始觀察在反思之前就已儲存。這裡的整合，並不表示每筆原始紀錄都被摘要取代。系統只是增加了另一層詮釋，而這層詮釋之後也可以被檢索。
 
-The [retrieval example on PDF page 55](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=55) shows why selection matters. The memory stream contains many observations, including irrelevant daily details. When asked what she is looking forward to, the agent retrieves memories about a Valentine's Day party and uses those to answer. The diagram lists **recency**, **importance**, and **relevance** as retrieval signals: how recent a memory is, how significant it is, and how well it fits the current situation. This slide illustrates retrieval supporting a response; it should not be mistaken for a complete example of generating a new reflection.
+[PDF 第 55 頁的檢索範例](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=55)說明選擇為何重要。記憶串流中有許多觀察，包括無關的日常細節。被問到期待什麼時，代理人檢索到關於情人節派對的記憶，並據此回答。圖中列出**近期性（recency）**、**重要性**（importance）與**相關性**（relevance）作為檢索訊號：記憶有多新、有多重要，以及與目前情境有多契合。這張投影片說明的是檢索如何支援回應，不該誤認為產生新反思的完整範例。
 
-### Practical extension: a record and an inference are different memories
+### 實務延伸：紀錄與推論是不同的記憶
 
-Suppose a travel assistant records that a user chose a morning flight on three trips. Those choices are observations of individual episodes. A reflection might infer that the user generally prefers morning departures. The inference could help with a new request, but it could also be wrong: perhaps those flights were cheaper or the meetings required early arrival.
+假設旅遊助理記錄到使用者在三次旅程中都選了早班機。這些選擇是對個別情節的觀察。反思可能推論使用者一般偏好早上出發。這項推論可能有助於新的請求，但也可能是錯的：或許那些航班比較便宜，或會議需要提早抵達。
 
-This is an illustrative extension, not an example from the slides. It explains why a useful reflection should remain distinguishable from the evidence that led to it. The agent can check the original episodes or ask the user before treating an inferred pattern as an established preference. A compact, confident statement is not automatically more reliable than the observations it summarizes.
+這是用來說明的延伸，不是投影片中的例子。它說明了為什麼有用的反思應該與得出它的證據保持可區分。在把推論出的模式當成確定的偏好之前，代理人可以查看原始情節，或詢問使用者。一句精簡而有自信的陳述，並不會自動比它所概括的觀察更可靠。
 
-**Is reflection just summarization?** They can overlap. A summary can condense what happened; a reflection can derive a lesson or relationship that was not explicitly stated in any one event. That extra abstraction is what makes reflection reusable, and also what can introduce an unsupported conclusion.
+**反思只是摘要嗎？** 兩者可能重疊。摘要可以濃縮發生過的事；反思則可以推導出任何單一事件都沒有明說的教訓或關係。這層額外的抽象讓反思得以重用，也可能因此帶入缺乏支持的結論。
 
-### What the results establish
+### 這些結果證明了什麼
 
-The [ablation chart on PDF page 56](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=56) shows the full Generative Agents architecture receiving higher believability ratings than versions with reflection, planning, or observation components removed. The plotted measure is a TrueSkill rating based on comparisons of believability. It is not a direct measure of factual memory accuracy, privacy, or task completion. The comparison motivates those components in this simulation without establishing that a reflective agent is reliable on every downstream task.
+[PDF 第 56 頁的消融圖](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=56)顯示，完整的 Generative Agents 架構在可信度上的評分，高於移除反思、規劃或觀察元件的版本。圖中的量測是根據可信度比較得出的 TrueSkill 評分。它並未直接衡量事實記憶的準確度、隱私或任務完成度。這項比較說明了這些元件在該模擬中的價值，但未證明反思式代理人在每個下游任務上都可靠。
 
-**What to carry forward:** Reflexion stores lessons from evaluated attempts; Generative Agents stores higher-level reflections alongside observations and plans. Both make past experience more useful by interpreting it. The benefit depends on the quality of the underlying observations, feedback, and inferences. The next pattern examines how memories are maintained as information accumulates or changes.
+**帶著走的重點：** Reflexion 儲存從已評估的嘗試中得到的教訓；Generative Agents 則把更高層次的反思與觀察、計畫一起儲存。兩者都藉由詮釋過去經驗，讓它更有用。好處有多大，取決於底層觀察、回饋與推論的品質。下一種模式探討資訊累積或改變時，如何維護記憶。
 
-**Learning check:** An assistant observes three morning-flight bookings and stores "the user always prefers morning flights." Which part is episodic evidence, and which part is a derived semantic claim? What alternative explanation should it consider, and what would make the reflection safer to reuse?
+**學習檢核：** 助理觀察到三次早班機訂位，並存下「使用者永遠偏好早班機」。哪一部分是情節證據，哪一部分是推導出的語意主張？它應該考慮什麼其他解釋？怎麼做才能讓這項反思更安全地重用？
 
-### Pattern 4: Memory maintenance (PDF pages 57-66)
+<a id="pattern-4-memory-maintenance-pdf-pages-57-66"></a>
 
-Reusable references: [memory updates and forgetting](../concepts/memory-updates-and-forgetting.md) and [inference-time scaling](../concepts/inference-time-scaling.md#preparation-before-the-request).
+### 模式 4：記憶維護（PDF 第 57-66 頁）
 
-As information accumulates, an agent needs more than an append-only store. **Memory maintenance** prepares, organizes, and revises information so later tasks can use it. The lecture introduces sleep-time compute, A-Mem, and Mem0 as different approaches to this work. The pattern can overlap with reflection: reflecting derives lessons, while maintenance also concerns how existing representations and relationships change.
+可重複查閱的參考頁：[記憶更新與遺忘](../concepts/memory-updates-and-forgetting.md)與[推論時擴展](../concepts/inference-time-scaling.md#preparation-before-the-request)。
 
-### Sleep-time compute: prepare context before a question arrives
+隨著資訊累積，代理人需要的不只是一個只能附加的儲存區。**記憶維護**（memory maintenance）負責準備、組織與修訂資訊，讓之後的任務可以使用。課堂介紹 sleep-time compute、A-Mem 與 Mem0，作為處理這項工作的不同做法。這種模式可能與反思重疊：反思推導教訓，維護則也關心既有的表示與關係如何改變。
 
-The [sleep-time compute diagram on PDF page 58](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=58), credited to Lin et al. (2025), separates two phases. At **sleep time**, the system processes available context before receiving the later query. At **test time**, it answers a question using the prepared context. "Sleep" refers to preparation outside the immediate question-answering step, not a biological process.
+<a id="sleep-time-compute-prepare-context-before-a-question-arrives"></a>
 
-The slide's example starts with facts about numbers and colors of balls. Instead of repeating the same deductions for each later question, an LLM can derive useful intermediate information in advance and retain it as **learned context**. Here, "learned" names the prepared context, not an update to the model's weights.
+### Sleep-time compute：在問題到來前準備上下文
 
-The [example on PDF page 59](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=59), credited to Letta, rewrites several statements about a user's favorite colors into a preference ordering. The slide describes sleep-time agents rewriting a primary agent's memories while it is inactive. This illustrates reorganizing information for future use, rather than simply preserving each sentence unchanged.
+[PDF 第 58 頁的 sleep-time compute 圖](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=58)出自 Lin et al. (2025)，區分了兩個階段。在**睡眠時間（sleep time）**，系統在收到之後的查詢之前，先處理可用的上下文。在**測試時間（test time）**，系統用準備好的上下文回答問題。「睡眠」是指在即時問答步驟之外做準備，不是生物學上的過程。
 
-The [Stateful-AIME plots on PDF page 60](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=60) compare accuracy against average **test-time tokens per question** for sleep-time compute and parallel test-time sampling. They illustrate that prior processing can improve the accuracy-versus-query-time-compute tradeoff in the shown experiments. That horizontal axis does not include the earlier sleep-time work. A claim about total cost would also need to account for preparation and how many later questions benefit from it.
+投影片的例子從幾項關於球的數量與顏色的事實開始。與其為之後每個問題重複同樣的推導，不如讓 LLM 事先推導出有用的中間資訊，並保留為**學習到的上下文（learned context）**。這裡的「學習到」是指準備好的上下文，不是更新模型權重。
 
-**Does this require knowing the exact future question?** The preparation phase uses the available context before the later questions. Its value depends on preparing information those questions can use; useful future relevance is not guaranteed merely because preparation occurred.
+[PDF 第 59 頁的範例](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=59)出自 Letta，把使用者對最愛顏色的幾句陳述改寫成偏好順序。投影片描述睡眠時間代理人在主要代理人不活動時，改寫主要代理人的記憶。這說明的是為了日後使用而重新組織資訊，而不只是原封不動保留每個句子。
 
-**Classroom Q&A: Could a sleep-time agent use tools, not just reason?** The lecturer recalls, with uncertainty, that the discussed experiment used reasoning rather than tools, then suggests a broader background agent as a possible extension. He immediately raises the safety question of what that agent would do while the user is not watching ([lecture video, 1:03:22](https://youtu.be/qh5tP6PBZ6U?t=3802)). That hypothetical extension should not be presented as a demonstrated capability of the paper. Background preparation and permission to execute consequential actions are separate design decisions.
+[PDF 第 60 頁的 Stateful-AIME 圖](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=60)比較了 sleep-time compute 與測試時間平行取樣，以準確率對照**每題平均的測試時間 token 數**。圖中說明，在所示實驗裡，事先處理可以改善準確率與查詢時運算量之間的取捨。那條橫軸並未包含較早的睡眠時間工作。若要主張總成本，還需要計入準備工作，以及之後有多少問題因此受惠。
 
-### A-Mem: make the memory store itself adaptive
+**這需要知道未來的確切問題嗎？** 準備階段是在之後的問題出現前，使用當時可用的上下文。它的價值取決於準備出來的資訊能否供那些問題使用；光是做了準備，並不保證未來一定用得上。
 
-The lecture's [A-Mem overview on PDF page 61](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=61), credited to Xu et al. (2025), places an agentic memory component between the task agent and its store. The slide summarizes the idea as an agent for memory management. This assigns memory organization its own reasoning work rather than treating the store as passive storage.
+**課堂問答：睡眠時間代理人能不能使用工具，而不只是推理？** 講者不太確定地回憶，所討論的實驗用的是推理而非工具，接著提出更廣義的背景代理人作為可能的延伸。他隨即提出安全問題：使用者沒在看的時候，那個代理人會做什麼（[課堂錄影，1:03:22](https://youtu.be/qh5tP6PBZ6U?t=3802)）。這項假設性的延伸，不應說成該論文已展示的能力。背景準備與執行重大動作的權限，是兩項不同的設計決策。
 
-![A-Mem contrasts a task agent reading and writing a traditional store with an agentic memory component that manages memory operations](../resources/lecture-07/a-mem-agentic-memory.svg)
+### A-Mem：讓記憶儲存區本身能調適
 
-*Redrawn from the A-Mem comparison diagram on [PDF page 61](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=61). The slide credits [Xu et al., A-Mem: Agentic Memory for LLM Agents](https://arxiv.org/pdf/2502.12110).*
+課堂的 [A-Mem 總覽在 PDF 第 61 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=61)，出自 Xu et al. (2025)，在任務代理人與儲存區之間放入一個代理人式的記憶元件。投影片把這個想法概括為「負責記憶管理的代理人」。也就是說，記憶的組織有專屬的推理工作，而不是把儲存區當成被動的存放處。
 
-The [architecture on PDF page 62](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=62) shows four connected operations:
+![A-Mem 對照兩種做法：任務代理人直接讀寫傳統儲存區，以及由代理人式記憶元件管理記憶操作](../resources/lecture-07/a-mem-agentic-memory.svg)
 
-![A-Mem constructs notes from conversations, links related memories, evolves existing notes, and retrieves relevant memories using query embeddings](../resources/lecture-07/a-mem-memory-operations.svg)
+*重繪自 [PDF 第 61 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=61)的 A-Mem 比較圖。投影片註明出處為 [Xu et al., A-Mem: Agentic Memory for LLM Agents](https://arxiv.org/pdf/2502.12110)。*
 
-*Redrawn from the A-Mem architecture diagram on [PDF page 62](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=62). The slide credits [Xu et al., A-Mem: Agentic Memory for LLM Agents](https://arxiv.org/pdf/2502.12110).*
+[PDF 第 62 頁的架構](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=62)顯示四項相連的操作：
 
-| Operation | Role in the diagram |
+![A-Mem 從對話建構筆記、連結相關記憶、讓既有筆記演化，並用查詢嵌入檢索相關記憶](../resources/lecture-07/a-mem-memory-operations.svg)
+
+*重繪自 [PDF 第 62 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=62)的 A-Mem 架構圖。投影片註明出處為 [Xu et al., A-Mem: Agentic Memory for LLM Agents](https://arxiv.org/pdf/2502.12110)。*
+
+| 操作 | 在圖中的角色 |
 | --- | --- |
-| **Note construction** | Turn interaction content into a note with attributes such as timestamp, context, keywords, tags, and an embedding |
-| **Link generation** | Retrieve related notes and use a model to establish connections |
-| **Memory evolution** | Revise related memories as new information is incorporated |
-| **Memory retrieval** | Use a query representation to find relevant notes for the task agent |
+| **筆記建構** | 把互動內容轉成筆記，附上時間戳記、上下文、關鍵字、標籤與嵌入等屬性 |
+| **連結產生** | 檢索相關筆記，並用模型建立關聯 |
+| **記憶演化** | 納入新資訊時，修訂相關記憶 |
+| **記憶檢索** | 用查詢的表示方式，為任務代理人找出相關筆記 |
 
-A **link** records a connection between notes. An **embedding** supplies a numerical representation for similarity retrieval; it does not itself establish that two memories have the same meaning. The diagram separates finding candidate neighbors from the model's work to link or evolve memories. An insertion can therefore affect how older notes are organized, not only add a new standalone item.
+**連結**（link）記錄筆記之間的關聯。**嵌入**（embedding）提供數值表示，用於相似度檢索；它本身並不代表兩則記憶意義相同。圖中把「尋找候選鄰居」與「模型連結或演化記憶的工作」分開。因此，插入一則筆記，可能影響舊筆記的組織方式，而不只是多一個獨立的項目。
 
-**Why separate construction, linking, and evolution?** Construction asks, **"What note should represent this interaction?"** Linking asks, **"Which existing notes are meaningfully connected to it?"** Evolution asks, **"Does the new information change how an older note should be described?"** A useful connection does not necessarily require rewriting an old note, and changing a description is not the same as merely attaching a link. Keeping these decisions distinct makes the role of each operation clear.
+**為什麼要把建構、連結與演化分開？** 建構問的是：**「這次互動該用什麼筆記來表示？」** 連結問的是：**「哪些既有筆記與它有意義上的關聯？」** 演化問的是：**「新資訊是否改變了舊筆記該有的描述？」** 有用的關聯不一定需要改寫舊筆記，而修改描述也不等於只是加上連結。把這些決策分開，每項操作的角色就很清楚。
 
-**What is stored—is this a vector database or a graph?** The diagram shows structured notes with content, timestamps, contextual descriptions, keywords, tags, and embeddings, plus links connecting related notes. Embeddings support similarity search; links express relationships chosen after examining candidate notes. It is therefore useful to think of **searchable notes plus a link network**, rather than assume that everything is either a plain vector or a standalone graph-database record. The slide does not specify a database product.
+**儲存的是什麼？是向量資料庫還是圖譜？** 圖中顯示的是結構化筆記，包含內容、時間戳記、情境描述、關鍵字、標籤與嵌入，另外還有連接相關筆記的連結。嵌入支援相似度搜尋；連結則表示檢視候選筆記之後選定的關係。因此，可以把它想成**可搜尋的筆記加上連結網路**，而不要假定一切不是純向量，就是獨立的圖資料庫紀錄。投影片沒有指定資料庫產品。
 
-**What do the "boxes" mean?** They visualize related groups of notes, not mandatory physical folders, separate databases, or one exclusive category per memory. **Practical extension from the paper:** [A-Mem, Figure 2 and Sections 3.1–3.4, PDF pages 3-5](https://arxiv.org/pdf/2502.12110#page=3), defines notes with original content, generated attributes, embeddings, and links. Embeddings select neighboring candidates; an LLM decides links. After linking, the system considers updates to retrieved notes' contextual descriptions, keywords, and tags. The figure caption allows a note to participate in multiple boxes and describes accessing linked neighbors during retrieval. These details explain the drawing; they do not require a particular storage backend.
+**那些「盒子」是什麼意思？** 它們把相關的筆記群組視覺化，並不代表必備的實體資料夾、獨立的資料庫，或每則記憶只能屬於一個類別。**來自論文的實務延伸：** [A-Mem 圖 2 與第 3.1–3.4 節，PDF 第 3-5 頁](https://arxiv.org/pdf/2502.12110#page=3)把筆記定義為包含原始內容、生成的屬性、嵌入與連結。嵌入選出鄰近的候選；連結則由 LLM 決定。連結之後，系統會考慮是否更新所檢索筆記的情境描述、關鍵字與標籤。圖說允許一則筆記參與多個盒子，並描述檢索時會取用相連的鄰居。這些細節說明了圖的含意，並未要求特定的儲存後端。
 
-**In what order do the arrows run?** Separate the **write/maintenance path** on the left and center from the **query path** on the right:
+**箭頭的順序是什麼？** 請把左側與中間的**寫入／維護路徑**，和右側的**查詢路徑**分開：
 
-| Path and step | Arrow or operation | What it does |
+| 路徑與步驟 | 箭頭或操作 | 作用 |
 | --- | --- | --- |
-| **Write 1: construct** | Interaction → note-construction LLM → note | Represent a new interaction with content and descriptive attributes. |
-| **Write 2: find neighbors** | New note → retrieval from existing memory → top-`k` candidates | Find older notes to examine in relation to the new one. Here, `k` is the number of retrieved candidates. |
-| **Write 3: link** | Candidate notes → link-generation reasoning → stored links | Decide which connections to retain; similarity alone is not a confirmed relationship. |
-| **Write 4: evolve** | New information and related notes → evolution LLM → revised notes | Consider how existing descriptions and organization should change. |
-| **Read 1: encode a query** | Query → text model → query embedding | Represent the current information need for search. This is an embedding encoder, not necessarily the task agent's generative model. |
-| **Read 2: retrieve** | Query embedding → stored memory → relevant notes | Select stored material relevant to the current query. |
-| **Read 3: use results** | Retrieved memory → task agent | Supply the selected context so the agent can answer or act. |
+| **寫入 1：建構** | 互動 → 筆記建構 LLM → 筆記 | 用內容與描述性屬性表示一次新互動。 |
+| **寫入 2：找鄰居** | 新筆記 → 從既有記憶檢索 → 前 `k` 個候選 | 找出需要與新筆記對照檢視的舊筆記。這裡的 `k` 是檢索的候選數量。 |
+| **寫入 3：連結** | 候選筆記 → 產生連結的推理 → 儲存的連結 | 決定保留哪些關聯；光有相似度，並不是已確認的關係。 |
+| **寫入 4：演化** | 新資訊與相關筆記 → 演化 LLM → 修訂後的筆記 | 考慮既有描述與組織該如何改變。 |
+| **讀取 1：編碼查詢** | 查詢 → 文字模型 → 查詢嵌入 | 把目前的資訊需求表示成可搜尋的形式。這是嵌入編碼器，不一定是任務代理人的生成模型。 |
+| **讀取 2：檢索** | 查詢嵌入 → 已儲存的記憶 → 相關筆記 | 選出與目前查詢相關的已儲存材料。 |
+| **讀取 3：使用結果** | 檢索到的記憶 → 任務代理人 | 提供選出的上下文，讓代理人能回答或行動。 |
 
-The query path uses the memory state available then; it is not a mandatory last step of every insertion. Likewise, the new-note neighbor search supports maintenance, whereas the query search supports the current task. The two retrievals may use embeddings while answering different questions.
+查詢路徑使用當下可用的記憶狀態，並不是每次插入都必須執行的最後一步。同樣地，為新筆記搜尋鄰居是為了維護，查詢搜尋則是為了目前的任務。兩種檢索可能都使用嵌入，回答的卻是不同的問題。
 
-**Practical extension: why linking and evolution differ.** A first note records a request to build a cache; a later note records a request to add an LRU eviction policy to that cache. Linking can connect the two episodes as work on the same system. Evolution can refine an older note's description to make the continuing project easier to find. This interpretation follows the conversations pictured in the slide; it is not proof that a specific generated link or revision is correct. Neither a link nor a revised description establishes that the requested code change was completed.
+**實務延伸：連結與演化為何不同。** 第一則筆記記錄了建置快取的請求；之後的筆記記錄了為該快取加入 LRU 逐出策略的請求。連結可以把這兩段情節關聯起來，視為同一系統上的工作。演化則可以改進舊筆記的描述，讓持續進行的專案更容易找到。這項詮釋依據投影片中畫出的對話，並不證明某個生成的連結或修訂是正確的。無論是連結或修訂後的描述，都不能證明所要求的程式碼變更已完成。
 
-### Mem0: extract candidates, then resolve updates
+<a id="mem0-extract-candidates-then-resolve-updates"></a>
 
-The [Mem0 architecture on PDF page 63](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=63), credited to Chhikara et al. (2025), separates **extraction** from **updating**. The extraction phase uses messages, a conversation summary, and recent message context to propose memories. The update phase retrieves similar existing memories and decides how the candidates should affect the store.
+### Mem0：先萃取候選，再決定如何更新
 
-![Mem0 extracts candidate memories from conversation context, retrieves similar stored memories, and selects ADD, UPDATE, DELETE, or NOOP operations](../resources/lecture-07/mem0-memory-update.svg)
+[PDF 第 63 頁的 Mem0 架構](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=63)出自 Chhikara et al. (2025)，把**萃取**與**更新**分開。萃取階段使用訊息、對話摘要與最近訊息的上下文來提出記憶。更新階段則檢索相似的既有記憶，並決定候選應如何影響儲存區。
 
-*Redrawn from the Mem0 extraction-and-update diagram on [PDF page 63](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=63). The slide credits [Chhikara et al., Mem0](https://arxiv.org/pdf/2504.19413).*
+![Mem0 從對話上下文萃取候選記憶，檢索相似的已儲存記憶，再選擇 ADD、UPDATE、DELETE 或 NOOP 操作](../resources/lecture-07/mem0-memory-update.svg)
 
-**Why separate extraction from update?** They answer different questions. Extraction asks, **"What potentially useful information did this exchange contain?"** Updating asks, **"Given what is already stored, what should change?"** The "New extracted memories" box therefore contains candidates, not facts already committed to the database. A new sentence might add information, repeat an existing fact, or contradict it. Writing every extraction directly to storage would bypass that comparison.
+*重繪自 [PDF 第 63 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=63)的 Mem0 萃取與更新圖。投影片註明出處為 [Chhikara et al., Mem0](https://arxiv.org/pdf/2504.19413)。*
 
-**Practical extension: an example of the two decisions.** Suppose memory already says that a user lives in Boston, and the user now says, "I moved to Seattle last month." Extraction identifies the newly reported location. The update phase compares it with the Boston memory before deciding how to represent the change. If Seattle is already recorded, there may be nothing to change. The same extracted candidate can therefore lead to different operations depending on the current store. The update mechanism still depends on correct extraction and retrieval; it does not guarantee that every conflict will be found.
+**為什麼要把萃取與更新分開？** 它們回答不同的問題。萃取問的是：**「這次對話含有哪些可能有用的資訊？」** 更新問的是：**「以目前已儲存的內容來看，什麼應該改變？」** 因此，「New extracted memories」方框裡裝的是候選，不是已寫入資料庫的事實。一個新句子可能增加資訊、重複既有事實，或與之矛盾。若把每次萃取都直接寫進儲存區，就會略過這項比較。
 
-**What is the database—is it a vector database?** For the base Mem0 architecture, yes: the paper specifies dense-vector similarity search during updating. The cylinder also represents the repository supplying summary/history context, rather than a complete schema or a requirement that all information occupy one vector collection. A useful distinction is between **memory text**, which the LLM can read, and an **embedding**, its numerical search representation. Similarity retrieves candidate records for comparison; it does not itself decide whether to overwrite them.
+**實務延伸：這兩項決策的例子。** 假設記憶中已記錄使用者住在波士頓，而使用者現在說：「我上個月搬到西雅圖了。」萃取會辨識出新提到的地點。更新階段先把它與波士頓那則記憶比較，再決定如何表示這項改變。如果西雅圖已經有紀錄，可能就不需要改變什麼。因此，同一個萃取出的候選，可能因儲存區當時的內容而導向不同操作。更新機制仍然依賴正確的萃取與檢索，並不保證找出每個衝突。
 
-**Practical extension: picture a memory record.** A record could contain an ID, text such as "the user lives in Boston," an embedding of that text, and metadata such as its user and timestamp. This is an illustrative layout, not a schema specified by the diagram. The embedding helps find the old location fact even though the new sentence says "moved to Seattle" rather than repeating its exact words; the updater reads the retrieved text to assess the relationship.
+**這個資料庫是什麼？是向量資料庫嗎？** 就基本的 Mem0 架構來說，是的：論文指定在更新期間使用密集向量相似度搜尋。圓柱圖示也代表提供摘要／歷史上下文的儲存庫，而不是完整的 schema，也不是要求所有資訊都放在同一個向量集合裡。值得區分的是 LLM 能讀的**記憶文字**，以及它用於搜尋的數值表示，也就是**嵌入**。相似度會檢索出候選紀錄供比較，本身並不決定是否覆寫它們。
 
-**Practical extension: details from the source paper.** [Section 2.1, PDF pages 3-5](https://arxiv.org/pdf/2504.19413#page=3), says a new message pair triggers extraction using a stored summary and recent history. A separate asynchronous process periodically refreshes the summary. For each extracted fact, the updater retrieves the top `s` similar memories using embeddings; an LLM selects operations through function calling, and the system executes them. The reported experiment uses `m = 10` previous messages and `s = 10` similar memories. These are experiment settings, not universal requirements or values specified by the lecture diagram. The graph variant on the next slide is a distinct representation.
+**實務延伸：想像一筆記憶紀錄。** 一筆紀錄可以包含 ID、「使用者住在波士頓」這類文字、該文字的嵌入，以及所屬使用者與時間戳記等中繼資料。這是用來說明的配置，不是圖中指定的 schema。新句子說的是「搬到西雅圖」，並未重複舊事實的確切字詞，但嵌入仍有助於找到舊的地點事實；更新器再讀取檢索到的文字，評估兩者的關係。
 
-**In what order do the arrows run?** Read the main path in the slide as these dependencies:
+**實務延伸：原始論文中的細節。** [第 2.1 節，PDF 第 3-5 頁](https://arxiv.org/pdf/2504.19413#page=3)說明，新的一對訊息會觸發萃取，過程中使用已儲存的摘要與最近的歷史。另一個非同步程序會定期重新整理摘要。對每項萃取出的事實，更新器用嵌入檢索前 `s` 則相似記憶；LLM 透過函式呼叫選擇操作，再由系統執行。論文報告的實驗使用 `m = 10` 則先前訊息與 `s = 10` 則相似記憶。這些是實驗設定，不是通用要求，也不是課堂圖中指定的數值。下一張投影片的圖譜變體則是另一種表示方式。
 
-| Step | Arrow or connection in the diagram | What happens |
+**箭頭的順序是什麼？** 把投影片中的主要路徑讀成以下的相依關係：
+
+| 步驟 | 圖中的箭頭或連線 | 發生什麼事 |
 | --- | --- | --- |
-| **1. Receive an exchange** | Messages → extraction phase | New messages provide the material from which to extract candidates. |
-| **2. Supply context** | Database → extraction's summary and recent messages | Existing conversation context helps interpret that exchange. These reads precede extraction's use of the context; the diagram does not require them to run serially. |
-| **3. Extract candidates** | Extraction LLM → "New extracted memories" | The model proposes salient information from the exchange. It has not yet selected storage operations. |
-| **4. Find related stored facts** | Database → "Top `s` similar memories" | For each candidate, similarity retrieval supplies existing memories to compare. The candidate is needed to determine which memories are similar. |
-| **5. Choose an operation** | Candidate and similar memories → update LLM / tool call | The model compares new and existing information and selects ADD, UPDATE, DELETE, or NOOP. |
-| **6. Apply the change** | Update phase → "New memories" → database | The system executes the selected operations and persists the resulting state. NOOP leaves the relevant memory unchanged. |
+| **1. 接收對話** | 訊息 → 萃取階段 | 新訊息提供萃取候選的材料。 |
+| **2. 提供上下文** | 資料庫 → 萃取所用的摘要與最近訊息 | 既有的對話上下文幫助解讀這次對話。這些讀取發生在萃取使用上下文之前；圖中並未要求它們依序執行。 |
+| **3. 萃取候選** | 萃取 LLM →「New extracted memories」 | 模型從對話中提出重要資訊，此時還沒選擇儲存操作。 |
+| **4. 尋找相關的已儲存事實** | 資料庫 →「Top `s` similar memories」 | 相似度檢索為每個候選提供可比較的既有記憶。要先有候選，才能判斷哪些記憶相似。 |
+| **5. 選擇操作** | 候選與相似記憶 → 更新 LLM／工具呼叫 | 模型比較新舊資訊，選擇 ADD、UPDATE、DELETE 或 NOOP。 |
+| **6. 套用變更** | 更新階段 →「New memories」→ 資料庫 | 系統執行選定的操作，並保存結果狀態。NOOP 讓相關記憶維持不變。 |
 
-The **Summary Generator → database** arrow is a separate background path. The paper describes periodic asynchronous refresh, so do not read its placement as a mandatory step that must finish after every exchange before updating can proceed. Likewise, the database's outgoing arrows are reads and the final returning arrow is a write; they are not repeated copies of one operation.
+**Summary Generator → 資料庫**這條箭頭是獨立的背景路徑。論文描述的是定期的非同步重新整理，所以不要因為它在圖中的位置，就以為每次對話後都必須先完成它才能繼續更新。同樣地，從資料庫出去的箭頭是讀取，最後返回的箭頭是寫入；它們不是同一項操作的重複。
 
-**Is the similar-memory lookup answering the user?** Not in this diagram. It searches using an extracted candidate to decide how to maintain memory. Retrieving memories for a later user question serves a different purpose. The figure focuses on memory ingestion and maintenance, not the complete response-generation pipeline.
+**查找相似記憶是在回答使用者嗎？** 在這張圖裡不是。它用萃取出的候選來搜尋，以決定如何維護記憶。為使用者之後的問題檢索記憶，則是另一個目的。這張圖聚焦於記憶的寫入與維護，不是完整的回應產生管線。
 
-The lecture names four memory actions on [PDF page 64](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=64):
+課堂在 [PDF 第 64 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=64)列出四種記憶動作：
 
-| Action | Meaning |
+| 動作 | 意義 |
 | --- | --- |
-| **ADD** | Insert a new memory |
-| **UPDATE** | Revise an existing memory |
-| **DELETE** | Remove a memory from the managed store |
-| **NOOP** | Make no change; short for "no operation" |
+| **ADD** | 插入一則新記憶 |
+| **UPDATE** | 修訂既有記憶 |
+| **DELETE** | 從受管理的儲存區移除記憶 |
+| **NOOP** | 不作任何改變，是「no operation」的縮寫 |
 
-The graph-memory variant pictured on page 64 extracts entities and relations, detects conflicts with existing graph information, and resolves updates. A **relation triplet** represents an entity, a relationship, and another entity. The lecture describes this as a background workflow that detects conflicts and updates memories. The presence of a conflict detector is a mechanism for handling disagreement, not proof that every conflict will be resolved correctly.
+第 64 頁所畫的圖譜記憶變體會萃取實體與關係，偵測與既有圖譜資訊的衝突，並決定如何更新。**關係三元組**（relation triplet）表示一個實體、一種關係與另一個實體。課堂把它描述為偵測衝突並更新記憶的背景工作流程。有衝突偵測器，代表有處理不一致的機制，但不能證明每個衝突都會正確解決。
 
-### Practical extension: a correction should not become two current facts
+### 實務延伸：更正不該變成兩項並存的現況事實
 
-Suppose a user says, "I used to prefer window seats; I now prefer the aisle." The system may need to update its current preference memory rather than simply append "prefers aisle" next to an equally current "prefers window." If the current preference already says aisle, NOOP may avoid a duplicate. A genuinely new dietary preference may require ADD. DELETE may be appropriate for information that should no longer be retained under the application's policy.
+假設使用者說：「我以前喜歡靠窗座位，現在喜歡走道。」系統可能需要更新目前的偏好記憶，而不是單純附加一則「偏好走道」，與同樣被視為現況的「偏好靠窗」並列。如果目前的偏好已經是走道，NOOP 可以避免重複。真正全新的飲食偏好可能需要 ADD。如果依應用程式的政策，某項資訊不該再保留，就可能適合用 DELETE。
 
-These are illustrative applications of the operation names, not rules established by the slides for every system. Removing a managed memory also does not by itself establish deletion from conversation logs, backups, or other stores. Those are separate retention decisions.
+這些是套用操作名稱的說明例子，不是投影片為所有系統訂下的規則。另外，移除一則受管理的記憶，本身並不代表它已從對話日誌、備份或其他儲存區刪除。那些是各自獨立的保留決策。
 
-### Compare all four patterns
+### 比較四種模式
 
-The [recap on PDF page 66](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=66) compares the patterns by what they retain, when they write and read, and their tradeoffs:
+[PDF 第 66 頁的回顧](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=66)依照保留什麼、何時寫入與讀取，以及各自的取捨來比較這些模式：
 
-| Pattern | What it retains | When it writes / reads | Main tradeoff |
+| 模式 | 保留什麼 | 何時寫入／讀取 | 主要取捨 |
 | --- | --- | --- | --- |
-| **Learning procedures from experience** | Reusable code, workflows, or procedures | Write after useful trajectories or offline induction; read for a related task | Reuse saves effort, but procedures can become stale |
-| **Tiered memory hierarchy** | Compact active information plus external detail | Write as information arrives or context pressure grows; use active memory directly and retrieve external memory on demand | Smaller active context requires reliable memory management |
-| **Reflective memory consolidation** | Lessons and higher-level inferences | Write after feedback or accumulated observations; read during relevant reasoning and planning | Abstraction improves reuse but can introduce unsupported conclusions |
-| **Memory maintenance** | Revised facts, links, indexes, and prepared representations | Write on new evidence, insertion, or background work; read through the maintained store | Better organization requires compute and can lose information |
+| **從經驗中學習程序** | 可重用的程式碼、工作流程或程序 | 在得到有用軌跡後或離線歸納時寫入；遇到相關任務時讀取 | 重用可省力氣，但程序可能過時 |
+| **分層記憶階層** | 精簡的作用中資訊加上外部細節 | 資訊到達或上下文壓力升高時寫入；作用中的記憶直接使用，外部記憶隨需檢索 | 作用中的上下文越小，越需要可靠的記憶管理 |
+| **反思式記憶整合** | 教訓與更高層次的推論 | 得到回饋或累積觀察後寫入；相關推理與規劃時讀取 | 抽象化有助於重用，但可能帶入缺乏支持的結論 |
+| **記憶維護** | 修訂後的事實、連結、索引與預先準備的表示 | 有新證據、插入資料或執行背景工作時寫入；透過維護中的儲存區讀取 | 更好的組織需要運算，也可能損失資訊 |
 
-These patterns can coexist. A system can keep reusable skills, organize information into tiers, derive reflections, and maintain the resulting memories. They describe design choices rather than four mutually exclusive products.
+這些模式可以並存。一個系統可以保留可重用的技能、把資訊分層、推導反思，並維護由此產生的記憶。它們描述的是設計選擇，不是四種互斥的產品。
 
-**What to carry forward:** Memory maintenance prepares context and keeps the store useful as information changes. Sleep-time compute emphasizes advance processing, A-Mem emphasizes evolving linked notes, and Mem0 emphasizes explicit update decisions. Each introduces work and opportunities for error that should be included in evaluation.
+**帶著走的重點：** 記憶維護負責準備上下文，並在資訊改變時讓儲存區保持有用。Sleep-time compute 強調預先處理，A-Mem 強調讓相連的筆記演化，Mem0 強調明確的更新決策。每種做法都會增加工作量與出錯機會，評估時應該一併納入。
 
-**Learning check:** A profile contains an old window-seat preference, and the user now requests aisle seats. How would UPDATE differ from ADD or NOOP? What historical evidence might remain outside the profile? If background processing makes the next response faster, what else must be counted before claiming the system costs less overall?
+**學習檢核：** 個人檔案裡有一項舊的靠窗座位偏好，而使用者現在要求走道座位。UPDATE 與 ADD 或 NOOP 會有什麼不同？哪些歷史證據可能留在檔案之外？如果背景處理讓下一次回應更快，在主張系統整體成本較低之前，還必須計入什麼？
 
-## Part 4: Evaluating agent memory (PDF pages 67-94)
+<a id="part-4-evaluating-agent-memory-pdf-pages-67-94"></a>
 
-### What should a memory evaluation test?
+## 第 4 部分：評估代理人記憶（PDF 第 67-94 頁）
 
-Part 3 described mechanisms for storing, retrieving, and maintaining information. Evaluation asks whether those mechanisms help the agent do the intended work. A **benchmark** is a collection of tasks and scoring rules used to compare systems. The lecture starts with [four desired properties on PDF page 68](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=68):
+<a id="what-should-a-memory-evaluation-test"></a>
 
-| Property | Beginner's question |
+### 記憶評估應該測試什麼？
+
+第 3 部分描述了儲存、檢索與維護資訊的機制。評估問的是，這些機制是否幫助代理人完成預期的工作。**基準測試**（benchmark）是一組用來比較系統的任務與評分規則。課堂從 [PDF 第 68 頁的四項理想性質](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=68)開始：
+
+| 性質 | 初學者可以這樣問 |
 | --- | --- |
-| **Realistic** | Do both the stored material and the requests resemble the intended use? |
-| **Long-context** | Is there enough history to exercise the need for memory? |
-| **Challenging** | Can the tasks expose meaningful differences and failures? |
-| **Verifiable** | Can we determine whether an answer or task outcome is correct? |
+| **貼近真實** | 儲存的材料與請求，都像預期的使用情境嗎？ |
+| **長上下文** | 歷史是否夠長，足以考驗對記憶的需求？ |
+| **有挑戰性** | 任務能否顯露有意義的差異與失敗？ |
+| **可驗證** | 我們能否判斷答案或任務結果是否正確？ |
 
-The slide calls the source collection a **haystack**: a large body of material containing relatively little information relevant to a particular query. **Ground truth** is the reference answer or outcome used for scoring. The lecture's long-context requirement motivates testing memory beyond short exchanges that already fit comfortably in context; it does not make every small diagnostic test useless.
+投影片把來源材料的集合稱為**乾草堆（haystack）**：一大堆材料中，與特定查詢相關的資訊相對很少。**標準答案**（ground truth）是評分用的參考答案或結果。課堂提出長上下文的要求，是為了測試記憶在短對話之外的表現，因為短對話本來就能輕鬆放進上下文；這並不表示所有小型診斷測試都沒有用。
 
-The [overview on PDF page 69](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=69) introduces four benchmarks. Read them as different views of memory use, not interchangeable leaderboards.
+[PDF 第 69 頁的總覽](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=69)介紹四個基準測試。請把它們看成對記憶使用的不同觀察角度，而不是可以互換的排行榜。
 
-**Classroom Q&A: Is there one standard metric for memory quality, latency, and cost?** The lecturer says that common benchmarks exist, but he does not see an established single reporting standard covering all these trade-offs. Papers often report their benchmark's task accuracy, sometimes with latency or other measures ([lecture video, 52:20](https://youtu.be/qh5tP6PBZ6U?t=3140)). This is his assessment of the literature at lecture time, not a claim that no useful comparison is possible. Name the task, model, memory setup, and measured costs before comparing scores.
+**課堂問答：記憶的品質、延遲與成本，有沒有單一的標準指標？** 講者說有常見的基準測試，但他沒有看到涵蓋所有這些取捨的單一既定報告標準。論文常報告自己所用基準測試的任務準確率，有時也附上延遲或其他量測（[課堂錄影，52:20](https://youtu.be/qh5tP6PBZ6U?t=3140)）。這是他在授課當時對文獻的評估，並不是主張無法做有用的比較。比較分數之前，請先寫明任務、模型、記憶設定與量測的成本。
 
-### LoCoMo: recall and reason over long conversations
+<a id="locomo-recall-and-reason-over-long-conversations"></a>
 
-[LoCoMo, credited to Maharana et al. (2024), on PDF pages 70-74](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=70) uses long simulated conversations. Its task overview includes question answering, event summarization, and multimodal dialogue generation. **Multimodal** means involving more than text alone, such as shared images. The question-answering categories include single-hop, multi-hop, temporal, and adversarial questions: retrieve one relevant fact, combine facts, reason about time, or recognize a question that cannot be answered from the evidence.
+### LoCoMo：在長對話中回憶與推理
 
-The [construction diagram on PDF page 72](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=72) uses a Generative Agents-style architecture with personas, events, memory, and reflection to generate conversations, followed by human editing for consistency. It connects the previous architecture section to benchmark construction, but simulated consistency is not the same as matching real user-assistant interaction.
+[PDF 第 70-74 頁的 LoCoMo，出自 Maharana et al. (2024)](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=70)，使用模擬的長對話。它的任務總覽包括問答、事件摘要，以及多模態對話生成。**多模態**（multimodal）是指不只涉及文字，例如還有分享的圖片。問答類別包括單跳、多跳、時間與對抗式問題，分別對應：檢索一項相關事實、結合多項事實、對時間進行推理，或辨識出無法從證據回答的問題。
 
-The [RAG results on PDF page 73](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=73) report both retrieval recall and answer quality. **Recall@k** measures whether relevant evidence reaches the top `k` retrieval results; answer **F1** measures overlap between the predicted answer and reference answer using precision and recall. These are different measures, so their numbers should not be treated as directly interchangeable. The lecture's lesson is that obtaining useful memories does not guarantee using them correctly.
+[PDF 第 72 頁的建構圖](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=72)使用 Generative Agents 風格的架構，以人物設定、事件、記憶與反思產生對話，再由人工編輯以確保一致。這把前面的架構小節與基準測試的建構連了起來，但模擬出的一致性，並不等於符合真實的使用者與助理互動。
 
-The [properties slide on PDF page 74](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=74) notes roughly 16.6k tokens per conversation and flags the realism limitation of simulated conversations between users. Question answering has reference answers, but that does not imply every task in the benchmark has the same scoring method. The next benchmark moves toward evolving preferences in user-assistant conversations.
+[PDF 第 73 頁的 RAG 結果](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=73)同時報告檢索召回率與答案品質。**Recall@k** 衡量相關證據是否進入前 `k` 名檢索結果；答案的 **F1** 則用精確率與召回率，衡量預測答案與參考答案的重疊程度。這是不同的量測，所以不該把兩者的數字當成可以直接互換。課堂要傳達的是，取得有用的記憶，並不保證會正確使用。
 
-### PersonaMem: track preferences as they change
+[PDF 第 74 頁的性質投影片](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=74)指出每段對話約有 16.6k 個 token，並點出使用者之間的模擬對話在真實性上的限制。問答有參考答案，但這並不表示基準測試中的每個任務都用相同的評分方法。下一個基準測試則轉向使用者與助理對話中不斷演變的偏好。
 
-[PersonaMem, credited to Jiang et al. (2025), on PDF pages 75-80](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=75) tests whether responses reflect a user's history and changing preferences. The food example from Part 1 reappears: a useful response accounts for a later allergy and preference update, rather than simply repeating the earliest preference.
+### PersonaMem：追蹤改變中的偏好
 
-The [construction on PDF page 77](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=77) builds personas and time-dependent personal histories, expands them into conversations on multiple topics, and orders the sessions into a long history. The [question example on PDF page 78](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=78) asks the system to choose an appropriate response from alternatives. Incorrect alternatives are **distractors**: plausible options that test whether the system actually uses the relevant information.
+[PDF 第 75-80 頁的 PersonaMem，出自 Jiang et al. (2025)](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=75)，測試回應是否反映使用者的歷史與改變中的偏好。第 1 部分的食物例子再次出現：有用的回應會考慮後來的過敏與偏好更新，而不只是重複最早的偏好。
 
-The [results on PDF page 79](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=79) compare GPT-4o and GPT-4o-mini with and without Mem0 or RAG across question types. Memory mechanisms help in many displayed conditions, but the gains vary and some conditions decline. The figure is not evidence that one mechanism wins for every type of preference question.
+[PDF 第 77 頁的建構方式](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=77)建立人物設定與隨時間變化的個人歷史，把它們擴寫成多個主題的對話，再把各工作階段排成一段長歷史。[PDF 第 78 頁的題目範例](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=78)要求系統從選項中挑出合適的回應。錯誤的選項稱為**干擾項（distractors）**：看似合理的選項，用來測試系統是否真的使用了相關資訊。
 
-The [properties on PDF page 80](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=80) highlight histories approaching one million tokens and checkable multiple-choice answers. Choosing among supplied responses still differs from generating and carrying out an appropriate action. That distinction motivates testing memory over agent trajectories next.
+[PDF 第 79 頁的結果](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=79)比較 GPT-4o 與 GPT-4o-mini 在各種題型上，有無 Mem0 或 RAG 的表現。記憶機制在許多所示條件下有幫助，但增幅不一，有些條件反而下降。這張圖並不能證明某一種機制在每種偏好問題上都勝出。
 
-### LongMemEval-v2: remember details from agent trajectories
+[PDF 第 80 頁的性質](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=80)強調接近一百萬 token 的歷史，以及可檢查的選擇題答案。從提供的回應中挑選，仍與產生並執行合適的動作不同。這項差別，正是接下來要在代理人軌跡上測試記憶的理由。
 
-[LongMemEval-v2, credited to Wu et al. (2026), on PDF pages 81-86](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=81) uses histories of web-agent actions and observations. It asks about facts, changing information, workflows, unexpected interface details, and cases where the history does not support the question's premise. **Premise awareness** means recognizing that a question assumes something that may not be true.
+### LongMemEval-v2：記住代理人軌跡中的細節
 
-The [construction slide on PDF page 84](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=84) describes agent rollouts from four web environments, human-curated questions, and a large collection of trajectories with only a few containing the answer. A **rollout** is a recorded run through an environment. The [recap on PDF page 94](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=94) lists tens of millions of tokens for the illustrated LongMemEval-v2 contexts, making evidence selection a central challenge.
+[PDF 第 81-86 頁的 LongMemEval-v2，出自 Wu et al. (2026)](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=81)，使用網頁代理人的動作與觀察歷史。它詢問事實、改變中的資訊、工作流程、出乎意料的介面細節，以及歷史不支持問題前提的情況。**前提察覺**（premise awareness）是指辨識出問題假定了某件可能不成立的事。
 
-There is a source-detail caveat: the [properties slide on PDF page 86](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=86) describes multiple-choice questions, but the [format chart on PDF page 83](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=83) explicitly includes multiple-choice, short-answer, and free-form answers. The narrower lesson is that recalling answers about earlier observations still differs from executing a new task, regardless of the answer format.
+[PDF 第 84 頁的建構投影片](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=84)描述了來自四個網頁環境的代理人 rollout、人工策劃的問題，以及大量軌跡，其中只有少數含有答案。**rollout** 是在環境中執行一次的紀錄。[PDF 第 94 頁的回顧](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=94)為圖示的 LongMemEval-v2 上下文列出數千萬個 token，使選取證據成為核心挑戰。
 
-The [results on PDF page 85](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=85) compare accuracy and latency. The lecture highlights strong filesystem-based results while noting that the filesystem and retrieval systems use different underlying models. A **confound** is another changing factor that could explain a result: here, model capability changes alongside the memory approach. The plot therefore does not isolate a causal advantage of files over retrieval. A cleaner comparison would hold the model and other execution settings fixed.
+來源細節有一點要注意：[PDF 第 86 頁的性質投影片](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=86)描述的是選擇題，但 [PDF 第 83 頁的題型圖](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=83)明確包含選擇題、簡答與自由作答。範圍較窄的結論是：無論作答格式為何，回憶先前觀察的答案，仍與執行新任務不同。
 
-### MemoryArena: use memory to complete tasks across sessions
+[PDF 第 85 頁的結果](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=85)比較準確率與延遲。課堂特別指出以檔案系統為基礎的做法成績很好，同時說明檔案系統與檢索系統使用不同的底層模型。**混淆因素**（confound）是另一個同時改變、可能解釋結果的因素：這裡是模型能力與記憶做法一起改變。因此，這張圖並未單獨證明檔案相對於檢索的因果優勢。更乾淨的比較應固定模型與其他執行設定。
 
-[MemoryArena, credited to He et al. (2026), on PDF pages 87-92](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=87) evaluates agents completing successive subtasks, with memory carried between sessions. The [loop on PDF page 88](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=88) connects memory updates, agent actions, and environmental feedback.
+### MemoryArena：跨工作階段用記憶完成任務
 
-![MemoryArena combines agent actions, environmental feedback, and memory updates across sessions, with relevant memory retrieved for each subtask](../resources/lecture-07/memoryarena-evaluation-loop.svg)
+[PDF 第 87-92 頁的 MemoryArena，出自 He et al. (2026)](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=87)，評估代理人完成一連串子任務的表現，記憶會在工作階段之間延續。[PDF 第 88 頁的迴圈](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=88)連接了記憶更新、代理人動作與環境回饋。
 
-*Redrawn from the evaluation-loop diagram on [PDF page 88](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=88). The slide credits [He et al., MemoryArena](https://arxiv.org/pdf/2602.16313).*
+![MemoryArena 跨工作階段結合代理人動作、環境回饋與記憶更新，並為每個子任務檢索相關記憶](../resources/lecture-07/memoryarena-evaluation-loop.svg)
 
-The [environments on PDF page 89](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=89) include bundled shopping, group travel planning, progressive web search, and formal reasoning. In the [travel example on PDF page 90](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=90), one session plans a trip for Tracy; a later traveler joins with both shared trip requirements and individual preferences. The agent must produce a plan that respects accumulated constraints, rather than only answer what Tracy previously said.
+*重繪自 [PDF 第 88 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=88)的評估迴圈圖。投影片註明出處為 [He et al., MemoryArena](https://arxiv.org/pdf/2602.16313)。*
 
-The lecture [rates the benchmark favorably against its four criteria on PDF page 92](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=92): the tasks have long histories, multiple constraints, and verifiable outcomes. The [results on PDF page 91](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=91) show substantial room for improvement, including weak results for the displayed memory-agent group. The slide also warns that a complex task's failure cannot be attributed entirely to memory: planning, tool use, and reasoning can fail even when the relevant information is available.
+[PDF 第 89 頁的環境](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=89)包括組合購物、團體旅遊規劃、漸進式網路搜尋與形式推理。在 [PDF 第 90 頁的旅遊範例](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=90)中，一個工作階段為 Tracy 規劃旅程；之後加入的旅客，既有共同的旅程需求，也有個人偏好。代理人必須提出符合累積限制的計畫，而不只是回答 Tracy 先前說過什麼。
 
-### Compare the questions each benchmark answers
+課堂在 [PDF 第 92 頁依四項標準給予這個基準測試正面評價](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=92)：任務有長歷史、多重限制，結果也可驗證。[PDF 第 91 頁的結果](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=91)顯示還有很大的改善空間，圖中的記憶代理人那一組成績也偏弱。投影片並提醒，複雜任務的失敗不能全部歸咎於記憶：就算相關資訊可用，規劃、工具使用與推理仍可能失敗。
 
-| Benchmark | Memory source | Main evaluation question | Limit to keep in view |
+### 比較各基準測試回答的問題
+
+| 基準測試 | 記憶來源 | 主要評估問題 | 需要記住的限制 |
 | --- | --- | --- | --- |
-| **LoCoMo** | Simulated conversations between personas | Can the system recall and reason over a long dialogue history? | Simulated user-user dialogue differs from an assistant's operational history |
-| **PersonaMem** | Simulated user-assistant histories with evolving preferences | Can it choose responses aligned with current preferences and their history? | Selecting a response is different from generating one and acting |
-| **LongMemEval-v2** | Web-agent trajectories | Can it recover detailed knowledge from a large action-and-observation history? | Answering about prior work does not establish new-task competence |
-| **MemoryArena** | Experience from successive task sessions | Can it use accumulated information to complete tasks under constraints? | Final failure can reflect problems beyond memory |
+| **LoCoMo** | 人物設定之間的模擬對話 | 系統能否在很長的對話歷史中回憶並推理？ | 使用者之間的模擬對話，與助理的實際運作歷史不同 |
+| **PersonaMem** | 偏好會演變的使用者與助理模擬歷史 | 能否選出符合目前偏好及其歷史的回應？ | 選擇回應，與產生回應並行動不同 |
+| **LongMemEval-v2** | 網頁代理人軌跡 | 能否從大量的動作與觀察歷史中找回詳細知識？ | 能回答先前的工作，不證明有能力執行新任務 |
+| **MemoryArena** | 連續任務工作階段的經驗 | 能否利用累積的資訊，在限制下完成任務？ | 最終失敗可能反映記憶以外的問題 |
 
-The [lecture recap on PDF page 94](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=94) presents these as useful examples with different domains and context profiles. A score from one should not be read as a universal ranking across the others.
+[PDF 第 94 頁的課堂回顧](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=94)把這些當成有用的例子，各有不同的領域與上下文特性。某一個基準測試的分數，不該被解讀成涵蓋其他基準測試的通用排名。
 
-**Classroom Q&A: Must memory be a separate system outside the agent harness?** The lecturer says memory access is part of the harness: it provides the read/write tools and controls how information reaches the model. Whether explicit external lookup is needed depends on the task and history length; some tasks can fit their information in context ([lecture video, 1:14:00](https://youtu.be/qh5tP6PBZ6U?t=4440)). An architectural memory box describes a responsibility, not a requirement for a separate service or process.
+**課堂問答：記憶一定要是代理人 harness（代理人執行框架）之外的獨立系統嗎？** 講者說，記憶存取是 harness 的一部分：harness 提供讀寫工具，並控制資訊如何到達模型。是否需要明確的外部查找，取決於任務與歷史長度；有些任務的資訊可以全部放進上下文（[課堂錄影，1:14:00](https://youtu.be/qh5tP6PBZ6U?t=4440)）。架構圖中的記憶方框描述的是一項責任，並不要求獨立的服務或行程。
 
-### Practical extension: diagnose where a memory failure occurred
+<a id="practical-extension-diagnose-where-a-memory-failure-occurred"></a>
 
-For the travel assistant, test a sequence in which a user supplies a seat preference, later changes it, and eventually resumes a booking. Check the system in stages:
+### 實務延伸：診斷記憶失敗發生在哪裡
 
-1. **Retention and maintenance:** Did it store the update and distinguish it from the earlier preference?
-2. **Retrieval and context:** Did the current preference reach the model for the booking request?
-3. **Interpretation:** Did the model use the update correctly, including any conditions on it?
-4. **Task outcome:** Did the booking proposal or action satisfy the relevant constraints?
+以旅遊助理為例，可以測試這樣一段序列：使用者提供座位偏好、後來改變偏好，最後接續訂位。分階段檢查系統：
 
-This is a proposed diagnostic example, not a benchmark from the slides. It combines their distinction between retrieving evidence and using it with their warning about attributing whole-task failures to memory. Holding the model and task settings fixed, comparing memory configurations, and recording storage, preparation, retrieval, and response costs would make the comparison more informative.
+1. **保留與維護：** 是否儲存了更新，並與先前的偏好區分開來？
+2. **檢索與上下文：** 處理訂位請求時，目前的偏好是否到達模型？
+3. **解讀：** 模型是否正確使用這項更新，包括附帶的條件？
+4. **任務結果：** 訂位提案或動作是否滿足相關限制？
 
-**What to carry forward:** Evaluate memory on realistic histories and requests, sufficient scale, meaningful difficulty, and checkable outcomes. Separate retrieval success from correct use and final task success. Read results with their model, task, answer format, and cost settings; a sophisticated memory controller is not automatically better.
+這是提議的診斷範例，不是投影片中的基準測試。它結合了投影片的兩個觀點：檢索證據與使用證據不同，以及不要把整個任務的失敗都歸咎於記憶。如果固定模型與任務設定、比較不同的記憶配置，並記錄儲存、準備、檢索與回應的成本，比較結果會更有參考價值。
 
-**Learning check:** A system retrieves the user's updated seat preference but proposes the old seat type. Is the immediate problem retrieval or use? If it proposes the right seat but fails to complete the booking because a tool errors, what would a task-success score tell you, and what additional trace would you need?
+**帶著走的重點：** 評估記憶時，要有貼近真實的歷史與請求、足夠的規模、有意義的難度，以及可檢查的結果。把檢索成功、正確使用與最終任務成功分開看。解讀結果時，要連同模型、任務、作答格式與成本設定一起考慮；精巧的記憶控制器不會自動比較好。
 
-## Part 5: Challenges and open problems (PDF pages 95-100)
+**學習檢核：** 系統檢索到使用者更新後的座位偏好，卻提出舊的座位類型。當下的問題是檢索還是使用？如果它提出了正確座位，卻因工具出錯而沒能完成訂位，任務成功分數會告訴你什麼？你還需要哪些額外的執行紀錄？
 
-Reusable reference: [appropriate use of personal memory](../concepts/appropriate-use-of-personal-memory.md).
+<a id="part-5-challenges-and-open-problems-pdf-pages-95-100"></a>
 
-### Choosing what to remember and what to forget
+## 第 5 部分：挑戰與未解問題（PDF 第 95-100 頁）
 
-The [closing overview on PDF page 96](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=96) identifies three unresolved challenges: retention and forgetting, trust and privacy, and appropriate use. Each concerns a decision that a storage mechanism alone cannot settle.
+可重複查閱的參考頁：[個人記憶的適當使用](../concepts/appropriate-use-of-personal-memory.md)。
 
-The [retention slide on PDF page 97](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=97) starts from a difficulty: **future relevance is unknown when a memory is created**. Keeping everything increases retrieval, context, and maintenance costs. Forgetting can instead remove useful evidence or an unresolved commitment, meaning something the agent still needs to do or follow up on.
+<a id="choosing-what-to-remember-and-what-to-forget"></a>
 
-The slide's scheduling example illustrates why extraction also requires interpretation. A user selects a Thursday meeting after joking about early meetings and pastries, then specifies a thirty-minute duration and its purpose. The concrete meeting arrangement is different from the humorous wording around it. Treating every phrase as an enduring preference would lose that distinction.
+### 選擇記住什麼、忘記什麼
 
-**Is storing everything the safest way to avoid forgetting?** It preserves more material, but the lecture explicitly identifies costs of retention. It also leaves the later selection problem: a large store still needs a way to find relevant evidence and avoid treating irrelevant or ambiguous material as a current fact. Conversely, a compact memory that drops a commitment can make continuing a task impossible. The slide frames this as a tradeoff, not a solved rule for what every agent should retain.
+[PDF 第 96 頁的結尾總覽](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=96)指出三項尚未解決的挑戰：保留與遺忘、信任與隱私，以及適當使用。每一項都牽涉到光靠儲存機制無法決定的事。
 
-### Trust: stored procedures can be poisoned
+[PDF 第 97 頁談保留的投影片](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=97)從一項困難開始：**建立記憶時，並不知道它未來是否相關**。全部保留會增加檢索、上下文與維護成本。遺忘則可能移除有用的證據，或一項尚未了結的承諾，也就是代理人仍需要做或追蹤的事。
 
-The [example on PDF page 98](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=98), credited to Chen et al. (2024), shows that procedural memory can become an attack route. **Memory poisoning** means placing malicious material into a memory or knowledge store so later retrieval influences the agent's behavior. In the illustrated framework, malicious demonstrations are retrieved for a triggered request and can steer the agent toward an adversarial action.
+投影片的排程例子說明了為何萃取也需要詮釋。使用者先拿早上的會議與糕點開玩笑，接著選了星期四開會，然後指定三十分鐘的長度與會議目的。具體的會議安排，與周圍的玩笑話是不同的東西。如果把每句話都當成長期偏好，就會失去這項區別。
 
-This connects back to the advantage of procedural reuse: retrieved examples can influence how the agent acts. A demonstration's presence in a store does not establish that it is a trustworthy procedure. The slide demonstrates a possible failure mechanism, not that every memory system is equally vulnerable or that a specific defense eliminates it.
+**全部存下來，是避免遺忘最安全的方法嗎？** 這樣會保留更多材料，但課堂明確指出保留有其成本。選擇的難題也只是延後：龐大的儲存區仍需要方法找出相關證據，並避免把無關或含糊的材料當成現況事實。反過來說，丟掉某項承諾的精簡記憶，可能讓任務無法繼續。投影片把這件事描述為取捨，而不是已有定論、規定每個代理人該保留什麼的規則。
 
-### Privacy and user control: knowing is different from disclosing
+### 信任：儲存的程序可能遭到下毒
 
-The [privacy example on PDF page 99](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=99), credited to Shao et al. (2025), concerns an agent sending a work summary to a manager while having access to private information about the user's job search. The risk is that information available to the assistant may be inappropriate for that recipient or purpose.
+[PDF 第 98 頁的範例](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=98)出自 Chen et al. (2024)，說明程序性記憶可能成為攻擊途徑。**記憶下毒**（memory poisoning）是指把惡意材料放進記憶或知識儲存區，讓之後的檢索影響代理人的行為。在圖示的框架中，帶有觸發條件的請求會檢索到惡意示範，可能把代理人導向攻擊者想要的動作。
 
-This is not necessarily a false-memory problem. The information can be accurate, relevant to some private discussion, and still unsuitable for a work email. Adding memory extends the information the agent may draw on; it does not establish where that information may be shared. The slide warns that agents may not fully understand what users intend to keep private.
+這與重用程序的好處互為表裡：檢索到的範例會影響代理人如何行動。示範存在於儲存區中，並不代表它是可信任的程序。投影片展示的是一種可能的失敗機制，並未顯示每個記憶系統都同樣脆弱，也未顯示某種特定防禦可以消除它。
 
-**Practical extension:** For a work-summary assistant, distinguish what it can retain, what it may use to reason, and what it may disclose to the recipient. Useful controls could let the user inspect and correct memories, specify sensitive information, and review an outgoing summary. Stored material should not grant itself authority to send data or change the user's instructions. These are design considerations motivated by the lecture's risks, not defenses demonstrated as sufficient by these slides.
+<a id="privacy-and-user-control-knowing-is-different-from-disclosing"></a>
 
-The paper behind the example on PDF page 99 is covered in the [Lecture 1 companion on PrivacyLens](01e-privacylens.md).
+### 隱私與使用者控制：知道不等於可以揭露
 
-### Appropriate use: a true memory can still be irrelevant
+[PDF 第 99 頁的隱私範例](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=99)出自 Shao et al. (2025)，談的是代理人要寄工作摘要給主管，同時又能存取使用者正在找工作的私人資訊。風險在於，助理可取得的資訊，對該收件者或該目的來說可能並不適當。
 
-The [over-personalization example on PDF page 100](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=100), credited to Hu et al. (2026), shows a response to a question about young voters that unnecessarily incorporates personal memories about healthy habits and the user's children. **Over-personalization** means tailoring a response with personal information beyond what the current request calls for.
+這不一定是記憶錯誤的問題。資訊可能正確，也與某些私下討論相關，卻仍不適合放進工作郵件。增加記憶，會擴大代理人可能引用的資訊範圍，但並未說明那些資訊可以在哪裡分享。投影片提醒，代理人可能無法完全了解使用者想保密什麼。
 
-The model need not invent anything for this to go wrong. A retrieved fact may be true but irrelevant, distracting, or unwanted in the current interaction. The lecture distinguishes two possible directions: improve retrieval so unhelpful memories are not supplied, or improve the model's ability to ignore unimportant context. It says neither is fully solved and notes that users differ in how much personalization they want.
+**實務延伸：** 以工作摘要助理來說，請區分它可以保留什麼、可以用什麼來推理，以及可以向收件者揭露什麼。有用的控制方式，可以讓使用者檢視與更正記憶、指定敏感資訊，並審閱即將寄出的摘要。儲存的材料不該自行賦予自己寄送資料或更改使用者指示的權限。這些是由課堂所述風險引出的設計考量，不是這些投影片證明已經足夠的防禦。
 
-This sharpens the evaluation lesson from Part 4. We need more than a check that the correct fact was stored or retrieved; we also need to check whether using it was appropriate. Sometimes the right decision is to leave a memory unused.
+PDF 第 99 頁範例背後的論文，在[第 1 講談 PrivacyLens 的延伸閱讀](01e-privacylens.md)中有介紹。
 
-### Three questions before reusing a memory
+### 適當使用：真實的記憶也可能不相關
 
-| Challenge | Question for the current task |
+[PDF 第 100 頁的過度個人化範例](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=100)出自 Hu et al. (2026)，呈現一則回答年輕選民問題的回應，卻不必要地加入關於健康習慣與使用者子女的個人記憶。**過度個人化**（over-personalization）是指用個人資訊調整回應，超出了當前請求的需要。
+
+模型不必捏造任何內容，也可能出這種錯。檢索到的事實可能是真的，但在當前互動中並不相關、使人分心，或不受歡迎。課堂區分了兩個可能的方向：改善檢索，不要提供沒幫助的記憶；或改善模型忽略不重要上下文的能力。課堂表示兩者都還沒有完全解決，並指出每位使用者想要的個人化程度不同。
+
+這讓第 4 部分的評估重點更清楚。我們不能只檢查正確的事實是否已儲存或檢索，還要檢查使用它是否適當。有時候，正確的決定就是不使用某則記憶。
+
+### 重用記憶前的三個問題
+
+| 挑戰 | 對當前任務要問的問題 |
 | --- | --- |
-| **Retention and forgetting** | What evidence or commitment must survive, and what would be costly or misleading to retain? |
-| **Trust, privacy, and control** | Is the memory trustworthy, and is this use or disclosure appropriate for this recipient and purpose? |
-| **Appropriate use** | Does the memory help answer this request, or is it unnecessary personalization? |
+| **保留與遺忘** | 哪些證據或承諾必須留下來？保留哪些內容會代價高昂或造成誤導？ |
+| **信任、隱私與控制** | 這則記憶可信嗎？對這位收件者與這個目的來說，這樣使用或揭露適當嗎？ |
+| **適當使用** | 這則記憶有助於回答這個請求，還是不必要的個人化？ |
 
-**What to carry forward:** Useful memory requires choices about retention, trust, disclosure, and relevance. A fact being stored, true, or retrievable does not establish that it should shape every response or be shared with another person.
+**帶著走的重點：** 有用的記憶需要在保留、信任、揭露與相關性上做選擇。某項事實已儲存、為真或可檢索，並不代表它應該影響每次回應，或應該分享給另一個人。
 
-**Learning check:** An assistant remembers that a user is privately exploring new jobs and is asked to send a weekly work update to their manager. Why could retrieving an accurate memory still produce a bad outcome? Separately, if the user jokes about disliking early meetings, what should the assistant distinguish before recording a lasting scheduling preference?
+**學習檢核：** 助理記得使用者正在私下探索新工作，並收到請求，要把每週工作近況寄給主管。為什麼檢索到正確的記憶，仍可能造成不好的結果？另外，如果使用者開玩笑說不喜歡早上的會議，助理在記錄長期排程偏好之前，應該區分什麼？
 
-### Connect the five parts
+### 串起五個部分
 
-The [lecture summary on PDF pages 101-102](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=101) returns to the same sequence. Memory supports personalization, learning from experience, and continuity. Its content can be episodic, semantic, or procedural, while working memory supplies the current decision. Architectures decide what to retain, when to access it, and how to organize and maintain it. Evaluation tests whether those mechanisms improve realistic outcomes; the closing challenges ask whether the agent remembers and uses information appropriately. [PDF page 103](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=103) points ahead to multi-agent systems.
+[PDF 第 101-102 頁的課堂總結](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=101)回到同樣的順序。記憶支撐個人化、從經驗中學習與連貫性。它的內容可以是情節、語意或程序性的，工作記憶則供應當前的決策。架構決定要保留什麼、何時存取，以及如何組織與維護。評估測試這些機制是否改善貼近真實的結果；最後的挑戰則問代理人是否適當地記住並使用資訊。[PDF 第 103 頁](https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=103)預告接下來的多代理人系統。
 
-## Practice connections
+## 實務連結
 
-**Practical extension:** The cases examine particular memory systems; neither establishes general memory accuracy or downstream task success.
+**實務延伸：** 這些案例探討的是特定的記憶系統；兩者都沒有證明一般性的記憶準確度或下游任務成功。
 
-| Course idea | Case and evidence | Question to carry into your own system |
+| 課程概念 | 案例與證據 | 帶進你自己系統的問題 |
 | --- | --- | --- |
-| Storage is separate from retrieval and use. | [A personal agent OS's memory](../field-notes/personal-agent-os-memory.md): a firsthand audit found a mistaken auto-loading assumption and explains what recorded reads can and cannot show. | What observation would establish that a stored fact reached the current model call? |
-| Maintenance does not automatically retire prose whose sources changed. | [Shared compiled wiki](../field-notes/shared-compiled-wiki-citation-recheck.md): a pinned-code study shows stale pages remaining readable after a replacement fails a lexical citation gate. | How should a reader handle an old claim whose source changed, even if its prose still looks authoritative? |
+| 儲存與檢索、使用是分開的。 | [個人代理人作業系統的記憶](../field-notes/personal-agent-os-memory.md)：一次第一手稽核發現自動載入的假設有誤，並說明記錄下來的讀取能證明什麼、不能證明什麼。 | 什麼樣的觀察，才能證明某項已儲存的事實到達了這次模型呼叫？ |
+| 維護不會自動淘汰來源已改變的文字。 | [共用的編譯式 wiki](../field-notes/shared-compiled-wiki-citation-recheck.md)：一項固定程式碼版本的研究顯示，替換內容未通過詞彙引用關卡後，過時的頁面仍可讀取。 | 如果舊主張的來源已改變，但文字看起來仍很權威，讀者該如何處理？ |
 
-Continue with [Context and memory](../STUDY_GUIDE.md#context-and-memory).
+接著閱讀[上下文與記憶](../STUDY_GUIDE.md#context-and-memory)。
 
 [lecture-slides]: https://web.stanford.edu/class/cs329z/slides/lecture07.pdf

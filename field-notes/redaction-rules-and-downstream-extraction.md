@@ -1,54 +1,58 @@
-# Investigating a required address masked by a two-path pipeline
+# 調查遭雙路徑管線遮蔽的必填地址
 
-**Contributor:** [@ericweichun](https://github.com/ericweichun)
+**貢獻者：** [@ericweichun](https://github.com/ericweichun)
 
-**Source type:** Personal experience reviewing a document pipeline; proposed diagnostic example.
+**來源類型：** 審查文件管線的個人經驗；提議的診斷範例。
 
-**Evidence basis:** Private sample reviews and engineering discussions. I spotted over-redaction, checked requirements, and requested retesting. Engineers investigated the detection paths and reported partial improvement. The failure table is a synthetic illustration, not recovered system traces. AI-assisted drafting.
+**證據依據：** 私下的樣本審查與工程討論。我發現了過度遮蔽、確認需求，並要求重新測試。工程師調查了偵測路徑，回報有部分改善。失敗表格是合成的示意，不是還原的系統執行紀錄。草稿有 AI 協助。
 
-**Course connections:** [Evaluating tool use](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/concepts/evaluating-tool-use.md); [Feedback-grounded revision](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/concepts/feedback-grounded-revision.md); [Lecture 13: Evaluation fundamentals](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/lectures/13-evaluation-fundamentals-and-benchmark-design.md).
+**課程連結：** [評估工具使用](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/concepts/evaluating-tool-use.md)；[以回饋為依據的修訂](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/concepts/feedback-grounded-revision.md)；[第 13 講：評估基礎](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/lectures/13-evaluation-fundamentals-and-benchmark-design.md)。
 
-## Case and context
+## 案例與背景
 
-I found required institutional addresses partly hidden in documents processed by our redaction pipeline. The workflow's policy allowed those addresses to remain available for extraction, while private addresses had to be masked.
+我發現，經過我們遮蔽管線處理的文件中，必填的機構地址有一部分遭到隱藏。這套工作流程的政策允許保留這些地址供擷取使用，私人地址則必須遮罩。
 
-The extraction schema still required the institutional address. I asked the team to check other required fields too, then rebuild and retest before delivery.
+擷取用的 schema 仍然要求機構地址。我請團隊也檢查其他必填欄位，再重新建置並測試，之後才交付。
 
-## Approach and evidence
+<a id="approach-and-evidence"></a>
 
-An engineer explained that the system detected sensitive content through two routes: OCR text and document images. Mask placement also depended on OCR text and bounding boxes.
+## 做法與證據
 
-During prompt inspection, the engineer suspected that the text route lacked the instruction excluding the permitted institutional addresses from redaction. An exclusion seen in one prompt did not explain the masks we were reviewing. Both routes needed checking. The missing instruction remained a possible cause.
+一位工程師說明，系統透過兩條路徑偵測敏感內容：OCR 文字與文件影像。遮罩的位置也取決於 OCR 文字與邊界框。
 
-In a later discussion, the engineer reported that some addresses were visible after a fix on the small sample set I had supplied. Other pages with the same structure still had partial masking. We also saw neighboring institutional information obscured, while masking of amounts remained a separate unresolved problem. The full pipeline had not yet been rerun.
+在檢視提示詞時，工程師懷疑文字路徑缺少一項指示，也就是把允許保留的機構地址排除在遮蔽之外。單是在其中一個提示詞看到排除規則，並不能解釋我們審查時看到的遮罩。兩條路徑都需要檢查。缺少指示仍然只是可能的原因。
 
-That follow-up gave us more specific regression cases: a page where the address had become readable, a similarly structured page where it had not, and fields beyond the address that still needed inspection.
+在後來的討論中，工程師回報，在我提供的少量樣本上，修正之後有些地址看得到了。其他結構相同的頁面，仍然有部分遮罩。我們還看到相鄰的機構資訊遭到遮蓋，而金額遭遮罩則是另一個尚未解決的問題。當時還沒有重新執行完整的管線。
 
-## Lessons and trade-offs
+這次後續追蹤給了我們更具體的迴歸案例：一個地址變得可讀的頁面、一個結構類似卻沒有改善的頁面，以及地址以外仍需檢視的欄位。
 
-The detector's choice and the area actually covered by a mask need separate evidence. A synthetic document with a private address beside a permitted institutional address illustrates two different failures:
+## 經驗與取捨
 
-| Illustrative failure | Evidence that would distinguish it | Where to investigate |
+偵測器選了什麼，與遮罩實際蓋住的範圍，需要分開的證據。以一份合成文件為例，其中私人地址就在允許保留的機構地址旁邊，可以說明兩種不同的失敗：
+
+| 示意的失敗 | 能加以區分的證據 | 該調查哪裡 |
 | --- | --- | --- |
-| The text detector selects the permitted institutional address for masking | The address appears in that route's selected spans | Its classification instructions and exclusions |
-| The selections used for masking contain only the private address, but the rendered mask covers the permitted address too | Both routes' outputs and the selections actually used by the masker exclude the permitted address | Text-to-box matching and mask rendering |
+| 文字偵測器把允許保留的機構地址選為要遮罩的內容 | 該地址出現在這條路徑選取的文字範圍中 | 該路徑的分類指示與排除規則 |
+| 用於遮罩的選取內容只包含私人地址，但實際呈現的遮罩也蓋住了允許保留的地址 | 兩條路徑的輸出，以及遮罩器實際使用的選取內容，都不包含允許保留的地址 | 文字與邊界框的比對，以及遮罩的呈現 |
 
-These are synthetic diagnostic examples. With correct selections and a misplaced mask, changing the prompt alone would leave mask placement untested.
+這些是合成的診斷範例。如果選取正確、但遮罩位置錯了，只改提示詞，遮罩位置就仍然沒有測試到。
 
-For the next review, I would retain each detector's selected text alongside the rendered masks, then check the fields required by the extraction schema. The failed pages with similar layouts belong in that review alongside the pages that improved.
+下次審查時，我會把每個偵測器選取的文字與實際呈現的遮罩一起保留下來，再檢查擷取 schema 要求的欄位。版面類似但失敗的頁面，應該和已改善的頁面一起納入審查。
 
-A fix also needs to preserve masking of private content. Making the required address readable is only one acceptance condition. I would compare redaction versions while keeping the documents, extraction configuration, and reference answers fixed. Any unredacted baseline would need an environment authorized to process it.
+修正之後，也必須繼續遮罩私人內容。讓必填地址可讀，只是其中一項驗收條件。我會固定文件、擷取設定與參考答案，再比較不同的遮蔽版本。任何未經遮蔽的基準線，都需要在獲准處理它的環境中執行。
 
-## Course connections
+<a id="course-connections"></a>
 
-[Evaluating tool use](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/concepts/evaluating-tool-use.md) separates call, trace, and outcome evidence. I borrow that distinction here: a detector response helps explain a decision, while the rendered document shows what was actually hidden. Required-field extraction needs its own outcome check.
+## 課程連結
 
-[Feedback-grounded revision](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/concepts/feedback-grounded-revision.md) asks for evidence that can guide a correction. The similarly structured page that still failed is more useful feedback than an assurance that the prompt was updated.
+[評估工具使用](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/concepts/evaluating-tool-use.md)把呼叫、執行紀錄與結果的證據分開。我在這裡借用這個區分：偵測器的回應有助於解釋決策，實際呈現的文件則顯示真正隱藏了什麼。必填欄位的擷取，也需要自己的結果檢查。
 
-[Lecture 13](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/lectures/13-evaluation-fundamentals-and-benchmark-design.md) asks what constitutes success under a stated task and protocol. Here the task includes both hiding private content and preserving permitted content needed downstream. These are my applications of the course notes.
+[以回饋為依據的修訂](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/concepts/feedback-grounded-revision.md)要求能引導修正的證據。比起「提示詞已經更新」的保證，結構類似卻仍然失敗的頁面，是更有用的回饋。
 
-## Limits and open questions
+[第 13 講](https://github.com/bohr109/cs329z-learning-notes/blob/7a535b2b27c785489ca1d3c45e6ff6f5baaece08/lectures/13-evaluation-fundamentals-and-benchmark-design.md)問的是，在所述的任務與協定下，什麼才算成功。這裡的任務同時包括隱藏私人內容，以及保留下游所需、允許保留的內容。這些是我對課程筆記的應用。
 
-The private records support observed over-redaction and partial sample-level improvement. They do not establish one root cause or a measured recovery in extraction accuracy.
+## 限制與未解問題
 
-The proposed comparison has not been completed in these records. It still needs to determine whether the policy is applied in both detection routes and whether mask rendering preserves the required fields.
+這些未公開的紀錄，足以支持「觀察到過度遮蔽」與「樣本層級的部分改善」。它們無法確立單一根本原因，也無法確立擷取準確率有經過測量的回升。
+
+在這些紀錄中，提議的比較尚未完成。它還需要確定兩條偵測路徑是否都套用了政策，以及遮罩的呈現是否保留了必填欄位。

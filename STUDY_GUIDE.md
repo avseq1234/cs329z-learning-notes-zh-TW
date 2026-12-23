@@ -1,288 +1,330 @@
-# Study guide
+# 學習指南
 
-This guide suggests what to read next. There are two ways in:
+這份指南建議你接下來讀什麼。有兩種切入方式：
 
-- **[Learn a topic in order](#learn-a-topic-in-order).** Three short reading routes build one idea at a time, starting from the basics.
-- **[Answer a specific question](#answer-a-specific-question).** Ten paths start from a problem you might hit while building an agent, then compare real cases.
+- **[依序學習一個主題](#learn-a-topic-in-order)。** 三條簡短的閱讀路線從基礎開始，每次建立一個概念。
+- **[回答特定問題](#answer-a-specific-question)。** 十條路徑從打造代理人時可能遇到的問題出發，再比較真實案例。
 
-Read one step at a time, skip what you already know, and come back when you find a gap. The times in the tables are rough estimates of reading plus the questions, for planning only. There is no timetable.
+一次讀一個步驟，已經懂的可以跳過，發現不足再回來。表格中的時間是閱讀加上回答問題的粗略估計，只供規劃參考，沒有固定時程。
 
-The wiki's editors chose these sequences; they are not the course's official order. Field notes are contributors' own experience, and each says what it shows and what it does not. For every lecture guide in course order, use the [index](INDEX.md#lectures). To study with an AI assistant, use the [AI study guide](LEARN_WITH_AGENT.md).
+這些順序由本 wiki 的編輯挑選，不是課程的官方順序。實務筆記是貢獻者自己的經驗，每篇都會說明它顯示了什麼、沒有顯示什麼。如果要依課程順序找每一講的導讀，請使用[索引](INDEX.md#lectures)。如果要搭配 AI 助理學習，請使用 [AI 學習指南](LEARN_WITH_AGENT.md)。
 
-## Learn a topic in order
+<a id="learn-a-topic-in-order"></a>
 
-| Goal | Route | Time |
+## 依序學習一個主題
+
+| 目標 | 路線 | 時間 |
 | --- | --- | --- |
-| See how models, loops, tools, and control flow fit together | [Understand how agents work](#understand-how-agents-work) | about 1.5 hours |
-| Check outcomes, recover from failures, and limit what an agent can do | [Make an agent more reliable](#make-an-agent-more-reliable) | about 1 hour |
-| See how retrieval, context, and memory decide what an agent knows | [Manage what an agent knows](#manage-what-an-agent-knows) | about 2 hours |
+| 了解模型、迴圈、工具與控制流如何組合在一起 | [理解代理人如何運作](#understand-how-agents-work) | 約 1.5 小時 |
+| 檢查結果、從失敗中恢復，並限制代理人能做的事 | [讓代理人更可靠](#make-an-agent-more-reliable) | 約 1 小時 |
+| 了解檢索、上下文與記憶如何決定代理人知道什麼 | [管理代理人知道的內容](#manage-what-an-agent-knows) | 約 2 小時 |
 
-### Understand how agents work
+<a id="understand-how-agents-work"></a>
 
-**Start here if:** you want the basics before choosing a framework. Knowing what an API is helps. You don't need to have built an agent.
+### 理解代理人如何運作
 
-![Suggested reading order: model basics, agent loop, tool calls, and control flow.](resources/learning-roadmap-foundations.svg)
+**適合從這裡開始的情況：** 你想在選擇框架之前先了解基礎。知道什麼是 API 會有幫助，不需要打造過代理人。
 
-1. **Start with the model.** Read [Lecture 2: What are language models?](lectures/02-llms-for-builders.md#part-1-what-are-language-models-slides-6-23) The model gives a probability for every possible next token. What else is needed to pick one and generate text? Do that part's learning checks before moving on. The architecture and training sections can wait.
-2. **Trace one loop.** Read [Lecture 1: The agent loop](lectures/01-introduction-to-agentic-systems.md#the-agent-loop-and-its-components) and [ReAct compared with CoT](lectures/01-introduction-to-agentic-systems.md#react-compared-with-chain-of-thought). What new observation could change the next action? To watch a real loop, run [your first agent loop](examples/first-agent/README.md). The [scripted illustration](examples/react-trace/README.md) shows the same steps without a model.
-3. **Find where a call runs.** Read [Lecture 4: What happens in a tool call?](lectures/04-tool-use.md#what-happens-in-a-tool-call) and [tool interfaces and execution boundaries](concepts/tool-interfaces-and-execution-boundaries.md). The model proposes a call. Who runs it, and who can refuse it?
-4. **Find who decides.** Read [Lecture 5: Where does control flow live?](lectures/05-frameworks-and-orchestration.md#where-does-control-flow-live) and [workflows versus agents](concepts/workflows-vs-agents.md). Then read [choosing a fixed workflow in production customer service](field-notes/choosing-fixed-workflow-over-plan-first-agent.md). The contributor first deployed a ReAct agent and later replaced it with a fixed workflow; a plan-first design was considered but never built. Prompts and context changed at the same time, so the results don't show the effect of control flow alone.
+![建議閱讀順序：模型基礎、代理人迴圈、工具呼叫與控制流。](resources/learning-roadmap-foundations.svg)
 
-**You should be able to:** trace one loop, tell proposing a call apart from running it, and say whether code or the model makes each decision. A framework's name doesn't tell you who decides.
+1. **從模型開始。** 閱讀[第 2 講：什麼是語言模型？](lectures/02-llms-for-builders.md#part-1-what-are-language-models-slides-6-23)模型會為每個可能的下一個 token 給出機率。還需要什麼，才能從中選出一個並產生文字？先做完該部分的學習檢核再往下走。架構與訓練的章節可以晚點再讀。
+2. **追蹤一次迴圈。** 閱讀[第 1 講：代理人迴圈](lectures/01-introduction-to-agentic-systems.md#the-agent-loop-and-its-components)與 [ReAct 和 CoT 的比較](lectures/01-introduction-to-agentic-systems.md#react-compared-with-chain-of-thought)。什麼樣的新觀察可能改變下一個動作？想觀察真正的迴圈，請執行[你的第一個代理人迴圈](examples/first-agent/README.md)。[腳本化示範](examples/react-trace/README.md)則在不使用模型的情況下展示同樣的步驟。
+3. **找出呼叫在哪裡執行。** 閱讀[第 4 講：工具呼叫時發生了什麼？](lectures/04-tool-use.md#what-happens-in-a-tool-call)與[工具介面與執行邊界](concepts/tool-interfaces-and-execution-boundaries.md)。模型提議一個呼叫。由誰執行，又有誰可以拒絕？
+4. **找出由誰決定。** 閱讀[第 5 講：控制流在哪裡？](lectures/05-frameworks-and-orchestration.md#where-does-control-flow-live)與[工作流程與代理人](concepts/workflows-vs-agents.md)。接著閱讀[在正式環境的客服中選擇固定工作流程](field-notes/choosing-fixed-workflow-over-plan-first-agent.md)。貢獻者先部署了 ReAct 代理人，後來改用固定工作流程；也曾考慮先規劃再執行的設計，但從未實作。提示詞與上下文同時也有變動，因此結果無法單獨顯示控制流的影響。
 
-**Next:** for a practical comparison, try [Workflow or model decision](#workflow-or-model-decision). To see what can go wrong, continue with the reliability route.
+**你應該能夠：** 追蹤一次迴圈、區分「提議呼叫」與「執行呼叫」，並說出每個決策是由程式碼還是模型做出。框架的名稱不會告訴你由誰決定。
 
-### Make an agent more reliable
+**下一步：** 想做實務比較，請試試[由工作流程還是模型決定](#workflow-or-model-decision)。想了解可能出什麼錯，請接著走可靠性路線。
 
-**Start here if:** you can already trace an agent's loop of model calls and tool calls. If not, begin with [the first route](#understand-how-agents-work). An imagined workflow is enough for the exercises.
+<a id="make-an-agent-more-reliable"></a>
 
-![Suggested reading order: outcome checks, artifact evidence, recovery, execution policy, and oversight.](resources/learning-roadmap-reliability.svg)
+### 讓代理人更可靠
 
-1. **Define success apart from the agent's report.** Read [Lecture 13: Task formulation](lectures/13-evaluation-fundamentals-and-benchmark-design.md#task-formulation-request-environment-and-verification) and [grader design and evidence](concepts/grader-design-and-evidence.md). For each requirement, which file, state, or other result would show that it was met?
-2. **Look at a success signal that missed.** Read [video artifact validation](field-notes/agent-video-artifact-validation.md). What did the plan say, what was saved, and what played back? This is one person's incident, not a measure of how often this goes wrong.
-3. **Recover without repeating side effects.** Read [Lecture 5: Retries and waits](lectures/05-frameworks-and-orchestration.md#retries-and-waits-solve-different-failures) and [durable execution and retries](concepts/durable-execution-and-retries.md). How would you tell an operation that failed from one that finished but whose response was lost?
-4. **Limit what the agent can do and share.** Read [Lecture 17: Threat modeling](lectures/17-safety-and-risks.md#threat-modeling-four-questions-before-choosing-an-evaluation) and [control-flow and data-flow defenses](concepts/control-flow-and-data-flow-defenses.md). Compare them with [least privilege for a coding agent](field-notes/least-privilege-for-a-coding-agent.md): what did instructions, command-pattern checks, and removing credentials each limit? Its incidents were accidents, so they don't show how the setup would hold up against a deliberate attack.
-5. **Connect detection to action.** Read [runtime monitoring and oversight](concepts/runtime-monitoring-and-oversight.md). If a detector or a person flags a problem, can the system stop before the action happens? What should happen when the evidence needed to decide is missing?
+**適合從這裡開始的情況：** 你已經能追蹤代理人由模型呼叫與工具呼叫構成的迴圈。如果還不行，請從[第一條路線](#understand-how-agents-work)開始。做練習時，想像中的工作流程就夠用了。
 
-**You should be able to:** explain what outcome checks, recovery rules, and permission checks each show, what they miss, and which part of the system stops or pauses an action. Finishing this route doesn't mean an agent is ready for production.
+![建議閱讀順序：結果檢查、產物證據、恢復、執行政策與監督。](resources/learning-roadmap-reliability.svg)
 
-**Next:** pick [Successful calls and wrong outcomes](#successful-calls-and-wrong-outcomes), [Tool failure and recovery](#tool-failure-and-recovery), or [Approval before execution](#approval-before-execution), depending on the gap you found.
+1. **不依賴代理人的回報來定義成功。** 閱讀[第 13 講：任務制定](lectures/13-evaluation-fundamentals-and-benchmark-design.md#task-formulation-request-environment-and-verification)與[評分器設計與證據](concepts/grader-design-and-evidence.md)。對每項需求來說，哪個檔案、狀態或其他結果能證明它已經達成？
+2. **檢視一個失準的成功訊號。** 閱讀[影片產物驗證](field-notes/agent-video-artifact-validation.md)。計畫寫了什麼、存下了什麼、播放出來的又是什麼？這是一個人遇到的事件，並未衡量這種問題有多常發生。
+3. **恢復時不要重複產生副作用。** 閱讀[第 5 講：重試與等待](lectures/05-frameworks-and-orchestration.md#retries-and-waits-solve-different-failures)與[持久化執行與重試](concepts/durable-execution-and-retries.md)。你要如何區分「操作失敗」與「操作已完成但回應遺失」？
+4. **限制代理人能做與能分享的內容。** 閱讀[第 17 講：威脅建模](lectures/17-safety-and-risks.md#threat-modeling-four-questions-before-choosing-an-evaluation)與[控制流與資料流防禦](concepts/control-flow-and-data-flow-defenses.md)。再與[程式開發代理人的最小權限](field-notes/least-privilege-for-a-coding-agent.md)比較：指示、命令模式檢查與移除憑證，各自限制了什麼？筆記中的事件都是意外，因此無法顯示這套設定能否抵擋蓄意攻擊。
+5. **把偵測與行動連結起來。** 閱讀[執行階段監控與監督](concepts/runtime-monitoring-and-oversight.md)。如果偵測器或人員標記出問題，系統能不能在動作發生之前停下來？缺少決策所需的證據時，應該怎麼辦？
 
-### Manage what an agent knows
+**你應該能夠：** 說明結果檢查、恢復規則與權限檢查各自能顯示什麼、漏掉什麼，以及系統的哪個部分負責停止或暫停動作。完成這條路線，並不代表代理人已經可以上線到正式環境。
 
-**Start here if:** you can tell what is in the model's current input from what lives in external tools and storage. For the loop itself, begin with [the first route](#understand-how-agents-work).
+**下一步：** 依照你發現的缺口，選擇[呼叫成功但結果錯誤](#successful-calls-and-wrong-outcomes)、[工具失敗與恢復](#tool-failure-and-recovery)或[執行前核准](#approval-before-execution)。
 
-![Suggested reading order: retrieval, context selection, memory loading, loading evidence, and appropriate use.](resources/learning-roadmap-information.svg)
+<a id="manage-what-an-agent-knows"></a>
 
-1. **Separate finding evidence from using it.** Read [Lecture 3: Why RAG and how the pipeline works](lectures/03-rag-and-agents.md#part-1-why-rag-and-how-the-pipeline-works-slides-9-22) with [retrieval evaluation and grounding](concepts/retrieval-evaluation-and-grounding.md). Focus on the pipeline overview and on diagnosing failures: did the source exist, was it retrieved, and did it support the answer? The training math can wait until you need it.
-2. **Check what reaches the next model call.** Read [Lecture 6: Context management](lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75) and [context engineering](concepts/context-engineering.md). Which instructions and evidence must survive when context is trimmed or summarized? Fewer tokens don't by themselves make better context.
-3. **Tell storage apart from usable memory.** Read [Lecture 7: Why agents need memory](lectures/07-agent-memory-architectures.md#part-1-why-agents-need-memory-pdf-pages-8-13) and [stored history and model context](concepts/stored-history-and-model-context.md). What has to happen for a stored fact to appear in a later prompt?
-4. **Follow one real investigation.** Read [a personal agent OS's memory](field-notes/personal-agent-os-memory.md). What evidence supported the author's conclusion about what was loaded, and why did the file-read counts need correcting? This is one setup, not a measure of all memory systems.
-5. **Ask whether information should be used.** Read [appropriate use of personal memory](concepts/appropriate-use-of-personal-memory.md). A remembered fact can be out of date, guessed, irrelevant, or private, even when it reaches the model.
+### 管理代理人知道的內容
 
-**You should be able to:** tell apart a missing source, a failed retrieval, missing context, and a conclusion the evidence doesn't support, and say what evidence would show which one happened.
+**適合從這裡開始的情況：** 你能分辨哪些內容在模型目前的輸入中，哪些存放在外部工具與儲存空間。想了解迴圈本身，請從[第一條路線](#understand-how-agents-work)開始。
 
-**Next:** pick [Diagnosing missing evidence](#diagnosing-missing-evidence), [Selective context](#selective-context), or [Context and memory](#context-and-memory). For a source-code study of retrieval, the [RAGFlow field note](field-notes/ragflow-hybrid-retrieval.md) traces filtering and ranking; it does not measure quality in a deployment.
+![建議閱讀順序：檢索、上下文選擇、記憶載入、載入證據與適當使用。](resources/learning-roadmap-information.svg)
 
-## Answer a specific question
+1. **把找到證據與使用證據分開。** 閱讀[第 3 講：為什麼需要 RAG，以及管線如何運作](lectures/03-rag-and-agents.md#part-1-why-rag-and-how-the-pipeline-works-slides-9-22)，搭配[檢索評估與答案依據](concepts/retrieval-evaluation-and-grounding.md)。把重點放在管線概覽與失敗診斷：來源是否存在、是否被檢索到、是否支持答案？訓練的數學可以等需要時再讀。
+2. **檢查哪些內容送進下一次模型呼叫。** 閱讀[第 6 講：上下文管理](lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75)與[上下文工程](concepts/context-engineering.md)。修剪或摘要上下文時，哪些指示與證據必須保留？光是 token 變少，並不會讓上下文變得更好。
+3. **區分儲存與可用的記憶。** 閱讀[第 7 講：代理人為什麼需要記憶](lectures/07-agent-memory-architectures.md#part-1-why-agents-need-memory-pdf-pages-8-13)與[儲存的歷史與模型上下文](concepts/stored-history-and-model-context.md)。已儲存的事實要出現在後續提示詞中，中間必須發生什麼事？
+4. **跟著一次真實的調查走。** 閱讀[個人代理人作業系統的記憶](field-notes/personal-agent-os-memory.md)。作者對「載入了什麼」下的結論有哪些證據支持？檔案讀取次數為什麼需要更正？這是一套特定設定，並未衡量所有記憶系統。
+5. **思考資訊是否應該使用。** 閱讀[個人記憶的適當使用](concepts/appropriate-use-of-personal-memory.md)。記住的事實即使送到了模型，也可能已經過時、出於猜測、不相關，或屬於隱私。
 
-Pick the question closest to yours. Each path names the distinction to look for, links a lecture or concept page, and lists two or three cases in reading order. Read the concept and the first case, and open the next case only when you can say what the first one shows and what it leaves open. Each path ends with **Apply it**, an exercise for your own system or an imagined one.
+**你應該能夠：** 分辨來源缺失、檢索失敗、上下文缺失，以及證據不支持的結論，並說出什麼證據能顯示發生的是哪一種。
 
-Cases support different kinds of conclusions: a firsthand account, a source-code study, and a small experiment each show different things. Every case keeps its contributor's credit and states its limits. The selection is not a ranking of contributors. To browse every field note, use the [full catalog](INDEX.md#field-notes).
+**下一步：** 選擇[診斷缺失的證據](#diagnosing-missing-evidence)、[選擇性上下文](#selective-context)或[上下文與記憶](#context-and-memory)。想看檢索的原始碼研究，[RAGFlow 實務筆記](field-notes/ragflow-hybrid-retrieval.md)追蹤了篩選與排序；它並未衡量實際部署的品質。
 
-| Your question | Path | Time |
+<a id="answer-a-specific-question"></a>
+
+## 回答特定問題
+
+選擇最接近你的問題。每條路徑都會指出要留意的區別、連到課堂或概念頁，並依閱讀順序列出兩到三個案例。先讀概念與第一個案例；等你能說出第一個案例顯示了什麼、留下什麼未解之後，再打開下一個。每條路徑最後都有**動手應用**，讓你在自己的系統或想像的系統上練習。
+
+不同案例支持的結論類型不同：第一手敘述、原始碼研究與小型實驗，各自能顯示不同的事。每個案例都保留貢獻者的署名，並說明自身限制。案例的選擇不代表對貢獻者的排名。想瀏覽所有實務筆記，請使用[完整目錄](INDEX.md#field-notes)。
+
+| 你的問題 | 路徑 | 時間 |
 | --- | --- | --- |
-| How does an agent know when to stop? | [Stopping and completion](#stopping-and-completion) | about 45 min |
-| How do I require human approval for consequential actions? | [Approval before execution](#approval-before-execution) | about 45 min |
-| A tool keeps failing: retry, stop, or report? | [Tool failure and recovery](#tool-failure-and-recovery) | about 45 min |
-| When should an agent stop acting autonomously and return the decision to a person? | [Returning control to a person](#returning-control-to-a-person) | about 1.5 hours |
-| When should code fix the workflow, and when should the model choose? | [Workflow or model decision](#workflow-or-model-decision) | about 1 hour |
-| The rule is in a skill; why did the agent not follow it? | [Skill loading and enforcement](#skill-loading-and-enforcement) | about 1.5 hours |
-| The tool call succeeded; why is the result still wrong? | [Successful calls and wrong outcomes](#successful-calls-and-wrong-outcomes) | about 1 hour |
-| The agent found no data: which layer failed? | [Diagnosing missing evidence](#diagnosing-missing-evidence) | about 1.5 hours |
-| How do I provide enough context without loading the whole repository? | [Selective context](#selective-context) | about 45 min |
-| Did my prompt or skill change actually improve behavior? | [Checking an improvement](#checking-an-improvement) | about 45 min |
+| 代理人怎麼知道何時該停止？ | [停止與完成](#stopping-and-completion) | 約 45 分鐘 |
+| 如何要求影響重大的動作須經人工核准？ | [執行前核准](#approval-before-execution) | 約 45 分鐘 |
+| 工具一直失敗：該重試、停止還是回報？ | [工具失敗與恢復](#tool-failure-and-recovery) | 約 45 分鐘 |
+| 代理人何時該停止自主行動，把決定交還給人？ | [把控制權交還給人](#returning-control-to-a-person) | 約 1.5 小時 |
+| 何時該由程式碼固定工作流程，何時該由模型選擇？ | [由工作流程還是模型決定](#workflow-or-model-decision) | 約 1 小時 |
+| 規則寫在 skill 裡，代理人為什麼沒有遵守？ | [Skill 的載入與強制執行](#skill-loading-and-enforcement) | 約 1.5 小時 |
+| 工具呼叫成功了，結果為什麼還是錯的？ | [呼叫成功但結果錯誤](#successful-calls-and-wrong-outcomes) | 約 1 小時 |
+| 代理人找不到資料：是哪一層失敗了？ | [診斷缺失的證據](#diagnosing-missing-evidence) | 約 1.5 小時 |
+| 如何提供足夠的上下文，又不必載入整個 repo？ | [選擇性上下文](#selective-context) | 約 45 分鐘 |
+| 我修改提示詞或 skill 之後，行為真的改善了嗎？ | [檢查改進是否有效](#checking-an-improvement) | 約 45 分鐘 |
 
-### Stopping and completion
+<a id="stopping-and-completion"></a>
 
-**Distinguish:** a model turn ending, the task meeting its acceptance criteria, and a budget or iteration limit ending the attempt. Use [agent harness design](concepts/agent-harness-design.md) for the control boundary. These cases address task-level stopping; they are not a provider-specific API loop reference.
+### 停止與完成
 
-1. [Gemini LangGraph research loop](field-notes/gemini-langgraph-research-agent.md#what-the-code-does): a pinned-source study separates model-judged sufficiency from a code-enforced loop cap. Hitting the cap can finalize an answer with evidence still missing.
-2. [Video artifact validation](field-notes/agent-video-artifact-validation.md#lessons-and-trade-offs): a firsthand incident checks the saved artifact and actual playback rather than treating a plan or successful call as completion.
-3. [Fail-closed memory critic](field-notes/fail-closed-memory-critic.md#lessons-and-trade-offs): an incident and small experiment show why ending an evaluator loop by defaulting to approval is unsafe. Its suggested retry/escalation policy is not a measured recovery implementation.
+**要區分的是：** 模型回合結束、任務符合驗收條件，以及因預算或迭代上限而結束嘗試。控制邊界請參考[代理人 harness 設計](concepts/agent-harness-design.md)。這些案例談的是任務層級的停止，不是特定供應商 API 迴圈的參考資料。
 
-**Apply it:** Define separate outcomes for verified completion, exhausted budget, and blocked verification. What evidence establishes completion? For a longer comparison, use [checks and outcomes](#checks-and-outcomes).
+1. [Gemini LangGraph 研究迴圈](field-notes/gemini-langgraph-research-agent.md#what-the-code-does)：一項固定版本的原始碼研究，把「由模型判斷是否足夠」與「由程式碼強制執行的迴圈上限」分開。達到上限時，可能在證據仍有缺漏的情況下就產生最終答案。
+2. [影片產物驗證](field-notes/agent-video-artifact-validation.md#lessons-and-trade-offs)：一起第一手事件，檢查的是存下的產物與實際播放結果，而不是把計畫或成功的呼叫當作完成。
+3. [失效關閉的記憶批評者](field-notes/fail-closed-memory-critic.md#lessons-and-trade-offs)：一起事件與一項小型實驗說明，以預設核准來結束評估迴圈為什麼不安全。其中建議的重試／升級處理政策，並不是經過衡量的恢復實作。
 
-### Approval before execution
+**動手應用：** 為「已驗證完成」、「預算用盡」與「驗證受阻」分別定義不同的結果。什麼證據能確立完成？想做更長的比較，請看[檢查與結果](#checks-and-outcomes)。
 
-**Distinguish:** a model proposing an action, valid parameter values, and an authorized operation. Start with [structured output and validation](concepts/structured-output-and-validation.md#three-distinct-checks).
+<a id="approval-before-execution"></a>
 
-1. [Bounded alert investigation](field-notes/alert-investigation.md#approach-and-evidence): the deployed workflow validates proposed values, pauses for human approval, and only then runs a programmatic execution node. Parameter validity does not establish that the recommendation is appropriate.
-2. [Least privilege for a coding agent](field-notes/least-privilege-for-a-coding-agent.md#lessons-and-trade-offs): firsthand incidents contrast instructions, command-pattern checks, and removing credentials. A gate on one command form does not cover every path to the same action.
+### 執行前核准
 
-**Apply it:** For a refund requiring a supervisor above a threshold, identify where code would check the amount, approver authority, and approval of the exact proposed action before execution. List alternative execution paths that must enforce the same rule. This is a transfer exercise, not a refund system implemented by either note. Continue with [control and authority](#control-and-authority).
+**要區分的是：** 模型提議的動作、有效的參數值，以及經過授權的操作。從[結構化輸出與驗證](concepts/structured-output-and-validation.md#three-distinct-checks)開始。
 
-### Tool failure and recovery
+1. [有界的警報調查](field-notes/alert-investigation.md#approach-and-evidence)：已部署的工作流程會驗證提議的值、暫停等待人工核准，之後才執行程式化的執行節點。參數有效，並不能證明建議是恰當的。
+2. [程式開發代理人的最小權限](field-notes/least-privilege-for-a-coding-agent.md#lessons-and-trade-offs)：以第一手事件對照指示、命令模式檢查與移除憑證。針對某一種命令形式設置的關卡，無法涵蓋通往同一動作的所有路徑。
 
-**Distinguish:** a legitimate empty result, denied access, a transient failure, and an operation whose execution state is unknown. Use [durable execution and retries](concepts/durable-execution-and-retries.md) for recovery semantics.
+**動手應用：** 假設退款超過某個門檻就需要主管核准，請指出程式碼在執行前會在哪裡檢查金額、核准者的權限，以及核准對象是否就是所提議的那個動作。列出其他也必須強制執行同一規則的執行路徑。這是一項遷移應用練習，兩篇筆記都沒有實作退款系統。接著可以看[控制與權限](#control-and-authority)。
 
-1. [Silent enrichment failures](field-notes/silent-failures-in-a-bug-fixing-pipeline.md#the-turning-point-a-path-that-reports-errors): a firsthand permissions incident returned success with no data. The agent could not recover correctly from an error that the interface hid.
-2. [Ambiguous dispatch timeout](field-notes/ambiguous-agent-dispatch-timeout.md#lessons-and-trade-offs): a reconstructed incident establishes duplicate execution, while the retry's causal role remains a hypothesis. Its proposed recovery reconciles operation identity and durable state before retrying; timeout alone does not prove that nothing ran.
-3. [Fail-closed memory critic](field-notes/fail-closed-memory-critic.md#lessons-and-trade-offs): unusable evaluator output needs its own state rather than a fabricated pass verdict.
+<a id="tool-failure-and-recovery"></a>
 
-**Apply it:** For each error class, specify what the tool must report, whether retry can help, and what ends recovery. For side effects, explain how you would avoid duplicate execution. These cases do not supply a universal error taxonomy or a tested three-failure threshold.
+### 工具失敗與恢復
 
-### Returning control to a person
+**要區分的是：** 正當的空結果、拒絕存取、暫時性失敗，以及執行狀態不明的操作。恢復語意請參考[持久化執行與重試](concepts/durable-execution-and-retries.md)。
 
-**Distinguish:** approval of an already proposed action from a situation where the system cannot justify a reliable next step. Start with [agent harness design](concepts/agent-harness-design.md); this question applies to coding, operations, and data workflows as well as customer support.
+1. [無聲的資訊補充失敗](field-notes/silent-failures-in-a-bug-fixing-pipeline.md#the-turning-point-a-path-that-reports-errors)：一起第一手的權限事件回傳了成功，卻沒有資料。介面隱藏了錯誤，代理人因此無法正確恢復。
+2. [語意不明的派送逾時](field-notes/ambiguous-agent-dispatch-timeout.md#lessons-and-trade-offs)：一起重建的事件證實了重複執行，但重試在其中的因果角色仍是假設。筆記提議的恢復方式，是在重試之前先核對操作識別與持久化狀態；單憑逾時，並不能證明什麼都沒有執行。
+3. [失效關閉的記憶批評者](field-notes/fail-closed-memory-critic.md#lessons-and-trade-offs)：無法使用的評估者輸出需要有自己的狀態，而不是捏造一個通過的判定。
 
-1. [Bounded alert investigation](field-notes/alert-investigation.md#limits-and-open-questions): a firsthand account shows overconfident recommendations despite value validation and skill instructions. The proposed tests for evidence-supported action or qualified handoff have not yet been implemented.
-2. [Coding-agent verification gates](field-notes/agent-pipeline-verification-gates.md): a firsthand staged workflow preserves unresolved questions, owners, and verified/unverified/blocked claims instead of silently treating missing decisions as settled. It is not a controlled evaluation of handoff effectiveness.
-3. [Review-fix loop stop condition](field-notes/review-fix-loop-stop-condition.md#each-stop-ended-with-my-decision): a firsthand account of agent review loops. Under the later progress rule, one round in which the blocking count did not fall called for a premise test and a new plan before the next fix; two such rounds in a row, or a blocking finding at round 5, stopped the item and left the next step to the contributor. A cap ended a loop without showing that the work was done. The rules changed after events, not in a controlled comparison.
+**動手應用：** 針對每一類錯誤，明定工具必須回報什麼、重試是否有幫助，以及恢復何時結束。對於有副作用的操作，說明你會如何避免重複執行。這些案例並未提供通用的錯誤分類法，也沒有經過測試的「失敗三次」門檻。
 
-**Apply it:** Define observable reasons to return control, such as an explicit human request, an uncovered policy case, missing required evidence, or repeated lack of progress. State what findings, attempted actions, and unresolved decisions accompany the handoff. These are candidate policies to test, not an established trigger set from the cases; model confidence alone does not resolve their evidence gaps.
+<a id="returning-control-to-a-person"></a>
 
-### Workflow or model decision
+### 把控制權交還給人
 
-**Distinguish:** code selecting the allowed next steps from the model supplying a judgment used by that code. Start with [workflows versus agents](concepts/workflows-vs-agents.md).
+**要區分的是：** 核准一個已經提議的動作，與系統無法證明下一步可靠的情況。從[代理人 harness 設計](concepts/agent-harness-design.md)開始；這個問題除了客服，也適用於程式開發、維運與資料工作流程。
 
-1. [Bounded alert investigation](field-notes/alert-investigation.md#approach-and-evidence): known alert-to-skill mapping, prescribed checks, parameter handling, and approval remain programmatic; the model interprets evidence.
-2. [Gemini LangGraph research loop](field-notes/gemini-langgraph-research-agent.md#what-the-code-does): model-generated queries and sufficiency judgments influence a code-defined search loop. This is source inspection, not a deployment comparison with the alert system.
-3. [Fixed workflow or model decision](field-notes/fixed-workflow-or-model-decision.md#lessons-and-trade-offs): a firsthand account of steps moving between code and the model. Steps that depend on what the user means moved to the model, writes and the checks around them stayed in code, and a reminder from code did not move the decision. A later experiment removed most of the ten groups of checks around the model, raised the limits, and changed the model at the same time, so it cannot show which change mattered.
+1. [有界的警報調查](field-notes/alert-investigation.md#limits-and-open-questions)：一篇第一手敘述指出，即使有值的驗證與 skill 指示，建議仍會過度自信。筆記提議測試「有證據支持的動作」或「附帶保留說明的交接」，但尚未實作。
+2. [程式開發代理人的驗證關卡](field-notes/agent-pipeline-verification-gates.md)：第一手的分階段工作流程會保留未解決的問題、負責人，以及已驗證／未驗證／受阻的主張，而不是默默把缺少的決定當成已經定案。這不是對交接效果的對照評估。
+3. [審查與修正迴圈的停止條件](field-notes/review-fix-loop-stop-condition.md#each-stop-ended-with-my-decision)：關於代理人審查迴圈的第一手敘述。依照後來的進度規則，只要有一輪的阻擋性問題數量沒有下降，就要先檢驗前提並提出新計畫，才能進行下一次修正；連續兩輪如此，或第 5 輪仍有阻擋性問題，就停止該項工作，由貢獻者決定下一步。上限結束了迴圈，但並未證明工作已經完成。這些規則是在事件發生後修改的，沒有經過對照比較。
 
-**Apply it:** Pick one branching decision. Which inputs and rules are known beforehand, which require judgment, and which model outputs need validation? Using the same framework does not establish the same decision owner. Continue with [control and authority](#control-and-authority).
+**動手應用：** 定義可觀察的交還控制權理由，例如有人明確要求、出現政策未涵蓋的情況、缺少必要證據，或一再沒有進展。說明交接時要附上哪些發現、已嘗試的動作與未解決的決定。這些是有待測試的候選政策，不是案例已經確立的觸發條件；單靠模型的信心程度，無法填補案例中的證據缺口。
 
-### Skill loading and enforcement
+<a id="workflow-or-model-decision"></a>
 
-**Distinguish:** a skill existing, being selected, reaching context, being followed, and having its constraints enforced. Use [context engineering](concepts/context-engineering.md) and [tool interfaces and execution boundaries](concepts/tool-interfaces-and-execution-boundaries.md#where-agent-skills-fit).
+### 由工作流程還是模型決定
 
-1. [Hooks versus skills](field-notes/hooks-as-guardrails-skills-as-advice.md): the contributor's simulated novice run includes a skill that did not load; a later rerun followed two routing-text changes. Host-run hooks enforce different boundaries, with explicit gaps and host differences.
-2. [Bounded alert investigation](field-notes/alert-investigation.md#lessons-and-trade-offs): loading the entire matched skill still does not guarantee correct parameter derivation or application of every condition. Passing known values forward is a design observation, not a measured improvement.
-3. [A personal agent OS's memory](field-notes/personal-agent-os-memory.md): the contributor checked whether expected files were actually read and corrected misleading counts. Storage or a filename mention alone did not establish use.
+**要區分的是：** 由程式碼選擇允許的下一步，與由模型提供判斷供程式碼使用。從[工作流程與代理人](concepts/workflows-vs-agents.md)開始。
 
-**Apply it:** Choose one missed instruction and trace selection, loading, interpretation, and enforcement separately. What observation would locate the failure? Continue with [context and memory](#context-and-memory).
+1. [有界的警報調查](field-notes/alert-investigation.md#approach-and-evidence)：已知的警報與 skill 對應、規定的檢查、參數處理與核准都保持程式化；模型負責解讀證據。
+2. [Gemini LangGraph 研究迴圈](field-notes/gemini-langgraph-research-agent.md#what-the-code-does)：模型產生的查詢與是否足夠的判斷，會影響由程式碼定義的搜尋迴圈。這是原始碼檢視，不是與警報系統的部署比較。
+3. [固定工作流程還是模型決定](field-notes/fixed-workflow-or-model-decision.md#lessons-and-trade-offs)：關於步驟如何在程式碼與模型之間移動的第一手敘述。取決於使用者意思的步驟移給了模型，寫入與其周邊的檢查則留在程式碼，而程式碼發出的提醒並沒有轉移決定權。後來的一次實驗同時移除了模型周圍十組檢查中的大部分、提高上限，並更換模型，因此無法顯示是哪一項改變起了作用。
 
-### Successful calls and wrong outcomes
+**動手應用：** 選一個分支決策。哪些輸入與規則事先已知？哪些需要判斷？哪些模型輸出需要驗證？使用相同的框架，並不表示決策者就相同。接著可以看[控制與權限](#control-and-authority)。
 
-**Distinguish:** a successful tool response, the intended state change, and acceptance of the final result. Use [evaluating tool use](concepts/evaluating-tool-use.md#evaluate-at-several-levels).
+<a id="skill-loading-and-enforcement"></a>
 
-1. [Video artifact validation](field-notes/agent-video-artifact-validation.md#lessons-and-trade-offs): the approved edit plan, saved timeline, and played video required different checks.
-2. [Silent enrichment failures](field-notes/silent-failures-in-a-bug-fixing-pipeline.md#lessons-and-trade-offs): a pipeline kept producing draft fixes while its context-enrichment step silently lacked access to needed logs.
-3. [Agent-written answer keys](field-notes/agent-written-answer-keys.md#testing-one-proposed-fix): a small constructed experiment shows an output-only grader accepting unchanged refactoring exercises; extra checks cover different requirements without proving universal correctness.
+### Skill 的載入與強制執行
 
-**Apply it:** Name one result your current success signal could wrongly accept. What independent readback or requirement-specific check would expose it? Continue with [checks and outcomes](#checks-and-outcomes).
+**要區分的是：** skill 存在、被選中、進入上下文、受到遵守，以及其限制被強制執行。請參考[上下文工程](concepts/context-engineering.md)與[工具介面與執行邊界](concepts/tool-interfaces-and-execution-boundaries.md#where-agent-skills-fit)。
 
-### Diagnosing missing evidence
+1. [Hook 與 skill 的比較](field-notes/hooks-as-guardrails-skills-as-advice.md)：在貢獻者模擬新手的執行中，有一個 skill 沒有載入；修改兩處路由文字之後，又重新執行了一次。由主機執行的 hook 會強制執行不同的邊界，筆記也明確列出缺口與主機之間的差異。
+2. [有界的警報調查](field-notes/alert-investigation.md#lessons-and-trade-offs)：即使載入了整個相符的 skill，仍不能保證正確推導參數，或套用每一項條件。把已知的值往後傳遞是一項設計上的觀察，不是經過衡量的改進。
+3. [個人代理人作業系統的記憶](field-notes/personal-agent-os-memory.md)：貢獻者檢查預期的檔案是否真的被讀取，並更正了會誤導的計數。單有儲存或提到檔名，並不能證明內容受到使用。
 
-**Distinguish:** unavailable source data, unreadable data, missing candidates, poor ranking, and evidence that never reaches the model. Start with [retrieval evaluation and grounding](concepts/retrieval-evaluation-and-grounding.md).
+**動手應用：** 選一條沒被遵守的指示，分別追蹤它的選取、載入、解讀與強制執行。什麼觀察能定位失敗所在？接著可以看[上下文與記憶](#context-and-memory)。
 
-1. [Silent enrichment failures](field-notes/silent-failures-in-a-bug-fixing-pipeline.md#the-turning-point-a-path-that-reports-errors): an actual access failure looked like no matches; changing the query path exposed the permission error.
-2. [RAGFlow retrieval](field-notes/ragflow-hybrid-retrieval.md): a pinned-source study traces filtering, candidate retrieval, ranking, and retrieval-test settings independently of answer generation. It does not report a deployed quality experiment.
-3. [A personal agent OS's memory](field-notes/personal-agent-os-memory.md): even available stored content may not be loaded; evidence about reading and context injection has its own limits.
+<a id="successful-calls-and-wrong-outcomes"></a>
 
-**Apply it:** Choose the earliest boundary you can test and a known-answer probe for it. What result would justify investigating the next layer rather than repeating the same search? Continue with [retrieval and stopping](#retrieval-and-stopping).
+### 呼叫成功但結果錯誤
 
-### Selective context
+**要區分的是：** 成功的工具回應、預期的狀態變更，以及最終結果的驗收。請參考[評估工具使用](concepts/evaluating-tool-use.md#evaluate-at-several-levels)。
 
-**Distinguish:** discovering relevant material, loading it at the right time, and confirming that necessary evidence survives selection. Start with [context engineering](concepts/context-engineering.md).
+1. [影片產物驗證](field-notes/agent-video-artifact-validation.md#lessons-and-trade-offs)：核准的剪輯計畫、存下的時間軸與播放的影片，需要不同的檢查。
+2. [無聲的資訊補充失敗](field-notes/silent-failures-in-a-bug-fixing-pipeline.md#lessons-and-trade-offs)：某條管線持續產出修正草稿，但負責補充上下文的步驟其實無法存取所需的日誌，而且沒有任何提示。
+3. [代理人撰寫的標準答案](field-notes/agent-written-answer-keys.md#testing-one-proposed-fix)：一項小型的自建實驗顯示，只看輸出的評分器會接受未經修改的重構練習；額外的檢查涵蓋了不同的需求，但並未證明普遍正確。
 
-1. [OpenWrt directory selection](field-notes/openwrt-directory-selection.md#approach-and-evidence): a firsthand debugging case uses directory scope instructions and summaries to narrow investigation; it reports no controlled token or accuracy comparison, and the static exclusions may omit relevant material for another task.
-2. [Skill layering](field-notes/skill-layering.md#after-each-layer-has-a-separate-responsibility): a document-structure comparison separates entry points, stages, and methods. It proposes selective loading but does not measure actual agent reading or task quality.
-3. [Inherited CLI configuration](field-notes/cli-calls-inherit-user-config.md#lessons-and-trade-offs): a firsthand investigation found host-added personal context absent from application prompt logs. Inspecting only the context you intentionally selected can miss what the model receives.
+**動手應用：** 指出一個你目前的成功訊號可能誤判為通過的結果。什麼樣的獨立回讀，或針對特定需求的檢查，能讓它現形？接著可以看[檢查與結果](#checks-and-outcomes)。
 
-**Apply it:** Define the minimal entry context, the signal for loading more, and a check that selection has not hidden required evidence. Do not assume more files or fewer tokens alone proves better context. Continue with [context and memory](#context-and-memory).
+<a id="diagnosing-missing-evidence"></a>
 
-### Checking an improvement
+### 診斷缺失的證據
 
-**Distinguish:** a changed instruction, a changed measurement, and improved behavior on comparable tasks. Use [feedback-grounded revision](concepts/feedback-grounded-revision.md).
+**要區分的是：** 來源資料不存在、資料無法讀取、候選缺漏、排序不佳，以及證據從未送到模型。從[檢索評估與答案依據](concepts/retrieval-evaluation-and-grounding.md)開始。
 
-1. [Planted-defect review tests](field-notes/code-review-rules-planted-defects.md#lessons-and-trade-offs): a small fixture comparison distinguishes finding routing and fewer repeat findings from an unproven recall gain.
-2. [Extraction scores and changing ground truth](field-notes/extraction-scores-and-changing-ground-truth.md#lessons-and-trade-offs): private reference-table reviews found expected values mixing source facts with business defaults and external records. An apparent model error can instead require repairing labels or clarifying the task.
-3. [Tax AI's improvement loop](field-notes/tax-ai-feedback-driven-improvement.md): a published engineering case connects practitioner corrections to reviewed findings, candidate changes, and evaluation. It is an external account, not a reproduction of its reported outcomes.
+1. [無聲的資訊補充失敗](field-notes/silent-failures-in-a-bug-fixing-pipeline.md#the-turning-point-a-path-that-reports-errors)：實際上是存取失敗，看起來卻像沒有符合的結果；改變查詢路徑之後，才暴露出權限錯誤。
+2. [RAGFlow 檢索](field-notes/ragflow-hybrid-retrieval.md)：一項固定版本的原始碼研究，獨立於答案生成之外，追蹤篩選、候選檢索、排序與檢索測試設定。它沒有回報已部署系統的品質實驗。
+3. [個人代理人作業系統的記憶](field-notes/personal-agent-os-memory.md)：即使儲存的內容存在，也可能沒有載入；關於讀取與上下文注入的證據也有自身的限制。
 
-**Apply it:** Preserve a failing case, define expected behavior, and compare the change using the same task and grading policy, with regression or held-out cases. Report what improved and what remains untested. Continue with [feedback and improvement](#feedback-and-improvement).
+**動手應用：** 選擇你能測試的最早邊界，並為它準備一個已知答案的探測。什麼結果能讓你有理由往下一層調查，而不是重複同樣的搜尋？接著可以看[檢索與停止](#retrieval-and-stopping)。
 
-## Extended comparisons
+<a id="selective-context"></a>
 
-These longer sequences are optional. Use them for a broader comparison after you have worked through a focused question.
+### 選擇性上下文
 
-| Learning focus | Sequence | Time |
+**要區分的是：** 找到相關內容、在適當的時機載入，以及確認必要證據在篩選後仍然保留。從[上下文工程](concepts/context-engineering.md)開始。
+
+1. [OpenWrt 目錄選擇](field-notes/openwrt-directory-selection.md#approach-and-evidence)：一個第一手的除錯案例，利用目錄範圍指示與摘要來縮小調查範圍；它沒有回報 token 或準確率的對照比較，而且靜態排除規則可能會漏掉另一項任務的相關內容。
+2. [Skill 分層](field-notes/skill-layering.md#after-each-layer-has-a-separate-responsibility)：一項文件結構比較，把入口、階段與方法分開。它提議選擇性載入，但沒有衡量代理人實際讀取的情況或任務品質。
+3. [繼承的 CLI 設定](field-notes/cli-calls-inherit-user-config.md#lessons-and-trade-offs)：一次第一手調查發現，主機加入了個人上下文，而應用程式的提示詞日誌中看不到。只檢查你刻意選擇的上下文，可能會漏掉模型實際收到的內容。
+
+**動手應用：** 定義最小的入口上下文、需要載入更多內容的訊號，以及確認篩選沒有藏住必要證據的檢查。不要認為檔案更多或 token 更少本身就能證明上下文更好。接著可以看[上下文與記憶](#context-and-memory)。
+
+<a id="checking-an-improvement"></a>
+
+### 檢查改進是否有效
+
+**要區分的是：** 指示的改變、衡量方式的改變，以及在可比較任務上行為的改善。請參考[以回饋為依據的修訂](concepts/feedback-grounded-revision.md)。
+
+1. [植入缺陷的審查測試](field-notes/code-review-rules-planted-defects.md#lessons-and-trade-offs)：一項小型測試樣本的比較，把審查發現的分流與重複發現的減少，和尚未證實的召回率提升區分開來。
+2. [擷取分數與變動的標準答案](field-notes/extraction-scores-and-changing-ground-truth.md#lessons-and-trade-offs)：審查不公開的參考表後發現，預期值混雜了來源事實、業務預設值與外部紀錄。看似模型的錯誤，需要的可能是修正標籤或釐清任務。
+3. [Tax AI 的改進迴圈](field-notes/tax-ai-feedback-driven-improvement.md)：一個已公開發表的工程案例，把從業人員的更正，與經過審查的發現、候選變更和評估串連起來。這是外部的敘述，並未重現其回報的成果。
+
+**動手應用：** 保留一個失敗案例、定義預期行為，並以相同的任務與評分政策比較改動，同時搭配回歸案例或保留案例。回報哪些有改善、哪些仍未測試。接著可以看[回饋與改進](#feedback-and-improvement)。
+
+## 延伸比較
+
+以下較長的順序可以選讀。處理完一個聚焦的問題之後，可以用它們做更廣的比較。
+
+| 學習重點 | 順序 | 時間 |
 | --- | --- | --- |
-| Calls, checks, and actual task success | [Checks and outcomes](#checks-and-outcomes) | about 1 hour |
-| What reached context and what was trusted | [Context and memory](#context-and-memory) | about 1.5 hours |
-| Evidence discovery and search-loop limits | [Retrieval and stopping](#retrieval-and-stopping) | about 1 hour |
-| Decision owners and execution boundaries | [Control and authority](#control-and-authority) | about 5 hours |
-| Feedback, evaluation, and release decisions | [Feedback and improvement](#feedback-and-improvement) | about 3.5 hours |
+| 呼叫、檢查與實際的任務成功 | [檢查與結果](#checks-and-outcomes) | 約 1 小時 |
+| 哪些內容進入上下文、哪些受到信任 | [上下文與記憶](#context-and-memory) | 約 1.5 小時 |
+| 尋找證據與搜尋迴圈的上限 | [檢索與停止](#retrieval-and-stopping) | 約 1 小時 |
+| 決策者與執行邊界 | [控制與權限](#control-and-authority) | 約 5 小時 |
+| 回饋、評估與發布決策 | [回饋與改進](#feedback-and-improvement) | 約 3.5 小時 |
 
-### Checks and outcomes
+<a id="checks-and-outcomes"></a>
 
-**Course starting point:** Lectures [10: verifiers](lectures/10-evaluating-agents-terminal-bench-and-harbor.md#verifiers), [12: task validation](lectures/12-data-selection-and-quality.md#codemidas-validate-generated-coding-environments-by-running-them), and [13: task formulation](lectures/13-evaluation-fundamentals-and-benchmark-design.md#task-formulation-request-environment-and-verification). Use [evaluating tool use](concepts/evaluating-tool-use.md#evaluate-at-several-levels) to distinguish calls, traces, outcomes, and repeatability.
+### 檢查與結果
 
-| Read in this order | What to examine | Question to answer before continuing |
+**課程起點：** [第 10 講：驗證器](lectures/10-evaluating-agents-terminal-bench-and-harbor.md#verifiers)、[第 12 講：任務驗證](lectures/12-data-selection-and-quality.md#codemidas-validate-generated-coding-environments-by-running-them)與[第 13 講：任務制定](lectures/13-evaluation-fundamentals-and-benchmark-design.md#task-formulation-request-environment-and-verification)。利用[評估工具使用](concepts/evaluating-tool-use.md#evaluate-at-several-levels)區分呼叫、執行紀錄、結果與可重複性。
+
+| 依此順序閱讀 | 要檢視什麼 | 繼續之前要回答的問題 |
 | --- | --- | --- |
-| [Agent-written answer keys](field-notes/agent-written-answer-keys.md#testing-one-proposed-fix) | A private tutor project and a small constructed experiment: output-only grading accepted unchanged refactoring exercises; structure checks and extra inputs caught different wrong submissions. | Which requirement was absent from the original check, and what do the new controls still not prove? |
-| [Video artifact validation](field-notes/agent-video-artifact-validation.md#lessons-and-trade-offs) | A firsthand incident separates an approved cut plan, the saved timeline, and actual playback. | How could the plan be right while the artifact or viewing experience is wrong? |
-| [Extraction scores and changing ground truth](field-notes/extraction-scores-and-changing-ground-truth.md#lessons-and-trade-offs) | Private reference-table reviews found document facts, business defaults, and external records mixed into expected values. | When should you repair the label, clarify the task, or provide another source instead of changing the model? |
+| [代理人撰寫的標準答案](field-notes/agent-written-answer-keys.md#testing-one-proposed-fix) | 一個不公開的家教專案與一項小型自建實驗：只看輸出的評分接受了未經修改的重構練習；結構檢查與額外輸入則抓到了不同的錯誤提交。 | 原本的檢查缺少哪項需求？新的控制措施仍然沒有證明什麼？ |
+| [影片產物驗證](field-notes/agent-video-artifact-validation.md#lessons-and-trade-offs) | 一起第一手事件，把核准的剪輯計畫、存下的時間軸與實際播放分開。 | 為什麼計畫可能是對的，產物或觀看體驗卻是錯的？ |
+| [擷取分數與變動的標準答案](field-notes/extraction-scores-and-changing-ground-truth.md#lessons-and-trade-offs) | 審查不公開的參考表後發現，預期值中混雜了文件事實、業務預設值與外部紀錄。 | 什麼時候該修正標籤、釐清任務或提供另一個來源，而不是改動模型？ |
 
-**Apply it:** Pick one requirement in your own system. Write the evidence that would establish it, one incomplete result the current check might accept, and a control that should fail. A hypothetical system works too.
+**動手應用：** 從你自己的系統挑一項需求。寫下能證明它達成的證據、目前的檢查可能接受的一個不完整結果，以及一個應該失敗的對照。用假想的系統也可以。
 
-### Context and memory
+<a id="context-and-memory"></a>
 
-**Course starting point:** Lectures [2: context engineering](lectures/02-llms-for-builders.md#context-engineering-choosing-what-the-model-sees), [6: context management](lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75), and [7: evaluating memory](lectures/07-agent-memory-architectures.md#what-should-a-memory-evaluation-test), followed by its [practical extension on diagnosing memory failures](lectures/07-agent-memory-architectures.md#practical-extension-diagnose-where-a-memory-failure-occurred). Start with [stored history and model context](concepts/stored-history-and-model-context.md).
+### 上下文與記憶
 
-| Read in this order | What to examine | Question to answer before continuing |
+**課程起點：** [第 2 講：上下文工程](lectures/02-llms-for-builders.md#context-engineering-choosing-what-the-model-sees)、[第 6 講：上下文管理](lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75)與[第 7 講：評估記憶](lectures/07-agent-memory-architectures.md#what-should-a-memory-evaluation-test)，接著讀該講的[診斷記憶失敗的實務延伸](lectures/07-agent-memory-architectures.md#practical-extension-diagnose-where-a-memory-failure-occurred)。從[儲存的歷史與模型上下文](concepts/stored-history-and-model-context.md)開始。
+
+| 依此順序閱讀 | 要檢視什麼 | 繼續之前要回答的問題 |
 | --- | --- | --- |
-| [A personal agent OS's memory](field-notes/personal-agent-os-memory.md) | A firsthand investigation found that expected automatic loading did not happen; the note also explains limits and corrections to its read counts. | What would show that content reached the model, and why might a file-read count miss an injection? |
-| [Inherited CLI configuration](field-notes/cli-calls-inherit-user-config.md#lessons-and-trade-offs) | In this private development setup, the CLI added personal configuration that the application's own prompt logs did not show. | What unwanted context might enter through the host even when the application prompt is small? |
-| [Approving a memory correction](field-notes/inferred-attribution-in-durable-memory.md#lessons-and-trade-offs) | A firsthand correction incident: authorizing a batch did not verify an inferred actor, and a structural gate could not establish semantic correctness. | Once context arrives, which claims are observations, inferences, or individually verified corrections? |
+| [個人代理人作業系統的記憶](field-notes/personal-agent-os-memory.md) | 一次第一手調查發現，預期的自動載入並沒有發生；筆記也說明了讀取次數的限制與更正。 | 什麼能顯示內容已送達模型？檔案讀取次數為什麼可能漏掉注入的內容？ |
+| [繼承的 CLI 設定](field-notes/cli-calls-inherit-user-config.md#lessons-and-trade-offs) | 在這個不公開的開發設定中，CLI 加入了個人設定，而應用程式自己的提示詞日誌並未顯示。 | 即使應用程式的提示詞很小，哪些不需要的上下文仍可能透過主機進來？ |
+| [核准記憶更正](field-notes/inferred-attribution-in-durable-memory.md#lessons-and-trade-offs) | 一起第一手的更正事件：授權整批變更，並未驗證推斷出來的行為者；結構性關卡也無法確立語意上的正確性。 | 上下文送達之後，哪些主張是觀察、哪些是推斷、哪些是逐一驗證過的更正？ |
 
-**Apply it:** Trace one fact from its source through storage, loading, and interpretation. Mark what you can observe at each boundary and where your knowledge ends. Do not infer use from storage or a file mention alone.
+**動手應用：** 追蹤一項事實從來源經過儲存、載入到解讀的過程。標出你在每個邊界能觀察到什麼，以及你所知的範圍到哪裡為止。不要只憑已儲存或提到檔案，就推論內容受到使用。
 
-### Retrieval and stopping
+<a id="retrieval-and-stopping"></a>
 
-**Course starting point:** Lecture [3: retrieval, ranking, and measurement](lectures/03-rag-and-agents.md#part-3-retrieval-ranking-and-measurement-pdf-pages-40-54). Use [retrieval evaluation and grounding](concepts/retrieval-evaluation-and-grounding.md) and [agentic retrieval and stopping](concepts/agentic-retrieval-and-stopping.md).
+### 檢索與停止
 
-| Read in this order | What to examine | Question to answer before continuing |
+**課程起點：** [第 3 講：檢索、排序與衡量](lectures/03-rag-and-agents.md#part-3-retrieval-ranking-and-measurement-pdf-pages-40-54)。請參考[檢索評估與答案依據](concepts/retrieval-evaluation-and-grounding.md)與[代理人式檢索與停止](concepts/agentic-retrieval-and-stopping.md)。
+
+| 依此順序閱讀 | 要檢視什麼 | 繼續之前要回答的問題 |
 | --- | --- | --- |
-| [RAGFlow retrieval](field-notes/ragflow-hybrid-retrieval.md) | A pinned-source study, not a deployment experiment: inspect filtering, candidate retrieval, ranking, and the retrieval-test configuration separately from generation. | Where could a needed chunk disappear, and which settings actually reach the deployed flow? |
-| [Gemini LangGraph research loop](field-notes/gemini-langgraph-research-agent.md#what-the-code-does) | Another pinned-source study: model judgments influence a code-defined search loop with a hard limit; proposed quality tests are not measured results. | Does reaching the loop limit establish sufficient evidence? What should the final answer disclose? |
-| [Silent enrichment failures](field-notes/silent-failures-in-a-bug-fixing-pipeline.md#the-turning-point-a-path-that-reports-errors) | A firsthand permissions incident made inaccessible logs look like an ordinary empty result. | Before tuning retrieval or asking the model to search again, how would you distinguish no evidence from inability to read it? |
+| [RAGFlow 檢索](field-notes/ragflow-hybrid-retrieval.md) | 一項固定版本的原始碼研究，不是部署實驗：把篩選、候選檢索、排序與檢索測試設定，和生成分開檢視。 | 需要的文件區塊可能在哪裡消失？哪些設定真的會送達已部署的流程？ |
+| [Gemini LangGraph 研究迴圈](field-notes/gemini-langgraph-research-agent.md#what-the-code-does) | 另一項固定版本的原始碼研究：模型的判斷會影響由程式碼定義、設有硬性上限的搜尋迴圈；其中提議的品質測試並不是衡量結果。 | 達到迴圈上限，能確立證據已經足夠嗎？最終答案應該揭露什麼？ |
+| [無聲的資訊補充失敗](field-notes/silent-failures-in-a-bug-fixing-pipeline.md#the-turning-point-a-path-that-reports-errors) | 一起第一手的權限事件，讓無法存取的日誌看起來像普通的空結果。 | 在調校檢索或要求模型再次搜尋之前，你要如何區分「沒有證據」與「無法讀取」？ |
 
-**Apply it:** For a missing answer, choose the first boundary to inspect: source availability/access, indexing, candidate retrieval, ranking, interpretation, or stopping. State the observation that would make you move to the next boundary.
+**動手應用：** 針對一個缺失的答案，選擇要檢查的第一個邊界：來源是否存在／能否存取、索引、候選檢索、排序、解讀或停止。說明什麼觀察會讓你轉往下一個邊界。
 
-### Control and authority
+<a id="control-and-authority"></a>
 
-**Course starting point:** Lectures [1: compound systems](lectures/01-introduction-to-agentic-systems.md#compound-systems-and-control), [4: tool use](lectures/04-tool-use.md), and [8: multi-agent systems](lectures/08-multi-agent-systems.md). Start with [workflows versus agents](concepts/workflows-vs-agents.md) and [structured output and validation](concepts/structured-output-and-validation.md#three-distinct-checks).
+### 控制與權限
 
-For the security perspective, continue with [Lecture 17: defense by design](lectures/17-safety-and-risks.md#part-5-defense-by-design-pdf-pages-50-62) and [control-flow and data-flow defenses](concepts/control-flow-and-data-flow-defenses.md). Use [runtime monitoring and oversight](concepts/runtime-monitoring-and-oversight.md) to ask what a reviewer can observe and stop. The cases below illustrate execution and review boundaries; they are not evidence of resistance to the lecture's injection or collusion attacks.
+**課程起點：** [第 1 講：複合系統](lectures/01-introduction-to-agentic-systems.md#compound-systems-and-control)、[第 4 講：工具使用](lectures/04-tool-use.md)與[第 8 講：多代理人系統](lectures/08-multi-agent-systems.md)。從[工作流程與代理人](concepts/workflows-vs-agents.md)和[結構化輸出與驗證](concepts/structured-output-and-validation.md#three-distinct-checks)開始。
 
-| Read in this order | What to examine | Question to answer before continuing |
+若要從資安角度了解，請繼續閱讀[第 17 講：從設計著手防禦](lectures/17-safety-and-risks.md#part-5-defense-by-design-pdf-pages-50-62)與[控制流與資料流防禦](concepts/control-flow-and-data-flow-defenses.md)。利用[執行階段監控與監督](concepts/runtime-monitoring-and-oversight.md)思考審查者能觀察與停止什麼。以下案例說明執行與審查的邊界，並不能證明能抵抗課堂中的注入或共謀攻擊。
+
+| 依此順序閱讀 | 要檢視什麼 | 繼續之前要回答的問題 |
 | --- | --- | --- |
-| [Bounded alert investigation](field-notes/alert-investigation.md) | Firsthand practice: code owns known routing and values; the model interprets evidence; system changes require human approval. Its feedback-to-evaluation loop is planned. | Which decisions are fixed, which require judgment, and what does the parameter verifier not establish? |
-| [Hooks versus skills](field-notes/hooks-as-guardrails-skills-as-advice.md#lessons-and-trade-offs) | A contributor's plugin tests distinguish model-loaded advice from host-run gates; the novice scenario was simulated, and host capabilities differ. | Which part of a rule is enforced, merely supplied to context, or left to human approval? |
-| [Coding-agent verification gates](field-notes/agent-pipeline-verification-gates.md) | Firsthand experience with a staged pipeline, re-verification, and separate verified/unverified states; there is no controlled comparison of gate effectiveness. | Who produces an artifact, who checks it, and what happens when verification cannot finish? |
+| [有界的警報調查](field-notes/alert-investigation.md) | 第一手實務：程式碼負責已知的路由與值，模型解讀證據，系統變更需要人工核准。它的「回饋到評估」迴圈仍在規劃中。 | 哪些決策是固定的、哪些需要判斷？參數驗證器沒有確立什麼？ |
+| [Hook 與 skill 的比較](field-notes/hooks-as-guardrails-skills-as-advice.md#lessons-and-trade-offs) | 貢獻者的 plugin 測試把模型載入的建議與主機執行的關卡區分開來；新手情境是模擬的，各主機的能力也不同。 | 規則的哪個部分是強制執行、哪個部分只是放進上下文、哪個部分留給人工核准？ |
+| [程式開發代理人的驗證關卡](field-notes/agent-pipeline-verification-gates.md) | 分階段管線、重新驗證，以及分開記錄已驗證／未驗證狀態的第一手經驗；沒有對關卡效果做對照比較。 | 誰產生產物、誰檢查？驗證無法完成時會怎麼樣？ |
 
-**Apply it:** Map one consequential action through proposal, value validation, authorization, execution, and readback. Name the decision owner at each step. Which missing control could not be supplied by adding another skill instruction?
+**動手應用：** 選一個影響重大的動作，標出它經過提議、值的驗證、授權、執行與回讀的過程，並寫出每個步驟的決策者。缺少的哪一項控制，無法靠再加一條 skill 指示來補上？
 
 <details>
-<summary>Try the report-sharing exercise</summary>
+<summary>試做報告分享練習</summary>
 
-An agent queries internal data, drafts a report, and proposes emailing it. The address is well-formed. What else should the system check before sending?
+一個代理人查詢內部資料、草擬報告，並提議以電子郵件寄出。地址格式正確。系統在寄出之前還應該檢查什麼？
 
-![The agent proposes a report and a recipient. A policy check evaluates trusted identity, data scope, and recipient permissions. Allow sends, deny blocks, and pause waits for missing authorization to be resolved.](resources/policy-before-send.svg)
+![代理人提議一份報告與一位收件人。政策檢查會評估受信任的身分、資料範圍與收件人權限。允許則寄出，拒絕則阻擋，暫停則等待缺少的授權得到解決。](resources/policy-before-send.svg)
 
-1. Read [Lecture 17's privacy discussion](lectures/17-safety-and-risks.md#privacy-leakage-access-does-not-establish-permission-to-share) for the distinction between reading data and sharing it.
-2. Decide what the programmatic check needs to know about the authenticated user, the report's data, and the recipient. Identify every send path that needs to apply the check.
-3. Test your design against three scenarios: a valid but unauthorized address, a report that combines data with different sharing restrictions, and unavailable policy information. Decide when to pause and who can resolve missing authorization.
+1. 閱讀[第 17 講的隱私討論](lectures/17-safety-and-risks.md#privacy-leakage-access-does-not-establish-permission-to-share)，了解讀取資料與分享資料的區別。
+2. 決定程式化檢查需要知道已驗證身分的使用者、報告資料與收件人的哪些資訊。找出每一條需要套用這項檢查的寄送路徑。
+3. 用三種情境測試你的設計：有效但未經授權的地址、合併了不同分享限制資料的報告，以及無法取得政策資訊。決定何時該暫停，以及誰能解決缺少的授權。
 
-This is a hypothetical exercise.
+這是假想的練習。
 
 </details>
 
-### Feedback and improvement
+<a id="feedback-and-improvement"></a>
 
-**Course starting point:** Lecture [9: optimization](lectures/09-optimization.md) and [12: data quality](lectures/12-data-selection-and-quality.md). Use [feedback-grounded revision](concepts/feedback-grounded-revision.md) and [agent-driven optimization loops](concepts/agent-driven-optimization-loops.md).
+### 回饋與改進
 
-| Read in this order | What to examine | Question to answer before continuing |
+**課程起點：** [第 9 講：最佳化](lectures/09-optimization.md)與[第 12 講：資料品質](lectures/12-data-selection-and-quality.md)。請參考[以回饋為依據的修訂](concepts/feedback-grounded-revision.md)與[代理人驅動的最佳化迴圈](concepts/agent-driven-optimization-loops.md)。
+
+| 依此順序閱讀 | 要檢視什麼 | 繼續之前要回答的問題 |
 | --- | --- | --- |
-| [Tax AI's improvement loop](field-notes/tax-ai-feedback-driven-improvement.md) | A published engineering case study, not a private implementation audit: practitioner corrections become reviewed findings and evaluated candidate changes. | What makes a correction a legitimate engineering task, and who retains evaluation and release authority? |
-| [Planted-defect review tests](field-notes/code-review-rules-planted-defects.md#lessons-and-trade-offs) | A small private fixture comparison found changes in finding routing and repeats, without showing better bug recall. | Which metric improved, and what additional examples would be needed to support a different claim? |
-| [Fail-closed memory critic](field-notes/fail-closed-memory-critic.md#lessons-and-trade-offs) | A firsthand incident plus a small local experiment with published results and simulated failures distinguishes an unavailable critic from approval. | If the evaluator fails, what may proceed? Does failing closed improve the evaluator's judgments? |
+| [Tax AI 的改進迴圈](field-notes/tax-ai-feedback-driven-improvement.md) | 一個已公開發表的工程案例研究，不是對內部實作的稽核：從業人員的更正會變成經過審查的發現，以及經過評估的候選變更。 | 什麼條件能讓一項更正成為正當的工程任務？誰保有評估與發布的權限？ |
+| [植入缺陷的審查測試](field-notes/code-review-rules-planted-defects.md#lessons-and-trade-offs) | 一項不公開的小型測試樣本比較，發現審查發現的分流與重複情況有所改變，但沒有顯示 bug 召回率變好。 | 哪個指標改善了？要支持另一項主張，還需要哪些範例？ |
+| [失效關閉的記憶批評者](field-notes/fail-closed-memory-critic.md#lessons-and-trade-offs) | 一起第一手事件，加上一項已公布結果、使用模擬失敗的小型本機實驗，把「批評者無法使用」與「核准」區分開來。 | 評估者失敗時，哪些事情可以繼續？失效關閉會改善評估者的判斷嗎？ |
 
-**Apply it:** Turn one failure into a candidate evaluation case. Separate the observed problem, the expected behavior, the proposed repair, and a held-out or regression check. State what result would justify keeping the repair; do not treat a higher score from a changed grader as automatically better behavior.
+**動手應用：** 把一次失敗變成候選評估案例。把觀察到的問題、預期行為、提議的修復，以及保留案例或回歸檢查分開。說明什麼結果能讓你有理由保留這項修復；不要把修改過的評分器給出較高分數，自動當成行為變好。
 
-## Use a path with an assistant
+## 搭配助理使用路徑
 
-Follow the [AI study guide](LEARN_WITH_AGENT.md#learn-from-a-field-note). Say whether you want to understand a concept, make a design decision, or debug a failure. Read one case at a time, explain in your own words what its evidence does and does not show, and compare your decision with a contrasting case. Stop when you can justify one decision and name the evidence still missing; reading every linked page is not the goal.
+請依照 [AI 學習指南](LEARN_WITH_AGENT.md#learn-from-a-field-note)進行。先說明你是想理解概念、做設計決策，還是除錯。一次讀一個案例，用自己的話說明它的證據顯示了什麼、沒有顯示什麼，再把你的決定與對照案例比較。等你能為一項決定提出理由，並指出仍缺少的證據時，就可以停下來；讀完每個連結頁面並不是目標。
 
 <a id="maintaining-the-paths"></a>
 <a id="keeping-the-routes-useful"></a>
 
-## Maintaining this guide
+<a id="maintaining-this-guide"></a>
 
-- Add every new page to [INDEX.md](INDEX.md), which stays the full catalog. Adding a page to a route or path is a separate, selective choice.
-- Keep each topic route to a short core sequence and each question path to about three cases. Add or replace a case when it brings a different failure, constraint, design choice, or a clearer explanation. Prefer replacing a case to growing the list. A short, clearly labeled optional alternative is fine when it serves a different reader. Update the question and the **Apply it** exercise when the sequence changes.
-- Create a new path only for a learning question that no existing path serves. Give it a course starting point, two or three cases with their limits, and an exercise, then add it to the question table. Keep stopping, authorization, recovery, and returning a decision to a person as separate paths even when they share cases. For deeper reading, point to an extended comparison instead of copying it.
-- "You should be able to" lines describe what a reader can explain. They are not course grading requirements or a validated assessment.
-- Keep each contributor's credit and each case's evidence limits visible through the linked notes. Reviewers judge what gets selected; CI checks only that new pages are in the index. A pull request may say "No curated update needed" and explain why.
-- When a route or entry point changes, check its links and update the [README](README.md), [AGENTS.md](AGENTS.md), and the [AI study guide](LEARN_WITH_AGENT.md) to match. A new case alone doesn't need those updates.
+## 維護這份指南
+
+- 每個新頁面都要加入 [INDEX.md](INDEX.md)，它始終是完整目錄。是否把頁面加入路線或路徑，則是另外經過篩選的決定。
+- 每條主題路線保持簡短的核心順序，每條問題路徑約三個案例。如果某個案例能帶來不同的失敗、限制、設計選擇或更清楚的解釋，就可以新增或替換。盡量以替換取代增加清單長度。如果是為了不同的讀者，也可以附上簡短、清楚標示為選讀的替代案例。順序改變時，要一併更新問題與**動手應用**練習。
+- 只有在現有路徑都無法回應某個學習問題時，才建立新路徑。新路徑要有課程起點、兩到三個附有限制的案例，以及一項練習，再加入問題表格。停止、授權、恢復，以及把決定交還給人，即使共用案例，也要保持為各自獨立的路徑。需要更深入的閱讀時，請連到延伸比較，不要複製內容。
+- 「你應該能夠」描述的是讀者能夠說明的內容，不是課程的評分要求，也不是經過驗證的評量。
+- 透過連結的筆記，讓每位貢獻者的署名與每個案例的證據限制保持可見。選入哪些內容由審查者判斷；CI 只檢查新頁面是否已加入索引。Pull request 可以註明「不需要更新精選內容」（No curated update needed）並說明原因。
+- 路線或入口改變時，要檢查連結，並同步更新 [README](README.md)、[AGENTS.md](AGENTS.md) 與 [AI 學習指南](LEARN_WITH_AGENT.md)。只是新增案例，則不需要這些更新。

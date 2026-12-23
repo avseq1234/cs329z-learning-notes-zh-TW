@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="690" viewBox="0 0 640 690" role="img" aria-labelledby="title description">
-  <title id="title">Toolformer: keep calls that help</title>
-  <desc id="description">Redrawn from Lecture 4, PDF pages 24 and 28, which show Figure 2 of the Toolformer paper and its filtering example. Step 1 samples candidate API calls in the text 'Pittsburgh is also known as the Steel City': 'What other name is Pittsburgh known by?' and 'Which country is Pittsburgh in?'. Step 2 executes them, returning 'Steel City' and 'United States'. Step 3 keeps a call only if its result lowers the loss on the real continuation. For 'the Steel City' the loss is 2.5 with no call, 2.1 with the call but no answer, and 0.8 with the call and its answer. Usefulness is min(2.5, 2.1) minus 0.8, which is 1.3, so the first call is kept; the second does not help and is dropped.</desc>
+  <title id="title">Toolformer：保留有幫助的呼叫</title>
+  <desc id="description">依第 4 講 PDF 第 24 和 28 頁重繪，這兩頁展示 Toolformer 論文的圖 2 及其篩選範例。步驟 1 在「Pittsburgh is also known as the Steel City」這段文字中取樣候選 API 呼叫：「What other name is Pittsburgh known by?」和「Which country is Pittsburgh in?」。步驟 2 執行呼叫，回傳「Steel City」和「United States」。步驟 3 只在結果能降低實際後續文字的損失時保留呼叫。對「the Steel City」來說，沒有呼叫時損失為 2.5，有呼叫但沒有答案時為 2.1，有呼叫及答案時為 0.8。有用程度是 min(2.5, 2.1) 減去 0.8，也就是 1.3，所以保留第一個呼叫；第二個沒有幫助，因此捨棄。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,12 +61,12 @@
   </style>
 
   <rect class="background" width="640" height="690" rx="8"/>
-  <text class="heading" x="24" y="46">Toolformer: keep calls that help</text>
-  <text class="sub muted" x="24" y="80">Text: “Pittsburgh is also known as the Steel City.”</text>
+  <text class="heading" x="24" y="46">Toolformer：保留有幫助的呼叫</text>
+  <text class="sub muted" x="24" y="80">文字：「Pittsburgh is also known as the Steel City.」</text>
   <rect class="f-blue" x="24" y="104" width="180" height="54" rx="8"/>
   <circle class="c-blue" cx="48" cy="131" r="12"/>
   <text class="tag on-accent" x="48" y="136.5" text-anchor="middle">1</text>
-  <text class="bodyb" x="68" y="137">Sample calls</text>
+  <text class="bodyb" x="68" y="137">取樣呼叫</text>
   <rect class="f-neutral" x="24" y="172" width="180" height="76" rx="8"/>
   <text class="small" x="36" y="194.8">What other name is</text>
   <text class="small" x="36" y="215.6">Pittsburgh known</text>
@@ -77,7 +77,7 @@
   <rect class="f-blue" x="230" y="104" width="180" height="54" rx="8"/>
   <circle class="c-blue" cx="254" cy="131" r="12"/>
   <text class="tag on-accent" x="254" y="136.5" text-anchor="middle">2</text>
-  <text class="bodyb" x="274" y="137">Execute</text>
+  <text class="bodyb" x="274" y="137">執行</text>
   <path class="connector" d="M208 131 L226 131"/>
   <path class="connector" d="M217.0 136.5 L226 131 L217.0 125.5"/>
   <rect class="f-neutral" x="230" y="172" width="180" height="76" rx="8"/>
@@ -87,28 +87,28 @@
   <rect class="f-blue" x="436" y="104" width="180" height="54" rx="8"/>
   <circle class="c-blue" cx="460" cy="131" r="12"/>
   <text class="tag on-accent" x="460" y="136.5" text-anchor="middle">3</text>
-  <text class="bodyb" x="480" y="137">Filter</text>
+  <text class="bodyb" x="480" y="137">篩選</text>
   <path class="connector" d="M414 131 L432 131"/>
   <path class="connector" d="M423.0 136.5 L432 131 L423.0 125.5"/>
   <rect class="f-neutral" x="436" y="172" width="180" height="76" rx="8"/>
-  <text class="small c-teal" x="448" y="205.2">keep: the answer</text>
-  <text class="small c-teal" x="448" y="226">helps</text>
+  <text class="small c-teal" x="448" y="205.2">保留：答案</text>
+  <text class="small c-teal" x="448" y="226">有幫助</text>
   <rect class="f-neutral" x="436" y="258" width="180" height="76" rx="8"/>
-  <text class="small c-pink" x="448" y="301.6">drop: no help</text>
-  <text class="small muted" x="24" y="364">Call 1 asks the first question; call 2 asks the second.</text>
+  <text class="small c-pink" x="448" y="301.6">捨棄：沒幫助</text>
+  <text class="small muted" x="24" y="364">呼叫 1 問第一個問題，呼叫 2 問第二個。</text>
   <path class="rule" d="M24 380 L616 380"/>
-  <text class="bodyb" x="24" y="416">Step 3 in numbers: loss on the real continuation “the Steel City”</text>
-  <text class="small muted" x="24" y="442">Lower loss means the model predicted the real text better.</text>
-  <text class="small" x="24" y="486">No call</text>
+  <text class="bodyb" x="24" y="416">步驟 3 的數字：實際後續文字「the Steel City」的損失</text>
+  <text class="small muted" x="24" y="442">損失越低，表示模型越能預測實際文字。</text>
+  <text class="small" x="24" y="486">沒有呼叫</text>
   <rect class="f-neutral" x="232" y="468" width="300" height="26" rx="4"/>
   <text class="bodyb" x="542" y="487">2.5</text>
-  <text class="small" x="24" y="530">Call 1, no answer yet</text>
+  <text class="small" x="24" y="530">呼叫 1，還沒有答案</text>
   <rect class="f-neutral" x="232" y="512" width="252" height="26" rx="4"/>
   <text class="bodyb" x="494" y="531">2.1</text>
-  <text class="small" x="24" y="574">Call 1 with “Steel City”</text>
+  <text class="small" x="24" y="574">呼叫 1，加上「Steel City」</text>
   <rect class="f-teal" x="232" y="556" width="96" height="26" rx="4"/>
   <text class="bodyb" x="338" y="575">0.8</text>
-  <text class="body" x="24" y="620" xml:space="preserve"><tspan class="monob">usefulness = min(2.5, 2.1) − 0.8 = 1.3</tspan></text>
-  <text class="small muted" x="24" y="650">Keep the call if usefulness clears a threshold, then fine-tune on the kept examples.</text>
-  <text class="small muted" x="24" y="672">Comparing with the better baseline isolates what the answer itself adds.</text>
+  <text class="body" x="24" y="620" xml:space="preserve"><tspan class="monob">有用程度 = min(2.5, 2.1) − 0.8 = 1.3</tspan></text>
+  <text class="small muted" x="24" y="650">有用程度超過門檻就保留呼叫，再用保留的範例微調。</text>
+  <text class="small muted" x="24" y="672">和較好的基準線比較，才能單獨看出答案本身帶來的增益。</text>
 </svg>

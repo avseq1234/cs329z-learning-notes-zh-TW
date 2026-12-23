@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="580" viewBox="0 0 640 580" role="img" aria-labelledby="title description">
-  <title id="title">Contextual Retrieval changes the indexed text</title>
-  <desc id="description">Before indexing, an LLM reads the whole document and one chunk, 'Revenue grew by 3%', and writes a short prefix: 'From Orion Cloud's Q2 2025 report.' The prefix and the chunk are indexed together, in both an embedding index and a BM25 index. This happens once per chunk.</desc>
+  <title id="title">Contextual Retrieval 改變被索引的文字</title>
+  <desc id="description">建立索引之前，LLM 讀取整份文件與一個區塊「營收成長 3%」，並寫出簡短的前綴：「出自 Orion Cloud 的 Q2 2025 報告。」前綴與區塊會一起索引，同時放進嵌入索引與 BM25 索引。每個區塊只做一次。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -58,34 +58,34 @@
   </style>
 
   <rect class="background" width="640" height="580" rx="8"/>
-  <text class="heading" x="24" y="46">Contextual Retrieval changes the indexed text</text>
-  <text class="sub muted" x="24" y="80">An LLM writes context once per chunk, before indexing.</text>
+  <text class="heading" x="24" y="46">Contextual Retrieval 改變被索引的文字</text>
+  <text class="sub muted" x="24" y="80">建立索引前，LLM 為每個區塊寫一次背景。</text>
   <rect class="f-neutral" x="24" y="112" width="250" height="64" rx="8"/>
-  <text class="bodyb" x="149" y="150.3" text-anchor="middle">Whole document</text>
+  <text class="bodyb" x="149" y="150.3" text-anchor="middle">整份文件</text>
   <rect class="f-neutral" x="366" y="112" width="250" height="64" rx="8"/>
-  <text class="bodyb" x="491" y="138.6" text-anchor="middle">Chunk</text>
-  <text class="body muted" x="491" y="162" text-anchor="middle">Revenue grew by 3%</text>
+  <text class="bodyb" x="491" y="138.6" text-anchor="middle">區塊</text>
+  <text class="body muted" x="491" y="162" text-anchor="middle">營收成長 3%</text>
   <rect class="f-blue" x="150" y="222" width="340" height="64" rx="8"/>
-  <text class="bodyb" x="320" y="249.9" text-anchor="middle">LLM writes a short context</text>
-  <text class="small muted" x="320" y="271.3" text-anchor="middle">once per chunk</text>
+  <text class="bodyb" x="320" y="249.9" text-anchor="middle">LLM 寫出簡短背景</text>
+  <text class="small muted" x="320" y="271.3" text-anchor="middle">每區塊一次</text>
   <path class="connector" d="M149 178 L149 198 L260 198 L260 220"/>
   <path class="connector" d="M254.5 211.0 L260 220 L265.5 211.0"/>
   <path class="connector" d="M430 178 L430 198 L380 198 L380 220"/>
   <path class="connector" d="M374.5 211.0 L380 220 L385.5 211.0"/>
   <rect class="f-neutral" x="24" y="336" width="592" height="100" rx="8"/>
-  <text class="tag muted" x="40" y="366">Indexed text: prefix + chunk</text>
-  <text class="bodyb c-blue" x="40" y="396">From Orion Cloud's Q2 2025 report.</text>
-  <text class="body" x="40" y="422">Revenue grew by 3%</text>
+  <text class="tag muted" x="40" y="366">被索引的文字：前綴 + 區塊</text>
+  <text class="bodyb c-blue" x="40" y="396">出自 Orion Cloud 的 Q2 2025 報告。</text>
+  <text class="body" x="40" y="422">營收成長 3%</text>
   <path class="connector" d="M320 288 L320 334"/>
   <path class="connector" d="M314.5 325.0 L320 334 L325.5 325.0"/>
-  <text class="small muted" x="332" y="316">prefix</text>
+  <text class="small muted" x="332" y="316">前綴</text>
   <path class="connector" d="M580 178 L580 334"/>
   <path class="connector" d="M574.5 325.0 L580 334 L585.5 325.0"/>
-  <text class="small muted" x="570" y="262" text-anchor="end">chunk</text>
+  <text class="small muted" x="570" y="262" text-anchor="end">區塊</text>
   <rect class="f-teal" x="24" y="486" width="286" height="56" rx="8"/>
-  <text class="bodyb" x="167" y="520.3" text-anchor="middle">Embedding index</text>
+  <text class="bodyb" x="167" y="520.3" text-anchor="middle">嵌入索引</text>
   <rect class="f-teal" x="330" y="486" width="286" height="56" rx="8"/>
-  <text class="bodyb" x="473" y="520.3" text-anchor="middle">BM25 index</text>
+  <text class="bodyb" x="473" y="520.3" text-anchor="middle">BM25 索引</text>
   <path class="connector" d="M167 438 L167 484"/>
   <path class="connector" d="M161.5 475.0 L167 484 L172.5 475.0"/>
   <path class="connector" d="M473 438 L473 484"/>

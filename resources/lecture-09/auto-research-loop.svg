@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="452" viewBox="0 0 640 452" role="img" aria-labelledby="title description">
-  <title id="title">The Auto-Research loop</title>
-  <desc id="description">From Cerebras's write-up on autoresearch loops. The agent reads context, proposes a change, commits it and trains, and checks whether the metrics improved. If yes, it accepts and keeps the change; if no, it reverts it with git reset. Either way it logs the result to results.tsv, then repeats.</desc>
+  <title id="title">Auto-Research 迴圈</title>
+  <desc id="description">出自 Cerebras 關於 autoresearch 迴圈的文章。代理人讀取上下文、提出變更、建立 commit 並訓練，再檢查指標是否改善。如果有改善，就接受並保留變更；如果沒有，就用 git reset 還原。不論結果如何，都把結果記錄到 results.tsv，然後重複。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,38 +61,38 @@
   </style>
 
   <rect class="background" width="640" height="452" rx="8"/>
-  <text class="heading" x="24" y="46">The Auto-Research loop</text>
-  <text class="sub muted" x="24" y="80">Keep a change only if the metric improves.</text>
+  <text class="heading" x="24" y="46">Auto-Research 迴圈</text>
+  <text class="sub muted" x="24" y="80">只有指標改善時才保留變更。</text>
   <rect class="f-neutral" x="24" y="112" width="124" height="52" rx="8"/>
-  <text class="bodyb" x="86" y="144.3" text-anchor="middle">Read context</text>
+  <text class="bodyb" x="86" y="144.3" text-anchor="middle">讀取上下文</text>
   <rect class="f-neutral" x="172" y="112" width="124" height="52" rx="8"/>
-  <text class="bodyb" x="234" y="133.9" text-anchor="middle">Propose</text>
-  <text class="small muted" x="234" y="155.3" text-anchor="middle">a change</text>
+  <text class="bodyb" x="234" y="133.9" text-anchor="middle">提出</text>
+  <text class="small muted" x="234" y="155.3" text-anchor="middle">變更</text>
   <rect class="f-neutral" x="320" y="112" width="124" height="52" rx="8"/>
-  <text class="bodyb" x="382" y="133.9" text-anchor="middle">Commit</text>
-  <text class="small muted" x="382" y="155.3" text-anchor="middle">and train</text>
+  <text class="bodyb" x="382" y="133.9" text-anchor="middle">commit</text>
+  <text class="small muted" x="382" y="155.3" text-anchor="middle">並訓練</text>
   <path class="connector" d="M150 138 L170 138"/>
   <path class="connector" d="M161.0 143.5 L170 138 L161.0 132.5"/>
   <path class="connector" d="M298 138 L318 138"/>
   <path class="connector" d="M309.0 143.5 L318 138 L309.0 132.5"/>
   <path class="f-neutral" d="M540 100 L610 138 L540 176 L470 138 Z"/>
-  <text class="small" x="540" y="143.6" text-anchor="middle">Improved?</text>
+  <text class="small" x="540" y="143.6" text-anchor="middle">有改善？</text>
   <path class="connector" d="M446 138 L468 138"/>
   <path class="connector" d="M459.0 143.5 L468 138 L459.0 132.5"/>
   <rect class="f-teal" x="320" y="236" width="140" height="56" rx="8"/>
-  <text class="bodyb" x="390" y="259.9" text-anchor="middle">Accept</text>
-  <text class="small muted" x="390" y="281.3" text-anchor="middle">keep the change</text>
+  <text class="bodyb" x="390" y="259.9" text-anchor="middle">接受</text>
+  <text class="small muted" x="390" y="281.3" text-anchor="middle">保留變更</text>
   <rect class="f-pink" x="476" y="236" width="140" height="56" rx="8"/>
-  <text class="bodyb" x="546" y="259.9" text-anchor="middle">Revert</text>
+  <text class="bodyb" x="546" y="259.9" text-anchor="middle">還原</text>
   <text class="small muted" x="546" y="281.3" text-anchor="middle">git reset</text>
   <path class="connector" d="M540 176 L540 196 L390 196 L390 234"/>
   <path class="connector" d="M384.5 225.0 L390 234 L395.5 225.0"/>
-  <text class="tag muted" x="470" y="188" text-anchor="middle">yes</text>
+  <text class="tag muted" x="470" y="188" text-anchor="middle">是</text>
   <path class="connector" d="M540 196 L546 196 L546 234"/>
   <path class="connector" d="M540.5 225.0 L546 234 L551.5 225.0"/>
-  <text class="tag muted" x="560" y="220">no</text>
+  <text class="tag muted" x="560" y="220">否</text>
   <rect class="f-neutral" x="400" y="340" width="216" height="52" rx="8"/>
-  <text class="bodyb" x="508" y="372.3" text-anchor="middle">Log to results.tsv</text>
+  <text class="bodyb" x="508" y="372.3" text-anchor="middle">記到 results.tsv</text>
   <path class="connector" d="M390 294 L390 316 L470 316 L470 338"/>
   <path class="connector" d="M464.5 329.0 L470 338 L475.5 329.0"/>
   <path class="connector" d="M546 294 L546 338"/>
@@ -100,6 +100,6 @@
   <path class="connector" d="M398 366 L90 366 L90 166"/>
   <path class="connector" d="M95.5 175.0 L90 166 L84.5 175.0"/>
   <rect class="background" x="208.6" y="355" width="62.8" height="22" rx="4"/>
-  <text class="small muted" x="240" y="371.6" text-anchor="middle">repeat</text>
-  <text class="small muted" x="24" y="424">The git reset belongs to this experiment's loop.</text>
+  <text class="small muted" x="240" y="371.6" text-anchor="middle">重複</text>
+  <text class="small muted" x="24" y="424">git reset 是這個實驗迴圈特有的做法。</text>
 </svg>

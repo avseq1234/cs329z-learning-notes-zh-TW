@@ -1,113 +1,113 @@
-# Cheap model first, stronger model when the check fails: choosing a receipt-translation design with paired real-API runs
+# 先用便宜模型，檢查失敗才用更強的模型：以真實 API 配對執行選擇收據翻譯設計
 
-**Contributor:** [@Francescatai](https://github.com/Francescatai)
+**貢獻者：** [@Francescatai](https://github.com/Francescatai)
 
-**Source type:** Personal experience; experiment or comparison. A change to my own travel-expense app, built in one long coding-agent session with delegated sub-sessions.
+**來源類型：** 個人經驗；實驗或比較。這是對我自己的差旅費用 app 所做的改動，在一次很長的程式開發代理人工作階段中完成，並委派了子工作階段。
 
-**Evidence basis:** The ticket thread (a problem statement and three successive design proposals, the last two with measurements), the pull request description, and the session log of the work, 2026-11-08 to 2026-11-11. The numbers come from runs I made on matched inputs with a real API key on test receipts drawn from public sources and one synthetic receipt: 25 runs in a first comparison (5 receipts, 5 runs each) and 112 runs in a second, over 8 recognized-text inputs, each translated by both methods. Samples are small, as the limits section says. The receipt sources are public, but the specific test collection used here, the session log, and raw run outputs have not been published, so readers cannot reproduce these experiments from this note. Counts below come from the ticket, the pull request, or the session log, or were recomputed from the log; where they differ, the log value is used.
+**證據依據：** 工單討論串（一份問題陳述與三個先後提出的設計提案，後兩個附有測量結果）、pull request 描述，以及這項工作的工作階段日誌，時間為 2026-11-08 至 2026-11-11。數字來自我用真實 API 金鑰、在配對輸入上所做的執行；測試收據取自公開來源，另有一張合成收據。第一次比較有 25 次執行（5 張收據，每張 5 次），第二次有 112 次執行，使用 8 份辨識文字輸入，每份都以兩種方法翻譯。如限制一節所述，樣本很小。收據來源是公開的，但這裡使用的特定測試集、工作階段日誌與原始執行輸出都沒有發布，因此讀者無法從本筆記重現這些實驗。以下的計數來自工單、pull request 或工作階段日誌，或由日誌重新計算；彼此不一致時採用日誌的數值。
 
-**Course connections:** [Composing workflow patterns](../concepts/workflow-composition-patterns.md); [Feedback-grounded revision](../concepts/feedback-grounded-revision.md); [Structured output and validation](../concepts/structured-output-and-validation.md); [Evaluation uncertainty and cost](../concepts/evaluation-uncertainty-and-cost.md); [Durable execution and retries](../concepts/durable-execution-and-retries.md).
+**課程連結：** [組合工作流程模式](../concepts/workflow-composition-patterns.md)；[以回饋為依據的修訂](../concepts/feedback-grounded-revision.md)；[結構化輸出與驗證](../concepts/structured-output-and-validation.md)；[評估的不確定性與成本](../concepts/evaluation-uncertainty-and-cost.md)；[持久化執行與重試](../concepts/durable-execution-and-retries.md)。
 
-## Case and context
+## 案例與背景
 
-The app scans a photo of a receipt with a small vision model. It returns the amount, currency, and date, plus a line-by-line transcription of the receipt (`original_text`). When the user asks for a translation, the same call also returned a line-by-line translation into Traditional Chinese.
+這個 app 用小型視覺模型掃描收據照片，回傳金額、幣別與日期，再加上逐行謄寫的收據內容（`original_text`）。使用者要求翻譯時，同一次呼叫還會回傳逐行的繁體中文翻譯。
 
-With translation on, 5 of 20 real photos ended with the output-token cap (4,096) reached. A long supermarket receipt needs about 2,500 to 3,500 tokens just to transcribe, and the translation doubled that. The whole scan then failed and the user lost the amount too. The same photo usually worked with translation off.
+開啟翻譯後，20 張真實照片中有 5 張以達到輸出 token 上限（4,096）告終。光是謄寫一張長的超市收據，就需要約 2,500 到 3,500 個 token，翻譯又讓用量加倍。結果整次掃描失敗，使用者連金額也拿不到。同一張照片在關閉翻譯時通常可以成功。
 
-The ticket listed three candidate fixes: raise the cap, split recognition and translation into two calls, or retry without translation on failure. The question this note is about: **when a cheap model's output can be checked mechanically, which combination of splitting, retrying, and escalating to a stronger model is worth its cost, and how much testing does it take to decide?**
+工單列出三種候選修法：提高上限、把辨識與翻譯拆成兩次呼叫，或失敗時不帶翻譯重試。本筆記要探討的問題是：**如果便宜模型的輸出可以用機械方式檢查，那麼拆分、重試與升級到更強的模型，哪種組合值得它的成本？又需要多少測試才能決定？**
 
-## Approach and evidence
+## 做法與證據
 
-### How the work was organized
+### 工作如何分工
 
-I gave the session a role split: a large model plans and divides the ticket into small tasks, small-model sessions implement them, mid-size-model sessions run the quality gates, and the large model reviews the result. The log records 47 sub-sessions: 26 small-model, 8 mid-size, and 13 large-model (4 of them planning). Each hand-back was treated as a report to check, not as an instruction or as approval.
+我為這次工作階段設定了角色分工：大型模型負責規劃，把工單拆成小任務；小型模型的工作階段負責實作；中型模型的工作階段執行品質關卡；最後由大型模型審查結果。日誌記錄了 47 個子工作階段：26 個小型模型、8 個中型模型、13 個大型模型（其中 4 個用於規劃）。每次交回的內容都當成需要檢查的報告，而不是指示或核准。
 
-### The first design, and why it did not survive
+### 第一個設計，以及它為什麼沒有留下來
 
-My first design made two parallel calls: one for recognition and one that translated straight from the image. The ticket carried a sequence diagram and a table of expected outcomes for each success-or-failure combination. It was implemented and reviewed.
+我的第一個設計採用兩次平行呼叫：一次負責辨識，另一次直接從圖片翻譯。工單附有循序圖，以及一張列出每種成功或失敗組合預期結果的表格。這個設計已經實作並經過審查。
 
-A review of that design listed risks: the translation call could not see the recognized text, so two independent transcriptions might differ by a line and fail the line-count check; the image tokens would be billed twice; and a translation call could keep running, and billing, after recognition had failed. Instead of arguing about the risks, I tested them with a real key.
+對這個設計的審查列出了幾項風險：翻譯呼叫看不到辨識出的文字，因此兩份各自獨立的謄寫可能差一行，導致行數檢查失敗；圖片 token 會計費兩次；辨識失敗後，翻譯呼叫仍可能繼續執行並計費。我沒有爭論這些風險，而是用真實金鑰加以測試。
 
-### Experiments (receipts from public sources, a small model and a mid-size model)
+### 實驗（公開來源的收據、一個小型模型與一個中型模型）
 
-First comparison. I ran 5 receipts, each once with the original design, twice in parallel, and twice in serial: 25 runs. The table covers the four long receipts (20 runs). The fifth, a short synthetic receipt, succeeded in all five of its runs under every design and is left out. Under the original design, three of the four long receipts reached the output cap; the fourth returned its amount but lost its translation.
+第一次比較。我執行了 5 張收據，每張以原始設計執行一次、平行設計兩次、串列設計兩次，共 25 次。表格涵蓋四張長收據（20 次執行）。第五張是短的合成收據，在每種設計下的五次執行全部成功，因此不列入。在原始設計下，四張長收據中有三張達到輸出上限；第四張回傳了金額，但失去了翻譯。
 
-| Design | Amount returned | Translation kept |
+| 設計 | 回傳金額 | 保留翻譯 |
 | --- | --- | --- |
-| Original single call | 1 of 4 | 0 of 4 |
-| Parallel, both from the image | 8 of 8 | 1 of 8 |
-| Serial: recognize, then translate the recognized text only (no image) | 8 of 8 | 6 of 8 |
+| 原始的單次呼叫 | 4 次中的 1 次 | 4 次中的 0 次 |
+| 平行，兩者都從圖片出發 | 8 次中的 8 次 | 8 次中的 1 次 |
+| 串列：先辨識，再只翻譯辨識出的文字（不帶圖片） | 8 次中的 8 次 | 8 次中的 6 次 |
 
-In the parallel and serial runs, the two day-first long receipts came back with the date flagged as unclear, so the table counts the amount only.
+在平行與串列的執行中，兩張採用「日在前」日期格式的長收據，日期都被標為不明確，因此表格只計算金額。
 
-The parallel version fixed the amounts but kept almost no translations. My most likely explanation is that two separate transcriptions rarely had matching lines; I did not record the failure reason for each parallel translation, so this is an inference. Sending the recognized text to the translation call made the two share one source and sent the image only once.
+平行版本修好了金額，卻幾乎沒有保留翻譯。我認為最可能的解釋是，兩份各自獨立的謄寫很少有相符的行；我沒有記錄每次平行翻譯失敗的原因，因此這是推論。把辨識出的文字送給翻譯呼叫，讓兩者共用同一個來源，圖片也只需要送一次。
 
-I then asked whether there was a better way than retrying. The ticket's second proposal included one retry after a failed translation. In a separate experiment, I recognized the same four long receipts afresh and ran 40 small-model translation attempts. Of these, 27 passed and 13 failed; this is a different sample from the four-arm run below, whose plain small-model result is 26 of 40. To estimate recovery, I paired each failure with the next recorded attempt on that recognized text, wrapping from the last attempt to the first. The paired attempt passed in 7 of the 13 cases. This estimates what a retry might have recovered. The experiment cost about US$0.07.
+接著我問，有沒有比重試更好的方法。工單的第二個提案包含翻譯失敗後重試一次。在另一項獨立實驗中，我重新辨識同樣的四張長收據，並執行 40 次小型模型的翻譯嘗試。其中 27 次通過、13 次失敗；這與下面四組實驗的樣本不同，後者的小型模型純文字結果是 40 次中的 26 次。為了估計恢復效果，我把每次失敗與同一份辨識文字的下一次有紀錄的嘗試配對，最後一次則繞回第一次。13 個案例中，配對的嘗試有 7 個通過。這估計的是重試原本可能挽回多少。這項實驗花費約 US$0.07。
 
-The other proposal was to protect the numbers locally: replace each line's numbers and currency symbols with codes before translating, ask for a JSON array with one element per line, and restore the codes afterward. The aim was to remove the failure where the model writes a number twice. I tested four arms on the same recognized texts: the four long receipt images were each recognized twice in separate calls, producing 8 recognized-text inputs. Each input was translated 5 times per method by the small model and 2 times per method by the mid-size model. That is 112 runs (40 + 40 + 16 + 16). The whole experiment cost US$0.75:
+另一個提案是在本機保護數字：翻譯前把每行的數字與貨幣符號換成代碼，要求輸出每行一個元素的 JSON 陣列，之後再還原代碼。目的是消除模型把同一個數字寫兩次的失敗。我在同樣的辨識文字上測試四組方法：四張長收據圖片各以獨立呼叫辨識兩次，得到 8 份辨識文字輸入。每份輸入以每種方法由小型模型翻譯 5 次，由中型模型翻譯 2 次，總共 112 次執行（40 + 40 + 16 + 16）。整項實驗花費 US$0.75：
 
-| Translation method | Passed the check | Cost per translation |
+| 翻譯方法 | 通過檢查 | 每次翻譯的成本 |
 | --- | ---: | ---: |
-| Small model, plain text | 26 / 40 (65%) | about US$0.0015 |
-| Small model, numbers protected locally | 30 / 40 (75%), 8 hit the 4,096 cap | about US$0.0019 |
-| Mid-size model, plain text | 16 / 16 | about US$0.024 |
-| Mid-size model, numbers protected locally | 14 / 16 | about US$0.0135 |
+| 小型模型，純文字 | 26 / 40（65%） | 約 US$0.0015 |
+| 小型模型，在本機保護數字 | 30 / 40（75%），8 次達到 4,096 上限 | 約 US$0.0019 |
+| 中型模型，純文字 | 16 / 16 | 約 US$0.024 |
+| 中型模型，在本機保護數字 | 14 / 16 | 約 US$0.0135 |
 
-Protection did not clearly beat plain text: with the mid-size model it passed fewer runs (14 versus 16 of 16), and with the small model eight runs hit the output cap. It also added code and tests, so I dropped it. What I chose instead was an escalation: the small model translates; if it fails or the check rejects the result, and enough time remains, the mid-size model translates once. Recognition and translation share one total time budget. The table below is an offline replay built from the recorded durations of separate calls, not a run of the shipped workflow. The replay knows each fallback run's recorded duration, so it starts and charges a fallback only when that run fits the remaining budget. The shipped workflow decides whether to start a fallback before it knows how long it will take, and a fallback that times out can still incur cost, so its real cost can be higher than this table. The cost column is the mean translation cost per attempted scan, and its denominator includes scans where the small model failed:
+保護數字並沒有明顯勝過純文字：在中型模型上，通過的次數更少（16 次中的 14 次，相較於 16 次全過）；在小型模型上，有八次執行達到輸出上限。它還增加了程式碼與測試，因此我放棄了。我改採升級做法：由小型模型翻譯；如果它失敗或檢查拒絕結果，而且剩餘時間足夠，就由中型模型翻譯一次。辨識與翻譯共用一個總時間預算。下表是根據各次獨立呼叫的實際紀錄時間所做的離線重播，並不是執行已上線的工作流程。重播知道每次備援執行的紀錄時間，因此只有在該次執行放得進剩餘預算時，才會啟動備援並計費。已上線的工作流程則是在知道備援要花多久之前，就決定是否啟動；逾時的備援仍可能產生成本，因此實際成本可能高於此表。成本欄是每次嘗試掃描的平均翻譯成本，分母包含小型模型失敗的掃描：
 
-| Total budget | Estimated pass rate | Estimated translation cost per attempted scan |
+| 總預算 | 估計通過率 | 每次嘗試掃描的估計翻譯成本 |
 | --- | ---: | ---: |
 | 30 s | 70% | US$0.0025 |
 | 40 s | 92.5% | US$0.0077 |
 | 45 s | 100% | US$0.0097 |
 
-I chose a 45-second budget. Always using the mid-size model would cost about US$0.024 per translation, the mean of the 16 plain-text mid-size runs. Under this offline estimate, mean translation cost is about 40% of that reference cost (0.0097 divided by 0.024). This excludes recognition cost and is not a measured cost ratio for the shipped pipeline, whose fallback rule differs as explained below.
+我選擇 45 秒的預算。若一律使用中型模型，每次翻譯的成本約為 US$0.024，也就是 16 次中型模型純文字執行的平均值。在這項離線估計下，平均翻譯成本約為該參考成本的 40%（0.0097 除以 0.024）。這不包含辨識成本，也不是已上線管線的實測成本比例；它的備援規則有所不同，說明如下。
 
-### How the budget estimates were computed
+### 預算估計如何計算
 
-I built the table from the 40 plain-text small-model runs and the 16 plain-text mid-size runs, without running the whole pipeline end to end. Runs were grouped by receipt image and recognition-call index, so each group used exactly one of the eight recognized-text inputs and its own recognition duration. For each small-model run:
+我根據 40 次小型模型純文字執行與 16 次中型模型純文字執行建立這張表，沒有端到端執行整條管線。執行依收據圖片與辨識呼叫的索引分組，因此每組恰好使用八份辨識文字輸入中的一份，以及它自己的辨識時間。對每次小型模型執行：
 
-1. **Recognition time enters the budget.** Each recognized text carries the time its own recognition took. A first attempt counts as a success only if its translation passes the structural check and recognition plus translation finishes within the budget. All 40 attempts finished in at most 28.4 seconds, and 26 passed the check.
-2. **A fallback run is chosen by attempt index, before filtering for failures.** Within each recognized-text group, the script kept the five small-model runs and two mid-size runs in their recorded order. For small-model attempt `i` (zero-based), it selected mid-size run `i % 2`: the selection sequence was `0, 1, 0, 1, 0`. A successful small-model attempt did not use its selected fallback. A failed attempt used that fallback only if recognition time plus the failed small-model time plus the selected mid-size run's own duration fit the budget; its success then depended on that mid-size result. All 16 mid-size runs passed. The selection did not depend on speed or result.
-3. **Failures and the pass count.** 14 of the 40 small-model runs did not pass. Escalation fit the budget for 2 of them at 30 seconds, 11 at 40 seconds, and all 14 at 45 seconds, so the pass counts were 28, 37, and 40 of 40 (the 26 first-time passes plus the escalations that fit). The slowest escalation took 43.3 seconds in total.
-4. **Cost includes failures.** The cost of a run is the small-model call (counted whether it passed or failed) plus the mid-size call when it was used. It covers translation only, not recognition. Costs were computed from the recorded input and output tokens with the per-token prices I set in my script, so the dollar values are only as good as those assumed prices. The 14 failures in this table were all check failures (line or figure mismatches), not timeouts, and the estimate does not model a fallback that starts and then times out.
+1. **辨識時間計入預算。** 每份辨識文字都帶有自身辨識所花的時間。第一次嘗試只有在翻譯通過結構檢查，而且辨識加翻譯在預算內完成時，才算成功。全部 40 次嘗試都在 28.4 秒內完成，其中 26 次通過檢查。
+2. **備援執行依嘗試索引選擇，而且在篩選失敗之前就選好。** 在每個辨識文字組內，腳本依紀錄順序保留五次小型模型執行與兩次中型模型執行。對小型模型的第 `i` 次嘗試（從零開始），它選擇中型模型的第 `i % 2` 次執行：選擇序列是 `0, 1, 0, 1, 0`。成功的小型模型嘗試不使用所選的備援。失敗的嘗試只有在「辨識時間，加上失敗的小型模型時間，再加上所選中型模型執行自身的時間」放得進預算時，才使用該備援；之後是否成功，取決於該次中型模型的結果。16 次中型模型執行全部通過。選擇方式與速度或結果無關。
+3. **失敗與通過次數。** 40 次小型模型執行中有 14 次沒有通過。升級能放進預算的次數，在 30 秒時為 2 次，40 秒時為 11 次，45 秒時則是 14 次全部可以，因此通過次數分別為 40 次中的 28、37 與 40 次（26 次首次通過，加上放得進預算的升級）。最慢的一次升級總共花了 43.3 秒。
+4. **成本包含失敗。** 一次執行的成本，是小型模型呼叫（不論通過或失敗都計入）加上實際使用的中型模型呼叫。只涵蓋翻譯，不含辨識。成本是以紀錄的輸入與輸出 token 數，乘上我在腳本中設定的每 token 價格計算而得，因此金額的準確程度取決於這些假設的價格。表中的 14 次失敗全都是檢查失敗（行或數字不符），不是逾時；這項估計也沒有模擬備援啟動後才逾時的情況。
 
-Each mid-size run is assigned to two or three of the five small-model attempts before filtering, so a single mid-size run can serve more than one failure. Across the 14 failures, the selections used nine distinct recorded mid-size runs: six were selected once, one twice, and two three times (6×1 + 1×2 + 2×3 = 14); seven of the 16 were not selected by any failed attempt. These are reused observations, not 14 independent fallback measurements. A tighter budget further excludes selections whose total duration does not fit.
+每次中型模型執行在篩選前會分配給五次小型模型嘗試中的兩次或三次，因此單一次中型模型執行可能服務不只一次失敗。在這 14 次失敗中，選到的是九次不同的中型模型紀錄執行：六次各被選一次，一次被選兩次，兩次各被選三次（6×1 + 1×2 + 2×3 = 14）；16 次中有七次沒有被任何失敗的嘗試選到。這些是重複使用的觀察，不是 14 次獨立的備援測量。預算越緊，還會再排除總時間放不進去的選擇。
 
-The estimate differs from the shipped rule in at least one respect: it allows escalation if the mid-size run's actual duration fits, while the shipped design starts the fallback whenever the remaining budget exceeds the first translation call's duration and gives it the smaller of the per-call timeout (30 s) and the remaining time. Real behavior can differ from the estimate.
+這項估計與已上線的規則至少有一點不同：只要中型模型執行的實際時間放得進去，估計就允許升級；已上線的設計則是在剩餘預算超過第一次翻譯呼叫所花的時間時，就啟動備援，並以每次呼叫的逾時上限（30 s）與剩餘時間中較小者作為它的時限。實際行為可能與估計不同。
 
-### What the review and checks found
+### 審查與檢查發現了什麼
 
-- **A promise in the design that one code path broke.** The design said a translation failure only drops the translation. A review found that unusual exceptions in the translation path would turn the whole request into a server error. This was fixed and tested with nine kinds of failure.
-- **Evidence hygiene.** A background experiment I stopped early still sent a completion notification, and I did not use its numbers. For completed runs I read the log itself rather than trusting the exit code.
+- **設計中的一項承諾，被某條程式路徑打破。** 設計說翻譯失敗時只會丟掉翻譯。審查發現，翻譯路徑中的罕見例外會讓整個請求變成伺服器錯誤。這已修正，並以九種失敗加以測試。
+- **證據的整潔。** 我提早停止的一項背景實驗仍然送出了完成通知，我沒有採用它的數字。對於已完成的執行，我直接閱讀日誌本身，而不是相信結束代碼。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-**A mechanical check gives the cheap-first design a structural rejection criterion.** The small model's result is accepted only if the line count, the digits on each line, and the currency symbols match the original text. The check can reject those mismatches and trigger escalation when enough time remains; call failures can also trigger escalation. A translation with incorrect meaning can still pass these checks. They do not establish translation quality.
+**機械式檢查讓「先用便宜模型」的設計有了結構性的拒絕標準。** 小型模型的結果只有在行數、每行數字與貨幣符號都與原文相符時才會接受。檢查可以拒絕這些不符，並在時間足夠時觸發升級；呼叫失敗也能觸發升級。語意錯誤的翻譯仍可能通過這些檢查。它們並不能確立翻譯品質。
 
-**Measuring the choice was cheap.** The 112-run comparison cost US$0.75, and the 25-run comparison about US$0.06. Protecting numbers locally improved the small model's observed pass rate from 65% to 75%, but reduced the mid-size model's observed pass rate and added implementation complexity. In this small comparison, it did not show a clear overall advantage sufficient to justify that complexity. The parallel design retained fewer translations than the serial design on the tested long receipts. These runs informed my choice; they do not establish that one design is generally better.
+**用測量來做選擇很便宜。** 112 次執行的比較花費 US$0.75，25 次執行的比較約 US$0.06。在本機保護數字，讓小型模型觀察到的通過率從 65% 提高到 75%，卻降低了中型模型觀察到的通過率，也增加了實作的複雜度。在這項小型比較中，它沒有顯示出足以抵銷這種複雜度的明顯整體優勢。在受測的長收據上，平行設計保留的翻譯比串列設計少。這些執行為我的選擇提供依據，但不能確立某個設計普遍更好。
 
-**Escalation has a budget and a worst case.** Because recognition and translation share 45 seconds, escalation is skipped when too little time is left; a result is then returned without the translation. Escalating on a failed check also creates a cost risk: a user who controls the receipt image can, in principle, make the small model's output fail the check so that every scan escalates. I recorded the worst case as about US$0.045 per scan (recognition and the small-model translation, about US$0.005, plus one mid-size translation, about US$0.04). The rate limit is 20 scans per account per hour, so one account could cost about US$0.9 per hour. With 6 concurrency slots and at most 45 seconds per scan, the service can run about 480 scans per hour, or about US$22 per hour, which 24 accounts at the limit would be enough to saturate. I accepted it and noted that a monthly spend cap at the vendor console, a control outside the code, was still to be set.
+**升級有預算，也有最壞情況。** 辨識與翻譯共用 45 秒，所以剩餘時間太少時會跳過升級，回傳不含翻譯的結果。檢查失敗就升級，也會產生成本風險：能控制收據圖片的使用者，原則上可以讓小型模型的輸出無法通過檢查，使每次掃描都升級。我把最壞情況記錄為每次掃描約 US$0.045（辨識與小型模型翻譯約 US$0.005，加上一次中型模型翻譯約 US$0.04）。速率限制是每個帳號每小時 20 次掃描，因此一個帳號每小時可能花費約 US$0.9。以 6 個並行名額、每次掃描最多 45 秒計算，服務每小時約可執行 480 次掃描，也就是每小時約 US$22；只要 24 個帳號都達到上限，就足以占滿。我接受了這一點，並註明供應商主控台的每月支出上限（一項程式碼之外的控制）仍待設定。
 
-**Trade-off.** A longer budget raised the estimated pass rate (70%, 92.5%, 100% at 30, 40, 45 seconds) and also the worst-case wait that the user sees. I raised the front-end wait limit to 60 seconds and changed the screen text accordingly.
+**取捨。** 較長的預算提高了估計通過率（30、40、45 秒時分別為 70%、92.5%、100%），也拉長了使用者在最壞情況下的等待時間。我把前端的等待上限提高到 60 秒，並相應修改了畫面文字。
 
-## Course connections
+## 課程連結
 
-[Composing workflow patterns](../concepts/workflow-composition-patterns.md) names an evaluator-optimizer pattern, where feedback drives another attempt, and says the loop needs a criterion and a stopping rule. Here the criterion is the structural check and the stopping rule is one escalation within a shared time budget. [Feedback-grounded revision](../concepts/feedback-grounded-revision.md) asks for a signal, a scope, and a stop condition before adding a revision loop; this case supplies all three in a small production example.
+[組合工作流程模式](../concepts/workflow-composition-patterns.md)提到一種「評估者－最佳化者」模式，由回饋驅動下一次嘗試，並指出迴圈需要標準與停止規則。在這裡，標準是結構檢查，停止規則則是在共用時間預算內最多升級一次。[以回饋為依據的修訂](../concepts/feedback-grounded-revision.md)要求在加入修訂迴圈之前，先具備訊號、範圍與停止條件；這個案例以一個小型的正式環境範例提供了這三項。
 
-[Structured output and validation](../concepts/structured-output-and-validation.md) separates a shape check from a meaning check. The translation check is a shape check plus a numbers check, not a meaning check, and I claim no more for it than that. The [OCR-to-ERP note](ocr-to-erp-validation-gates.md) is a neighboring case: there a failed check decides whether to block, substitute, or log; here a failed check triggers a call to a stronger model.
+[結構化輸出與驗證](../concepts/structured-output-and-validation.md)把形式檢查與意義檢查分開。這裡的翻譯檢查是形式檢查加上數字檢查，不是意義檢查，我對它的主張也僅止於此。[OCR 到 ERP 的筆記](ocr-to-erp-validation-gates.md)是相近的案例：那裡以檢查失敗決定要阻擋、替換還是記錄；這裡則以檢查失敗觸發對更強模型的呼叫。
 
-[Evaluation uncertainty and cost](../concepts/evaluation-uncertainty-and-cost.md) says a pass rate should be read with its uncertainty and its resource cost. The second and third tables report both pass rate and cost (per translation in the first, per attempted scan in the replay), and the limits below say how little data sits behind them. [Durable execution and retries](../concepts/durable-execution-and-retries.md) and Lecture 5's discussion of retries versus waits are related to the shared time budget: a retry that ignores the time left can turn a recoverable failure into a longer one.
+[評估的不確定性與成本](../concepts/evaluation-uncertainty-and-cost.md)說，解讀通過率時，應該連同其不確定性與資源成本一起看。第二與第三張表同時列出通過率與成本（前者以每次翻譯計，重播則以每次嘗試掃描計），下文的限制則說明背後的資料有多少。[持久化執行與重試](../concepts/durable-execution-and-retries.md)以及第 5 講對重試與等待的討論，則與共用的時間預算有關：不理會剩餘時間的重試，可能把可恢復的失敗變成更長的失敗。
 
-These links are my interpretation, not claims made in the course.
+這些連結是我的解讀，不是課程中的主張。
 
-## Limits and open questions
+## 限制與未解問題
 
-- The estimates rest on 4 long receipt images recognized twice each (8 recognized-text inputs), 40 plain small-model runs, and 16 plain mid-size runs. The 14 failed small-model attempts were paired by attempt index with nine distinct mid-size runs, some reused; neither the eight inputs nor the 14 fallback selections are independent receipt samples. The 100% figure at 45 seconds is an estimate built by pairing different calls, not a directly measured result for the full pipeline. Real-world pass rates may be lower.
-- I did not test whether the difference of four successful runs between plain and protected small-model methods (26 versus 30 of 40, or 65% versus 75%: 10 percentage points) is larger than run-to-run variation.
-- All experiments before the 30-run check used Traditional Chinese only; English and Japanese were measured only in that check (2 runs per cell).
-- Only structure was checked. I did not measure whether the translations were good, only whether they passed the line, number, and symbol check.
-- Later end-to-end runs of the reader, made before a later change that lets the model read day-first and other date formats instead of flagging them as unclear (30 runs: 5 receipts × 3 target languages × 2) kept every translation, and 6 of the 30 escalated; all 6 recovered. On long receipts (8 runs per target language), escalation happened 0 times into Traditional Chinese, 2 times into English, and 4 times into Japanese. Average cost was about US$0.0073 per run, with recognition included, averaged over short and long receipts and three languages, so it is not comparable with the translation-only estimates above. For long receipts alone it was about US$0.009. For long receipts translated into Traditional Chinese in that run, the small model passed the check on the first try in 8 of 8 runs, more than the 65% plain-text rate used in the estimate. The longest scan took 36.3 seconds. These runs called the reader directly.
-- The worst-case cost depends on a single-process rate limit; with several server processes it would be higher. The vendor-side spend cap was still to be set when the pull request was written.
-- Open: when the check rejects the small model's translation, how often is the problem the translation rather than the check being too strict (for example, a number written differently but correctly)?
-- Open: would a first attempt by the mid-size model on long receipts only, chosen by receipt length, beat escalation after failure?
+- 這些估計的依據是 4 張長收據圖片，各辨識兩次（8 份辨識文字輸入）、40 次小型模型純文字執行，以及 16 次中型模型純文字執行。14 次失敗的小型模型嘗試，依嘗試索引與九次不同的中型模型執行配對，其中有些重複使用；八份輸入與 14 次備援選擇都不是獨立的收據樣本。45 秒時的 100% 是把不同呼叫配對後得出的估計，不是完整管線直接測得的結果。真實世界的通過率可能更低。
+- 我沒有測試小型模型的純文字方法與保護方法之間多出的四次成功（40 次中的 26 次對 30 次，或 65% 對 75%：相差 10 個百分點），是否大於各次執行之間的變動。
+- 在 30 次執行的檢查之前，所有實驗都只用繁體中文；英文與日文只在該次檢查中測量（每種組合 2 次執行）。
+- 只檢查了結構。我沒有衡量翻譯好不好，只衡量是否通過行、數字與符號的檢查。
+- 後來有一次對讀取器的端到端執行（30 次：5 張收據 × 3 種目標語言 × 2），時間早於後續的一項改動；那項改動讓模型能讀取「日在前」與其他日期格式，不再標為不明確。這些執行保留了每一份翻譯，30 次中有 6 次升級，6 次全部恢復。在長收據上（每種目標語言 8 次執行），翻成繁體中文時升級 0 次，翻成英文 2 次，翻成日文 4 次。平均成本約為每次執行 US$0.0073，包含辨識，並以長短收據與三種語言平均，因此不能與上述只計翻譯的估計相比。單看長收據則約為 US$0.009。在那次執行中，長收據翻成繁體中文時，小型模型 8 次中有 8 次首次就通過檢查，高於估計所用的 65% 純文字通過率。最久的一次掃描花了 36.3 秒。這些執行是直接呼叫讀取器。
+- 最壞情況的成本取決於單一行程的速率限制；如果有多個伺服器行程，成本會更高。撰寫 pull request 時，供應商端的支出上限仍待設定。
+- 未解：檢查拒絕小型模型的翻譯時，問題有多常出在翻譯本身，而不是檢查太嚴（例如數字寫法不同但正確）？
+- 未解：如果依收據長度判斷，只在長收據上讓中型模型做第一次嘗試，會不會比失敗後升級更好？

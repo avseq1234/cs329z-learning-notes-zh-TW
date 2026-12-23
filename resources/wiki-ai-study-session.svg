@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="560" height="374" viewBox="0 0 560 374" role="img" aria-labelledby="title description">
-  <title id="title">One study session with AI</title>
-  <desc id="description">Start with the question When should an agent stop? Read the course idea about stopping rules. Compare a field note where a research agent runs out of iterations. Decide what your own agent should report when evidence is missing.</desc>
+  <title id="title">與 AI 一起的一次學習</title>
+  <desc id="description">從「代理人何時該停止？」這個問題開始。閱讀課程中關於停止規則的概念。比較一篇實務筆記，其中的研究代理人用完了迭代次數。決定缺少證據時，你自己的代理人該回報什麼。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: system-ui, sans-serif; }
@@ -23,20 +23,20 @@
 
   <rect class="surface" x="0.5" y="0.5" width="559" height="373" rx="18"/>
   <rect class="question" x="20" y="20" width="520" height="64" rx="13"/>
-  <text class="title" x="36" y="61">When should an agent stop?</text>
+  <text class="title" x="36" y="61">代理人何時該停止？</text>
 
   <path class="track" d="M37 122 V308"/>
   <circle class="node" cx="37" cy="122" r="8"/>
-  <text class="name" x="58" y="132">Read the course idea</text>
-  <text class="detail" x="58" y="160">A cap and a completion check answer</text>
-  <text class="detail" x="58" y="185">different questions.</text>
+  <text class="name" x="58" y="132">閱讀課程概念</text>
+  <text class="detail" x="58" y="160">上限與完成檢查回答的</text>
+  <text class="detail" x="58" y="185">是不同的問題。</text>
 
   <circle class="node" cx="37" cy="216" r="8"/>
-  <text class="name" x="58" y="226">Compare one field note</text>
-  <text class="detail" x="58" y="254">A research agent runs out of iterations</text>
-  <text class="detail" x="58" y="279">while evidence can still be missing.</text>
+  <text class="name" x="58" y="226">比較一篇實務筆記</text>
+  <text class="detail" x="58" y="254">研究代理人用完迭代次數時，</text>
+  <text class="detail" x="58" y="279">可能仍然缺少證據。</text>
 
   <circle class="node" cx="37" cy="308" r="8"/>
-  <text class="name" x="58" y="318">Apply it to your workflow</text>
-  <text class="detail" x="58" y="347">What should your agent report at the cap?</text>
+  <text class="name" x="58" y="318">套用到你的工作流程</text>
+  <text class="detail" x="58" y="347">到達上限時，你的代理人該回報什麼？</text>
 </svg>

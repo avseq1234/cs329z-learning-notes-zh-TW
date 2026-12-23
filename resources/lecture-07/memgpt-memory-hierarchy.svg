@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="572" viewBox="0 0 640 572" role="img" aria-labelledby="title description">
-  <title id="title">MemGPT's memory hierarchy</title>
-  <desc id="description">MemGPT, from Packer et al. The LLM's context window is finite, for example 8k tokens. Its prompt tokens hold the system instructions, which are read-only; the working context, which the model writes through functions; and a FIFO message queue, which the queue manager writes. Completion tokens go to an output buffer. Outside the context window, a function executor reads and writes archival storage and writes the working context. The queue manager moves messages between the FIFO queue and recall storage, which keeps the conversation history; the function executor can read recall storage back into the context.</desc>
+  <title id="title">MemGPT 的記憶階層</title>
+  <desc id="description">MemGPT，出自 Packer et al.。LLM 的上下文視窗有限，例如 8k token。其中的提示詞 token 包含唯讀的系統指示、模型透過函式寫入的工作上下文，以及由佇列管理器寫入的 FIFO 訊息佇列。完成 token 會送到輸出緩衝區。在上下文視窗之外，函式執行器讀寫封存儲存，並寫入工作上下文。佇列管理器在 FIFO 佇列和回想儲存之間搬移訊息，回想儲存負責保存對話歷史；函式執行器可以把回想儲存的內容讀回上下文。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,45 +61,45 @@
   </style>
 
   <rect class="background" width="640" height="572" rx="8"/>
-  <text class="heading" x="24" y="46">MemGPT's memory hierarchy</text>
-  <text class="sub muted" x="24" y="80">A finite context window, managed through tools.</text>
+  <text class="heading" x="24" y="46">MemGPT 的記憶階層</text>
+  <text class="sub muted" x="24" y="80">有限的上下文視窗，透過工具管理。</text>
   <rect class="f-neutral" x="24" y="104" width="592" height="196" rx="8" stroke-dasharray="6 5"/>
-  <text class="tag muted" x="40" y="132">CONTEXT WINDOW · FINITE, E.G. 8K TOKENS</text>
-  <text class="small muted" x="40" y="164">Prompt tokens</text>
-  <text class="small muted" x="476" y="164">Completion</text>
+  <text class="tag muted" x="40" y="132">上下文視窗 · 有限，例如 8K TOKEN</text>
+  <text class="small muted" x="40" y="164">提示詞 token</text>
+  <text class="small muted" x="476" y="164">完成</text>
   <rect class="f-neutral" x="40" y="176" width="130" height="104" rx="8"/>
-  <text class="bodyb" x="105" y="212.2" text-anchor="middle">System</text>
-  <text class="bodyb" x="105" y="235.6" text-anchor="middle">instructions</text>
-  <text class="small muted" x="105" y="257" text-anchor="middle">read-only</text>
+  <text class="bodyb" x="105" y="212.2" text-anchor="middle">系統</text>
+  <text class="bodyb" x="105" y="235.6" text-anchor="middle">指示</text>
+  <text class="small muted" x="105" y="257" text-anchor="middle">唯讀</text>
   <rect class="f-blue" x="182" y="176" width="130" height="104" rx="8"/>
-  <text class="bodyb" x="247" y="201.8" text-anchor="middle">Working</text>
-  <text class="bodyb" x="247" y="225.2" text-anchor="middle">context</text>
-  <text class="small muted" x="247" y="246.6" text-anchor="middle">written via</text>
-  <text class="small muted" x="247" y="267.4" text-anchor="middle">functions</text>
+  <text class="bodyb" x="247" y="201.8" text-anchor="middle">工作</text>
+  <text class="bodyb" x="247" y="225.2" text-anchor="middle">上下文</text>
+  <text class="small muted" x="247" y="246.6" text-anchor="middle">透過函式</text>
+  <text class="small muted" x="247" y="267.4" text-anchor="middle">寫入</text>
   <rect class="f-blue" x="324" y="176" width="130" height="104" rx="8"/>
   <text class="bodyb" x="389" y="201.8" text-anchor="middle">FIFO</text>
-  <text class="bodyb" x="389" y="225.2" text-anchor="middle">queue</text>
-  <text class="small muted" x="389" y="246.6" text-anchor="middle">written by the</text>
-  <text class="small muted" x="389" y="267.4" text-anchor="middle">queue manager</text>
+  <text class="bodyb" x="389" y="225.2" text-anchor="middle">佇列</text>
+  <text class="small muted" x="389" y="246.6" text-anchor="middle">由佇列管理器</text>
+  <text class="small muted" x="389" y="267.4" text-anchor="middle">寫入</text>
   <rect class="f-neutral" x="476" y="176" width="130" height="104" rx="8"/>
-  <text class="bodyb" x="541" y="222.6" text-anchor="middle">Output</text>
-  <text class="bodyb" x="541" y="246" text-anchor="middle">buffer</text>
+  <text class="bodyb" x="541" y="222.6" text-anchor="middle">輸出</text>
+  <text class="bodyb" x="541" y="246" text-anchor="middle">緩衝區</text>
   <path class="connector" d="M456 228 L474 228"/>
   <path class="connector" d="M465.0 233.5 L474 228 L465.0 222.5"/>
   <path class="f-teal" d="M24 394 A66 10 0 0 1 156 394 L156 458 A66 10 0 0 1 24 458 Z"/>
   <path class="f-teal" style="fill: none" d="M24 394 A66 10 0 0 0 156 394"/>
-  <text class="bodyb" x="90" y="425.6" text-anchor="middle">Archival</text>
-  <text class="bodyb" x="90" y="449" text-anchor="middle">storage</text>
+  <text class="bodyb" x="90" y="425.6" text-anchor="middle">封存</text>
+  <text class="bodyb" x="90" y="449" text-anchor="middle">儲存</text>
   <rect class="f-neutral" x="186" y="392" width="132" height="68" rx="8"/>
-  <text class="bodyb" x="252" y="420.6" text-anchor="middle">Function</text>
-  <text class="bodyb" x="252" y="444" text-anchor="middle">executor</text>
+  <text class="bodyb" x="252" y="420.6" text-anchor="middle">函式</text>
+  <text class="bodyb" x="252" y="444" text-anchor="middle">執行器</text>
   <rect class="f-neutral" x="344" y="392" width="132" height="68" rx="8"/>
-  <text class="bodyb" x="410" y="420.6" text-anchor="middle">Queue</text>
-  <text class="bodyb" x="410" y="444" text-anchor="middle">manager</text>
+  <text class="bodyb" x="410" y="420.6" text-anchor="middle">佇列</text>
+  <text class="bodyb" x="410" y="444" text-anchor="middle">管理器</text>
   <path class="f-teal" d="M500 394 A58 10 0 0 1 616 394 L616 458 A58 10 0 0 1 500 458 Z"/>
   <path class="f-teal" style="fill: none" d="M500 394 A58 10 0 0 0 616 394"/>
-  <text class="bodyb" x="558" y="425.6" text-anchor="middle">Recall</text>
-  <text class="bodyb" x="558" y="449" text-anchor="middle">storage</text>
+  <text class="bodyb" x="558" y="425.6" text-anchor="middle">回想</text>
+  <text class="bodyb" x="558" y="449" text-anchor="middle">儲存</text>
   <path class="connector" d="M247 390 L247 282"/>
   <path class="connector" d="M252.5 291.0 L247 282 L241.5 291.0"/>
   <path class="connector" d="M389 390 L389 282"/>
@@ -114,9 +114,9 @@
   <path class="connector" d="M489.0 431.5 L498 426 L489.0 420.5"/>
   <path class="connector" d="M558 470 L558 500 L252 500 L252 462"/>
   <path class="connector" d="M257.5 471.0 L252 462 L246.5 471.0"/>
-  <text class="small muted" x="405" y="492" text-anchor="middle">read back via functions</text>
-  <text class="small muted" x="90" y="494" text-anchor="middle">read and write</text>
-  <text class="small muted" x="90" y="514" text-anchor="middle">via functions</text>
-  <text class="small muted" x="558" y="524" text-anchor="middle">conversation</text>
-  <text class="small muted" x="558" y="544" text-anchor="middle">history</text>
+  <text class="small muted" x="405" y="492" text-anchor="middle">透過函式讀回</text>
+  <text class="small muted" x="90" y="494" text-anchor="middle">透過函式</text>
+  <text class="small muted" x="90" y="514" text-anchor="middle">讀取和寫入</text>
+  <text class="small muted" x="558" y="524" text-anchor="middle">對話</text>
+  <text class="small muted" x="558" y="544" text-anchor="middle">歷史</text>
 </svg>

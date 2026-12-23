@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="452" viewBox="0 0 640 452" role="img" aria-labelledby="title description">
-  <title id="title">Prefill and decode</title>
-  <desc id="description">Redrawn from Lecture 2, PDF pages 123 and 135. In prefill, the prompt tokens The, quick, brown, fox are processed together, their key and value vectors are cached, and the first output token, jumps, comes out. In decode, each new token is fed back in one at a time, using the cache: jumps produces over, and so on. On the timeline, prefill is one solid stretch that ends at the first token, measured as time to first token; decode is a series of steps, each measured as time per output token.</desc>
+  <title id="title">Prefill 與 decode</title>
+  <desc id="description">依第 2 講 PDF 第 123 與 135 頁重繪。在 prefill 中，提示詞 token The、quick、brown、fox 一起處理，快取它們的鍵與值向量，並輸出第一個 token：jumps。在 decode 中，每次把一個新 token 送回去並使用快取：jumps 產生 over，依此類推。在時間軸上，prefill 是一整段連續區間，到第一個 token 為止，以第一個 token 的時間衡量；decode 是一連串步驟，每步以每個輸出 token 的時間衡量。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,10 +61,10 @@
   </style>
 
   <rect class="background" width="640" height="452" rx="8"/>
-  <text class="heading" x="24" y="46">Prefill and decode</text>
-  <text class="sub muted" x="24" y="80">Two phases of answering one request</text>
+  <text class="heading" x="24" y="46">Prefill 與 decode</text>
+  <text class="sub muted" x="24" y="80">回答一次請求的兩個階段</text>
   <rect class="f-amber" x="24" y="104" width="336" height="150" rx="8"/>
-  <text class="bodyb c-amber" x="40" y="128">Prefill: the whole prompt at once</text>
+  <text class="bodyb c-amber" x="40" y="128">Prefill：一次處理整個提示詞</text>
   <rect class="f-neutral" x="40" y="194" width="68" height="40" rx="8"/>
   <text class="bodyb" x="74" y="220.3" text-anchor="middle">The</text>
   <rect class="f-neutral" x="54" y="146" width="40" height="32" rx="8"/>
@@ -90,7 +90,7 @@
   <path class="connector" d="M302 192 L302 180"/>
   <path class="connector" d="M307.5 189.0 L302 180 L296.5 189.0"/>
   <rect class="f-blue" x="376" y="104" width="240" height="150" rx="8"/>
-  <text class="bodyb c-blue" x="392" y="128">Decode: one per step</text>
+  <text class="bodyb c-blue" x="392" y="128">Decode：每步一個</text>
   <rect class="f-neutral" x="400" y="194" width="84" height="40" rx="8"/>
   <text class="bodyb" x="442" y="220.3" text-anchor="middle">jumps</text>
   <rect class="f-neutral" x="422" y="146" width="40" height="32" rx="8"/>
@@ -106,13 +106,13 @@
   <text class="bodyb muted" x="592" y="220">…</text>
   <path class="connector s-amber" d="M330 214 L330 274 L442 274 L442 236"/>
   <path class="connector s-amber" d="M447.5 245.0 L442 236 L436.5 245.0"/>
-  <text class="small c-amber" x="386" y="292" text-anchor="middle">first token</text>
+  <text class="small c-amber" x="386" y="292" text-anchor="middle">首個 token</text>
   <path class="connector s-blue" d="M484 214 L494 214 L494 274 L552 274 L552 236"/>
   <path class="connector s-blue" d="M557.5 245.0 L552 236 L546.5 245.0"/>
-  <text class="small c-blue" x="523" y="292" text-anchor="middle">fed back in</text>
-  <text class="small muted" x="24" y="292">Keys and values are cached and reused.</text>
+  <text class="small c-blue" x="523" y="292" text-anchor="middle">送回輸入</text>
+  <text class="small muted" x="24" y="292">鍵與值會快取並重複使用。</text>
   <path class="rule" d="M24 316 L616 316"/>
-  <text class="bodyb" x="24" y="348">Elapsed time</text>
+  <text class="bodyb" x="24" y="348">經過時間</text>
   <path class="connector s-amber" style="stroke-width: 4" d="M24 374 L300 374"/>
   <circle class="c-blue" cx="330" cy="374" r="4"/>
   <circle class="c-blue" cx="368" cy="374" r="4"/>
@@ -126,10 +126,10 @@
   <path class="connector s-amber" d="M287.0 405.5 L296 400 L287.0 394.5"/>
   <path class="connector s-amber" d="M37.0 394.5 L28 400 L37.0 405.5"/>
   <rect class="background" x="92" y="389" width="140" height="22" rx="4"/>
-  <text class="small c-amber" x="162" y="405.6" text-anchor="middle">time to first token</text>
+  <text class="small c-amber" x="162" y="405.6" text-anchor="middle">首個 token 的時間</text>
   <path class="connector s-blue" d="M334 400 L364 400"/>
   <path class="connector s-blue" d="M355.0 405.5 L364 400 L355.0 394.5"/>
   <path class="connector s-blue" d="M343.0 394.5 L334 400 L343.0 405.5"/>
-  <text class="small c-blue" x="376" y="406">time per output token</text>
-  <text class="small muted" x="24" y="440">A long prompt lengthens prefill; a long answer adds decode steps.</text>
+  <text class="small c-blue" x="376" y="406">每個輸出 token 的時間</text>
+  <text class="small muted" x="24" y="440">提示詞越長，prefill 越久；答案越長，decode 步驟越多。</text>
 </svg>

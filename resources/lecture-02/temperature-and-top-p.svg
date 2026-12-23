@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="326" viewBox="0 0 900 326" role="img" aria-labelledby="title desc">
-  <title id="title">How temperature changes the top-p candidate set</title>
-  <desc id="desc">Two tokens start at 80% for A and 20% for B. At temperature 0.5 their adjusted probabilities are 94.1% and 5.9%, so A alone reaches the 90% threshold. At temperature 1 or 2, A falls below 90%, so both tokens are retained.</desc>
+  <title id="title">溫度如何改變 top-p 候選集合</title>
+  <desc id="desc">兩個 token 一開始 A 為 80%、B 為 20%。溫度 0.5 時，調整後的機率為 94.1% 與 5.9%，所以 A 單獨就達到 90% 門檻。溫度 1 或 2 時，A 低於 90%，所以兩個 token 都保留。</desc>
   <rect width="900" height="326" fill="#fff"/>
   <g font-family="Arial, Helvetica, sans-serif" fill="#17212b">
-    <text x="32" y="42" font-size="25" font-weight="700">How temperature changes the top-p candidate set</text>
+    <text x="32" y="42" font-size="25" font-weight="700">溫度如何改變 top-p 候選集合</text>
     <g font-size="16" fill="#52606d">
-      <text x="170" y="72">Cumulative probability before top-p filtering</text>
+      <text x="170" y="72">top-p 篩選前的累積機率</text>
       <text x="170" y="99">0%</text>
-      <text x="658" y="99" text-anchor="end" font-weight="700" fill="#17212b">90% threshold</text>
+      <text x="658" y="99" text-anchor="end" font-weight="700" fill="#17212b">90% 門檻</text>
       <text x="720" y="99" text-anchor="end">100%</text>
-      <text x="752" y="99">Kept tokens</text>
+      <text x="752" y="99">保留的 token</text>
     </g>
 
     <g font-size="18" font-weight="700">
@@ -17,8 +17,8 @@
       <text x="32" y="201">T = 1</text>
       <text x="32" y="269">T = 2</text>
       <text x="752" y="133">A</text>
-      <text x="752" y="201">A and B</text>
-      <text x="752" y="269">A and B</text>
+      <text x="752" y="201">A 與 B</text>
+      <text x="752" y="269">A 與 B</text>
     </g>
 
     <g fill="#3174b9">

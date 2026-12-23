@@ -1,48 +1,50 @@
-# Making tools legible and operable
+# 讓工具易於理解、便於操作
 
-**Source type:** Concept synthesis from external prose, not personal deployment experience or a summary of Stanford's slides.
+**來源類型：** 根據外部文章整理的概念，不是個人部署經驗，也不是 Stanford 投影片的摘要。
 
-**Source:** [Make Capabilities Legible and Operable](https://github.com/lopopolo/harness-engineering/blob/226c8d35fb6ea3ed55467753dba6dea2b5fd5778/docs/tool-legibility/README.md) in Ryan Lopopolo's *Harness Engineering* repository (pinned to a commit so the reference remains stable).
+**資料來源：** Ryan Lopopolo 的 *Harness Engineering* repo 中的 [Make Capabilities Legible and Operable](https://github.com/lopopolo/harness-engineering/blob/226c8d35fb6ea3ed55467753dba6dea2b5fd5778/docs/tool-legibility/README.md)（固定在特定 commit，讓參考內容保持穩定）。
 
-**Course connection:** [Lecture 4: scaling to many tools](../lectures/04-tool-use.md#part-3-scaling-to-many-tools-pdf-pages-37-45), [standard interfaces](../lectures/04-tool-use.md#part-4-standard-interfaces-pdf-pages-47-56), and [evaluating tool use](../lectures/04-tool-use.md#part-5-evaluating-tool-use-pdf-pages-58-68). See also [learning and selecting tools](learning-and-selecting-tools.md) and [tool interfaces and execution boundaries](tool-interfaces-and-execution-boundaries.md).
+**課程連結：** [第 4 講：擴展到許多工具](../lectures/04-tool-use.md#part-3-scaling-to-many-tools-pdf-pages-37-45)、[標準介面](../lectures/04-tool-use.md#part-4-standard-interfaces-pdf-pages-47-56)與[評估工具使用](../lectures/04-tool-use.md#part-5-evaluating-tool-use-pdf-pages-58-68)。另請參考[學習與選擇工具](learning-and-selecting-tools.md)與[工具介面與執行邊界](tool-interfaces-and-execution-boundaries.md)。
 
-## The question this essay helps answer
+## 這篇文章有助於回答的問題
 
-Lecture 4 asks how a model learns to call tools, finds an API among many candidates, and connects through an interface such as function calling or MCP. Once a tool is available, what must the surrounding system provide for an agent to use it reliably?
+第 4 講探討模型如何學會呼叫工具、從眾多候選中找到 API，以及透過函式呼叫或 MCP 之類的介面連接。工具可以使用之後，周邊系統還必須提供什麼，代理人才能可靠地使用它？
 
-The essay frames usability as a loop: **discover, select, invoke, interpret, repair, and verify**. This is a design lens for a deployed agent, not a new benchmark result or a mechanism claimed by the lecture.
+文章把可用性描述成一個迴圈：**發現、選擇、呼叫、解讀、修復與驗證**。這是思考已部署代理人的設計觀點，不是新的基準測試結果，也不是課堂主張的機制。
 
-| Step | Question for the tool builder | Lecture 4 connection |
+| 步驟 | 給工具開發者的問題 | 與第 4 講的連結 |
 | --- | --- | --- |
-| Discover and select | Can the agent find the capability when needed, and distinguish it from similar tools? | ToolLLM's API retrieval; tool descriptions and `tools/list`. |
-| Invoke | Does the interface make required arguments and authority boundaries clear? | Gorilla's API-call errors; schemas, host dispatch, and validation. |
-| Interpret and repair | Does the result say what happened, what failed, and what can be tried next? | Tool-use traces and failure modes across multiple calls. |
-| Verify | Can the agent inspect the system state after the call? | Outcome checks alongside call-shape and trace checks. |
+| 發現與選擇 | 代理人需要時能找到這項能力，並與類似工具區分開來嗎？ | ToolLLM 的 API 檢索；工具描述與 `tools/list`。 |
+| 呼叫 | 介面是否清楚表明必要的引數與權限邊界？ | Gorilla 的 API 呼叫錯誤；schema、主機派送與驗證。 |
+| 解讀與修復 | 結果是否說明發生了什麼、哪裡失敗，以及接下來可以嘗試什麼？ | 工具使用的執行紀錄，以及跨多次呼叫的失敗模式。 |
+| 驗證 | 代理人能在呼叫後檢視系統狀態嗎？ | 除了檢查呼叫形式與執行紀錄，也檢查結果。 |
 
-## Discovery is more than a long tool list
+## 發現不只是列出一長串工具
 
-The essay distinguishes *discoverability* from *familiarity*. A common CLI command may be easy for a model to use once it knows the command exists. An MCP server can advertise its tools and input schemas, while each unfamiliar tool may still need a clear description, example, and interpretable result. Progressive disclosure keeps the first catalog compact and retrieves details after selection.
+文章區分了*可發現性*（discoverability）與*熟悉度*（familiarity）。模型一旦知道某個常見的 CLI 命令存在，可能就很容易使用。MCP 伺服器可以公布它的工具與輸入 schema，但每個陌生的工具可能仍需要清楚的描述、範例與可解讀的結果。漸進式揭露（progressive disclosure）讓最初的目錄保持精簡，選定之後再取回細節。
 
-This extends [Lecture 4's ToolLLM example](../lectures/04-tool-use.md#toolllm-retrieve-candidate-apis): narrowing candidates helps with context and choice, but the selected interface must still be understandable. CLI and MCP are alternative surfaces with different tradeoffs; the essay's migration example does not establish a universal winner. Choose the surface that lets the agent complete and verify the actual job while preserving the required authority checks.
+這延伸了[第 4 講的 ToolLLM 範例](../lectures/04-tool-use.md#toolllm-retrieve-candidate-apis)：縮小候選範圍有助於節省上下文與做選擇，但選定的介面仍必須容易理解。CLI 與 MCP 是兩種各有取捨的介面；文章的遷移範例並未確立哪一種普遍勝出。請選擇能讓代理人完成並驗證實際工作、同時保留必要權限檢查的介面。
 
-## Results and recovery
+<a id="results-and-recovery"></a>
 
-A tool result becomes the agent's next observation. The essay recommends bounded output that preserves the true execution status, identifies the affected target and violated condition on failure, and provides a way to retrieve omitted detail. For consequential actions, an inspection or dry-run mode and a postcondition query make it possible to check what the call would do and what it did.
+## 結果與恢復
 
-Consider a test tool that returns only the final lines of output. A passing-looking tail can hide an earlier failure or even mask the process exit status if the wrapper handles pipelines incorrectly. A better wrapper runs the complete test, retains the full log and real status, returns a concise failure summary, and offers a stable link or command to inspect the evidence. This is the essay's example of designing *the result* as carefully as the invocation.
+工具結果會成為代理人的下一個觀察。文章建議：輸出要有上限，但要保留真實的執行狀態；失敗時指出受影響的目標與違反的條件；並提供取回省略細節的方法。對於影響重大的動作，檢視模式或試執行（dry-run）模式，加上後置條件查詢，讓人可以檢查呼叫會做什麼，以及實際做了什麼。
 
-The same idea applies to a write tool, with an extra constraint: after a timeout, the agent should check the target state before retrying. The [Lecture 4 recovery section](../lectures/04-tool-use.md#practical-extension-recovery-and-runtime-evidence) covers duplicate effects and idempotency. A structured success message alone cannot prove that the intended change occurred.
+以一個只回傳最後幾行輸出的測試工具為例。看起來通過的結尾，可能藏住前面的失敗；如果包裝程式沒有正確處理管線，甚至會遮蔽行程的結束狀態。更好的包裝程式會執行完整測試，保留完整日誌與真實狀態，回傳簡潔的失敗摘要，並提供穩定的連結或命令供檢視證據。這是文章用來說明「設計*結果*要與設計呼叫同樣用心」的例子。
 
-## What to carry into an agent design
+同樣的想法也適用於寫入工具，只是多了一項限制：逾時之後，代理人應該先檢查目標狀態，再重試。[第 4 講的恢復一節](../lectures/04-tool-use.md#practical-extension-recovery-and-runtime-evidence)談到重複效果與冪等性。單憑結構化的成功訊息，無法證明預期的變更已經發生。
 
-For one representative task, trace the full path from user request to observed outcome. Check whether the agent can find the tool, fill its arguments from trusted values, distinguish a malformed request from a temporary failure, retain evidence, and observe the postcondition. Then test a failed call and a repeated run. If the agent stops because a capability is missing, identify the smallest missing operation rather than assuming the model needs a new prompt.
+## 設計代理人時可以帶走什麼
 
-**Boundary of this note:** This is our reading of an external essay and its connection to Lecture 4. We have not measured whether its recommendations improve a particular agent, and its anecdotes should not be read as controlled comparisons between CLI, MCP, or other tool interfaces. Authorization and human approval remain separate design decisions; discoverable tools are not automatically permitted actions.
+挑一個有代表性的任務，追蹤從使用者請求到觀察到的結果的完整路徑。檢查代理人能否找到工具、以可信的值填入引數、區分格式錯誤的請求與暫時性失敗、保留證據，以及觀察後置條件。接著測試一次失敗的呼叫與一次重複執行。如果代理人因為缺少某項能力而停下來，請找出缺少的最小操作，而不要假設模型需要新的提示詞。
 
-## Connection to practice
+**本筆記的界線：** 這是我們對一篇外部文章的解讀，以及它與第 4 講的連結。我們沒有衡量它的建議是否能改善特定的代理人，其中的個案故事也不應該當成 CLI、MCP 或其他工具介面之間的對照比較。授權與人工核准仍是另外的設計決策；能發現的工具，不等於自動獲准的動作。
 
-The [OCR-to-ERP field note](../field-notes/ocr-to-erp-validation-gates.md#reading-this-against-the-course) reads this page as asking that a result "keep its real status visible", and applies it to a workbook that a UiPath robot and a person both read. When the letter-of-credit flow fills in a fallback code for an unknown bank, it lets the row through and writes the warning only to the log. The remittance flow handles an unknown bank the other way, with a `null` sentinel that blocks the row. This is contributor experience with one delivery, not an example from the essay or the course.
+## 與實務的連結
 
-## Check your understanding
+[OCR 到 ERP 的實務筆記](../field-notes/ocr-to-erp-validation-gates.md#reading-this-against-the-course)把本頁解讀為要求結果「讓真實狀態保持可見」，並應用到一份由 UiPath 機器人與人都會讀取的活頁簿。信用狀流程在遇到未知的銀行時會填入備用代碼，讓該列通過，警告只寫進日誌。匯款流程處理未知銀行的方式則相反：以 `null` 作為哨兵值，擋下該列。這是貢獻者在一次交付專案中的經驗，不是文章或課程的範例。
 
-A deploy tool returns only "done" and the final lines of its log. Which steps of the loop does that result fail to support? What would a better result include, and how could the agent confirm that the deploy took effect?
+## 檢查你的理解
+
+某個部署工具只回傳「done」與日誌的最後幾行。這樣的結果無法支援迴圈中的哪些步驟？更好的結果應該包含什麼？代理人又該如何確認部署已經生效？

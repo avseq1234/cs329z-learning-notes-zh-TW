@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="t d" font-family="system-ui, sans-serif" font-size="13">
-  <title id="t">Wait on the prompt, or queue the risky step</title>
-  <desc id="d">Two timelines from the time the person leaves to the time they return. Top: the run stops on an approval prompt and all later work waits until the person returns and answers. Bottom: only the risky step goes into a queue, the rest of the task keeps running, and on return the person chooses Ship or Wait before the held step runs.</desc>
+  <title id="t">停在提示上等待，或把有風險的步驟放進佇列</title>
+  <desc id="d">兩條時間軸，都從人離開到人回來。上方：執行停在核准提示上，之後的所有工作都要等人回來回答。下方：只有有風險的步驟進入佇列，任務的其餘部分繼續執行；人回來後，在保留的步驟執行之前選擇送出或等待。</desc>
   <style>
     .ink{fill:#1f2328}.mute{fill:#57606a}.line{stroke:#8c959f}
     .work{fill:#1a7f37}.risk{fill:#cf222e}.wait{fill:#d0d7de}.ask{fill:#0969da}
@@ -13,38 +13,38 @@
   <rect class="bg" width="760" height="330"/>
   <!-- time axis -->
   <line class="line" x1="140" y1="300" x2="740" y2="300" stroke-width="1"/>
-  <text class="mute" x="140" y="318">you leave: the agent answers</text>
-  <text class="mute" x="740" y="318" text-anchor="end">you return</text>
+  <text class="mute" x="140" y="318">你離開：由代理人回答</text>
+  <text class="mute" x="740" y="318" text-anchor="end">你回來</text>
 
   <!-- lane A -->
-  <text class="ink" x="20" y="62" font-weight="600">Wait on</text>
-  <text class="ink" x="20" y="78" font-weight="600">the prompt</text>
+  <text class="ink" x="20" y="62" font-weight="600">停在</text>
+  <text class="ink" x="20" y="78" font-weight="600">提示上等</text>
   <rect class="work" x="140" y="50" width="90" height="34" rx="4"/>
-  <text x="185" y="72" text-anchor="middle" style="fill:#fff">work</text>
+  <text x="185" y="72" text-anchor="middle" style="fill:#fff">工作</text>
   <rect class="risk" x="230" y="50" width="22" height="34" rx="4"/>
   <rect class="wait" x="252" y="50" width="420" height="34" rx="4"/>
-  <text class="ink" x="462" y="72" text-anchor="middle">prompt waits, everything behind it waits</text>
+  <text class="ink" x="462" y="72" text-anchor="middle">提示在等，後面的一切也跟著等</text>
   <rect class="ask" x="672" y="50" width="22" height="34" rx="4"/>
   <rect class="work" x="694" y="50" width="46" height="34" rx="4"/>
-  <text class="mute" x="241" y="104" text-anchor="middle">risky step</text>
-  <text class="mute" x="683" y="104" text-anchor="middle">you answer</text>
+  <text class="mute" x="241" y="104" text-anchor="middle">風險步驟</text>
+  <text class="mute" x="683" y="104" text-anchor="middle">你回答</text>
 
   <!-- lane B -->
-  <text class="ink" x="20" y="172" font-weight="600">Queue the</text>
-  <text class="ink" x="20" y="188" font-weight="600">risky step</text>
+  <text class="ink" x="20" y="172" font-weight="600">風險步驟</text>
+  <text class="ink" x="20" y="188" font-weight="600">放進佇列</text>
   <rect class="work" x="140" y="160" width="90" height="34" rx="4"/>
-  <text x="185" y="182" text-anchor="middle" style="fill:#fff">work</text>
+  <text x="185" y="182" text-anchor="middle" style="fill:#fff">工作</text>
   <rect class="risk" x="230" y="160" width="22" height="34" rx="4"/>
   <rect class="work" x="252" y="160" width="300" height="34" rx="4"/>
-  <text x="402" y="182" text-anchor="middle" style="fill:#fff">build, test, review keep going</text>
+  <text x="402" y="182" text-anchor="middle" style="fill:#fff">建置、測試、審查繼續進行</text>
   <rect class="wait" x="552" y="160" width="120" height="34" rx="4"/>
-  <text class="ink" x="612" y="182" text-anchor="middle">done, waits</text>
+  <text class="ink" x="612" y="182" text-anchor="middle">完成，等待</text>
   <rect class="ask" x="672" y="160" width="22" height="34" rx="4"/>
   <rect class="risk" x="694" y="160" width="46" height="34" rx="4"/>
-  <text class="mute" x="241" y="214" text-anchor="middle">risky step</text>
-  <text class="mute" x="241" y="230" text-anchor="middle">goes to queue</text>
-  <text class="mute" x="683" y="214" text-anchor="middle">Ship or Wait</text>
-  <text class="mute" x="683" y="230" text-anchor="middle">on the task page</text>
-  <text class="mute" x="740" y="250" text-anchor="end">held step runs</text>
+  <text class="mute" x="241" y="214" text-anchor="middle">風險步驟</text>
+  <text class="mute" x="241" y="230" text-anchor="middle">進入佇列</text>
+  <text class="mute" x="683" y="214" text-anchor="middle">送出或等待</text>
+  <text class="mute" x="683" y="230" text-anchor="middle">在任務頁面上</text>
+  <text class="mute" x="740" y="250" text-anchor="end">執行保留步驟</text>
   <path class="line" d="M241 238 C241 290 717 290 717 258" fill="none" stroke-dasharray="4 4" stroke-width="1.5"/>
 </svg>

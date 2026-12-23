@@ -1,192 +1,192 @@
-# Working with an Agent: Define Principles Before Design and Verification
+# 與代理人合作：先定義原則，再設計與驗證
 
-**Contributor:** [Ackerman666](https://github.com/Ackerman666)
+**貢獻者：** [Ackerman666](https://github.com/Ackerman666)
 
-**Source type:** Personal experience and workflow design.
+**來源類型：** 個人經驗與工作流程設計。
 
-**Evidence basis:** My experience simplifying a decision module with an agent, and the workflow I recorded in the `principle-driven-change` skill. The improvements are personal observations. I did not measure the difference.
+**證據依據：** 我與代理人一起簡化決策模組的經驗，以及我記錄在 `principle-driven-change` skill 中的工作流程。文中的改善是個人觀察，我沒有測量差異。
 
-**Course connections:** [Lecture 6: Context management](../lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75); [Lecture 18: Inductive and deductive synthesis](../lectures/18-coding-and-software-agents.md#inductive-and-deductive-synthesis).
+**課程連結：** [第 6 講：上下文管理](../lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75)；[第 18 講：歸納式與演繹式合成](../lectures/18-coding-and-software-agents.md#inductive-and-deductive-synthesis)。
 
-## Case and context
+## 案例與背景
 
-### Summary
+### 摘要
 
-When I worked with an agent on design changes, its proposals often followed the existing code structure. The proposals seemed reasonable, but some no longer served the module's intended purpose.
+我和代理人一起處理設計變更時，它的提案常常順著既有的程式碼結構走。這些提案看起來合理，但有些已經不再符合模組的用途。
 
-I changed the starting point. First, the agent and I identified the module's design principles. After I approved them, we recorded them in a Markdown file. We then used those principles for design discussions and tests.
+於是我改變了起點。代理人和我先找出模組的設計原則。我核准之後，我們把原則記錄在 Markdown 檔案中，再用這些原則來討論設計與測試。
 
-This note describes the problem, the changes I made, and the resulting skill: `principle-driven-change`.
+這篇筆記描述問題、我做的改變，以及最後形成的 skill：`principle-driven-change`。
 
-### The system
+### 系統
 
-I designed an algorithm module that makes decisions. This note calls it the **decision module**. The system has several control modules. Each control module interacts with a decision module. The decision module selects operations. The control module executes them.
+我設計了一個負責做決策的演算法模組，這篇筆記稱它為**決策模組**。系統中有好幾個控制模組，每個控制模組都會與一個決策模組互動。決策模組選擇操作，控制模組負責執行。
 
-The decision module has two design principles:
+決策模組有兩項設計原則：
 
-- **Principle 1: No internal state between decisions.** Each decision uses only the latest information from the control module. It must not depend on internal state from a previous decision.
-- **Principle 2: Return the complete operation in one response.** If the current information is sufficient, return everything needed to execute the operation. The control module must not need another decision request.
+- **原則 1：兩次決策之間不保留內部狀態。** 每次決策只使用控制模組提供的最新資訊，不得依賴前一次決策留下的內部狀態。
+- **原則 2：在一次回應中回傳完整的操作。** 如果目前的資訊已經足夠，就回傳執行該操作所需的一切。控制模組不應該需要再發一次決策請求。
 
-After the first version, the API between the modules had unnecessary fields. The interaction rules also had unnecessary steps. I started discussing simplification with the agent.
+第一版完成後，模組之間的 API 有不必要的欄位，互動規則也有不必要的步驟。我開始和代理人討論如何簡化。
 
-### The agent followed the existing structure
+### 代理人順著既有結構走
 
-I suggested changes to the existing design. Some fields could be removed. Other fields had the same function. Some interaction rules could be combined. The agent used my suggestions and the codebase to propose changes.
+我針對既有設計提出修改建議：有些欄位可以移除，有些欄位功能相同，有些互動規則可以合併。代理人根據我的建議與程式碼庫提出變更。
 
-Its proposals often had two problems:
+它的提案常有兩個問題：
 
-- They changed the existing structure but did not simplify the system's operating rules.
-- Some proposals violated the two design principles.
+- 改動了既有結構，卻沒有簡化系統的運作規則。
+- 有些提案違反了那兩項設計原則。
 
-I had to give the agent more prompts to correct its direction.
+我必須再給代理人更多提示詞，才能導正它的方向。
 
-### My explanation
+### 我的解釋
 
-I think the problem started with our first question. We both asked, "How can we change this code?" We did not first ask, "What problem must this module solve?"
+我認為問題出在我們一開始問的問題。我們問的都是「怎麼改這段程式碼？」，而沒有先問「這個模組必須解決什麼問題？」
 
-The existing codebase provides evidence about the current system. It should not set the boundaries of a new design.
+既有的程式碼庫提供了目前系統的證據，但不應該替新設計劃定界線。
 
-## Approach and evidence
+## 做法與證據
 
-### Start with principles
+### 從原則開始
 
-I changed the process for adding or changing a feature:
+我改變了新增或修改功能的流程：
 
-1. Ask the agent to identify the design principles that must remain true. Use the codebase, development records, and the module's intended purpose as sources.
-2. Discuss the principles with the agent. Use normal cases, edge cases, and counterexamples from behavior-driven development (BDD). Look for missing cases and unclear principles.
-3. Approve the principles, then record them in a Markdown file.
-4. Ask the agent to reconsider the requirements from first principles: start with the problem and its necessary constraints. Use the approved principles and code evidence to propose a design.
+1. 請代理人找出必須持續成立的設計原則，以程式碼庫、開發紀錄與模組的用途為來源。
+2. 與代理人討論這些原則。運用行為驅動開發（BDD）中的正常案例、邊界案例與反例，找出遺漏的案例與不清楚的原則。
+3. 核准原則，再記錄到 Markdown 檔案中。
+4. 請代理人從第一原理重新思考需求：從問題與必要的限制出發，再用核准過的原則與程式碼證據提出設計。
 
-These principles show which constraints are real requirements and which are just leftovers from the current implementation. In my experience, the agent's designs then matched the module's intended purpose more closely.
+這些原則能顯示哪些限制是真正的需求，哪些只是目前實作遺留下來的東西。依我的經驗，這樣做之後，代理人的設計更貼近模組的用途。
 
 ```mermaid
 flowchart LR
-    subgraph before["Before: Start with code"]
+    subgraph before["之前：從程式碼開始"]
         direction TB
-        a1["Existing codebase"] --> a2["Human suggests changes"]
-        a2 --> a3["Agent adjusts the existing structure"]
-        a3 --> a4["Proposal departs from the intended purpose"]
-        a4 -->|"Human corrects the direction"| a3
+        a1["既有程式碼庫"] --> a2["人類建議修改"]
+        a2 --> a3["代理人調整既有結構"]
+        a3 --> a4["提案偏離原本的用途"]
+        a4 -->|"人類導正方向"| a3
     end
-    subgraph after["After: Start with principles"]
+    subgraph after["之後：從原則開始"]
         direction TB
-        b1["Codebase, development records, intended purpose"] --> b2["Agent identifies design principles"]
-        b2 --> b3["Test principles against cases and counterexamples"]
-        b3 --> b4["Human approves; record in Markdown"]
-        b4 --> b5["Agent designs from the principles"]
-        b4 --> b6["Define verification targets from the principles"]
+        b1["程式碼庫、開發紀錄、用途"] --> b2["代理人找出設計原則"]
+        b2 --> b3["用案例與反例檢驗原則"]
+        b3 --> b4["人類核准；記錄到 Markdown"]
+        b4 --> b5["代理人依原則設計"]
+        b4 --> b6["依原則定義驗證目標"]
     end
     before ~~~ after
 ```
 
-### Use the same principles for verification
+### 用同一組原則做驗證
 
-After approval, I use the principles to define tests for test-driven development (TDD). I do not use existing code behavior to decide the expected results.
+核准之後，我用這些原則定義測試驅動開發（TDD）的測試，而不是用既有的程式碼行為決定預期結果。
 
-The design and verification share the same basis. Tests ask whether the module serves its intended purpose. The principles also help keep the tests focused.
+設計與驗證因此有共同的依據。測試問的是模組是否達成它的用途。原則也有助於讓測試保持聚焦。
 
-### Record the process as a skill
+### 把流程記錄成 skill
 
-I recorded this process in a skill named `principle-driven-change`. It applies to tasks that need design work before implementation. Examples include new features, changes across modules, and changes to protocols or interfaces.
+我把這個流程記錄成名為 `principle-driven-change` 的 skill。它適用於實作前需要設計工作的任務，例如新功能、跨模組的變更，以及協定或介面的變更。
 
-#### Core rule
+#### 核心規則
 
-`design.md` is the sole authority for design decisions. It contains all principles approved during discussion.
+`design.md` 是設計決策的唯一權威，包含討論期間核准的所有原則。
 
-The implementation and review agents read the documents to learn the approved decisions. They do not read the discussion history. They still inspect the relevant code and verification evidence.
+負責實作與審查的代理人閱讀文件，了解已核准的決策。它們不讀討論過程，但仍會檢視相關的程式碼與驗證證據。
 
-The written principles thus provide a common basis for design and verification.
+因此，書面原則為設計與驗證提供了共同的基礎。
 
-#### Roles
+#### 角色
 
-| Role | Responsibilities | Restrictions |
+| 角色 | 職責 | 限制 |
 | --- | --- | --- |
-| Main | Collect facts. Lead the principles discussion. Write `design.md` and `requirement.md`. Assign work. Assess review findings. Inspect code without executing it (static review). Update existing specifications. | Does not implement the change. |
-| Developer | Implement and test against `design.md` and `requirement.md`. Record results in `handoff.md`. | Does not change the design or expand the scope. |
-| Reviewer | Review without changing files. Rerun checks for the verification targets in `design.md`. | Does not change code or read the discussion history. |
+| Main | 蒐集事實。主持原則討論。撰寫 `design.md` 與 `requirement.md`。分派工作。評估審查發現。檢視程式碼但不執行（靜態審查）。更新既有規格。 | 不實作變更。 |
+| Developer | 依 `design.md` 與 `requirement.md` 實作並測試。把結果記錄在 `handoff.md`。 | 不改變設計，也不擴大範圍。 |
+| Reviewer | 在不更動檔案的情況下審查。針對 `design.md` 中的驗證目標重新執行檢查。 | 不改程式碼，也不讀討論過程。 |
 
-The Reviewer must get the design intent from the written principles. This can expose unclear statements in `design.md`. An approved review does not prove that the document is complete.
+Reviewer 必須從書面原則得知設計意圖。這可以讓 `design.md` 中不清楚的敘述浮現。審查獲得核准，並不能證明文件是完整的。
 
-#### Workflow
+#### 工作流程
 
 ```mermaid
 flowchart LR
-    subgraph discuss["Discussion"]
+    subgraph discuss["討論"]
         direction TB
-        s1["1. Collect facts"] --> s2["2. Discuss principles"]
-        s2 --> g1(["Gate 1: User approves principles"])
-        g1 --> s3["3. Try scenarios; write documents"]
-        s3 --> g2(["Gate 2: User approves documents"])
+        s1["1. 蒐集事實"] --> s2["2. 討論原則"]
+        s2 --> g1(["關卡 1：使用者核准原則"])
+        g1 --> s3["3. 試跑情境；撰寫文件"]
+        s3 --> g2(["關卡 2：使用者核准文件"])
     end
-    subgraph execute["Execution"]
+    subgraph execute["執行"]
         direction TB
-        s4["4. Developer implements"] --> s5["5. Reviewer reviews"]
-        s5 -->|"Blocking finding"| s4
-        s5 -->|"Approve"| s6["6. Main performs static review"]
-        s6 -->|"Issue found"| s5
+        s4["4. Developer 實作"] --> s5["5. Reviewer 審查"]
+        s5 -->|"阻擋性發現"| s4
+        s5 -->|"核准"| s6["6. Main 做靜態審查"]
+        s6 -->|"發現問題"| s5
     end
-    subgraph wrap["Completion"]
+    subgraph wrap["收尾"]
         direction TB
-        s7["7. Update existing specifications"] --> s8["8. Suggest commits"]
+        s7["7. 更新既有規格"] --> s8["8. 建議 commit"]
     end
     discuss --> execute --> wrap
 ```
 
-#### How the experience maps to the skill
+#### 經驗如何對應到 skill
 
-| Practice from the case | Rule in the skill |
+| 案例中的做法 | skill 中的規則 |
 | --- | --- |
-| Use the codebase as evidence, not as the design boundary. | In step 1, attach a file location or command output to each claim. In step 2, identify who determines the facts before choosing a mechanism. |
-| Reconsider the design instead of only adjusting the existing structure. | In each round of step 2, ask once more: "Is there a simpler way?" |
-| Examine principles with normal cases, edge cases, and counterexamples. | Examine the principles in step 2. In step 3, use temporary scripts to try each scenario. |
-| Get human approval before using the written principles. | Gate 1 approves the principles. Gate 2 approves `design.md` and `requirement.md`. |
-| Do not change principles merely to match the code. | Ask the user to decide what to do about unexpected conflicts between principles and code. Do not rewrite the principles before that decision. |
-| Derive verification targets from principles. | Trial runs establish whether a scenario can occur. Derive expected results from the principles. Do not copy trial output as the expected result. |
-| Review whether the code follows the principles. | In step 6, compare each principle with the code. Passing tests cannot replace this review: the tests might omit a principle. |
+| 把程式碼庫當成證據，而不是設計的界線。 | 在步驟 1，為每項主張附上檔案位置或命令輸出。在步驟 2，選擇機制之前，先確認事實由誰決定。 |
+| 重新思考設計，而不只是調整既有結構。 | 在步驟 2 的每一輪，都再問一次：「有沒有更簡單的方法？」 |
+| 用正常案例、邊界案例與反例檢驗原則。 | 在步驟 2 檢驗原則。在步驟 3，用臨時腳本試跑每個情境。 |
+| 使用書面原則之前，先取得人類核准。 | 關卡 1 核准原則。關卡 2 核准 `design.md` 與 `requirement.md`。 |
+| 不要只為了配合程式碼而更改原則。 | 原則與程式碼之間出現意料之外的衝突時，請使用者決定怎麼處理。在做出決定之前，不要改寫原則。 |
+| 從原則推導驗證目標。 | 試跑用來確認某個情境會不會發生。預期結果要從原則推導，不要把試跑的輸出直接抄成預期結果。 |
+| 審查程式碼是否遵循原則。 | 在步驟 6，逐條比對原則與程式碼。測試通過不能取代這項審查，因為測試可能漏掉某條原則。 |
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-### What changed
+### 有什麼改變
 
-These are my observations. I did not run a controlled comparison.
+以下是我的觀察，我沒有做對照比較。
 
-**I retained my understanding of the system.** The principles document gives context to both the agent and me. I can understand each module's intended purpose and operating rules without reading large amounts of code.
+**我保有對系統的理解。** 原則文件同時為代理人和我提供背景。我不必閱讀大量程式碼，就能了解每個模組的用途與運作規則。
 
-**Design decisions improved.** In this case, I thought the agent was better able to reason from the underlying requirements and find simpler designs.
+**設計決策變好了。** 在這個案例中，我覺得代理人更能從根本需求推理，並找到更簡單的設計。
 
-**Verification had a clearer purpose.** The principles help me understand what each test checks. They also help me identify missing scenarios.
+**驗證的目的更清楚。** 原則幫助我理解每個測試在檢查什麼，也幫助我找出遺漏的情境。
 
-This gave me more confidence in the design and tests. I shifted time from line-by-line code review to requirements, principles, design decisions, and verification targets.
+這讓我對設計與測試更有信心。我把時間從逐行審查程式碼，轉移到需求、原則、設計決策與驗證目標上。
 
-### Costs and uses
+### 代價與用途
 
-The process requires discussion, trial runs, document maintenance, and two approval gates. These steps can add unnecessary work to small changes with an agreed design.
+這個流程需要討論、試跑、維護文件，還有兩道核准關卡。如果是設計已有共識的小改動，這些步驟可能增加不必要的工作。
 
-Architecture helps me understand the whole system. Principles help me understand each module's intended purpose and operating rules.
+架構幫助我理解整個系統；原則幫助我理解每個模組的用途與運作規則。
 
-In this workflow, principles serve three purposes:
+在這套工作流程中，原則有三個用途：
 
-- Give the agent context.
-- Guide my design decisions.
-- Help me assess whether tests match the requirements.
+- 提供背景給代理人。
+- 引導我的設計決策。
+- 幫助我評估測試是否符合需求。
 
-## Course connections
+## 課程連結
 
-### Preserve requirements in the agent's context
+### 在代理人的上下文中保留需求
 
-[Lecture 6's context-management notes](../lectures/06-agent-design-patterns-and-scaffolds.md#keep-the-next-decision-focused-without-losing-continuity) describe two goals: focus on the current task and preserve continuity across calls. Relevant requirements and constraints must remain available for later decisions. The notes identify [PDF page 59](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=59) as the source.
+[第 6 講的上下文管理筆記](../lectures/06-agent-design-patterns-and-scaffolds.md#keep-the-next-decision-focused-without-losing-continuity)描述了兩個目標：聚焦於目前的任務，並在多次呼叫之間保持連續性。相關的需求與限制，必須在後續決策時仍然可用。筆記指出來源是 [PDF 第 59 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=59)。
 
-This case applies those goals to a design handoff. Main records approved principles in `design.md`. Developer and Reviewer read that document instead of reconstructing decisions from the discussion.
+這個案例把這些目標應用在設計交接上。Main 把核准過的原則記錄在 `design.md`。Developer 與 Reviewer 閱讀這份文件，不必從討論過程重建決策。
 
-The connection is the selection and preservation of task context. It does not establish that a document prevents design errors.
+兩者的關聯在於任務上下文的選擇與保留。這並不能證明文件可以防止設計錯誤。
 
-### Start from explicit constraints
+### 從明確的限制出發
 
-[Lecture 18](../lectures/18-coding-and-software-agents.md#inductive-and-deductive-synthesis) describes deductive synthesis, which starts from formal requirements and derives a program that satisfies them. The notes identify [PDF page 19](https://web.stanford.edu/class/cs329z/slides/lecture18.pdf#page=19) as the source.
+[第 18 講](../lectures/18-coding-and-software-agents.md#inductive-and-deductive-synthesis)描述了演繹式合成：從形式化的需求出發，推導出滿足需求的程式。筆記指出來源是 [PDF 第 19 頁](https://web.stanford.edu/class/cs329z/slides/lecture18.pdf#page=19)。
 
-My workflow shares the direction: agree on principles before choosing an implementation. However, identifying those principles through discussion is my practice. The workflow does not provide a formal proof.
+我的工作流程方向相同：選擇實作之前，先對原則達成共識。不過，透過討論找出這些原則是我自己的做法，這套工作流程並不提供形式化證明。
 
-## Limits and open questions
+## 限制與未解問題
 
-- **The principles can be wrong.** Human approval can miss a requirement or exception. Design and tests can share the same mistake when both use the same principles.
-- **How do the documents stay current?** A principle change requires another check of the affected rules. Keeping the documents and code consistent remains a maintenance task.
+- **原則可能是錯的。** 人類核准時可能漏掉某項需求或例外。設計與測試使用同一組原則，就可能犯下同樣的錯誤。
+- **文件要如何保持最新？** 原則一旦改變，就需要再次檢查受影響的規則。讓文件與程式碼保持一致，仍是一項維護工作。

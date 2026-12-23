@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 700" role="img" aria-labelledby="t d" font-family="system-ui, sans-serif" font-size="13">
-  <title id="t">What the person sees: the task page at each stage, then one question</title>
-  <desc id="d">Four sketches of one task page while the agent works alone. At Spec, the page shows the approved plan. At Execute, it adds the change, two decisions the agent made alone, and a queue with one held step, a git push. At Verify, it adds the review result, 0 blocking findings. At Deliver, the queue holds two steps, the git push and a pull request. When the person returns, they read the Decisions and Queue sections and answer one question, Ship the queued steps, with Ship now or Wait. Ship now runs the held steps. Wait keeps them in the queue.</desc>
+  <title id="t">人看到什麼：各階段的任務頁面，最後只問一個問題</title>
+  <desc id="d">代理人獨自工作期間，同一個任務頁面的四張示意圖。在 Spec 階段，頁面顯示已核准的計畫。在 Execute 階段，頁面加上變更、代理人自行做的兩個決定，以及一個佇列，裡面有一個保留的步驟：git push。在 Verify 階段，頁面加上審查結果：0 個阻擋性問題。在 Deliver 階段，佇列裡有兩個步驟：git push 和 pull request。人回來後，閱讀「決定」和「佇列」兩個段落，並回答一個問題：要送出佇列中的步驟嗎？選項是「立即送出」或「等待」。「立即送出」會執行保留的步驟，「等待」則讓它們留在佇列中。</desc>
   <style>
     .ink{fill:#1f2328}.mute{fill:#57606a}.line{stroke:#8c959f}
     .bg{fill:#ffffff}.card{fill:#f6f8fa;stroke:#d0d7de}
@@ -16,71 +16,71 @@
     }
   </style>
   <rect class="bg" width="760" height="700"/>
-  <text class="ink" x="20" y="30" font-weight="600" font-size="15">While you are away: the agent works, and the page grows</text>
-  <rect class="new" x="20" y="44" width="14" height="12" rx="2"/><text class="mute" x="40" y="54">added at this stage</text>
-  <rect class="held" x="180" y="44" width="14" height="12" rx="2"/><text class="mute" x="200" y="54">held for you</text>
-  <rect class="empty" x="300" y="44" width="14" height="12" rx="2"/><text class="mute" x="320" y="54">not yet</text>
+  <text class="ink" x="20" y="30" font-weight="600" font-size="15">你不在時：代理人持續工作，頁面內容愈來愈多</text>
+  <rect class="new" x="20" y="44" width="14" height="12" rx="2"/><text class="mute" x="40" y="54">本階段新增</text>
+  <rect class="held" x="180" y="44" width="14" height="12" rx="2"/><text class="mute" x="200" y="54">保留給你</text>
+  <rect class="empty" x="300" y="44" width="14" height="12" rx="2"/><text class="mute" x="320" y="54">尚未有</text>
   <rect class="card" x="20" y="70" width="350" height="208" rx="8"/>
-  <text class="ink" x="36" y="96" font-weight="600">1. Spec</text>
-  <text class="mute" x="354" y="96" text-anchor="end">task page</text>
+  <text class="ink" x="36" y="96" font-weight="600">1. 規格</text>
+  <text class="mute" x="354" y="96" text-anchor="end">任務頁面</text>
   <rect class="new" x="36" y="110" width="318" height="26" rx="4"/>
-  <text class="ink" x="46" y="127">Plan: what the agent will do, approved</text>
+  <text class="ink" x="46" y="127">計畫：代理人要做的事，已核准</text>
   <rect class="empty" x="36" y="142" width="318" height="26" rx="4"/>
-  <text class="mute" x="46" y="159">Change</text>
+  <text class="mute" x="46" y="159">變更</text>
   <rect class="empty" x="36" y="174" width="318" height="26" rx="4"/>
-  <text class="mute" x="46" y="191">Review</text>
+  <text class="mute" x="46" y="191">審查</text>
   <rect class="empty" x="36" y="206" width="318" height="26" rx="4"/>
-  <text class="mute" x="46" y="223">Decisions the agent made</text>
+  <text class="mute" x="46" y="223">代理人做的決定</text>
   <rect class="empty" x="36" y="238" width="318" height="26" rx="4"/>
-  <text class="mute" x="46" y="255">Queue</text>
+  <text class="mute" x="46" y="255">佇列</text>
   <rect class="card" x="390" y="70" width="350" height="208" rx="8"/>
-  <text class="ink" x="406" y="96" font-weight="600">2. Execute</text>
-  <text class="mute" x="724" y="96" text-anchor="end">task page</text>
+  <text class="ink" x="406" y="96" font-weight="600">2. 執行</text>
+  <text class="mute" x="724" y="96" text-anchor="end">任務頁面</text>
   <rect class="kept" x="406" y="110" width="318" height="26" rx="4"/>
-  <text class="ink" x="416" y="127">Plan</text>
+  <text class="ink" x="416" y="127">計畫</text>
   <rect class="new" x="406" y="142" width="318" height="26" rx="4"/>
-  <text class="ink" x="416" y="159">Change: the diff</text>
+  <text class="ink" x="416" y="159">變更：diff</text>
   <rect class="empty" x="406" y="174" width="318" height="26" rx="4"/>
-  <text class="mute" x="416" y="191">Review</text>
+  <text class="mute" x="416" y="191">審查</text>
   <rect class="new" x="406" y="206" width="318" height="26" rx="4"/>
-  <text class="ink" x="416" y="223">Decisions: 2 local choices, logged</text>
+  <text class="ink" x="416" y="223">決定：2 個局部選擇，已記錄</text>
   <rect class="held" x="406" y="238" width="318" height="26" rx="4"/>
-  <text class="ink" x="416" y="255">Queue: 1 held: git push</text>
+  <text class="ink" x="416" y="255">佇列：保留 1 個：git push</text>
   <rect class="card" x="20" y="316" width="350" height="208" rx="8"/>
-  <text class="ink" x="36" y="342" font-weight="600">3. Verify</text>
-  <text class="mute" x="354" y="342" text-anchor="end">task page</text>
+  <text class="ink" x="36" y="342" font-weight="600">3. 驗證</text>
+  <text class="mute" x="354" y="342" text-anchor="end">任務頁面</text>
   <rect class="kept" x="36" y="356" width="318" height="26" rx="4"/>
-  <text class="ink" x="46" y="373">Plan</text>
+  <text class="ink" x="46" y="373">計畫</text>
   <rect class="kept" x="36" y="388" width="318" height="26" rx="4"/>
-  <text class="ink" x="46" y="405">Change</text>
+  <text class="ink" x="46" y="405">變更</text>
   <rect class="new" x="36" y="420" width="318" height="26" rx="4"/>
-  <text class="ink" x="46" y="437">Review: 0 blocking findings</text>
+  <text class="ink" x="46" y="437">審查：0 個阻擋性問題</text>
   <rect class="kept" x="36" y="452" width="318" height="26" rx="4"/>
-  <text class="ink" x="46" y="469">Decisions the agent made: 2 local choices</text>
+  <text class="ink" x="46" y="469">代理人做的決定：2 個局部選擇</text>
   <rect class="held" x="36" y="484" width="318" height="26" rx="4"/>
-  <text class="ink" x="46" y="501">Queue: 1 held: git push</text>
+  <text class="ink" x="46" y="501">佇列：保留 1 個：git push</text>
   <rect class="card" x="390" y="316" width="350" height="208" rx="8"/>
-  <text class="ink" x="406" y="342" font-weight="600">4. Deliver</text>
-  <text class="mute" x="724" y="342" text-anchor="end">task page</text>
+  <text class="ink" x="406" y="342" font-weight="600">4. 交付</text>
+  <text class="mute" x="724" y="342" text-anchor="end">任務頁面</text>
   <rect class="kept" x="406" y="356" width="318" height="26" rx="4"/>
-  <text class="ink" x="416" y="373">Plan</text>
+  <text class="ink" x="416" y="373">計畫</text>
   <rect class="kept" x="406" y="388" width="318" height="26" rx="4"/>
-  <text class="ink" x="416" y="405">Change</text>
+  <text class="ink" x="416" y="405">變更</text>
   <rect class="kept" x="406" y="420" width="318" height="26" rx="4"/>
-  <text class="ink" x="416" y="437">Review</text>
+  <text class="ink" x="416" y="437">審查</text>
   <rect class="kept" x="406" y="452" width="318" height="26" rx="4"/>
-  <text class="ink" x="416" y="469">Decisions the agent made: 2 local choices</text>
+  <text class="ink" x="416" y="469">代理人做的決定：2 個局部選擇</text>
   <rect class="held" x="406" y="484" width="318" height="26" rx="4"/>
-  <text class="ink" x="416" y="501">Queue: 2 held: git push, pull request</text>
-  <text class="ink" x="20" y="576" font-weight="600" font-size="15">When you return: read two sections, answer one question</text>
+  <text class="ink" x="416" y="501">佇列：2 個：git push、pull request</text>
+  <text class="ink" x="20" y="576" font-weight="600" font-size="15">你回來時：讀兩個段落，回答一個問題</text>
   <rect class="ask" x="20" y="590" width="720" height="92" rx="8"/>
-  <text class="ink" x="40" y="616">1. Read "Decisions the agent made": was each local choice right?</text>
-  <text class="ink" x="40" y="636">2. Read "Queue": do you want each held step to go out?</text>
-  <text class="ink" x="40" y="662" font-weight="600">Ship the queued steps?</text>
+  <text class="ink" x="40" y="616">1. 讀「代理人做的決定」：每個局部選擇都對嗎？</text>
+  <text class="ink" x="40" y="636">2. 讀「佇列」：每個保留的步驟都要送出嗎？</text>
+  <text class="ink" x="40" y="662" font-weight="600">要送出佇列中的步驟嗎？</text>
   <rect class="btn" x="230" y="645" width="110" height="26" rx="4"/>
-  <text x="285" y="662" text-anchor="middle" style="fill:#fff">Ship now</text>
+  <text x="285" y="662" text-anchor="middle" style="fill:#fff">立即送出</text>
   <rect class="btn2" x="352" y="645" width="80" height="26" rx="4"/>
-  <text class="ink" x="392" y="662" text-anchor="middle">Wait</text>
-  <text class="mute" x="448" y="656">Ship now: the held steps run.</text>
-  <text class="mute" x="448" y="672">Wait: they stay in the queue.</text>
+  <text class="ink" x="392" y="662" text-anchor="middle">等待</text>
+  <text class="mute" x="448" y="656">立即送出：執行保留的步驟。</text>
+  <text class="mute" x="448" y="672">等待：留在佇列中。</text>
 </svg>

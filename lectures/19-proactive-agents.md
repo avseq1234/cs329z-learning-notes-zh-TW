@@ -1,380 +1,404 @@
-# Lecture 19: Proactive Agents
+# 第 19 講：主動式代理人
 
-**Course material:** [Lecture 19 slides][lecture-slides] | [Lecture recording][lecture-video] | [Course schedule](https://cs329z.stanford.edu/)
+**課程教材：** [第 19 講投影片][lecture-slides] | [課堂錄影][lecture-video] | [課程時程表](https://cs329z.stanford.edu/)
 
-The recording title says "Lecture 16." This note follows the course slide numbering.
+錄影的標題寫的是「Lecture 16」。本筆記依課程投影片的編號。
 
-**Reading time:** about 20 minutes. **Helpful first:** [Lecture 7: Agent Memory Architectures](07-agent-memory-architectures.md).
+**閱讀時間：** 約 20 分鐘。**建議先讀：** [第 7 講：代理人記憶架構](07-agent-memory-architectures.md)。
 
-The [overview on PDF page 3](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=3) organizes the lecture into six parts: why proactive agents now, perceive, model, predict, act, and privacy and open questions. The lecture asks how an agent can use context to decide when to help and how we can evaluate that decision.
+[PDF 第 3 頁的總覽](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=3)把這堂課分成六個部分：為什麼現在談主動式代理人、感知、建模、預測、行動，以及隱私與未解問題。這堂課探討的是：代理人如何利用上下文決定何時提供協助，而我們又該如何評估這個決定。
 
-Some points come from what the lecturer said rather than from the slides. These cite the [lecture recording][lecture-video] with a timestamp link, such as "recording, 27:08". A citation marks where the cited stretch of speech begins, and the passage follows the lecturer from there until another citation appears; a phrase quoted from the lecturer carries its own citation. Each timestamp is the start of an automatic caption line (lines start about 8 seconds apart, and never more than 13), so the stretch begins within 13 seconds after the linked time. Because the captions are machine-generated and contain recognition errors, spoken content is paraphrased, and only short, unambiguous phrases are quoted. The lecturer's opinions and hedged remarks are attributed as such, not presented as reported findings.
+有些觀點來自講者的口頭說明，而不是投影片。這些內容會以時間戳記連結引用[課堂錄影][lecture-video]，例如「錄影，27:08」。引用標記的是所引談話開始的位置，其後的文字都依循講者的說法，直到出現下一個引用；直接引述講者的語句則另有自己的引用。每個時間戳記都是一行自動字幕的起點（各行起點相隔約 8 秒，最多不超過 13 秒），所以該段談話會在連結時間之後 13 秒內開始。由於字幕是機器產生的，含有辨識錯誤，口語內容都經過改寫，只有簡短且沒有歧義的語句才直接引述。講者的個人意見和有所保留的說法都會照實註明，不會寫成已發表的研究發現。
 
-Related reading: [Lecture 7: Agent Memory Architectures](07-agent-memory-architectures.md), [appropriate use of personal memory](../concepts/appropriate-use-of-personal-memory.md), and [tool interfaces and execution boundaries](../concepts/tool-interfaces-and-execution-boundaries.md).
+相關閱讀：[第 7 講：代理人記憶架構](07-agent-memory-architectures.md)、[個人記憶的適當使用](../concepts/appropriate-use-of-personal-memory.md)，以及[工具介面與執行邊界](../concepts/tool-interfaces-and-execution-boundaries.md)。
 
 <details>
-<summary>How this page cites sources</summary>
+<summary>本頁如何標註資料來源</summary>
 
-Slide links use PDF page numbers.
+投影片連結使用 PDF 頁碼。
 
 </details>
 
-## Part 1: Why proactive agents now? (PDF pages 4-13)
+## 第 1 部分：為什麼現在談主動式代理人？（PDF 第 4-13 頁）
 
-### Why the lecture returns to this idea now
+### 為什麼這堂課現在重談這個想法
 
-The [motivation on PDF pages 4-5](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=4) combines several changes. Models can infer more from incomplete requests and handle longer tasks. Cheaper background calls make periodic checks more practical. Tools and MCP connections provide access to sources such as calendars, email, and files, while memory carries useful context across sessions.
+[PDF 第 4-5 頁的動機說明](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=4)結合了幾項變化。模型能從不完整的請求中推論出更多內容，也能處理更長的任務。背景呼叫變便宜，使定期檢查更實際可行。工具和 MCP 連線提供行事曆、電子郵件和檔案等來源的存取，記憶則把有用的上下文帶到不同的工作階段。
 
-**Spoken example: the question the lecture opens with.** The lecturer introduces proactive agents as agents that can start helping before you ask ([recording, 0:05](https://youtu.be/qGPH0rxoBwE?t=5)). The opening case is having a talk tomorrow with the slides still unfinished: what would an agent need to know before it could offer help? The lecture then follows a system from what it perceives, to what it learns about the user, to what it predicts and what actions it takes.
+**口頭舉例：開場的問題。** 講者介紹主動式代理人時，說它們是在你開口之前就能開始幫忙的代理人（[錄影，0:05](https://youtu.be/qGPH0rxoBwE?t=5)）。開場的情境是明天有一場演講，投影片卻還沒做完：代理人需要知道什麼，才能主動提供協助？接著，這堂課跟著一個系統走，從它感知到什麼，到它對使用者學到什麼，再到它預測什麼、採取什麼動作。
 
-**Spoken explanation: a question to ask of each product.** [PDF page 4](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=4) lists personal and proactive agent products from 2026, from the open-source OpenClaw to assistants that companies build into their products. The lecturer suggests asking of each one, as the lecture goes on, what it can notice, observe, or do on its own before you give it a task ([recording, 1:10](https://youtu.be/qGPH0rxoBwE?t=70)); some are more proactive and some more reactive.
+**口頭說明：可以拿來問每個產品的問題。** [PDF 第 4 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=4)列出 2026 年的個人代理人和主動式代理人產品，從開源的 OpenClaw，到各公司內建在自家產品中的助理。講者建議在課堂進行中對每個產品都問：在你交付任務之前，它自己能注意到、觀察到或做到什麼（[錄影，1:10](https://youtu.be/qGPH0rxoBwE?t=70)）；有些比較主動，有些比較被動。
 
-### What changes when the agent initiates the interaction?
+### 由代理人發起互動，會有什麼改變？
 
-On [PDF pages 6-7](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=6), a reactive agent waits for a request. A proactive agent uses observations and what it knows about the user to identify a possible need and initiate help. Both can use the same tools. The difference in the slide's example is who initiates the task.
+在 [PDF 第 6-7 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=6)，被動式代理人（reactive agent）等待請求。主動式代理人（proactive agent）則利用觀察和它對使用者的了解，找出可能的需求並主動提供協助。兩者可以使用相同的工具。在投影片的例子中，差別在於由誰發起任務。
 
-**Spoken clarification: the key difference.** The lecturer takes the distinction one step beyond who initiates ([recording, 2:48](https://youtu.be/qGPH0rxoBwE?t=168)): in the lecturer's words, a reactive system carries a limited model of you, while a proactive one maintains a model of you that evolves as you take different actions on your computer. The lecturer states the key difference as whether the agent has a good model of you and knows when to chime in to help.
+**口頭釐清：關鍵差異。** 講者把這項區別從「由誰發起」再往前推一步（[錄影，2:48](https://youtu.be/qGPH0rxoBwE?t=168)）：依講者的說法，被動式系統對你只有有限的模型，主動式系統則維護一個關於你的模型，並隨著你在電腦上採取不同的動作而演變。講者指出，關鍵差異在於代理人是否對你有良好的模型，並知道何時該插話幫忙。
 
-The meeting example on page 7 begins with the same email in both cases. With the reactive agent, the user asks for the meeting to be scheduled. With the proactive agent, the email prompts the agent to offer help first. The user still confirms before the agent schedules the meeting. This separates noticing an opportunity, offering help, and having permission to act.
+第 7 頁的會議例子中，兩種情況都從同一封電子郵件開始。使用被動式代理人時，由使用者要求安排會議。使用主動式代理人時，電子郵件促使代理人先提出協助，但仍要經過使用者確認，代理人才會安排會議。這就把注意到機會、提供協助和取得行動許可區分開來。
 
-[PDF page 8](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=8) describes the potential benefits: less prompting, more productive assistance, and work that can happen asynchronously. The same design also asks the agent to choose when its help is worth the user's attention.
+[PDF 第 8 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=8)描述可能的好處：少下提示詞、協助更有生產力，以及工作可以非同步進行。同樣的設計也要求代理人判斷，什麼時候它的協助值得占用使用者的注意力。
 
-**Spoken explanation: what the prompting burden is.** The lecturer says a key challenge today is that users have to know everything ([recording, 4:23](https://youtu.be/qGPH0rxoBwE?t=263)): what questions to ask the agent and what context is appropriate to bring to it. That is a lot of burden on the user, and it is what proactive agents are meant to reduce. For asynchronous work, the lecturer describes the OpenAI app shown on the slide (the slide labels it ChatGPT Pulse) as preparing things for you, showing them when you have time, and taking your feedback on what to look for the next day ([recording, 5:06](https://youtu.be/qGPH0rxoBwE?t=306)).
+**口頭說明：什麼是下提示詞的負擔。** 講者說，現在的一大挑戰是使用者什麼都得知道（[錄影，4:23](https://youtu.be/qGPH0rxoBwE?t=263)）：該問代理人什麼問題、該提供哪些合適的上下文。這對使用者是很大的負擔，也正是主動式代理人想要減輕的。至於非同步工作，講者以投影片上的 OpenAI 應用程式為例（投影片標示為 ChatGPT Pulse），說它會替你準備好東西，等你有空時展示，並收集你的回饋，了解隔天該留意什麼（[錄影，5:06](https://youtu.be/qGPH0rxoBwE?t=306)）。
 
-The chart measures the percentage of subtasks completed correctly across four programming tasks. The different suggestion designs help by different amounts across tasks, so the measured productivity gain depends on the task and how the assistant offers help.
+圖表測量的是四項程式設計任務中，正確完成的子任務百分比。不同的建議設計在各任務中的幫助程度不一，所以測得的生產力提升取決於任務，以及助理提供協助的方式。
 
-[![Bar charts comparing the percentage of subtasks completed with baseline chat and three proactive assistant designs across four programming tasks](../resources/lecture-19/proactive-coding-productivity.svg)](../resources/lecture-19/proactive-coding-productivity.svg)
+[![長條圖，比較四項程式設計任務中，基準聊天介面與三種主動式助理設計的子任務完成百分比](../resources/lecture-19/proactive-coding-productivity.svg)](../resources/lecture-19/proactive-coding-productivity.svg)
 
-*Valerie Chen et al., [Need Help? Designing Proactive AI Assistants for Programming, Figure 4](https://arxiv.org/html/2410.04596v2#S6.F4), shown on Lecture 19 PDF page 8. Reused under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). A white background was added for dark-mode readability.*
+*Valerie Chen et al., [Need Help? Designing Proactive AI Assistants for Programming, Figure 4](https://arxiv.org/html/2410.04596v2#S6.F4)，出現於第 19 講 PDF 第 8 頁。依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 授權重用。為了在深色模式下容易閱讀，加上了白色背景。*
 
-### What earlier systems tried to model
+### 早期系統想要建模的對象
 
-| Research direction | What it contributes |
+| 研究方向 | 貢獻 |
 | --- | --- |
-| [User models, PDF page 9](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=9) | The lecture pairs the Good Regulator theorem with Finin's GUMS example. A representation of what the user knows or wants can help a system interpret requests, decide what to ask, and offer relevant advice. |
-| [GOMS and KLM, PDF page 10](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=10) | GOMS describes goals, operators, methods, and selection rules. It helps explain how an expert chooses a method to complete a task. The Keystroke-Level Model estimates execution time from low-level steps such as keystrokes. |
-| [Interface agents, PDF page 11](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=11) | The calendar agent learns from past responses to invitations and uses its confidence to decide whether to make a suggestion or automate an action. |
-| [Mixed-initiative systems, PDF pages 12-13](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=12) | The user and system can each take the initiative. The system considers uncertainty about the user's goal, the value of helping, and the cost of an ill-timed or mistaken action. |
+| [使用者模型，PDF 第 9 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=9) | 這堂課把 Good Regulator 定理和 Finin 的 GUMS 範例放在一起談。系統若能表示使用者知道什麼、想要什麼，就有助於解讀請求、決定該問什麼，並提供切題的建議。 |
+| [GOMS 與 KLM，PDF 第 10 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=10) | GOMS 描述目標、操作元、方法和選擇規則，有助於解釋專家如何選擇完成任務的方法。Keystroke-Level Model（按鍵層級模型）則根據按鍵等低階步驟估計執行時間。 |
+| [介面代理人，PDF 第 11 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=11) | 行事曆代理人從過去對邀請的回應中學習，並依信心程度決定要提出建議，還是把動作自動化。 |
+| [混合主導系統，PDF 第 12-13 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=12) | 使用者和系統都可以採取主動。系統會考量使用者目標的不確定性、提供協助的價值，以及時機不當或錯誤的動作會付出的代價。 |
 
-**Spoken example: how the lecturer reads the earlier systems.** For user models, the lecturer's example is explaining something to someone ([recording, 5:53](https://youtu.be/qGPH0rxoBwE?t=353)): what they already know should change how you interact with them. The lecturer describes the idea behind interface agents as closely related to today's screen-recording agents ([recording, 6:46](https://youtu.be/qGPH0rxoBwE?t=406)). It asks what would happen if an AI could learn by watching what you do on your computer: if you handle a certain kind of task over and over, it learns the pattern, and it then has to decide how confident it is before suggesting an action.
+**口頭舉例：講者如何看早期系統。** 談到使用者模型，講者舉的例子是向某人解釋事情（[錄影，5:53](https://youtu.be/qGPH0rxoBwE?t=353)）：對方已經知道什麼，應該會改變你和他互動的方式。講者說，介面代理人背後的想法與現在的螢幕錄製代理人密切相關（[錄影，6:46](https://youtu.be/qGPH0rxoBwE?t=406)）。它問的是：如果 AI 能透過觀看你在電腦上做什麼來學習，會怎麼樣？如果你一再處理某類任務，它就會學到模式，接著必須判斷自己有多少信心，才提出動作建議。
 
-### When is the evidence strong enough to help?
+<a id="when-is-the-evidence-strong-enough-to-help"></a>
 
-The [mixed-initiative diagram on PDF page 12](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=12) considers four outcomes: the agent acts or waits, and the user either has the inferred goal or does not. The horizontal axis is the estimated probability that the user has the goal given the available evidence. The two lines compare the expected value of acting and waiting. Where they cross, the preferred choice changes for the costs and benefits assumed in the diagram.
+### 證據要多強，才足以提供協助？
 
-A costly mistake can make it worthwhile to ask a short question before doing anything. Page 13 also emphasizes letting users invoke or stop automation directly and refining results together. Part 3 returns to this reasoning when GUMBO decides whether to interrupt. [Horvitz, Principles of Mixed-Initiative User Interfaces](https://www.microsoft.com/en-us/research/publication/principles-mixed-initiative-user-interfaces/)
+[PDF 第 12 頁的混合主導圖](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=12)考慮四種結果：代理人行動或等待，而使用者確實有或沒有系統推論的目標。橫軸是根據現有證據，估計使用者有這個目標的機率。兩條線比較行動與等待的期望值。在圖中假設的成本和效益之下，兩線交叉處就是偏好選擇改變的地方。
 
-**Spoken explanation: what the twelve principles have in common.** The lecturer does not enumerate the principles on page 13 but points out how many of them are about uncertainty ([recording, 8:51](https://youtu.be/qGPH0rxoBwE?t=531)): the system should reason about whether it knows the user, scope its help accordingly, and choose what kind of action to take. The last few are about learning and social behavior. The lecturer gives this history because many recent problems are closely related to this kind of proactive personal agent, and adds that, under a broad definition of agent, recommendation systems for TV, movies, music, and friends belong to the same space to some extent.
+如果犯錯的代價很高，在做任何事之前先問一個簡短的問題，可能就很值得。第 13 頁也強調，要讓使用者能直接啟動或停止自動化，並一起修正結果。第 3 部分談到 GUMBO 如何決定是否打擾時，會再回到這套推理。[Horvitz, Principles of Mixed-Initiative User Interfaces](https://www.microsoft.com/en-us/research/publication/principles-mixed-initiative-user-interfaces/)
 
-Related concept: [Mixed-initiative interaction and interruption timing](../concepts/mixed-initiative-interaction-and-interruption-timing.md).
+**口頭說明：十二項原則的共通點。** 講者沒有逐一列舉第 13 頁的原則，但指出其中有許多都與不確定性有關（[錄影，8:51](https://youtu.be/qGPH0rxoBwE?t=531)）：系統應該思考自己是否了解使用者，據此限定協助的範圍，並選擇採取哪種動作。最後幾項則與學習和社交行為有關。講者說明這段歷史，是因為近期的許多問題都與這類主動式個人代理人密切相關；講者並補充，如果採用廣義的代理人定義，電視、電影、音樂和交友的推薦系統在某種程度上也屬於同一個領域。
 
-**What to carry forward:** Proactivity changes who initiates help. A useful agent still needs evidence of the user's goal and a way to weigh the benefit of helping against interruption and the cost of a wrong guess.
+相關概念：[混合主導互動與打斷時機](../concepts/mixed-initiative-interaction-and-interruption-timing.md)。
 
-**Learning check:** An email proposes a meeting time, and the user's calendar is free. What does the email establish? What would the agent still need to know before offering help or creating an event?
+**帶著走的重點：** 主動性改變的是由誰發起協助。有用的代理人仍然需要能說明使用者目標的證據，也需要有方法權衡協助的好處，以及打擾和猜錯的代價。
 
-## Part 2: Perceive - the always-on loop (PDF pages 15-20)
+**學習檢核：** 一封電子郵件提議了會議時間，而使用者的行事曆在那個時段有空。這封電子郵件確立了什麼？在提供協助或建立活動之前，代理人還需要知道什麼？
 
-### Separate what the agent observes from what wakes it
+<a id="part-2-perceive---the-always-on-loop-pdf-pages-15-20"></a>
 
-[PDF pages 15-16](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=15) introduce four jobs. The agent **perceives** user activity, **models** preferences and goals from those observations, **predicts** what the user may need next, and **acts** when help is warranted.
+## 第 2 部分：感知，永遠在線的迴圈（PDF 第 15-20 頁）
 
-**Spoken caveat: prediction is optional.** The lecturer presents the four steps as their own way of organizing the topic ([recording, 10:05](https://youtu.be/qGPH0rxoBwE?t=605)), not necessarily the best framework for proactive agents but a clean one, and says the predict step is somewhat optional: perceive, model, and act can still work without it. Later the lecturer repeats that not every proactive agent has an explicit prediction stage, and that triggers and other kinds of goals work too ([recording, 30:20](https://youtu.be/qGPH0rxoBwE?t=1820)). The reason given for studying prediction anyway is that a good next-action predictor is a general approach that does not need rules written for specific cases, as earlier agents did.
+### 區分代理人觀察到的事物與喚醒它的事物
 
-A **trigger** starts a run, such as an incoming event or a timer becoming due. An **observation** gives the run evidence about the user or environment, such as screen activity or calendar state. An incoming message can do both. Other observations can wait until a run needs them. The **interrupt gate** decides whether the agent should surface help and when. Feedback from an accepted or rejected suggestion can inform later runs.
+[PDF 第 15-16 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=15)介紹四項工作。代理人**感知**使用者的活動，根據這些觀察為偏好和目標**建模**，**預測**使用者接下來可能需要什麼，並在有必要協助時**行動**。
 
-**Spoken explanation: three additions to the course's agent figure.** The lecturer starts from the figure of agent components that recurs through the course ([recording, 11:20](https://youtu.be/qGPH0rxoBwE?t=680)): an LLM core, tools, agent actions, the environment, memory, and planning and reasoning. A proactive agent adds three things to it: a trigger, an interrupt gate, and feedback. The lecturer calls the result a very simple conceptual visualization.
+**口頭提醒：預測並非必要。** 講者表示，這四個步驟是自己整理這個主題的方式（[錄影，10:05](https://youtu.be/qGPH0rxoBwE?t=605)），不一定是主動式代理人的最佳框架，但很清楚；講者也說預測步驟多少算是選用的：少了它，感知、建模和行動仍可運作。講者稍後重申，並非每個主動式代理人都有明確的預測階段，用觸發條件和其他類型的目標也行得通（[錄影，30:20](https://youtu.be/qGPH0rxoBwE?t=1820)）。至於為什麼仍要研究預測，講者的理由是：好的下一步動作預測器是一種通用方法，不像早期的代理人那樣需要為特定情況撰寫規則。
 
-![A trigger wakes the agent; it perceives the user, models them, and optionally predicts what they need. An interrupt gate decides whether to speak up: if not, the agent stays quiet; if so, it acts and the user accepts or rejects the help. That feedback updates the user model. Trigger, interrupt gate, and feedback are highlighted as the proactive additions.](../resources/lecture-19/proactive-agent-parts.svg)
+**觸發條件**（trigger）會啟動一次執行，例如傳入的事件或到期的計時器。**觀察**（observation）則為執行提供關於使用者或環境的證據，例如螢幕活動或行事曆狀態。一則傳入的訊息可以兩者兼具。其他觀察則可以等到執行需要時再取用。**打擾關卡**（interrupt gate）決定代理人是否該提出協助，以及何時提出。建議被接受或拒絕所帶來的回饋，可以供之後的執行參考。
 
-*Drawn for this guide from the four steps on [PDF page 15](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=15) and the components on [PDF page 16](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=16). The slides list the parts without connecting them; the arrangement is this guide's.*
+**口頭說明：在課程的代理人圖上增加三樣東西。** 講者從課程中反覆出現的代理人組成圖談起（[錄影，11:20](https://youtu.be/qGPH0rxoBwE?t=680)）：LLM 核心、工具、代理人動作、環境、記憶，以及規劃與推理。主動式代理人在上面加了三樣東西：觸發條件、打擾關卡和回饋。講者說，這樣得到的是一張非常簡單的概念圖。
 
-### OpenClaw separates the gateway from model execution
+![觸發條件喚醒代理人；代理人感知使用者、為使用者建模，並可選擇預測使用者需要什麼。打擾關卡決定是否開口：若否，代理人保持安靜；若是，代理人採取行動，由使用者接受或拒絕協助。這項回饋會更新使用者模型。觸發條件、打擾關卡和回饋以醒目方式標示，代表主動式代理人增加的部分。](../resources/lecture-19/proactive-agent-parts.svg)
 
-The [example on PDF page 17](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=17) puts the chat app on the user's phone, the OpenClaw gateway on a home Mac mini, and inference behind a cloud API. The gateway receives messages and runs integrations on the host. It requests model inference when work arrives and sends the reply back to the chat app. The gateway can stay available between calls.
+*依 [PDF 第 15 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=15)的四個步驟和 [PDF 第 16 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=16)的組成元件，為本導讀繪製。投影片只列出各部分，沒有把它們連起來；這樣的排列是本導讀的安排。*
 
-**Spoken explanation: why a Mac mini, and where the risk is.** The lecturer notes that many people run the gateway on a Mac mini because the agent can then read local files and control apps on that machine ([recording, 13:44](https://youtu.be/qGPH0rxoBwE?t=824)). In the lecturer's view, this is also where the risk is, and the lecturer points back to earlier examples in the course about information access control involving OpenClaw.
+<a id="openclaw-separates-the-gateway-from-model-execution"></a>
 
-[PDF page 18](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=18) shows a related setup with an always-on CPU host and on-demand GPU inference. The slide also separates the parts of an agent configuration. **Instructions** define the job and its limits, **skills** give procedures to follow, **plugins and MCP** connect tools and services, and **automations** can start work without a fresh chat request.
+### OpenClaw 把閘道與模型執行分開
 
-**Spoken explanation: the wake proxy.** The lecturer stresses that scheduling jobs is very important for a proactive agent ([recording, 14:41](https://youtu.be/qGPH0rxoBwE?t=881)) and describes the deployment as a gateway that stays on the CPU and wakes the GPU only when model inference is needed. The lecturer calls the component between the two, the wake proxy, a very important concept: in the lecturer's description, it keeps the GPU asleep for a status check and wakes the agent when a new message or event arrives, acting as a controller for when to wake the GPU. The [post the slide cites](https://huggingface.co/blog/chansung/openclaw-on-demand) is more specific: it describes the wake proxy as an OpenAI-compatible provider that owns the GPU lifecycle, answering model discovery from static configuration without waking the GPU, so that only a chat completion request starts it.
+[PDF 第 17 頁的例子](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=17)把聊天應用程式放在使用者的手機上，OpenClaw 閘道放在家裡的 Mac mini 上，推論則放在雲端 API 後面。閘道接收訊息，並在主機上執行各種整合。有工作進來時，它會請求模型推論，再把回覆送回聊天應用程式。在兩次呼叫之間，閘道仍可保持可用。
 
-### One brief run in an ongoing cycle
+**口頭說明：為什麼用 Mac mini，風險又在哪裡。** 講者指出，許多人把閘道放在 Mac mini 上執行，因為這樣代理人就能讀取本機檔案，並控制那台機器上的應用程式（[錄影，13:44](https://youtu.be/qGPH0rxoBwE?t=824)）。在講者看來，風險也正在這裡；講者並回頭提到課程先前與 OpenClaw 有關的資訊存取控制例子。
 
-[PDF pages 19-20](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=19) use Anthropic's architecture to show how the system stays available across many short runs.
+[PDF 第 18 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=18)展示相關的設定，使用永遠在線的 CPU 主機和隨需啟用的 GPU 推論。投影片也把代理人設定拆成幾個部分。**指示**定義工作內容及其限制，**skill** 提供要遵循的程序，**外掛和 MCP** 連接工具與服務，**自動化**則不需要新的聊天請求就能啟動工作。
 
-| Component | What it does |
+**口頭說明：喚醒代理。** 講者強調，排程工作對主動式代理人非常重要（[錄影，14:41](https://youtu.be/qGPH0rxoBwE?t=881)），並把這種部署描述為：閘道留在 CPU 上，只有需要模型推論時才喚醒 GPU。介於兩者之間的元件稱為喚醒代理（wake proxy），講者說這是非常重要的概念：依講者的描述，狀態檢查時它讓 GPU 繼續休眠，有新訊息或事件到達時才喚醒代理人，等於是控制何時喚醒 GPU 的控制器。[投影片引用的文章](https://huggingface.co/blog/chansung/openclaw-on-demand)說得更具體：它把喚醒代理描述為與 OpenAI 相容的供應端，負責管理 GPU 的生命週期；查詢可用模型時，它直接以靜態設定回答，不必喚醒 GPU，因此只有聊天補全請求才會啟動 GPU。
+
+<a id="one-brief-run-in-an-ongoing-cycle"></a>
+
+### 持續循環中的一次短暫執行
+
+[PDF 第 19-20 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=19)以 Anthropic 的架構說明，系統如何在許多次短暫執行之間保持可用。
+
+| 元件 | 作用 |
 | --- | --- |
-| **Timers** | Schedule a one-time follow-up or recurring job. When one is due, the scheduler adds an event to the inbox. |
-| **Event inbox** | Holds incoming work until a worker picks it up and starts or resumes a session. |
-| **Memory** | Carries user instructions, prior observations, or task progress across runs. The run reads relevant state and can save what it learned. |
-| **Permissions** | Check tool calls during a run. A consequential action may need approval before it can proceed. |
-| **Outbox** | Holds updates or requests for delivery to the user. A run can finish silently. If it asks for input, the reply can arrive as a new event. |
+| **計時器** | 排定一次性的後續工作或週期性工作。時間一到，排程器就把一個事件加入收件匣。 |
+| **事件收件匣** | 保存傳入的工作，直到有工作者接手，並開始或恢復一個工作階段。 |
+| **記憶** | 在不同次執行之間保留使用者指示、先前的觀察或任務進度。執行時會讀取相關狀態，也可以儲存學到的內容。 |
+| **權限** | 在執行期間檢查工具呼叫。影響重大的動作可能需要先獲得核准才能繼續。 |
+| **寄件匣** | 保存要送給使用者的更新或請求。一次執行可以安靜地結束。如果它請求輸入，使用者的回覆可以作為新事件送達。 |
 
-A **run** is one stretch of work. A **session** holds the conversation and tool history and can span several runs. If a run needs the user's approval, it can save its state and end. When the answer arrives, another run can resume that session. See [Anthropic's architecture guide](https://claude.com/resources/articles/building-always-on-agents) and [durable execution and retries](../concepts/durable-execution-and-retries.md).
+**執行**（run）是一段連續的工作。**工作階段**（session）保存對話和工具的歷史，可以橫跨數次執行。如果某次執行需要使用者核准，它可以儲存狀態後結束。等答覆送達，另一次執行就能恢復那個工作階段。見 [Anthropic 的架構指南](https://claude.com/resources/articles/building-always-on-agents)和[持久化執行與重試](../concepts/durable-execution-and-retries.md)。
 
-![What starts a run: timers fire later into the event inbox, which starts or resumes a run in a session. What a run works with: it reads and writes memory, each tool call is checked against permissions, and it can set a follow-up timer. What leaves a run: it sends to the outbox or says nothing; the outbox reaches the user, whose answer returns to the inbox as an event.](../resources/lecture-19/always-on-run-cycle.svg)
+![什麼會啟動執行：計時器稍後觸發，把事件送入事件收件匣，由收件匣在工作階段中開始或恢復一次執行。執行會用到什麼：讀寫記憶、每次工具呼叫都對照權限檢查，並可設定後續計時器。執行會送出什麼：送到寄件匣，或什麼都不說；寄件匣把內容送達使用者，使用者的答覆再以事件的形式回到收件匣。](../resources/lecture-19/always-on-run-cycle.svg)
 
-*Redrawn from the diagram on [PDF page 20](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=20), from Anthropic's [guide to building always-on agents](https://claude.com/resources/articles/building-always-on-agents).*
+*依 [PDF 第 20 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=20)的圖重繪，原圖出自 Anthropic 的[永遠在線代理人建置指南](https://claude.com/resources/articles/building-always-on-agents)。*
 
-**Spoken explanation: permissions and the outbox.** The lecturer describes an always-on agent as mostly waiting or sleeping ([recording, 15:44](https://youtu.be/qGPH0rxoBwE?t=944)): when an event arrives, it starts a session, does a short run, writes back what it needs to carry to the next session, and goes back to sleep. The lecturer singles out permissions and the outbox as the two parts that need extra design, since they cover what the agent may do when no one is watching and how its work gets back to you. The lecturer warns that an always-on agent without appropriate permission control can end up with high-stakes, consequential risks.
+**口頭說明：權限與寄件匣。** 講者描述，永遠在線的代理人大部分時間都在等待或休眠（[錄影，15:44](https://youtu.be/qGPH0rxoBwE?t=944)）：事件到達時，它開始一個工作階段，做一次短暫的執行，寫回需要帶到下一個工作階段的內容，然後繼續休眠。講者特別指出，權限和寄件匣是需要額外設計的兩個部分，因為它們涵蓋了沒人看著時代理人可以做什麼，以及它的成果如何回到你手上。講者警告，永遠在線的代理人如果沒有適當的權限控制，最後可能帶來高風險、後果嚴重的問題。
 
-Related concept: [Always-on agent architecture](../concepts/always-on-agent-architecture.md).
+相關概念：[持續在線的代理人架構](../concepts/always-on-agent-architecture.md)。
 
-**What to carry forward:** Always-on availability comes from the components that receive events, schedule work, and preserve state between runs. Starting a run gives the agent a chance to inspect an event. Whether to notify the user or take action is a separate decision.
+**帶著走的重點：** 永遠在線的可用性，來自負責接收事件、排程工作，以及在各次執行之間保存狀態的元件。啟動一次執行，是讓代理人有機會檢視事件。是否要通知使用者或採取動作，則是另一個決定。
 
-**Learning check:** A scheduled run notices a calendar conflict and proposes moving a meeting. What started the run? What evidence suggests a conflict? If the agent needs approval to move the meeting, what should it save so it can pick up where it left off when the user replies?
+**學習檢核：** 一次排程的執行發現行事曆衝突，並提議移動某場會議。這次執行是由什麼啟動的？哪些證據顯示有衝突？如果代理人需要核准才能移動會議，它應該儲存什麼，才能在使用者回覆時從中斷處繼續？
 
-## Part 3: Model - learning the user (PDF pages 22-29)
+## 第 3 部分：建模，學習了解使用者（PDF 第 22-29 頁）
 
-### From an observation to a proposition about the user
+### 從觀察到關於使用者的命題
 
-[PDF page 22](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=22) compares OpenClaw and Anthropic's event-driven setup with the **General User Model (GUM)**. This example uses activity on the user's screen as input and represents what it learns as natural-language propositions, each with a confidence estimate.
+[PDF 第 22 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=22)把 OpenClaw 和 Anthropic 的事件驅動設定，與 **General User Model（GUM，通用使用者模型）** 做比較。這個例子以使用者螢幕上的活動作為輸入，並把學到的內容表示為自然語言命題（proposition），每個命題都附有信心估計。
 
-[PDF pages 23-24](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=23) show why these layers matter. A recipe page on screen is an **observation**. Any conclusion about the user's food preferences would be an **inference**. In the talk example, a message asking for slides provides evidence that preparation may still be underway. The user model proposes that the speaker put off working on the slides, and a separate assistant uses that proposition to draft a suggestion. The message itself does not establish why the slides are outstanding. See [observations and inferred memories](../concepts/observations-and-inferred-memories.md).
+[PDF 第 23-24 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=23)說明這些層次為什麼重要。螢幕上的食譜頁面是**觀察**。任何關於使用者飲食偏好的結論，都是**推論**。在演講的例子中，一則索取投影片的訊息提供了證據，顯示準備工作可能還在進行。使用者模型提出「講者拖延了投影片工作」這個命題，再由另一個助理利用這個命題草擬建議。訊息本身並不能確立投影片為什麼還沒完成。見[觀察與推論出的記憶](../concepts/observations-and-inferred-memories.md)。
 
-**Spoken example: one observation, several readings.** The video on page 23 shows a user watching ice cream recipes online ([recording, 19:02](https://youtu.be/qGPH0rxoBwE?t=1142)). The lecturer says this could mean the user is very interested in ice cream, is learning to cook, or is just browsing something at random, and the model's proposition for the clip is that the user enjoys eating ice cream and viewing ice cream recipes, with a confidence of 0.8. The lecturer then shows propositions the model generated about the lecturer from their own computer use ([recording, 19:55](https://youtu.be/qGPH0rxoBwE?t=1195)), with confidence that varies: being nervous about teaching a course next quarter at 0.4, and a regular early wake-up time at 0.9.
+**口頭舉例：一項觀察，多種解讀。** 第 23 頁的影片顯示一位使用者在線上觀看冰淇淋食譜（[錄影，19:02](https://youtu.be/qGPH0rxoBwE?t=1142)）。講者說，這可能表示使用者對冰淇淋很有興趣、正在學做菜，或只是隨意瀏覽；而模型針對這段影片提出的命題是：使用者喜歡吃冰淇淋，也喜歡看冰淇淋食譜，信心為 0.8。講者接著展示模型根據講者自己的電腦使用情形產生的命題（[錄影，19:55](https://youtu.be/qGPH0rxoBwE?t=1195)），信心高低不一：對下個學季要教課感到緊張為 0.4，習慣早起為 0.9。
 
-### How GUM updates its model
+<a id="how-gum-updates-its-model"></a>
 
-| Stage | What it does |
+### GUM 如何更新模型
+
+| 階段 | 作用 |
 | --- | --- |
-| **Observe and audit** | Transcribe what happened on screen and assess whether the information is appropriate to use in context. The slide illustrates screening out sensitive financial information. |
-| **Propose** | Form candidate propositions about the user and estimate confidence in them. |
-| **Retrieve** | Find related propositions already in memory. |
-| **Revise** | Skip, merge, or update propositions and confidence as new evidence arrives. |
+| **觀察與稽核** | 轉錄螢幕上發生的事，並評估在該情境下使用這些資訊是否合適。投影片以濾除敏感的財務資訊為例。 |
+| **提出** | 形成關於使用者的候選命題，並估計對它們的信心。 |
+| **檢索** | 找出記憶中已有的相關命題。 |
+| **修訂** | 隨著新證據到來，略過、合併或更新命題及信心。 |
 
-The [example on PDF page 25](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=25) shows confidence rising for some propositions and falling for others, with overlapping propositions merged. Retrieval gives the system a chance to reconcile new evidence with earlier inferences. The privacy audit is part of this design. The paper reports that some propositions still violated participants' privacy expectations. [GUM paper, §§5 and 7](https://arxiv.org/html/2505.10831)
+[PDF 第 25 頁的例子](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=25)顯示，有些命題的信心上升，有些下降，重疊的命題則合併。檢索讓系統有機會調和新證據與先前的推論。隱私稽核是這項設計的一部分。論文回報，仍有一些命題違反了參與者的隱私期待。[GUM 論文，§§5 與 7](https://arxiv.org/html/2505.10831)
 
-### GUMBO decides whether a suggestion is worth an interruption
+<a id="gumbo-decides-whether-a-suggestion-is-worth-an-interruption"></a>
 
-In the [example on PDF page 26](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=26), **GUMBO** uses propositions from GUM to generate suggestions. It prepares a draft message about getting help with slides and leaves sending it to the user. Confidence that a proposition is true and confidence that a particular suggestion will help are separate estimates.
+### GUMBO 判斷建議是否值得打擾使用者
 
-**Spoken explanation: why the suggestion is not "make the slides".** In the lecturer's telling, the message asking where the slides are is what triggers the agent ([recording, 20:34](https://youtu.be/qGPH0rxoBwE?t=1234)), and the model knows the lecturer is in PowerPoint and not making progress. The lecturer calls the suggestion very proactive because, instead of offering to make the slides, it reflects how this user actually gets slides done: in the lecturer's account, a student often prepares them, so the agent drafts a message to that student.
+在 [PDF 第 26 頁的例子](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=26)中，**GUMBO** 利用 GUM 的命題產生建議。它草擬了一則請人幫忙做投影片的訊息，是否送出則留給使用者決定。對命題為真的信心，和對某項建議有幫助的信心，是兩個分開的估計。
 
-**Spoken example: Clippy.** The lecturer asks who remembers Clippy ([recording, 22:42](https://youtu.be/qGPH0rxoBwE?t=1362)) and describes it as an early system largely inspired by this mixed-initiative line of work, calling it pretty ahead of its time. Horvitz's [Lumière project page](https://erichorvitz.com/lum.htm) makes the link more specific: the Office Assistant, the feature Clippy appeared in, was based in spirit on the Lumière project and earlier research on Bayesian user modeling, while the Office team used a relatively simple rule-based system to bring the assistant to the foreground.
+**口頭說明：為什麼建議不是「幫你做投影片」。** 依講者的說法，觸發代理人的是那則詢問投影片在哪裡的訊息（[錄影，20:34](https://youtu.be/qGPH0rxoBwE?t=1234)），而模型知道講者正開著 PowerPoint，卻沒有進展。講者認為這項建議非常主動，因為它沒有提議代做投影片，而是反映了這位使用者實際完成投影片的方式：據講者說，投影片常由學生準備，所以代理人草擬了一則給那位學生的訊息。
 
-The [decision rule on PDF page 27](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=27) compares the expected utility of interrupting with that of staying quiet. Let `p` be the estimated probability that the suggestion is useful:
+**口頭舉例：Clippy。** 講者問有誰還記得 Clippy（[錄影，22:42](https://youtu.be/qGPH0rxoBwE?t=1362)），說它是很大程度上受這類混合主導（mixed-initiative）研究啟發的早期系統，並稱它相當超前時代。Horvitz 的 [Lumière 專案頁面](https://erichorvitz.com/lum.htm)把兩者的關聯說得更具體：Clippy 所屬的功能「Office 小幫手」（Office Assistant）在精神上以 Lumière 專案和更早的貝氏使用者建模研究為基礎，而 Office 團隊則使用相對簡單的規則式系統，決定何時讓小幫手跳到前景。
 
-| Choice | If the suggestion would be useful | If it would be unhelpful |
+[PDF 第 27 頁的決策規則](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=27)比較打擾與保持安靜的期望效用。令 `p` 為建議有用的估計機率：
+
+| 選擇 | 如果建議有用 | 如果建議沒有幫助 |
 | --- | --- | --- |
-| **Interrupt** | Gain benefit `B`, weighted by `p`. | Pay the cost of a false positive, weighted by `1 - p`. |
-| **Stay quiet** | Pay the cost of a missed opportunity, weighted by `p`. | No cost in the slide's model. |
+| **打擾** | 獲得效益 `B`，以 `p` 加權。 | 付出偽陽性的代價，以 `1 - p` 加權。 |
+| **保持安靜** | 付出錯失機會的代價，以 `p` 加權。 | 在投影片的模型中沒有代價。 |
 
-Suggest only when the expected utility of interrupting is higher. A distracting interruption raises the cost of a false positive. A time-sensitive opportunity raises the cost of staying quiet. That is why the same estimated probability can lead to different decisions.
+只有打擾的期望效用較高時，才提出建議。會讓人分心的打擾會提高偽陽性的代價。有時效性的機會則會提高保持安靜的代價。這就是為什麼同樣的估計機率可能導致不同的決定。
 
-![Expected utility against confidence P(τ). Staying quiet falls slowly from 0; interrupting rises steeply. With example costs, the lines cross at P = 0.4. When the false-positive cost triples, the interrupt line drops and the crossing moves to about 0.67.](../resources/lecture-19/interrupt-decision.svg)
+![期望效用對信心 P(τ) 的關係圖。保持安靜的線從 0 緩慢下降；打擾的線陡峭上升。以範例代價計算，兩線在 P = 0.4 交叉。偽陽性的代價變成三倍時，打擾線下移，交叉點移到約 0.67。](../resources/lecture-19/interrupt-decision.svg)
 
-*Drawn for this guide from the decision rule on [PDF page 27](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=27). The values of B, C_FP and C_FN are examples, not from the lecture; the threshold formula follows from the rule.*
+*依 [PDF 第 27 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=27)的決策規則為本導讀繪製。B、C_FP 和 C_FN 的值是範例，不是出自課堂；門檻公式則由規則推導而來。*
 
-**Spoken explanation: where the numbers in the rule come from.** The lecturer says the rule turns a fuzzy problem into something that can be quantified at each decision point ([recording, 24:28](https://youtu.be/qGPH0rxoBwE?t=1468)), and that the idea goes back a long way. In the lecturer's account, systems built over roughly the last ten years needed a separate model with feature engineering for each quantity (the probability, the benefit, the cost of a false positive), and combining them suffered from cascading, compounding errors. What is new, the lecturer says, is that with a local user model you can ask the user model itself for these values. The [GUM paper (§4.3.2)](https://arxiv.org/html/2505.10831#S4.SS3.SSS2) does this: it elicits the costs and benefits with a prompt conditioned on the GUM's propositions, with no further training. It also adds a rate limit, because it found that suggestions would occasionally still pour through the decision boundary.
+**口頭說明：規則中的數字從哪裡來。** 講者說，這條規則把模糊的問題變成每個決策點都能量化的東西（[錄影，24:28](https://youtu.be/qGPH0rxoBwE?t=1468)），而這個想法由來已久。據講者說，大約過去十年間建立的系統，每個量（機率、效益、偽陽性的代價）都需要一個做過特徵工程的獨立模型，把它們組合起來時，錯誤會層層傳遞並累積放大。講者說，新的地方在於，有了本機的使用者模型，就能直接向使用者模型本身詢問這些數值。[GUM 論文（§4.3.2）](https://arxiv.org/html/2505.10831#S4.SS3.SSS2)正是這麼做：它用一段以 GUM 命題為條件的提示詞引出代價與效益，不需要額外訓練。它也加上了頻率限制，因為作者發現，偶爾仍會有大量建議湧過決策邊界。
 
-### Evaluate the inference and the help separately
+### 分開評估推論與協助
 
-The [calibration plot on PDF page 28](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=28) compares confidence in the propositions with how often participants judged them correct. The email evaluation used 3,600 emails from 18 participants and reported 76.2% proposition accuracy after rounding. Most points lie above the diagonal, meaning the propositions at those confidence levels were correct more often than the model's confidence suggested.
+[PDF 第 28 頁的校準圖](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=28)比較命題的信心，與參與者判定命題正確的頻率。電子郵件評估使用了 18 位參與者的 3,600 封電子郵件，回報的命題準確率四捨五入後為 76.2%。大多數的點落在對角線上方，表示在那些信心水準下，命題正確的頻率高於模型信心所暗示的程度。
 
-**Spoken explanation: why underconfidence is acceptable.** The lecturer reads the calibration as staying a little conservative and says that is acceptable ([recording, 26:02](https://youtu.be/qGPH0rxoBwE?t=1562)), because you want the model to state only propositions about you that it is confident in, and you do not want it to be badly calibrated. The [GUM paper (§6.4)](https://arxiv.org/html/2505.10831#S6.SS4) agrees: it says almost all of the calibration error comes from underconfidence, and that underconfident is preferable to overconfident in this setting.
+**口頭說明：為什麼信心不足可以接受。** 講者把這個校準結果解讀為稍微偏保守，並說這可以接受（[錄影，26:02](https://youtu.be/qGPH0rxoBwE?t=1562)），因為你希望模型只陳述它有信心的、關於你的命題，也不希望它校準得很差。[GUM 論文（§6.4）](https://arxiv.org/html/2505.10831#S6.SS4)也同意：論文說幾乎所有校準誤差都來自信心不足，而在這種情境下，信心不足優於過度自信。
 
-[PDF page 29](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=29) asks a different question about GUMBO's suggestions. The slide reports 46% rated at least 5 and 10% rated 7 on a seven-point scale. These are usefulness ratings from a small field study of five participants over five days. They describe the suggestions evaluated in that study. [GUM paper, §8](https://arxiv.org/html/2505.10831#S8)
+[PDF 第 29 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=29)對 GUMBO 的建議提出另一個問題。投影片回報，在七分量表上，46% 的建議獲評至少 5 分，10% 獲評 7 分。這些是有用程度的評分，來自一項小型實地研究，共五位參與者，為期五天。它們描述的是該研究中評估過的建議。[GUM 論文，§8](https://arxiv.org/html/2505.10831#S8)
 
-**Spoken example: the moving plan.** The lecturer notes that, unlike the result tables shown elsewhere in the course, this study is read qualitatively, by looking at how people used the system ([recording, 26:27](https://youtu.be/qGPH0rxoBwE?t=1587)). The example the lecturer dwells on is a participant who was planning a move ([recording, 27:08](https://youtu.be/qGPH0rxoBwE?t=1628)). In the [GUM paper (§8.3)](https://arxiv.org/html/2505.10831#S8.SS3), participant P1 reports that the system knew their budget, where they were moving, and that they were worried about the move; it worked backward from the move-in date, planned a schedule, and identified moving services, although half of the conversation it drew on was not in English. The lecturer's reflection is that with a reactive agent the user would have to spell all of this out (destination, budget, dates) in a form the assistant can use, and many of us do not have a clear idea of what needs preparing. If the model can work this out in the background and offer it as a suggestion, the lecturer says, that is probably "a magic moment" ([recording, 28:11](https://youtu.be/qGPH0rxoBwE?t=1691)).
+**口頭舉例：搬家計畫。** 講者指出，這項研究和課程其他地方展示的結果表格不同，要以質性方式解讀，也就是看人們如何使用系統（[錄影，26:27](https://youtu.be/qGPH0rxoBwE?t=1587)）。講者詳談的例子是一位正在計畫搬家的參與者（[錄影，27:08](https://youtu.be/qGPH0rxoBwE?t=1628)）。在 [GUM 論文（§8.3）](https://arxiv.org/html/2505.10831#S8.SS3)中，參與者 P1 表示，系統知道 P1 的預算、要搬去哪裡，也知道 P1 為搬家擔心；它從入住日期倒推，規劃時程並找出搬家服務，儘管它所依據的對話有一半不是英文。講者的感想是，如果用的是被動式代理人，使用者就得把這一切（目的地、預算、日期）以助理能使用的形式講清楚，而我們許多人其實不太清楚該準備什麼。講者說，如果模型能在背景中想通這些，並以建議的形式提出來，那大概就是「一個神奇時刻」（[錄影，28:11](https://youtu.be/qGPH0rxoBwE?t=1691)）。
 
-**Classroom Q&A: what happens when propositions go out of date or conflict?** A student raises the memory problem ([recording, 28:25](https://youtu.be/qGPH0rxoBwE?t=1705)); the wording is partly garbled in the captions, and the lecturer restates it: propositions may become outdated or conflict with each other. The lecturer calls this a core challenge. In the lecturer's answer, the system keeps updating its information, conflicting propositions can coexist with different confidence, and they can be stored with contextual descriptors so that the same statement made in different circumstances can be told apart; context does much of the work of situating a proposition. The lecturer still considers it a big challenge, since people evolve and preferences change, and the system may not capture that well at the boundaries. The [GUM paper (§§5.4-5.5)](https://arxiv.org/html/2505.10831#S5.SS4) gives the mechanism: retrieval is weighted toward recent propositions with a decay score set per proposition, and revision can lower a proposition's confidence when it is compared with a contradictory one.
+**課堂問答：命題過時或互相衝突時會怎樣？** 一位學生提出記憶的問題（[錄影，28:25](https://youtu.be/qGPH0rxoBwE?t=1705)）；字幕中的措辭有部分混亂，講者重述為：命題可能過時，或彼此衝突。講者稱這是一項核心挑戰。依講者的回答，系統會持續更新資訊，互相衝突的命題可以並存，各有不同的信心；儲存時也可以附上情境描述，這樣就能分辨在不同情況下說出的同一句話；要替命題定位，情境發揮了很大的作用。講者仍認為這是一大挑戰，因為人會成長、偏好會改變，而系統在這些交界處可能掌握得不好。[GUM 論文（§§5.4-5.5）](https://arxiv.org/html/2505.10831#S5.SS4)說明了機制：檢索會偏重較新的命題，並為每個命題各設一個衰減分數；修訂時，若拿某個命題與互相矛盾的命題比較，也可能降低它的信心。
 
-**What to carry forward:** A user model can turn scattered observations into inferences that inform later help. Evaluate whether those inferences are accurate and appropriately confident. Then evaluate whether acting on them is useful at the moment the agent intervenes.
+**帶著走的重點：** 使用者模型能把零散的觀察變成推論，供之後的協助參考。先評估這些推論是否準確、信心是否恰當，再評估在代理人介入的那一刻，依推論採取行動是否有用。
 
-**Learning check:** An agent sees a reminder about unfinished slides and infers that the user needs help. What did it observe, what did it infer, and what could make a suggestion too disruptive even if the inference is correct?
+**學習檢核：** 代理人看到一則關於未完成投影片的提醒，推論使用者需要幫忙。它觀察到什麼？推論了什麼？即使推論正確，什麼因素仍可能讓建議太過干擾？
 
-## Part 4: Predict - the next action (PDF pages 31-38)
+<a id="part-4-predict---the-next-action-pdf-pages-31-38"></a>
 
-### What is the model trying to predict?
+## 第 4 部分：預測下一步動作（PDF 第 31-38 頁）
 
-The [screen example on PDF page 31](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=31) gives the agent a view of what the user is doing now. **Next-action prediction (NAP)** asks what the user will do next. An interaction trace is a sequence of events. At a given point in that sequence, the model sees a recent window of events and predicts one or more events in a future window. In the paper, an event pairs a natural-language action description with optional visual observations. [PDF pages 32-33](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=32) · [LongNAP paper, §2](https://arxiv.org/html/2603.05923#S2)
+<a id="what-is-the-model-trying-to-predict"></a>
 
-On page 32, $\mathcal{E}$ is the whole interaction history and $e_i$ is the event at position $i$. For example, $e_1$ pairs the action “snoozes alarm” with a screenshot at 7:00. Page 33 zooms in on one point in that history:
+### 模型想預測什麼？
+
+[PDF 第 31 頁的螢幕範例](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=31)讓代理人看到使用者現在正在做什麼。**下一步動作預測**（next-action prediction，NAP）問的是使用者接下來會做什麼。互動紀錄是一連串的事件。在序列中的某個時間點，模型會看到最近一段視窗內的事件，並預測未來視窗中的一個或多個事件。在論文中，一個事件由自然語言的動作描述和選用的視覺觀察組成。[PDF 第 32-33 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=32) · [LongNAP 論文，§2](https://arxiv.org/html/2603.05923#S2)
+
+在第 32 頁，$\mathcal{E}$ 是整段互動歷史，$e_i$ 是位置 $i$ 的事件。例如，$e_1$ 把「將鬧鐘設為貪睡」這個動作與 7:00 的螢幕截圖配成一對。第 33 頁把焦點放大到這段歷史中的一個時間點：
 
 $$
 \widehat{\mathcal{E}}_{t+1:t+h}\sim p_\theta^\pi(\cdot\mid\mathcal{E}_{t-k:t})
 $$
 
-- **Input** — $\mathcal{E}_{t-k:t}$ is the recent history through the current event $t$. The value $k$ controls how far back the model can see.
-- **Model** — $p_\theta^\pi$ is the vision-language model's prediction distribution. The vertical bar means “given,” and $\sim$ means the predicted sequence is drawn from that distribution.
-- **Output** — The hat marks a prediction. $t+1:t+h$ means the next $h$ events. After seeing three snoozes, the model might predict one more snooze, then dismissing the alarm, then opening the phone.
+- **輸入**：$\mathcal{E}_{t-k:t}$ 是直到目前事件 $t$ 為止的近期歷史。$k$ 的值控制模型能往回看多遠。
+- **模型**：$p_\theta^\pi$ 是視覺語言模型的預測分布。直線表示「在……條件下」，$\sim$ 表示預測的序列是從該分布抽取的。
+- **輸出**：帽子符號標示這是預測。$t+1:t+h$ 表示接下來的 $h$ 個事件。看到三次貪睡之後，模型可能預測再一次貪睡，接著關掉鬧鐘，然後打開手機。
 
-The target is the user's subsequent behavior. A good prediction can help an assistant prepare, while the decision to offer help still depends on timing, usefulness, and permission.
+預測目標是使用者隨後的行為。好的預測能幫助助理預做準備，但是否提供協助，仍取決於時機、有用程度和許可。
 
-![Three recent events, all snoozes from e at t−k to e at t, go into a vision-language model policy, which predicts the next h events: one more snooze, dismiss, and open phone.](../resources/lecture-19/next-action-prediction-windows.svg)
+![最近三個事件，從 t−k 的 e 到 t 的 e 都是貪睡，輸入視覺語言模型策略，由它預測接下來的 h 個事件：再一次貪睡、關掉鬧鐘、打開手機。](../resources/lecture-19/next-action-prediction-windows.svg)
 
-*Drawn for this guide from the formulation on [PDF page 33](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=33), using the alarm example above.*
+*依 [PDF 第 33 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=33)的公式，並採用上述鬧鐘例子，為本導讀繪製。*
 
-**Spoken example: predicting what the user will not need.** The lecturer frames next-action prediction as forecasting both what the user is going to do and what they are not going to do ([recording, 31:40](https://youtu.be/qGPH0rxoBwE?t=1900)). If the user is already about to correct a typo, suggesting that they fix it is not useful, because it is faster for them to fix it themselves a second later.
+**口頭舉例：預測使用者不需要什麼。** 講者把下一步動作預測說成同時預測使用者會做什麼，以及不會做什麼（[錄影，31:40](https://youtu.be/qGPH0rxoBwE?t=1900)）。如果使用者本來就正要修正錯字，建議他去修正並沒有用，因為他一秒後自己動手改更快。
 
-**Spoken explanation: choosing the two windows.** The lecturer treats both window sizes as choices ([recording, 32:35](https://youtu.be/qGPH0rxoBwE?t=1955)): the past context might be the last two or five minutes, and the prediction might cover the next second or the next few minutes, while the next hour is, in the lecturer's words, going to be very challenging. The lecturer adds that the same mindset works without training: give a prompt the past context, have it summarize what has happened, and let the model anticipate what this user would do. The [LongNAP paper (§5.1)](https://arxiv.org/html/2603.05923#S5.SS1) is more specific: it sets the context to 16 events and the prediction to 8 events, and leaves other horizons to future work.
+**口頭說明：選擇兩個視窗。** 講者把兩個視窗的大小都視為選擇（[錄影，32:35](https://youtu.be/qGPH0rxoBwE?t=1955)）：過去的上下文可能是最近兩分鐘或五分鐘，預測範圍可能是下一秒或接下來幾分鐘；至於接下來一小時，依講者的說法會非常困難。講者補充，不做訓練也能套用同樣的思路：在提示詞中給出過去的上下文，請模型摘要發生過的事，再讓它預想這位使用者會怎麼做。[LongNAP 論文（§5.1）](https://arxiv.org/html/2603.05923#S5.SS1)說得更具體：它把上下文設為 16 個事件，預測設為 8 個事件，其他範圍則留待未來研究。
 
-Related concept: [Next-action prediction](../concepts/next-action-prediction.md).
+相關概念：[下一步動作預測](../concepts/next-action-prediction.md)。
 
-### NAPsack turns raw interactions into action labels
+### NAPsack 把原始互動轉成動作標籤
 
-The [pipeline on PDF page 34](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=34) shows three steps:
+[PDF 第 34 頁的管線](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=34)顯示三個步驟：
 
-1. **Collect** screen captures and, when available, input events such as clicks, scrolling, and keystrokes.
-2. **Compress** the recording by retaining selected frames around activity and grouping nearby input events.
-3. **Annotate** the result with a vision-language model. For example, the model can describe a series of low-level events as dragging a rectangle in Figma.
+1. **收集**螢幕擷取畫面，以及點擊、捲動和按鍵等輸入事件（如果有）。
+2. **壓縮**錄製內容：保留活動前後選出的畫面，並把鄰近的輸入事件歸為一組。
+3. 用視覺語言模型為結果加上**標註**。例如，模型可以把一連串低階事件描述為在 Figma 中拖曳一個矩形。
 
-Each labeled action, together with its screenshot, can become an $e_i$ in the NAP sequence. For example, NAPsack can turn a burst of mouse movements and clicks into one labeled drag action. Those labeled events supply the predictor's history and its reference for what the user did next.
+每個標註好的動作連同其螢幕截圖，都可以成為 NAP 序列中的一個 $e_i$。例如，NAPsack 可以把一陣滑鼠移動和點擊，變成一個標註好的拖曳動作。這些標註好的事件為預測器提供歷史，也提供使用者接下來實際做了什麼的參考答案。
 
-The slide reports about 1,800 hours of screen use, 1.9 million screenshots, and 360,000 annotated actions. These count different stages of the pipeline. Annotated actions are model-generated descriptions derived from observations, so their accuracy and level of detail affect what the predictor learns and how it is scored. [LongNAP paper, §3.1](https://arxiv.org/html/2603.05923#S3.SS1)
+投影片回報約 1,800 小時的螢幕使用、190 萬張螢幕截圖，以及 360,000 個標註動作。這些數字計算的是管線的不同階段。標註動作是模型依觀察產生的描述，因此它們的準確度和詳細程度，會影響預測器學到什麼，也影響預測器如何評分。[LongNAP 論文，§3.1](https://arxiv.org/html/2603.05923#S3.SS1)
 
-**Classroom Q&A: where did the data come from?** Asked how the data was collected (the student's wording is partly garbled), the lecturer says the dataset is called Screenomics ([recording, 39:10](https://youtu.be/qGPH0rxoBwE?t=2350)), an effort at Stanford that tracked people's screen use for over a month, and that the team sampled 20 users from it, which is already a huge amount of data. Earlier the lecturer explained why so much is needed ([recording, 33:29](https://youtu.be/qGPH0rxoBwE?t=2009)): fine-tuning, as opposed to prompt optimization, takes a lot of data. In the same stretch the lecturer notes that observing someone at a computer yields keyboard activity, clicks, and scrolls besides screenshots. That describes what NAPsack can record, not what this dataset contains. The [LongNAP paper (§3.1)](https://arxiv.org/html/2603.05923#S3.SS1) says NAPsack's recording can include I/O events such as mouse clicks, mouse movements, scroll events, and keyboard inputs. Screenomics does not capture I/O data, so the authors left it out of NAPsack's input and annotated the Screenomics screenshots alone ([§3.3](https://arxiv.org/html/2603.05923#S3.SS3)). The same section is more specific about the source: a repository of screenshots of 257 adults' mobile phone activity, from which it samples 20 users who used their devices for at least an hour every day for a month.
+**課堂問答：資料從哪裡來？** 有人問資料是如何收集的（學生的措辭有部分混亂），講者說這個資料集叫 Screenomics（[錄影，39:10](https://youtu.be/qGPH0rxoBwE?t=2350)），是 Stanford 的一項計畫，追蹤人們超過一個月的螢幕使用情形；團隊從中抽取了 20 位使用者，資料量就已經非常龐大。講者先前解釋過為什麼需要這麼多資料（[錄影，33:29](https://youtu.be/qGPH0rxoBwE?t=2009)）：與提示詞最佳化不同，微調需要大量資料。講者在同一段談話中也指出，觀察一個人使用電腦，除了螢幕截圖之外，還會得到鍵盤活動、點擊和捲動。這描述的是 NAPsack 能記錄什麼，而不是這個資料集包含什麼。[LongNAP 論文（§3.1）](https://arxiv.org/html/2603.05923#S3.SS1)說，NAPsack 的錄製內容可以包含滑鼠點擊、滑鼠移動、捲動事件和鍵盤輸入等 I/O 事件。Screenomics 並未擷取 I/O 資料，所以作者沒有把它納入 NAPsack 的輸入，只針對 Screenomics 的螢幕截圖做標註（[§3.3](https://arxiv.org/html/2603.05923#S3.SS3)）。同一節對來源說得更具體：那是一個螢幕截圖資料庫，記錄 257 位成年人的手機活動，論文從中抽取 20 位在一個月內每天使用裝置至少一小時的使用者。
 
-### LongNAP retrieves earlier activity before predicting
+### LongNAP 先檢索較早的活動，再做預測
 
-In the [example on PDF page 35](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=35), the user checks email and reads a paper review. Earlier behavior can help predict that they will check experiment results and contact collaborators. [PDF page 36](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=36) breaks the prediction into two stages:
+在 [PDF 第 35 頁的例子](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=35)中，使用者查看電子郵件，並閱讀一份論文審查意見。較早的行為有助於預測他接下來會查看實驗結果並聯絡合作者。[PDF 第 36 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=36)把預測拆成兩個階段：
 
-| Stage | What the model does |
+| 階段 | 模型做什麼 |
 | --- | --- |
-| **Reason to retrieve** | Interpret the recent events and use that interpretation to search past observations and reasoning traces. |
-| **Reason to predict** | Combine the retrieved evidence with the recent events and predict the next actions. |
+| **為檢索而推理** | 解讀近期事件，並用這份解讀搜尋過去的觀察和推理紀錄。 |
+| **為預測而推理** | 把檢索到的證據與近期事件結合，預測接下來的動作。 |
 
-The training signal comes from waiting to see what the user actually does. An LLM judge scores the semantic similarity between the predicted actions and the recorded future actions. The predictor can learn from that feedback without intervening in the user's work. [LongNAP paper, §4.2](https://arxiv.org/html/2603.05923v1#S4.SS2)
+訓練訊號來自等待並觀察使用者實際做了什麼。LLM 評審（LLM judge）會為預測動作與記錄下來的未來動作之間的語意相似度評分。預測器可以從這項回饋中學習，不必介入使用者的工作。[LongNAP 論文，§4.2](https://arxiv.org/html/2603.05923v1#S4.SS2)
 
-**Spoken explanation: why retrieve instead of only updating weights.** Before the math, the lecturer asks what should guide the design ([recording, 34:23](https://youtu.be/qGPH0rxoBwE?t=2063)): new data should immediately inform the prediction of what the user does next, so the method has to be fast. Learning through weights is slow, the lecturer says, while in-context learning is fast, so the idea is to train a policy that retrieves relevant past reasoning for the specific user and uses it as in-context examples. The lecturer also notes that the best-scoring traces go back into the memory ([recording, 36:47](https://youtu.be/qGPH0rxoBwE?t=2207)). The [LongNAP paper (§4)](https://arxiv.org/html/2603.05923#S4) gives the same reason, that a model must be able to use new information immediately, and saves the highest-reward prediction trace back to memory.
+**口頭說明：為什麼要檢索，而不只是更新權重。** 在談數學之前，講者先問什麼該引導設計（[錄影，34:23](https://youtu.be/qGPH0rxoBwE?t=2063)）：新資料應該立即影響對使用者下一步的預測，所以方法必須快。講者說，透過權重學習很慢，上下文內學習則很快，因此想法是訓練一個策略，為特定使用者檢索相關的過往推理，並當成上下文中的範例使用。講者也指出，得分最高的推理紀錄會回存到記憶（[錄影，36:47](https://youtu.be/qGPH0rxoBwE?t=2207)）。[LongNAP 論文（§4）](https://arxiv.org/html/2603.05923#S4)給出相同的理由，也就是模型必須能立即使用新資訊，並把獎勵最高的預測紀錄存回記憶。
 
-### Read the result as a prediction score
+<a id="read-the-result-as-a-prediction-score"></a>
 
-[PDF page 37](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=37) reports a **39.4% relative improvement** over the strongest baseline on the study's 0-to-1 judge score, averaged across models trained for 20 individual users. The right-hand plot shows that scores vary across users. The result measures similarity to recorded behavior, rather than the usefulness of any help the agent might offer. [LongNAP paper, Table 3](https://arxiv.org/html/2603.05923v1#S6.T3)
+### 把結果當成預測分數來解讀
 
-**Spoken explanation: private data constrains the model choice.** The lecturer says that with data this sensitive the choice of model really matters ([recording, 36:58](https://youtu.be/qGPH0rxoBwE?t=2218)): either host the model in-house or have a zero-data-retention arrangement in place. The plot has one curve per user because a model is trained for each user; the lecturer notes that one could also train a larger model on many users' data, and that some people turn out to be very predictable while others are really hard to predict. The [LongNAP paper (§5.1)](https://arxiv.org/html/2603.05923#S5.SS1) matches this and is more specific: it trains 20 models, one per participant, and separately trains a single model over many users and evaluates it on unseen users.
+[PDF 第 37 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=37)回報，在該研究 0 到 1 的評審分數上，相較於最強的基準線有 **39.4% 的相對改進**，這是為 20 位個別使用者各自訓練的模型的平均值。右側的圖顯示各使用者的分數有所差異。這項結果衡量的是與記錄行為的相似度，而不是代理人可能提供的協助有多大用處。[LongNAP 論文，Table 3](https://arxiv.org/html/2603.05923v1#S6.T3)
 
-On [PDF page 38](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=38), lines connect prediction times to earlier interactions retrieved by the model. Some reach well beyond the recent window. Past patterns such as completing surveys or inspecting real-estate listings can help resolve ambiguity in what the user is doing now.
+**口頭說明：私人資料限制了模型的選擇。** 講者說，面對這麼敏感的資料，模型的選擇真的很重要（[錄影，36:58](https://youtu.be/qGPH0rxoBwE?t=2218)）：要嘛自行託管模型，要嘛訂有零資料保留的約定。圖中每位使用者各有一條曲線，因為每位使用者都訓練了一個模型；講者指出，也可以用許多使用者的資料訓練一個較大的模型，並說有些人結果非常好預測，有些人則真的很難預測。[LongNAP 論文（§5.1）](https://arxiv.org/html/2603.05923#S5.SS1)與此相符，而且更具體：它訓練了 20 個模型，每位參與者一個，另外還用許多使用者的資料訓練單一模型，並在未見過的使用者上評估。
 
-**Classroom Q&A: what if the model's description of me is unwelcome?** A student says that some predictions may be accurate but that having one's actions described can feel weird or hurtful ([recording, 39:51](https://youtu.be/qGPH0rxoBwE?t=2391)). The lecturer agrees that a system that annoys the user by describing everything is not what its builders want, and makes two points. First, this happens in a backend model, and the vision is a local model; the bottleneck today is that the agent does not know you well (if it only sees your coding sessions, it cannot know your other preferences), so giving more context gains utility and also exposes more data, a utility and privacy trade-off. Second, people who used these systems reported that they started to learn more about themselves from what the model inferred.
+在 [PDF 第 38 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=38)上，線條把預測的時間點連到模型檢索到的較早互動。有些遠遠超出近期視窗。填寫問卷或查看房地產物件等過往模式，有助於釐清使用者現在到底在做什麼。
 
-**Classroom Q&A: how does this relate to recommender systems?** A student compares this to social media building a profile of you ([recording, 41:35](https://youtu.be/qGPH0rxoBwE?t=2495)). The lecturer sees recommender systems as an earlier stage of user modeling (browsing history to the next movie, a friend circle to whom to follow next) and says the difference is context: a recommender has one context, one model, one application, whereas a proactive agent could be given many contexts at once, such as shopping history together with coding sessions. How much to give for how much utility is a design decision. The lecturer says the systems shown explore the extreme of giving a lot of context, and that this is not a suggestion to do so for every application.
+**課堂問答：如果模型對我的描述讓我不舒服呢？** 一位學生說，有些預測也許準確，但自己的行為遭人描述，可能讓人覺得怪異或受傷（[錄影，39:51](https://youtu.be/qGPH0rxoBwE?t=2391)）。講者同意，凡事都描述、惹惱使用者的系統並不是打造者想要的，並提出兩點。第一，這發生在後端模型中，而願景是採用本機模型；目前的瓶頸是代理人不夠了解你（如果它只看到你寫程式的工作階段，就無法知道你的其他偏好），所以提供更多上下文能增加效用，也會暴露更多資料，這是效用與隱私的取捨。第二，使用過這些系統的人表示，他們開始從模型的推論中更了解自己。
 
-**Classroom Q&A: could better user models make better user simulators?** The question is not in the captions; the lecturer restates it and thinks so ([recording, 43:40](https://youtu.be/qGPH0rxoBwE?t=2620)). A simulator could then be built more like a digital twin, because it would know a person's typical workflow, for example how they go about coding, rather than guessing at it.
+**課堂問答：這和推薦系統有什麼關係？** 一位學生把這件事比作社群媒體為你建立個人輪廓（[錄影，41:35](https://youtu.be/qGPH0rxoBwE?t=2495)）。講者把推薦系統看成使用者建模的較早階段（從瀏覽紀錄推到下一部電影，從朋友圈推到接下來該追蹤誰），並說差別在於上下文：推薦系統是一種上下文、一個模型、一個應用，主動式代理人則可以同時獲得許多種上下文，例如購物紀錄加上寫程式的工作階段。為了多少效用而提供多少上下文，是一項設計決策。講者說，課堂展示的系統探索的是大量提供上下文的極端情況，並不是建議每個應用都這麼做。
 
-**What to carry forward:** To interpret a next-action prediction result, check the past context the model received, how future actions were labeled, and what the score measures. Part 5 asks the separate question of when and how to offer help.
+**課堂問答：更好的使用者模型能帶來更好的使用者模擬器嗎？** 字幕中沒有這個問題；講者重述了一遍，並認為可以（[錄影，43:40](https://youtu.be/qGPH0rxoBwE?t=2620)）。這樣一來，模擬器就能做得更像數位分身，因為它會知道一個人平常的工作流程，例如他怎麼寫程式，而不必用猜的。
 
-**Learning check:** A model correctly predicts that a user will message a collaborator after reading a review. What evidence might have helped it make that prediction? What else would you need to know before offering to draft the message or asking to send it?
+**帶著走的重點：** 解讀下一步動作預測的結果時，要確認模型收到了哪些過去的上下文、未來動作如何標註，以及分數衡量的是什麼。第 5 部分會問另一個問題：何時以及如何提供協助。
 
-## Part 5: Act - when to help and how to judge it (PDF pages 40-50)
+**學習檢核：** 模型正確預測使用者讀完審查意見後會傳訊息給合作者。哪些證據可能幫助它做出這項預測？在提議草擬訊息或請求送出訊息之前，你還需要知道什麼？
 
-### What makes proactive help useful?
+<a id="part-5-act---when-to-help-and-how-to-judge-it-pdf-pages-40-50"></a>
 
-| Dimension | What to check |
+## 第 5 部分：行動，何時協助與如何評判（PDF 第 40-50 頁）
+
+### 什麼讓主動協助有用？
+
+| 面向 | 要檢查什麼 |
 | --- | --- |
-| **Timing** | Did the agent offer help at a good moment? Did it stay quiet when an interruption would get in the way? |
-| **Boundaries** | Was this kind of help welcome in the current context? Which actions would need the user's permission? |
-| **Relevance** | Did the suggestion address what the user needed at that moment? |
-| **Outcome** | Did the assistance help complete the task in a way that matched the user's preferences? |
+| **時機** | 代理人提供協助的時機好嗎？打擾會礙事時，它是否保持安靜？ |
+| **界線** | 在目前的情境中，這類協助受歡迎嗎？哪些動作需要使用者許可？ |
+| **切題程度** | 建議是否回應了使用者當下的需要？ |
+| **結果** | 協助是否幫忙完成任務，而且方式符合使用者的偏好？ |
 
-[PDF page 40](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=40)
+[PDF 第 40 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=40)
 
-**Spoken example: there is no magic threshold.** The lecturer illustrates timing ([recording, 44:44](https://youtu.be/qGPH0rxoBwE?t=2684)): an agent that chimes in every second is annoying, and one that stays quiet all day is not useful either. Relevance matters too, since a badly chosen suggestion wastes the user's time. Even when deeply focused on writing, the lecturer says, they would not mind being interrupted for something urgent and high-value, whereas a pop-up about an ice cream discount would not be welcome. The lecturer's conclusion is that for many of these problems there is not "a magic threshold" ([recording, 45:49](https://youtu.be/qGPH0rxoBwE?t=2749)) separating good from bad, only design choices to make.
+**口頭舉例：沒有神奇的門檻。** 講者以例子說明時機（[錄影，44:44](https://youtu.be/qGPH0rxoBwE?t=2684)）：每秒都插話的代理人很煩人，整天保持安靜的也沒有用。是否切題也很重要，因為選得不好的建議會浪費使用者的時間。講者說，即使自己正專心寫作，也不介意為了緊急又有高價值的事受到打擾，但跳出冰淇淋折扣的通知就不受歡迎了。講者的結論是，對其中許多問題來說，並沒有能區分好壞的「神奇門檻」（[錄影，45:49](https://youtu.be/qGPH0rxoBwE?t=2749)），只有需要做出的設計選擇。
 
-Related concept: [Evaluating proactive assistance](../concepts/evaluating-proactive-assistance.md).
+相關概念：[評估主動協助](../concepts/evaluating-proactive-assistance.md)。
 
-### ProactiveBench learns to score proposed help
+### ProactiveBench 學習為提出的協助評分
 
-Read the three formulas on page 41 as **propose, judge, improve**. Here $t$ is the current point in the activity trace. [PDF page 41](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=41)
+第 41 頁的三條公式可以讀成**提出、評判、改進**。這裡的 $t$ 是活動紀錄中的目前時間點。[PDF 第 41 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=41)
 
-- $P_t = f_\theta(E_t, A_t)$ — The agent $f_\theta$, with model parameters $\theta$, uses environmental events $E_t$ and user activity $A_t$ to decide what to propose. An incoming meeting email might lead to an offer to schedule it. $P_t$ can also be empty when the agent stays quiet.
-- $R_t = g(P_t, A_t)$ — The judgment rule $g$ scores the decision in context. An accepted offer counts as a good decision. Staying quiet also counts as good when the user needs no help. Silence when help is needed is a miss.
-- $\max_\theta \mathbb{E}[R_t]$ — Choose model parameters that make those good decisions more likely across many situations. $\mathbb{E}$ means the expected score, which you can think of as the average over those situations.
+- $P_t = f_\theta(E_t, A_t)$：代理人 $f_\theta$ 的模型參數為 $\theta$，它利用環境事件 $E_t$ 和使用者活動 $A_t$ 決定要提出什麼。收到一封談會議的電子郵件，可能讓它提議代為安排。代理人保持安靜時，$P_t$ 也可以是空的。
+- $R_t = g(P_t, A_t)$：評判規則 $g$ 依情境為決定評分。提議獲得接受，就算是好的決定。使用者不需要協助時保持安靜，也算是好的決定。需要協助時卻沉默，則算錯失。
+- $\max_\theta \mathbb{E}[R_t]$：選擇模型參數，讓這些好的決定在許多情況下更可能發生。$\mathbb{E}$ 表示期望分數，可以想成在這些情況下的平均。
 
-Lu et al. collected human judgments about whether proposed tasks would be accepted, then trained a reward model to approximate that judgment. The reward model reached **91.8% F1** on its own evaluation and was used to score agents on the synthetic ProactiveBench dataset. [PDF page 42](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=42) · [Lu et al., §4](https://arxiv.org/abs/2410.12361)
+Lu et al. 收集了人類對於「提出的任務是否會獲得接受」的判斷，再訓練獎勵模型（reward model）來近似這種判斷。獎勵模型在自身的評估上達到 **91.8% F1**，並用來在合成的 ProactiveBench 資料集上為代理人評分。[PDF 第 42 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=42) · [Lu et al., §4](https://arxiv.org/abs/2410.12361)
 
-The diagram shows how the synthetic traces are generated. A simulated environment emits events, the proactive agent proposes tasks, and a simulated user responds. Accepted tasks lead to actions in the environment, which can generate more events. [Lu et al., §3](https://arxiv.org/html/2410.12361v3#S3)
+下圖說明合成紀錄如何產生。模擬環境發出事件，主動式代理人提出任務，模擬使用者做出回應。獲得接受的任務會轉為環境中的動作，進而可能產生更多事件。[Lu et al., §3](https://arxiv.org/html/2410.12361v3#S3)
 
-[![A simulated environment sends events to a proactive agent, which proposes tasks to a simulated user and executes accepted tasks in the environment](../resources/lecture-19/proactivebench-synthetic-data-pipeline.png)](../resources/lecture-19/proactivebench-synthetic-data-pipeline.png)
+[![模擬環境把事件送給主動式代理人；代理人向模擬使用者提出任務，並在環境中執行獲得接受的任務](../resources/lecture-19/proactivebench-synthetic-data-pipeline.png)](../resources/lecture-19/proactivebench-synthetic-data-pipeline.png)
 
-*Yaxi Lu et al., [Proactive Agent, Figure 2](https://arxiv.org/html/2410.12361v3#S3.F2), shown on Lecture 19 PDF page 42. Reproduced without changes from the [authors' repository](https://github.com/thunlp/ProactiveAgent/blob/3fcf9beebe256b86871659fbb12541c41c9381b9/assets/overall_pipeline.png) under the [Apache License 2.0](../resources/lecture-19/proactivebench-LICENSE).*
+*Yaxi Lu et al., [Proactive Agent, Figure 2](https://arxiv.org/html/2410.12361v3#S3.F2)，出現於第 19 講 PDF 第 42 頁。取自[作者的 repo](https://github.com/thunlp/ProactiveAgent/blob/3fcf9beebe256b86871659fbb12541c41c9381b9/assets/overall_pipeline.png)，依 [Apache License 2.0](../resources/lecture-19/proactivebench-LICENSE) 授權原樣重製，未做修改。*
 
-The results table shows why high recall alone gives an incomplete picture. GPT-4o-mini reached **100% recall** and **35.28% precision** under the study's scoring rules. Only about one in three of its proposed tasks was judged acceptable by the evaluator. The fine-tuned Qwen2-7B model reached **66.47% F1** on the agent task. That score measures the agent's offers on ProactiveBench. The 91.8% figure measures how well the evaluator reproduced human judgments. [PDF page 43](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=43)
+結果表格說明了為什麼光看高召回率並不完整。依該研究的評分規則，GPT-4o-mini 達到 **100% 召回率**和 **35.28% 精確率**。它提出的任務中，只有大約三分之一獲評估器判定為可接受。微調後的 Qwen2-7B 模型在代理人任務上達到 **66.47% F1**。這個分數衡量的是代理人在 ProactiveBench 上提出的協助。91.8% 那個數字衡量的則是評估器重現人類判斷的程度。[PDF 第 43 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=43)
 
-**Spoken explanation: read the false-alarm column.** The lecturer says researchers build synthetic environments for this assessment because, in the lecturer's view, it is really hard to do with real data ([recording, 47:02](https://youtu.be/qGPH0rxoBwE?t=2822)). The lecturer then directs attention to the false-alarm column ([recording, 48:42](https://youtu.be/qGPH0rxoBwE?t=2922)): for Qwen it drops from 56 to about 50 after fine-tuning, which looks impressive but, as the lecturer puts it, still means about half of what the model offered was rejected. The lecturer calls this a very high number and concludes that chiming in at the right time with the right support is not easy at all. The rejections in this table are simulated, not observed from people receiving the suggestions: the [paper (§4.2)](https://arxiv.org/html/2410.12361v3#S4.SS2) generates the user's judgment automatically with its reward model, so the figure means the reward model rejected about half of the tasks the fine-tuned Qwen model proposed. The [paper's Table 3](https://arxiv.org/html/2410.12361v3#S4.T3) gives the exact values: false alarm (a task predicted when none was needed) falls from 56.00% to 50.22% for Qwen2-7B and from 61.84% to 50.24% for LLaMA-3.1-8B after fine-tuning.
+**口頭說明：看誤報那一欄。** 講者說，研究者之所以為這項評估打造合成環境，是因為在講者看來，用真實資料來做非常困難（[錄影，47:02](https://youtu.be/qGPH0rxoBwE?t=2822)）。講者接著請大家看誤報（false alarm）那一欄（[錄影，48:42](https://youtu.be/qGPH0rxoBwE?t=2922)）：微調後，Qwen 從 56 降到約 50，看起來很亮眼，但正如講者所說，這仍表示模型提出的協助約有一半遭到拒絕。講者稱這個數字非常高，並總結說，要在對的時間插話、給出對的支援，一點都不容易。這張表中的拒絕是模擬出來的，不是觀察真人收到建議後的反應：[論文（§4.2）](https://arxiv.org/html/2410.12361v3#S4.SS2)用獎勵模型自動產生使用者的判斷，所以這個數字的意思是，獎勵模型拒絕了微調後 Qwen 模型所提任務的約一半。[論文的 Table 3](https://arxiv.org/html/2410.12361v3#S4.T3)列出精確數值：微調後，誤報（不需要任務時卻預測了任務）在 Qwen2-7B 從 56.00% 降到 50.22%，在 LLaMA-3.1-8B 從 61.84% 降到 50.24%。
 
-### ProAgentBench scores when and how separately
+### ProAgentBench 把「何時」和「如何」分開評分
 
-Both formulas on page 44 use the same inputs. $U$ is what the system knows about the user, such as their role or preferences. $O_{1:t}$ is the sequence of observations up through the current moment $t$, including screenshots and app information. [PDF page 44](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=44) · [ProAgentBench paper, §3](https://arxiv.org/html/2602.04482v2#S3)
+第 44 頁的兩條公式使用相同的輸入。$U$ 是系統對使用者的了解，例如角色或偏好。$O_{1:t}$ 是直到目前時刻 $t$ 為止的觀察序列，包括螢幕截圖和應用程式資訊。[PDF 第 44 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=44) · [ProAgentBench 論文，§3](https://arxiv.org/html/2602.04482v2#S3)
 
-- **When to assist** — $B_t = f_{\text{when}}(U, O_{1:t}) \in \{0,1\}$. The timing model returns `1` to offer help now or `0` to stay quiet. The benchmark checks how often it triggers correctly and how many opportunities it catches, using metrics such as precision and recall.
-- **How to assist** — $C_t = f_{\text{how}}(U, O_{1:t}) \in \mathcal{V}$. When the first stage returns `1`, the second generates text describing the help the user likely needs. Here $\mathcal{V}$ is the set of possible text outputs. The benchmark checks the intent category and how closely the generated text matches the user's actual request.
+- **何時協助**：$B_t = f_{\text{when}}(U, O_{1:t}) \in \{0,1\}$。時機模型回傳 `1` 表示現在提供協助，回傳 `0` 表示保持安靜。基準測試用精確率和召回率等指標，檢查它觸發正確的頻率，以及抓到多少機會。
+- **如何協助**：$C_t = f_{\text{how}}(U, O_{1:t}) \in \mathcal{V}$。第一階段回傳 `1` 時，第二階段會產生文字，描述使用者可能需要的協助。這裡的 $\mathcal{V}$ 是所有可能文字輸出的集合。基準測試檢查意圖類別，以及產生的文字與使用者實際請求有多接近。
 
-For example, repeated failed test runs could prompt the timing model to return `1`. The content model still has to infer what kind of help fits, such as explaining the failing assertion.
+例如，測試一再執行失敗，可能促使時機模型回傳 `1`。內容模型仍須推論哪種協助合適，例如解釋失敗的斷言。
 
-Among the settings shown in the slides, the highest timing accuracy is **64.4%** and the highest intent accuracy is **38.2%**, from different settings. A system can spot a moment when help is welcome and still offer the wrong kind of help. [PDF page 45](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=45)
+在投影片展示的各種設定中，最高的時機準確率是 **64.4%**，最高的意圖準確率是 **38.2%**，兩者來自不同的設定。系統可能找對了歡迎協助的時刻，卻提供錯誤類型的協助。[PDF 第 45 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=45)
 
-**Spoken caveat: what counts as the right moment.** The lecturer says that in this setup the moment when someone opened an AI tool is used as the ground truth ([recording, 50:24](https://youtu.be/qGPH0rxoBwE?t=3024)), and that this makes timing hard to judge: it cannot tell whether the person would have welcomed the suggestion two or three minutes earlier, or a minute later, so the boundary is hard to draw. The [ProAgentBench paper (§5.3)](https://arxiv.org/html/2602.04482v2#S5.SS3) is consistent with this description: it builds its labels by automatically annotating which recorded events are LLM usage scenarios, so a positive label marks an event where the user did turn to an assistant.
+**口頭提醒：什麼算是對的時刻。** 講者說，這個設定把某人打開 AI 工具的時刻當成標準答案（[錄影，50:24](https://youtu.be/qGPH0rxoBwE?t=3024)），這使得時機很難評判：它無法分辨那個人在兩三分鐘前或一分鐘後，是否也會歡迎這項建議，所以界線很難劃。[ProAgentBench 論文（§5.3）](https://arxiv.org/html/2602.04482v2#S5.SS3)與這項描述一致：它自動標註哪些記錄到的事件屬於 LLM 使用情境，藉此建立標籤，所以正向標籤標記的是使用者確實求助於助理的事件。
 
-### Coco separates observation from execution
+<a id="coco-separates-observation-from-execution"></a>
 
-[Coco](https://github.com/collaborative-agents/coco) is a proactive desktop assistant with two roles. The **observer agent** continuously interprets activity and learns when to offer help. The **execution agent** runs on demand with relevant context from the observer. This design gives the system a distinct decision about whether to intervene before it hands off work. [PDF pages 46-47](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=46)
+### Coco 把觀察與執行分開
 
-Coco learns from **user reactions** such as engaging with, dismissing, or editing a suggestion, and from **workflow patterns** such as repeated operations or signs that the user is stuck. A direct request after the observer stays quiet can reveal a missed opportunity. Repetition on its own is a clue that still needs context. [PDF pages 48-49](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=48)
+[Coco](https://github.com/collaborative-agents/coco) 是主動式桌面助理，有兩個角色。**觀察代理人**持續解讀活動，並學習何時提供協助。**執行代理人**則隨需執行，使用觀察代理人提供的相關上下文。這樣的設計讓系統在交接工作之前，先有一個獨立的決定：是否該介入。[PDF 第 46-47 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=46)
 
-In a one-week study with **10 participants**, Coco's user-averaged timing F1 proxy rose from **0.199 to 0.515**. The study counted a thumbs-up as a useful suggestion, a thumbs-down or early dismissal as an unwanted suggestion, and a direct request after silence as a missed opportunity. A user who wanted help and never asked would leave no signal for that last category, so the metric can undercount misses. [PDF page 50](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=50) · [Coco paper, §6.2](https://arxiv.org/html/2611.13457#S6.SS2)
+Coco 從**使用者反應**中學習，例如採用、關閉或編輯建議；也從**工作流程模式**中學習，例如重複的操作或使用者卡住的跡象。如果觀察代理人保持安靜，使用者隨後卻直接提出請求，可能就透露出一次錯失的機會。重複操作本身只是線索，仍需要情境才能判讀。[PDF 第 48-49 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=48)
 
-**What to carry forward:** Evaluate the choice to interrupt independently from the usefulness of the suggestion and the outcome of any work the agent performs.
+在一項為期一週、有 **10 位參與者**的研究中，Coco 依使用者平均的時機 F1 代理指標從 **0.199 升到 0.515**。研究把按讚算作有用的建議，把按倒讚或提早關閉算作不受歡迎的建議，把沉默之後的直接請求算作錯失的機會。如果使用者想要協助卻從未開口，最後那一類就不會留下訊號，所以這項指標可能低估錯失的次數。[PDF 第 50 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=50) · [Coco 論文，§6.2](https://arxiv.org/html/2611.13457#S6.SS2)
 
-**Learning check:** Coco notices that a user is repeating an operation and offers help. The user dismisses the suggestion, then asks for help a minute later. What could this tell you about the timing or content of the offer? What evidence would help you tell those explanations apart?
+**帶著走的重點：** 是否打擾的選擇，要與建議有沒有用、代理人執行工作的結果如何分開評估。
 
-## Part 6: Privacy and open questions (PDF pages 52-58)
+**學習檢核：** Coco 注意到使用者正在重複某項操作，便提供協助。使用者關掉建議，一分鐘後又請求協助。這可能透露出提議的時機或內容有什麼問題？哪些證據能幫你分辨這些解釋？
 
-### Context changes what the agent may do with information
+<a id="part-6-privacy-and-open-questions-pdf-pages-52-58"></a>
 
-An always-on agent can see screens, messages, calendars, and other signals without a new request each time. **Contextual integrity** asks whether the flow of information fits the setting where it was collected and the purpose for which it will be used. The relevant questions include whose information it is, who would receive it, and what they are allowed to do with it. A user's consent to screen observation also raises a separate question about the people whose messages appear on that screen. [PDF pages 52-53](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=52)
+## 第 6 部分：隱私與未解問題（PDF 第 52-58 頁）
 
-**Spoken explanation: the quote on the slide, and three places to apply the check.** The lecturer reads the quote on page 52 as coming from one of the studies shown earlier ([recording, 54:11](https://youtu.be/qGPH0rxoBwE?t=3251)) and uses it to state the paradox: giving the model more information makes it more useful and also exposes more personal data. The quote is from participant P4 in the [GUM paper's field study (§8.4)](https://arxiv.org/html/2505.10831#S8.SS4), who says they would never install the system if they did not know and trust the researcher. The lecturer describes contextual integrity as information being acceptable for some audiences and not others, and says it can be used to audit a system at three points: what it should not observe, what it should not use, and what it should not output. The lecturer's example comes a little later: something a person's parents may know but their classmates may not ([recording, 55:52](https://youtu.be/qGPH0rxoBwE?t=3352)).
+### 情境會改變代理人能如何使用資訊
 
-| Risk | Mitigation discussed in the lecture |
+永遠在線的代理人不需要每次都有新的請求，就能看到螢幕、訊息、行事曆和其他訊號。**情境完整性**（contextual integrity）問的是：資訊的流動是否符合收集它的場合，以及使用它的目的。相關的問題包括：這是誰的資訊、誰會收到，以及對方獲准拿它來做什麼。即使使用者同意螢幕觀察，還有另一個問題：那些訊息出現在螢幕上的人呢？[PDF 第 52-53 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=52)
+
+**口頭說明：投影片上的引言，以及套用檢查的三個位置。** 講者認為第 52 頁的引言出自先前展示過的一項研究（[錄影，54:11](https://youtu.be/qGPH0rxoBwE?t=3251)），並藉此點出一個矛盾：給模型更多資訊會讓它更有用，也會暴露更多個人資料。這段引言來自 [GUM 論文實地研究（§8.4）](https://arxiv.org/html/2505.10831#S8.SS4)的參與者 P4；P4 說，如果不是認識並信任那位研究者，絕不會安裝這個系統。講者把情境完整性描述為：資訊對某些對象可以接受，對其他對象則不行；並說可以用它在三個位置稽核系統：不該觀察什麼、不該使用什麼，以及不該輸出什麼。講者稍後舉了例子：某件事當事人的父母可以知道，但同學不行（[錄影，55:52](https://youtu.be/qGPH0rxoBwE?t=3352)）。
+
+| 風險 | 課堂討論的緩解措施 |
 | --- | --- |
-| Information moves into a context where it is inappropriate. | Check the purpose, audience, and sharing expectations for the proposed use. |
-| Continuous observation collects more than the task needs. | Minimize what the agent captures and process observations locally where possible. |
-| Messages and screens include data about bystanders. | Redact third-party information before further use or sharing. |
-| Ordinary observations reveal sensitive information about health or finances. | Require opt-in for sensitive topics. |
-| Proactive help discloses information to the wrong audience. | Confirm what will be shared and with whom before sending. |
-| Observed content contains instructions aimed at the agent. | Isolate untrusted content from the instructions and permissions that control actions. |
+| 資訊流入不適當的情境。 | 檢查預定用途的目的、對象和分享期待。 |
+| 持續觀察收集的內容超過任務所需。 | 盡量減少代理人擷取的內容，並盡可能在本機處理觀察。 |
+| 訊息和螢幕包含旁觀者的資料。 | 在進一步使用或分享之前，先遮蔽第三方的資訊。 |
+| 一般的觀察透露出健康或財務方面的敏感資訊。 | 敏感主題必須由使用者主動同意才啟用。 |
+| 主動協助把資訊揭露給錯誤的對象。 | 送出之前，先確認要分享什麼、分享給誰。 |
+| 觀察到的內容含有針對代理人的指示。 | 把不受信任的內容，與控制動作的指示和權限隔離。 |
 
-[PDF page 54](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=54)
+[PDF 第 54 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=54)
 
-**Spoken explanation: pair each issue with a mitigation.** The lecturer's framing of the table is that, as with other AI advances, the way forward is to account for both strengths and limitations and develop better mitigations ([recording, 57:02](https://youtu.be/qGPH0rxoBwE?t=3422)). For sensitive inference the lecturer suggests giving control back to users, who can opt in or out by topic; for unprompted disclosure, reaching out to the user for confirmation before sharing. The lecturer's summary is that these issues are not a reason the technology cannot be used: the right mindset is to ask, for each issue, what the mitigations are and where to draw the boundary.
+**口頭說明：為每個問題配上緩解措施。** 講者對這張表的定調是：如同其他 AI 進展，往前走的方式是同時考量優點與限制，並發展更好的緩解措施（[錄影，57:02](https://youtu.be/qGPH0rxoBwE?t=3422)）。針對敏感推論，講者建議把控制權交還給使用者，讓他們依主題選擇加入或退出；針對未經要求的揭露，則建議在分享前先向使用者確認。講者的總結是，這些問題不代表這項技術不能用：正確的心態是針對每個問題，問有哪些緩解措施，以及界線該劃在哪裡。
 
-### How Coco keeps the observer responsive on a local GPU
+### Coco 如何在本機 GPU 上讓觀察代理人保持反應靈敏
 
-Coco's local observer processes raw screen activity on the device. To reduce repeated work, it selects frames based on how much the screen changed and preserves relevant input events from skipped frames. It prioritizes observation and interactive inference, then runs personalization updates during idle time. If fresh activity arrives, the system can pause the update and resume from its last checkpoint. In the slide's DGX Spark comparison, time to first token drops from **1.75 to 0.94 seconds** and the KV cache hit rate rises from **26.7% to 45.2%**. These figures describe the chart's deployment comparison for the observer on that hardware. [PDF page 55](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=55) · [Coco paper, §4](https://arxiv.org/html/2611.13457#S4)
+Coco 的本機觀察代理人在裝置上處理原始螢幕活動。為了減少重複工作，它根據螢幕變化的程度選取畫面，並保留略過畫面中的相關輸入事件。它優先處理觀察和互動式推論，再利用閒置時間執行個人化更新。如果有新的活動出現，系統可以暫停更新，之後從最近的檢查點繼續。在投影片的 DGX Spark 比較中，第一個 token 的產生時間從 **1.75 秒降到 0.94 秒**，KV cache 命中率從 **26.7% 升到 45.2%**。這些數字描述的是該圖表中，觀察代理人在那種硬體上的部署比較。[PDF 第 55 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=55) · [Coco 論文，§4](https://arxiv.org/html/2611.13457#S4)
 
-The system diagram shows how a single GPU can serve both workloads. The execution manager switches between inference and training. The memory manager coordinates what stays in GPU memory, including model weights and the inference cache, and can move training state to host memory and restore it when training resumes. Local observation reduces the need to send raw captures off-device. The handoff to an execution agent and any later disclosure still need their own data boundaries. [PDF page 56](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=56) · [Coco project](https://nvlabs.github.io/deep-personalization/)
+系統圖說明單一 GPU 如何同時服務兩種工作負載。執行管理器在推論與訓練之間切換。記憶體管理器負責協調哪些內容留在 GPU 記憶體中，包括模型權重和推論快取；它可以把訓練狀態移到主機記憶體，等訓練恢復時再還原。在本機觀察，可以減少把原始擷取內容送出裝置的需要。交接給執行代理人的過程，以及之後的任何揭露，仍需要各自的資料邊界。[PDF 第 56 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=56) · [Coco 專案](https://nvlabs.github.io/deep-personalization/)
 
-**Spoken clarification: what stays local.** The lecturer says that in this setup only the observer agent is local ([recording, 58:41](https://youtu.be/qGPH0rxoBwE?t=3521)), mentioning that Coco runs on a DGX Spark, while a powerful execution agent can still use external APIs or other models. The [Coco paper (§4)](https://arxiv.org/html/2611.13457#S4) agrees that the observer preferably runs on-device so that raw screen content never leaves the user's machine. Its [appendix on privacy](https://arxiv.org/html/2611.13457#A1) adds a caveat: the execution agent currently benefits from larger models hosted in the cloud, so retrieved user context may leave the device, and by the appendix's account the architecture reduces privacy risk without eliminating it.
+**口頭釐清：什麼留在本機。** 講者說，在這個設定中只有觀察代理人在本機（[錄影，58:41](https://youtu.be/qGPH0rxoBwE?t=3521)），並提到 Coco 在 DGX Spark 上執行，而功能強大的執行代理人仍可使用外部 API 或其他模型。[Coco 論文（§4）](https://arxiv.org/html/2611.13457#S4)也認同觀察代理人最好在裝置上執行，這樣原始螢幕內容就不會離開使用者的機器。論文的[隱私附錄](https://arxiv.org/html/2611.13457#A1)則加上一項提醒：執行代理人目前受益於託管在雲端的較大模型，所以檢索到的使用者上下文可能會離開裝置；依附錄的說法，這個架構能降低隱私風險，但無法消除。
 
-### What remains open?
+### 還有哪些未解問題？
 
-The lecture closes by connecting the loop. The agent **perceives** activity, **models** what it learns about the user, **predicts** what may happen next, and decides whether to **act**. Each stage can benefit from richer context, which also increases the amount of information the system must handle carefully. [PDF page 57](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=57)
+這堂課最後把整個迴圈串起來。代理人**感知**活動，為它對使用者的了解**建模**，**預測**接下來可能發生什麼，並決定是否**行動**。每個階段都能從更豐富的上下文中受益，但系統必須謹慎處理的資訊量也隨之增加。[PDF 第 57 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=57)
 
-- **Timing and value** — When is an interruption worth it, and what evidence shows the help was useful?
-- **Memory and authority** — What should the agent retain, forget, or leave unused? Which actions can it take safely?
-- **Cost and incentives** — Who can afford always-on compute, and whose goals guide the agent when a platform also benefits from engagement or purchases?
-- **Bystanders** — What protections apply to people whose information appears in the user's chats, calendar, or screen?
+- **時機與價值**：什麼時候值得打擾？哪些證據顯示協助有用？
+- **記憶與權限**：代理人應該保留什麼、忘記什麼、擱置不用什麼？哪些動作它可以安全地採取？
+- **成本與誘因**：誰負擔得起永遠在線的運算？如果平台也能從使用者的參與或購買中獲利，代理人是以誰的目標為準？
+- **旁觀者**：資訊出現在使用者的聊天、行事曆或螢幕中的那些人，適用哪些保護？
 
-[PDF page 58](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=58)
+[PDF 第 58 頁](https://web.stanford.edu/class/cs329z/slides/lecture19.pdf#page=58)
 
-**Spoken caveat: what the lecture did not cover.** On affordability, the lecturer notes that the lecture did not go deep into memory, battery, and other hardware topics ([recording, 1:00:58](https://youtu.be/qGPH0rxoBwE?t=3658)), and leaves it as a question whether an always-on personal agent is really affordable and how it could be made more so.
+**口頭提醒：這堂課沒有涵蓋的內容。** 談到能否負擔，講者指出這堂課沒有深入討論記憶體、電池和其他硬體主題（[錄影，1:00:58](https://youtu.be/qGPH0rxoBwE?t=3658)），並留下一個問題：永遠在線的個人代理人是否真的負擔得起，又該如何讓它更負擔得起。
 
-**What to carry forward:** Decide what the observer can see, what the system can retain or infer, and what the execution agent can share or do. Each boundary applies at a different point in the loop.
+**帶著走的重點：** 決定觀察代理人能看到什麼、系統能保留或推論什麼，以及執行代理人能分享或做什麼。每道邊界適用於迴圈中不同的位置。
 
-**Learning check:** A local assistant sees a colleague's private note while preparing a meeting brief for a wider group. What could it use to help its user privately? What should it redact or withhold from the shared brief, and where would you enforce that decision?
+**學習檢核：** 一個本機助理在為較大的群體準備會議簡報資料時，看到某位同事的私人筆記。它可以用哪些內容私下協助自己的使用者？在分享出去的簡報資料中，它應該遮蔽或保留不提什麼？你會在哪裡落實這項決定？
 
-## Practice connections
+## 實務連結
 
-**Practical extension:** These two contributor cases apply the lecture's questions about retained context and action boundaries.
+**實務延伸：** 以下兩個貢獻者案例，應用了這堂課關於保留上下文與動作邊界的問題。
 
-| Course idea | Case and evidence | Question to carry into your own system |
+| 課程概念 | 案例與證據 | 帶回自己系統的問題 |
 | --- | --- | --- |
-| Preserve whether the user accepted prior advice. | [The advice was grounded. The commitment was not.](../field-notes/assistant-advice-user-commitment.md) reports a memory-consolidation failure reproduced in GBrain and illustrates it with a synthetic transcript. A remembered recommendation became a supposed user commitment. | What evidence would let the agent resurface the suggestion, and what would it need before acting on it? |
-| Scope permissions at the point of execution. | [Least privilege for a coding agent that runs as me](../field-notes/least-privilege-for-a-coding-agent.md) reports three firsthand incidents and the limits the contributor added to their own workflow. | If a proactive observer can read a wider range of data than the execution agent needs, what should the handoff contain and which permissions should the executor receive? |
+| 保留使用者是否接受過先前建議的資訊。 | [建議有依據，承諾沒有](../field-notes/assistant-advice-user-commitment.md)回報了一項在 GBrain 中重現的記憶整併失敗，並以合成的對話紀錄說明。一項記下來的建議，變成了使用者據稱做過的承諾。 | 哪些證據能讓代理人再次提起這項建議？在據此行動之前，它又需要什麼？ |
+| 在執行的當下限定權限範圍。 | [以我的身分執行的程式代理人，如何做到最小權限](../field-notes/least-privilege-for-a-coding-agent.md)回報了三起親身經歷的事件，以及貢獻者為自己的工作流程加上的限制。 | 如果主動式觀察代理人能讀取的資料範圍，比執行代理人需要的更廣，交接內容應該包含什麼？執行者又該獲得哪些權限？ |
 
-Continue with [Control and authority](../STUDY_GUIDE.md#control-and-authority) for a related exercise on checking a report's audience before sending it.
+接著閱讀[控制與權限](../STUDY_GUIDE.md#control-and-authority)，其中有一道相關練習：在送出報告之前檢查它的對象。
 
 [lecture-slides]: https://web.stanford.edu/class/cs329z/slides/lecture19.pdf
 [lecture-video]: https://www.youtube.com/watch?v=qGPH0rxoBwE

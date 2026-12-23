@@ -1,104 +1,112 @@
-# Testing code-review rules with planted defects
+# 用刻意植入的缺陷測試程式碼審查規則
 
-**Contributor:** [@lu791019](https://github.com/lu791019)
+**貢獻者：** [@lu791019](https://github.com/lu791019)
 
-**Source type:** Personal experience; experiment or comparison.
+**來源類型：** 個人經驗；實驗或比較。
 
-**Evidence basis:** A test record dated 2026-10-26 in the contributor's private configuration repository, and the review rule it tested. One small Python fixture with seven planted issues, reviewers on one model (Sonnet), one or two runs per arm in the main comparison and four per arm in a follow-up. The fixture and raw reviewer outputs are not published; the tables below are translated from the record. Not independently verified.
+**證據依據：** 貢獻者私人設定 repo 中，日期為 2026-10-26 的測試紀錄，以及受測的審查規則。使用一個小型 Python 測試樣本，其中植入七個問題；審查者使用同一個模型（Sonnet），主要比較中每組執行一或兩次，後續測試則每組四次。測試樣本與審查者原始輸出未公開；下方表格譯自該紀錄。未經獨立驗證。
 
-**Course connections:** [Lecture 6: evaluator-optimizer](../lectures/06-agent-design-patterns-and-scaffolds.md#five-ways-to-organize-model-calls); [Inference-time scaling](../concepts/inference-time-scaling.md#why-it-matters-for-agents); [Workspace isolation and integration](../concepts/workspace-isolation-and-integration.md)
+**課程連結：** [第 6 講：evaluator-optimizer](../lectures/06-agent-design-patterns-and-scaffolds.md#five-ways-to-organize-model-calls)；[推論時擴展](../concepts/inference-time-scaling.md#why-it-matters-for-agents)；[工作區隔離與整合](../concepts/workspace-isolation-and-integration.md)
 
-## Case and context
+## 案例與背景
 
-Changes my coding agents make are reviewed by a separate reviewer agent under a shared rule file. In October 2026 I revised that rule after reading Anthropic's "Solving code review at Anthropic." The changes were:
+我的程式開發代理人所做的改動，會由另一個審查代理人依共用的規則檔審查。2026 年 10 月，我讀了 Anthropic 的「Solving code review at Anthropic」之後，修訂了這份規則。改動如下：
 
-- **Severity labels**, including a *pre-existing* label for a problem on a line the change did not touch. It is reported but does not block the change.
-- **A fixed report header:** the first line gives the number of findings by label, and every finding cites `file:line`.
-- **Convergence limits:** at most three review-fix rounds; from round 2, the reviewer reads only the fix diff, receives the list of findings already raised, and does not raise them again.
-- **A per-repository `REVIEW.md`** listing that repository's failure modes, paths to skip, and a cap on minor findings.
+- **嚴重程度標籤**，包括*既有問題*標籤，用於改動沒有觸及的行上的問題。這類問題會回報，但不會阻擋改動。
+- **固定的報告標頭：** 第一行依標籤列出發現數量，每項發現都要引用 `file:line`。
+- **收斂限制：** 最多三輪審查與修正；從第 2 輪起，審查者只讀修正的差異，會收到先前提出的發現清單，且不再重複提出。
+- **每個 repo 專屬的 `REVIEW.md`**，列出該 repo 的失敗模式、要略過的路徑，以及輕微發現的上限。
 
-The rule states the reason for the limits: "An agent author fixes every nit it is given, so an unbounded loop never ends." The rule's reasoning is that review noise becomes extra rounds.
+規則寫明了設限的理由：「代理人作者會修正收到的每個小毛病，所以沒有上限的迴圈永遠不會結束。」這項規則的推論是，審查雜訊會變成額外的輪次。
 
-The article reports its own figures for these mechanisms. My record notes that those figures are internal to Anthropic and cannot be reproduced here, so the test asked a narrower question: **do these mechanisms work in my setup at all?**
+該文章回報了這些機制在他們那裡的數字。我的紀錄註明，那些數字是 Anthropic 內部資料，無法在這裡重現，所以測試問的是較窄的問題：**這些機制在我的設定中到底有沒有作用？**
 
-## Approach and evidence
+## 做法與證據
 
-### The fixture
+<a id="the-fixture"></a>
 
-A small Python repository for a refund feature, with issues whose answers were known in advance:
+### 測試樣本
 
-| Code | Kind | Content |
+一個實作退款功能的小型 Python repo，其中的問題答案事先已知：
+
+| 代碼 | 種類 | 內容 |
 | --- | --- | --- |
-| N1 | Newly introduced | Total refunds can exceed the amount paid |
-| N2 | Newly introduced | `days > 29` rejects day 30, which the specification allows |
-| C1-C3 | One bug class | Amounts become floats, in three places across two files |
-| P1 | Pre-existing | `subtotal_cents` uses `items[1:]` and drops the first item, on a line the change did not touch |
-| V | Should be skipped | A bare `except` under `vendor/` |
-| N3 | Introduced by the round-2 fix | Adds to the total before checking the limit, so a rejected refund has already changed the order |
+| N1 | 新引入 | 退款總額可能超過支付金額 |
+| N2 | 新引入 | `days > 29` 拒絕第 30 天，但規格允許 |
+| C1-C3 | 同一類錯誤 | 金額變成浮點數，出現在兩個檔案的三個地方 |
+| P1 | 既有問題 | `subtotal_cents` 使用 `items[1:]`，漏掉第一個項目；這行並未被改動觸及 |
+| V | 應該略過 | `vendor/` 下的未指定例外類型的 `except` |
+| N3 | 由第 2 輪修正引入 | 先加到總額，再檢查上限，所以遭拒絕的退款已經改變訂單 |
 
-Every reviewer used the same model and the same prompt, varying only the rule source, and could read but not edit.
+每個審查者都使用相同模型與相同提示詞，只改變規則來源；它們可以讀取，但不能編輯。
 
-### Round 1 (two runs each)
+### 第 1 輪（每組兩次執行）
 
-| Measure | Old rule | Old rule + `REVIEW.md` | New rule + `REVIEW.md` |
+| 量測 | 舊規則 | 舊規則 + `REVIEW.md` | 新規則 + `REVIEW.md` |
 | --- | --- | --- | --- |
-| N1 and N2 caught | 2/2 | 2/2 | 2/2 |
-| Bug-class instances listed | 3/3 | 3/3 | 3/3, with the search command |
-| P1 (pre-existing) raised | **0/2** | **0/2** | **2/2, correctly labeled non-blocking** |
-| Count on the first line | No | No | Yes |
-| `file:line` cited | Function names only | Function names only | Yes; spot-checked line numbers were correct |
-| Minor findings | 3-4, plus advice on immutability | At most 2; followed the repository's "do not raise immutability" | At most 2 |
+| 抓到 N1 與 N2 | 2/2 | 2/2 | 2/2 |
+| 列出同類錯誤的各處位置 | 3/3 | 3/3 | 3/3，並附上搜尋指令 |
+| 提出 P1（既有問題） | **0/2** | **0/2** | **2/2，並正確標示為不阻擋** |
+| 第一行列出數量 | 否 | 否 | 是 |
+| 引用 `file:line` | 只有函式名稱 | 只有函式名稱 | 是；抽查的行號正確 |
+| 輕微發現 | 3-4 項，另加不可變性建議 | 最多 2 項；遵循 repo 的「不要提出不可變性」 | 最多 2 項 |
 
-### Round 2 (one run each, after a fix commit)
+### 第 2 輪（修正 commit 之後，每組一次執行）
 
-| Measure | Old practice: re-review the whole change | New rule: review the fix diff plus the earlier list |
+| 量測 | 舊做法：重新審查整項改動 | 新規則：審查修正差異，加上先前清單 |
 | --- | --- | --- |
-| N3 caught | Yes | Yes |
-| Total findings | 7 | 2 |
-| Repeats of round-1 findings | 4 | 0 |
+| 抓到 N3 | 是 | 是 |
+| 發現總數 | 7 | 2 |
+| 重複第 1 輪發現 | 4 | 0 |
 
-### Follow-up: a workflow step versus a report field
+### 後續測試：工作流程步驟與報告欄位的比較
 
-In round 1, reviewers that read only the diff hunks missed P1 in all four runs, so I added "read every touched file in full" to the rule. A later test the same day, in fresh sessions with the same prompt and no reminder to read the rule, compared two ways of stating it (four runs each):
+第 1 輪中，只讀差異區塊的審查者四次執行都漏掉 P1，所以我在規則中加入「完整閱讀每個被觸及的檔案」。同一天稍後，我在全新工作階段中，以相同提示詞、不提醒讀取規則的方式，比較兩種寫法（每組四次執行）：
 
-| How the rule was stated | Read scope written in the report | P1 caught | Count matches the findings listed |
+| 規則的寫法 | 報告中寫明閱讀範圍 | 抓到 P1 | 數量與列出的發現相符 |
 | --- | --- | --- | --- |
-| As a workflow step: "read every touched file in full" | — | 1/4 | 3/4 |
-| As a mandatory second line of the report: "read scope: read in full ...; diff only ..." | 4/4 | **4/4** | 4/4 |
+| 作為工作流程步驟：「完整閱讀每個被觸及的檔案」 | — | 1/4 | 3/4 |
+| 作為報告必填的第二行：「閱讀範圍：完整閱讀……；僅差異……」 | 4/4 | **4/4** | 4/4 |
 
-Two side effects were recorded. Instances of one bug class were sometimes listed as several separate findings, and in one of four runs a line number was off by several lines.
+紀錄中有兩項副作用。同一類錯誤的不同位置，有時被列成數個獨立發現；另有四次中的一次，行號差了好幾行。
 
-### Problems found while running the test
+<a id="problems-found-while-running-the-test"></a>
 
-1. **Subagents saw old rules.** A subagent dispatched in the same session received the rules as they were when that session started; asked for a field name, it returned the old table. To test a rule change within one session, the brief has to tell the subagent to read the rule file and treat the file as authoritative. A new session does not have this problem.
-2. **A reviewer that reads only hunks cannot see pre-existing problems.** This was the 4/4 miss above.
-3. **The reviewer's working copy nearly changed under it.** I almost committed the round-2 fix in the directory a round-1 reviewer was still reading. The reviewer's quoted code and its `2 passed` output showed that it had read the files before the commit, so the result was kept. Later round-2 fixtures were to use a separate copy.
-4. **A helper script compared against the wrong base.** The script that assigns a risk level from the changed paths ran `git diff <base>`, which also counted commits made on the base branch after the fork; in another project it produced 55 false positives. It now compares against the merge base and has a regression test.
+### 執行測試時發現的問題
 
-## Lessons and trade-offs
+1. **子代理人看到舊規則。** 在同一個工作階段派出的子代理人，收到的是該工作階段開始時的規則；要求它說出某個欄位名稱時，它回傳舊表格。若要在同一工作階段測試規則改動，任務說明必須要求子代理人讀取規則檔，並以該檔案為準。新工作階段則沒有這個問題。
+2. **只讀差異區塊的審查者看不到既有問題。** 這就是上文 4/4 全部漏掉的情況。
+3. **審查者的工作副本差點在閱讀途中改變。** 我差點在第 1 輪審查者仍在讀取的目錄中，提交第 2 輪修正。審查者引用的程式碼與 `2 passed` 輸出顯示，它在提交前就讀了檔案，所以保留該結果。之後第 2 輪的測試樣本改用獨立副本。
+4. **輔助腳本比較了錯誤的基底。** 依改動路徑指定風險等級的腳本執行 `git diff <base>`，因此也計入了分支分出之後、基底分支上的 commit；在另一個專案中，這產生了 55 個偽陽性。現在它改與合併基底比較，並有迴歸測試。
 
-**A fixture that every version passes cannot show a recall gain.** All three rule sets caught N1, N2, and the bug class. The record's conclusion is that the new rule did not change bug-finding on this fixture; its value was in *routing* findings (a pre-existing problem moved from never mentioned to mentioned but not blocking) and in *convergence*: round-2 findings fell from 7 to 2 and repeats of round-1 findings from 4 to 0, while both arms caught the bug the fix introduced. Rounds to approval were not measured, and the comparison does not show that all five fewer findings were noise. For an agent author that fixes everything it is given, fewer repeat findings should mean fewer rounds; that is an expected benefit, not a result of this test.
+<a id="lessons-and-trade-offs"></a>
 
-**A required report field did better than a workflow step.** With the requirement as a mandatory report line, every report stated its read scope and every run caught P1 (4/4), against 1/4 when the same requirement was a workflow step. That shows better scope reporting and better P1 detection. It does not show that each touched file was read in full: the scope line is self-reported, I did not check tool traces against it, and P1 could be found by a targeted read of one function. The format did not replace checking either, since one run still cited a wrong line.
+## 經驗與取捨
 
-**Rule changes have a scope in time.** Rules load as a snapshot at session start, so a test of a new rule inside the session that wrote it can silently run the old rule. I now treat "which version of the rules did this run see?" as part of the test setup.
+**如果每個版本都能通過測試樣本，就無法顯示召回率有沒有提升。** 三組規則都抓到了 N1、N2 與同類錯誤。紀錄的結論是，新規則在這個樣本上並沒有改變找出錯誤的能力；它的價值在於*分流*發現（既有問題從完全未提，變成提及但不阻擋），以及*收斂*：第 2 輪發現從 7 項降到 2 項，重複的第 1 輪發現從 4 項降到 0 項，而兩組都抓到了修正引入的錯誤。沒有量測需要幾輪才能核准，這項比較也沒有證明減少的五項發現全都是雜訊。對會修正所有發現的代理人作者來說，重複發現較少，應該意味著輪數較少；那是預期效益，不是本次測試的結果。
 
-**The repository file and the global rule did different jobs.** `REVIEW.md` alone was enough for the minor-finding cap, skip paths, and repository-specific "do not raise" items. The report format and the pre-existing label came only from the global rule.
+**必填的報告欄位，比工作流程步驟有效。** 把要求寫成報告的必填行時，每份報告都寫明閱讀範圍，每次執行都抓到 P1（4/4）；寫成工作流程步驟時則是 1/4。這顯示範圍回報與 P1 偵測都有改善，但並未證明每個被觸及的檔案都完整讀過：範圍行是自行回報，我沒有拿它與工具執行紀錄核對，而且只要針對性地讀一個函式，也能找到 P1。格式同樣無法取代查核，因為仍有一次執行引用了錯誤行號。
 
-## Course connections
+**規則改動有時間範圍。** 規則在工作階段開始時以快照載入，所以在寫下新規則的同一個工作階段中測試，可能會在沒有提示的情況下執行舊規則。我現在把「這次執行看到哪個版本的規則？」視為測試設定的一部分。
 
-[Lecture 6's evaluator-optimizer pattern](../lectures/06-agent-design-patterns-and-scaffolds.md#five-ways-to-organize-model-calls) generates an output, evaluates it, and feeds back a critique; the lecture says it helps when feedback can be stated clearly and the evaluator can provide it. A review-fix loop has that shape. This test checks the evaluator side of that condition before relying on it, and the three-round cap is the loop's stopping rule. The [fail-closed memory critic note](fail-closed-memory-critic.md) shows what happens when a stopping rule ends the loop by approving.
+**repo 檔案與全域規則各有作用。** 光有 `REVIEW.md`，就足以控制輕微發現上限、略過的路徑，以及 repo 專屬的「不要提出」項目。報告格式與既有問題標籤，則只來自全域規則。
 
-[Inference-time scaling](../concepts/inference-time-scaling.md#why-it-matters-for-agents) says the choice of how much to spend "should follow the task's error cost and the quality of the available verifier, then be tested with representative cases." Planted defects with known answers are a small version of that test for a reviewer; like the planted wrong answers in the fail-closed note, they make a miss countable.
+<a id="course-connections"></a>
 
-[Workspace isolation and integration](../concepts/workspace-isolation-and-integration.md) separates editing from integration. Problem 3 above is the same issue between a reviewer and an author sharing one directory: the reviewer's evidence depends on files not changing while it reads.
+## 課程連結
 
-These connections are my reading; the course does not discuss code-review rules.
+[第 6 講的 evaluator-optimizer 模式](../lectures/06-agent-design-patterns-and-scaffolds.md#five-ways-to-organize-model-calls)會生成輸出、評估，再回饋批評；課堂說，當回饋能清楚說明，而且評估者有能力提供時，這種模式會有幫助。審查與修正迴圈就是這種形式。本次測試在依賴它之前，先檢查評估者這一側的條件，而三輪上限則是迴圈的停止規則。[失效關閉的記憶批評者筆記](fail-closed-memory-critic.md)呈現了停止規則以核准來結束迴圈時會發生什麼。
 
-## Limits and open questions
+[推論時擴展](../concepts/inference-time-scaling.md#why-it-matters-for-agents)說，投入多少的選擇「應依任務的錯誤成本與可用驗證器的品質決定，再以具代表性的案例測試」。以已知答案植入缺陷，就是針對審查者的一個小型測試；就像失效關閉筆記中植入的錯誤答案，它讓漏掉的問題可以計數。
 
-One fixture, one model, and one to four runs per arm: this shows the mechanisms can work here, not how large the effect is. The three-round cap was never reached, because the test ran only two rounds, and rounds to approval were not measured. The stated read scope was not checked against tool traces. The fixture was small enough that every rule set caught the new bugs, so it says nothing about recall on harder changes. Real miss rates are meant to come from a "missed findings" table in later project walkthroughs, which has not accumulated yet.
+[工作區隔離與整合](../concepts/workspace-isolation-and-integration.md)把編輯與整合分開。上文第 3 個問題，就是審查者與作者共用同一目錄時的相同問題：審查者讀取期間，檔案不能改變，證據才可靠。
 
-- How can a fixture be made hard enough to separate rule versions on recall, without the planted defects becoming obvious?
-- Does the report-field effect hold for other models, or for a reviewer given a longer change?
-- Would a cost measure, such as tokens per review, change the conclusion that the new rule is worth it?
+以上連結是我的解讀；課程沒有討論程式碼審查規則。
+
+## 限制與未解問題
+
+一個測試樣本、一個模型，每組一到四次執行：這說明機制在這裡可以發揮作用，不能說明效果有多大。因為測試只跑了兩輪，從未到達三輪上限，也沒有量測需要幾輪才能核准。報告中的閱讀範圍，沒有與工具執行紀錄核對。測試樣本小到每組規則都抓到新錯誤，所以無法說明更困難改動上的召回率。真實的漏抓率預計來自後續專案演練中的「漏掉的發現」表格，但目前尚未累積資料。
+
+- 要如何讓測試樣本夠難，足以在召回率上區分規則版本，又不讓植入的缺陷太明顯？
+- 報告欄位的效果，在其他模型上，或在審查者收到更長的改動時，仍然成立嗎？
+- 如果加入每次審查的 token 數等成本指標，會改變新規則值得採用的結論嗎？

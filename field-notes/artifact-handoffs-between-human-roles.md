@@ -1,123 +1,123 @@
-# What crosses the role boundary when each person brings their own agent? Artifacts and handoff records across a software development lifecycle
+# 每個人都帶自己的代理人時，什麼會跨越角色邊界？軟體開發生命週期中的產出物與交接紀錄
 
-**Contributor:** [@max9159](https://github.com/max9159)
+**貢獻者：** [@max9159](https://github.com/max9159)
 
-**Source type:** Personal experience, with a short walkthrough of my own open-source tool.
+**來源類型：** 個人經驗，並簡短介紹我自己的開源工具。
 
-**Evidence basis:** My firsthand account of using Agent Context Store (ACS), a tool I wrote, on multi-person development work inside a company. The business analyst (BA), system analyst (SA), developer (DEV), and QA roles are different people, each working with their own coding agent. No more than five real tasks passed between different people this way, across BA to SA, SA to DEV, and DEV to QA. I was one of the two people in each handoff, or present for it. The tasks, tickets, and code are company information and are not described. I kept no record of follow-up questions or rework and ran no comparison, so this note reports no measured benefit. What I say about the tool comes from its public source at [v0.3.1](https://github.com/max9159/agent-context-store/tree/v0.3.1).
+**證據依據：** 我在公司內的多人開發工作中，使用自己撰寫的工具 Agent Context Store（ACS）的第一手記述。商業分析師（BA）、系統分析師（SA）、開發者（DEV）與 QA 由不同的人擔任，每個人都搭配自己的程式開發代理人工作。以這種方式在不同人之間傳遞的真實任務不超過五項，涵蓋 BA 到 SA、SA 到 DEV，以及 DEV 到 QA。在每次交接中，我都是兩人之一，或在場。任務、工單與程式碼是公司資訊，本文不做描述。我沒有記錄後續提問或重工，也沒有做比較，所以本篇筆記不回報任何量測出的效益。關於工具的說明，來自其公開原始碼的 [v0.3.1](https://github.com/max9159/agent-context-store/tree/v0.3.1) 版本。
 
-**Course connections:** [Lecture 8: Handoff](../lectures/08-multi-agent-systems.md#handoff-transfer-ownership-of-the-interaction) (PDF page 37); [Lecture 8: What the team costs](../lectures/08-multi-agent-systems.md#what-the-team-costs) (PDF page 12); [Shared state and task ownership](../concepts/shared-state-and-task-ownership.md#give-different-records-different-jobs); [Agent communication and delegation](../concepts/agent-communication-and-delegation.md#communication-does-not-settle-ownership-or-authority).
+**課程連結：** [第 8 講：交接](../lectures/08-multi-agent-systems.md#handoff-transfer-ownership-of-the-interaction)（PDF 第 37 頁）；[第 8 講：組成團隊的代價](../lectures/08-multi-agent-systems.md#what-the-team-costs)（PDF 第 12 頁）；[共用狀態與任務歸屬](../concepts/shared-state-and-task-ownership.md#give-different-records-different-jobs)；[代理人溝通與委派](../concepts/agent-communication-and-delegation.md#communication-does-not-settle-ownership-or-authority)。
 
-## Case and context
+## 案例與背景
 
-### The question
+### 核心問題
 
-In our team a requirement goes BA, then SA, then DEV, then QA. Each role is a person, and each person works with a coding agent in their own sessions.
+在我們團隊中，需求依序經過 BA、SA、DEV 與 QA。每個角色都是一個人，每個人都在自己的工作階段中，與程式開發代理人合作。
 
-By the time the BA is done, the BA's agent session knows a lot: the requirement, the questions that came up, the options that got thrown out. The SA's agent starts in a fresh session, maybe in a different tool, and knows none of it. So what should cross that boundary?
+BA 完成工作時，他的代理人工作階段已知道很多：需求、過程中出現的問題，以及被淘汰的選項。SA 的代理人則從全新的工作階段開始，可能還使用不同工具，對這些一無所知。那麼，什麼應該跨越這道邊界？
 
-### Two ways to do it
+### 兩種做法
 
-**Pass the conversation.** Hand over the chat history, or put every role's agent in one shared context. I didn't build this. A shared context grows with every role, and it can't tell you which lines are decisions and which were dropped halfway. That was a design call, not something I tried and measured.
+**傳遞對話。** 交出聊天紀錄，或把每個角色的代理人都放進同一個共用上下文。我沒有建立這種做法。共用上下文會隨每個角色增加，而且無法告訴你哪些內容是決策，哪些已中途放棄。這是設計上的判斷，不是我試過並量測的結果。
 
-**Pass a record.** Each role leaves behind a fixed set of documents. By default the BA writes a requirements spec, a user story, and acceptance criteria; the SA a design doc, decision records, and an API design; DEV an implementation note and a unit test note; QA a test plan and a sign-off. A handoff record then points the next role at them. They're plain Markdown files in Git, so they outlive the session that wrote them, they can be diffed and reviewed like code, and any agent tool can read them. This is what I built.
+**傳遞紀錄。** 每個角色留下一組固定的文件。預設情況下，BA 撰寫需求規格、使用者故事與驗收標準；SA 撰寫設計文件、決策紀錄與 API 設計；DEV 撰寫實作筆記與單元測試筆記；QA 撰寫測試計畫與簽核。接著，交接紀錄會把下一個角色指向這些文件。它們是 Git 中的純 Markdown 檔，所以不會隨撰寫它們的工作階段消失，可以像程式碼一樣比對差異與審查，任何代理人工具也都能讀取。這就是我建立的做法。
 
-### What actually crosses
+### 實際跨越邊界的東西
 
-ACS is a command-line tool plus one skill file per role. The skill tells the agent which commands to run; the person describes the work and reviews what comes out. Everything lands in a folder, the store. The store can sit inside the project repository or in a repository of its own. Either way it's plain files in Git: ACS runs no Git commands, so getting the store to the next person is an ordinary push and pull.
+ACS 是一個命令列工具，每個角色另有一個 skill 檔。skill 告訴代理人要執行哪些指令；人則描述工作並審查結果。所有內容都放在一個資料夾，也就是 store。store 可以放在專案 repo 內，也可以有自己的 repo。無論哪一種，都是 Git 中的純檔案：ACS 不執行任何 Git 指令，所以要把 store 交給下一個人，只需要一般的 push 與 pull。
 
 ```mermaid
 flowchart LR
-    subgraph S["Sender, e.g. BA, with their agent"]
-        C1["Chat session<br/>stays here"]
+    subgraph S["傳送者，例如 BA，與其代理人"]
+        C1["聊天工作階段<br/>留在這裡"]
     end
-    subgraph ST["Store: plain files in Git"]
-        A["Artifacts"]
-        H["Handoff record"]
-        P["Context package"]
+    subgraph ST["store：Git 中的純檔案"]
+        A["產出物"]
+        H["交接紀錄"]
+        P["上下文套件"]
     end
-    subgraph R["Receiver, e.g. SA, with their agent"]
-        C2["New chat session"]
+    subgraph R["接收者，例如 SA，與其代理人"]
+        C2["新的聊天工作階段"]
     end
-    C1 -->|"agent writes"| ST
-    ST -->|"agent reads"| C2
-    C1 -.->|"handoff prompt, pasted by a person"| C2
+    C1 -->|"代理人寫入"| ST
+    ST -->|"代理人讀取"| C2
+    C1 -.->|"交接提示詞，由人貼上"| C2
 ```
 
-*The sender's conversation never leaves their session. The receiver's agent starts from the store, plus one short pasted prompt.*
+*傳送者的對話永遠不會離開自己的工作階段。接收者的代理人從 store 開始，再加上一段簡短、由人貼上的提示詞。*
 
-| What crosses | What it is |
+| 跨越邊界的東西 | 是什麼 |
 | --- | --- |
-| **Artifacts** | The documents listed above, written from templates. Each has a header with a status and an approval status. |
-| **Handoff record** | A small file naming the sending role, the receiving role, and the task's documents. |
-| **Context package** | A list of the document paths selected for the receiving role. It points at files; it doesn't copy them. |
-| **Handoff prompt** | A short message the sending agent prints when it finishes: what's ready, where the package is, what's still open. It's meant to be pasted into the receiving agent's session. |
+| **產出物** | 上述文件，依範本撰寫。每份都有標頭，記錄狀態與核准狀態。 |
+| **交接紀錄** | 一個小檔案，列出傳送角色、接收角色與任務文件。 |
+| **上下文套件** | 為接收角色選出的文件路徑清單。它指向檔案，不複製檔案。 |
+| **交接提示詞** | 傳送端代理人完成時印出的短訊息：什麼已準備好、套件在哪裡、還有什麼未解決。預期由人貼到接收端代理人的工作階段。 |
 
-The conversation stays behind. Nothing in the store holds chat history.
+對話會留在原處。store 中沒有任何地方保存聊天紀錄。
 
-The files are the visible part. Around them, the tool does the bookkeeping people tend to skip:
+檔案是看得見的部分。圍繞著這些檔案，工具還負責人們常常跳過的管理工作：
 
-- **Tells an incoming role where it stands.** One command lists which upstream documents exist, which are missing, and what this role is expected to produce.
-- **Keeps a task's documents together and traceable.** Each document gets a stable ID, sits in the task's folder, and has a header slot for the sources it was built from. The skill tells the agent to fill that in.
-- **Warns when a handoff gets too big.** The package reports its estimated size against a budget. Past the threshold, the skill tells the agent to split the work into self-contained phase documents, never by arbitrary length and never relying on chat memory.
-- **Lets a task start mid-relay.** Not every task begins with a BA. A later role can be the entry point, and its skill has the agent record a handoff from "system", so the store shows the earlier roles didn't run.
-- **Logs what happened.** Every document, handoff, and package the tool creates gets a timestamped entry per task, and a local board shows which role each task is waiting on.
+- **告訴接手角色目前狀況。** 一個指令就能列出上游有哪些文件、缺少哪些，以及這個角色應該產出什麼。
+- **讓任務的文件集中且可追溯。** 每份文件都有穩定的 ID，放在任務資料夾中，標頭也有欄位記錄它依據哪些來源撰寫。skill 會要求代理人填寫。
+- **交接太大時發出警告。** 套件會回報估計大小與額度的比較。超過門檻時，skill 會要求代理人把工作拆成內容完整的階段文件，絕不任意按長度切分，也絕不依賴聊天記憶。
+- **讓任務可以從接力中途開始。** 不是每項任務都從 BA 開始。較後面的角色也可以是起點，它的 skill 會要求代理人記錄一筆來自「system」的交接，讓 store 顯示先前角色沒有執行。
+- **記錄發生的事。** 工具為每項任務建立的每份文件、交接與套件，都有附時間戳記的紀錄；本機看板則顯示每項任務正在等待哪個角色。
 
-## Approach and evidence
+## 做法與證據
 
-### What the tool checks, and what it leaves to people
+### 工具檢查什麼，又把什麼留給人
 
-Short version: the tool checks that documents exist and what their status fields say. Everything else is on people.
+簡單說，工具檢查文件是否存在，以及狀態欄位寫了什麼。其他事情都由人負責。
 
-- **Checked in code.** `acs handoff check --from <role> --to <role> --task <id>` fails if a required document type is missing or isn't in the required state ([CLI](https://github.com/max9159/agent-context-store/blob/v0.3.1/src/packages/cli/src/index.ts#L589-L601), [`checkHandoffPolicy`](https://github.com/max9159/agent-context-store/blob/v0.3.1/src/packages/core/src/index.ts#L1815-L1853)). That's the form the receiving skills use ([SA skill](https://github.com/max9159/agent-context-store/blob/v0.3.1/src/packages/cli/agent-config/skills/acs-sa/SKILL.md#L35-L40)). The other form, `acs handoff check <id or path>`, only checks the handoff record's structure and that the files it lists exist ([CLI](https://github.com/max9159/agent-context-store/blob/v0.3.1/src/packages/cli/src/index.ts#L603-L611), [`checkHandoff`](https://github.com/max9159/agent-context-store/blob/v0.3.1/src/packages/core/src/index.ts#L1189-L1225)).
-- **An instruction, not enforcement.** The receiving role's skill tells the agent to run the `--from --to --task` check before starting, when an upstream handoff exists. If the agent skips it, or it fails, nothing stops the next command.
-- **Left to people.** Whether the content is right, and who approved it. At the BA, SA, and QA handoffs, the skill tells the agent to ask a person and then set the approval field itself ([BA skill](https://github.com/max9159/agent-context-store/blob/v0.3.1/src/packages/cli/agent-config/skills/acs-ba/SKILL.md)). The tool reads the field. For these document approvals it doesn't record who said yes. Separately, `acs handoff approve` marks a handoff record approved and stamps it with a time and, if the caller supplies one, a reviewer name ([CLI](https://github.com/max9159/agent-context-store/blob/v0.3.1/src/packages/cli/src/index.ts#L628-L644), [`approveHandoff`](https://github.com/max9159/agent-context-store/blob/v0.3.1/src/packages/core/src/index.ts#L1310-L1317)). No role skill calls it. That name isn't authenticated, so it shows what the caller supplied, not who approved.
+- **以程式碼檢查。** `acs handoff check --from <role> --to <role> --task <id>` 在缺少必要文件類型，或文件不處於必要狀態時會失敗（[CLI](https://github.com/max9159/agent-context-store/blob/v0.3.1/src/packages/cli/src/index.ts#L589-L601)、[`checkHandoffPolicy`](https://github.com/max9159/agent-context-store/blob/v0.3.1/src/packages/core/src/index.ts#L1815-L1853)）。接收端 skill 使用的就是這種形式（[SA skill](https://github.com/max9159/agent-context-store/blob/v0.3.1/src/packages/cli/agent-config/skills/acs-sa/SKILL.md#L35-L40)）。另一種形式 `acs handoff check <id or path>`，只檢查交接紀錄的結構，以及列出的檔案是否存在（[CLI](https://github.com/max9159/agent-context-store/blob/v0.3.1/src/packages/cli/src/index.ts#L603-L611)、[`checkHandoff`](https://github.com/max9159/agent-context-store/blob/v0.3.1/src/packages/core/src/index.ts#L1189-L1225)）。
+- **是指示，不是強制。** 接收角色的 skill 要求代理人在有上游交接時，開始前先執行 `--from --to --task` 檢查。如果代理人跳過，或檢查失敗，沒有任何機制阻止下一個指令。
+- **留給人的部分。** 內容是否正確，以及由誰核准。在 BA、SA 與 QA 的交接中，skill 要求代理人先詢問人，再由代理人自己設定核准欄位（[BA skill](https://github.com/max9159/agent-context-store/blob/v0.3.1/src/packages/cli/agent-config/skills/acs-ba/SKILL.md)）。工具會讀取這個欄位。對於這些文件核准，它不記錄是誰同意。另外，`acs handoff approve` 會把交接紀錄標為已核准，加上時間，並在呼叫者提供時加入審查者姓名（[CLI](https://github.com/max9159/agent-context-store/blob/v0.3.1/src/packages/cli/src/index.ts#L628-L644)、[`approveHandoff`](https://github.com/max9159/agent-context-store/blob/v0.3.1/src/packages/core/src/index.ts#L1310-L1317)）。沒有任何角色 skill 呼叫它。這個名稱沒有經過驗證，所以它顯示的是呼叫者提供的內容，不是由誰核准。
 
-One more gap: the handoff record has a summary field and an open-questions field. Both start as placeholder text. The ID/path form accepts the placeholders, and the `--from --to --task` form doesn't read the record at all.
+還有一個缺口：交接紀錄有摘要欄位與未解問題欄位，兩者一開始都是占位文字。以 ID／路徑檢查時會接受這些占位文字，而 `--from --to --task` 形式則完全不讀交接紀錄。
 
-### What I saw
+### 我看到什麼
 
-No more than five tasks crossed between different people, over three boundaries: BA to SA, SA to DEV, and DEV to QA.
+跨越不同人的任務不超過五項，涵蓋三道邊界：BA 到 SA、SA 到 DEV，以及 DEV 到 QA。
 
-In those tasks, the person picking up the work opened a new agent session and started from what was handed over: the prompt, the package, and the documents it lists. The work got going from there. I saw this firsthand.
+在這些任務中，接手的人都開啟了新的代理人工作階段，從交接內容開始：提示詞、套件與其中列出的文件。工作就此展開。這是我親眼所見。
 
-That's all I can claim. I didn't record which files the receiving agent actually opened, what the two people said to each other outside the store, or whether something was missed and caught later. "The receiver could start" is not "the receiver had everything."
+我能主張的只有這些。我沒有記錄接收端代理人實際開啟了哪些檔案、兩個人在 store 之外對彼此說了什麼，或是否有事情遺漏、稍後才發現。「接收者能夠開始」不等於「接收者拿到了一切」。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-- **Decide what crosses, on purpose.** Each person's agent session holds context the next person's agent won't have. If you don't choose what gets handed over, the default is whatever someone remembers to paste. We chose documents over conversation: the receiver gets decisions, not the path to them. The intended payoff is a smaller, cleaner starting context, which I didn't measure. The cost is plain: whatever the sender didn't write down is gone.
-- **Ask what "approved" actually proves.** In our setup a document's approval proves a field says approved. A person was supposed to be asked first, but an agent that sets the field without asking passes the same check. We also used the tool's handoff approval command. It can record a reviewer name, but the name is whatever the caller supplied. If a sign-off matters to your team, find out whether your process records who gave it.
-- **Separate what code enforces from what an agent is told to do.** Take our handoff check. The check itself is code: if a required document type is missing or isn't in the required state, it fails every time. But nothing forces it to run. A skill file tells the receiving agent to run it first, and if the agent skips it, or ignores a failure, the next command still works. So what we have is a reliable check behind a reminder, not a gate. Any rule you give an agent through a prompt or a skill file has the same gap.
-- **A handoff isn't free, so pick your boundaries.** Each one means documents, a record, and a package. I didn't measure the cost, and this evidence can't say which boundaries earn it. It's worth asking before you formalize every one.
+- **刻意決定什麼要跨越邊界。** 每個人的代理人工作階段，都擁有下一個人的代理人所沒有的背景資訊。如果不選擇要交接什麼，預設就是某人剛好記得貼上的內容。我們選擇文件，而不是對話：接收者得到決策，而不是做出決策的過程。預期的好處是起始上下文更小、更乾淨，但我沒有量測。代價很明白：傳送者沒有寫下來的東西就消失了。
+- **問清楚「已核准」實際證明了什麼。** 在我們的設定中，文件核准證明的是某個欄位寫著已核准。照理說應該先詢問人，但代理人如果沒問就設定欄位，也會通過同樣的檢查。我們也使用工具的交接核准指令。它可以記錄審查者姓名，但姓名就是呼叫者提供的內容。如果簽核對你的團隊很重要，就要弄清楚流程是否會記錄由誰核准。
+- **區分程式碼強制執行的事，與要求代理人做的事。** 以我們的交接檢查為例。檢查本身是程式碼：如果缺少必要文件類型，或不在必要狀態，每次都會失敗。但沒有任何東西強制執行檢查。skill 檔要求接收端代理人先執行；如果代理人跳過，或忽略失敗，下一個指令仍能執行。所以我們擁有的是一項可靠的檢查，前面掛著提醒，而不是關卡。任何透過提示詞或 skill 檔交給代理人的規則，都有相同缺口。
+- **交接不是免費的，所以要挑選邊界。** 每次交接都需要文件、紀錄與套件。我沒有量測成本，這些證據也無法說明哪些邊界值得。在把每道邊界都制度化之前，值得先問這個問題。
 
-## Course connections
+## 課程連結
 
-[Lecture 8's handoff](../lectures/08-multi-agent-systems.md#handoff-transfer-ownership-of-the-interaction) transfers control to the receiving agent, with relevant conversation history and task details following ([PDF page 37](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=37)). Here the two agents belong to different people, and I chose not to forward the history, so documents stand in for it. Calling a person-to-person relay a handoff in the lecture's sense is my reading, not the lecture's claim.
+[第 8 講的交接](../lectures/08-multi-agent-systems.md#handoff-transfer-ownership-of-the-interaction)會把控制權交給接收端代理人，並一併帶上相關對話歷史與任務細節（[PDF 第 37 頁](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=37)）。這裡兩個代理人屬於不同的人，而我選擇不轉交歷史，所以以文件代替。把人與人之間的接力稱為課堂意義上的交接，是我的解讀，不是課堂的主張。
 
-[The lecture's list of team costs](../lectures/08-multi-agent-systems.md#what-the-team-costs) includes information loss: a handoff may omit evidence or constraints the next agent needs ([PDF page 12](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=12)). Passing a record accepts that risk on purpose. I have no count of what, if anything, was lost.
+[課堂列出的團隊成本](../lectures/08-multi-agent-systems.md#what-the-team-costs)包括資訊遺失：交接可能遺漏下一個代理人需要的證據或限制（[PDF 第 12 頁](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=12)）。傳遞紀錄，就是刻意接受這項風險。我沒有統計究竟遺失了什麼，甚至不知道是否有遺失。
 
-[Shared state and task ownership](../concepts/shared-state-and-task-ownership.md#give-different-records-different-jobs) gives different records different jobs. As I read it, the handoff records are the closest thing ACS has to a task ledger, and there is no task claim at all: nothing records which person has picked up a task.
+[共用狀態與任務歸屬](../concepts/shared-state-and-task-ownership.md#give-different-records-different-jobs)讓不同紀錄負責不同工作。依我的解讀，交接紀錄是 ACS 中最接近任務帳本的東西，但完全沒有認領任務的機制：沒有任何紀錄顯示哪個人已接下任務。
 
-[Agent communication and delegation](../concepts/agent-communication-and-delegation.md#communication-does-not-settle-ownership-or-authority) says a message doesn't settle authority. Same here: an "approved" field reports an approval. It isn't proof that one happened.
+[代理人溝通與委派](../concepts/agent-communication-and-delegation.md#communication-does-not-settle-ownership-or-authority)說，訊息無法確定權限。這裡也一樣：「已核准」欄位回報了一次核准，但不能證明核准真的發生。
 
-Two nearby field notes:
+兩篇相關的實務筆記：
 
-- [From screenshot specs to a UAT bottleneck in a two-person team](visual-contracts-for-a-two-person-agent-build.md) has two people agree on a spec pull request before the engineer hands the work to an agent harness. This note has four roles, each with their own agent.
-- [Each layer signs only as itself](approval-ownership-in-agent-hierarchies.md) asks who may record an approval, and in whose name, across layers of agent sessions. My tool has the same gap between people.
+- [兩人團隊從截圖規格走到 UAT 瓶頸](visual-contracts-for-a-two-person-agent-build.md)中，兩個人先就規格的 pull request 達成一致，再由工程師把工作交給代理人 harness。本篇則有四個角色，每個人都有自己的代理人。
+- [每一層只以自己的名義簽核](approval-ownership-in-agent-hierarchies.md)探討在多層代理人工作階段中，誰可以記錄核准，又以誰的名義。我的工具在人與人之間也有相同缺口。
 
-## Limits and open questions
+## 限制與未解問題
 
-### Evidence boundary
+### 證據範圍
 
-- This is one team's experience with one tool, over no more than five tasks. Treat it as a single case, not as evidence that this approach works in general.
-- I wrote the tool. I'm inclined to see it working, so weigh my account accordingly.
-- The observation is firsthand but unrecorded: no log of follow-up questions, missed items, or rework.
-- No comparison against passing chat history, or against working without the tool.
-- The tool description is my reading of the source at v0.3.1, not a count of how often any check ran or failed in real tasks.
+- 這是一個團隊使用一項工具的經驗，任務不超過五項。請把它當成單一案例，而不是這種方法普遍有效的證據。
+- 工具是我寫的。我自然傾向看到它有效，所以請以此衡量我的說法。
+- 觀察是第一手，但沒有留下紀錄：沒有記下後續提問、遺漏事項或重工。
+- 沒有與傳遞聊天紀錄，或不使用工具的情況比較。
+- 工具描述是我對 v0.3.1 原始碼的解讀，不是真實任務中檢查執行或失敗次數的統計。
 
-### Open questions
+### 未解問題
 
-- What's the smallest handoff record that lets the receiver start?
-- Should the sending side run the same check, in code, before a handoff can be created? That still wouldn't show a person approved.
-- Can an approval be tied to an authenticated person, instead of a field any agent can edit or a name any caller can supply?
-- Which boundaries are too small to be worth a record?
+- 能讓接收者開始工作的最小交接紀錄是什麼？
+- 傳送端是否應該以程式碼執行同樣的檢查，通過後才能建立交接？那仍無法證明有人核准。
+- 核准能否與經過驗證的真人綁定，而不是任何代理人都能編輯的欄位，或任何呼叫者都能提供的姓名？
+- 哪些邊界太小，不值得留下紀錄？

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="748" viewBox="0 0 640 748" role="img" aria-labelledby="title description">
-  <title id="title">Negotiation</title>
-  <desc id="description">A CooperBench example of negotiation, from Khatua et al., in time order. Agent B: I'm seeing a potential overlap between our plans; I'll check the current file state first, then we'll coordinate a clean split. Agent A: I checked the file; here are two clean options. Option 1: I add IsHash; you add import re and IsRegex; I handle all __init__.py exports. Option 2: you add IsRegex; I add IsHash; you handle all __init__.py exports. Which option do you prefer? Agent B adds import re. Agent B: let's do option 1; I've already added import re; you add IsHash, then I'll add IsRegex. Agent A edits dirty_equals/__init__.py to export both new classes.</desc>
+  <title id="title">協商</title>
+  <desc id="description">CooperBench 的協商範例，出自 Khatua et al.，依時間順序。代理人 B：我發現我們的計畫可能有重疊；我先檢查檔案目前的狀態，再一起協調出清楚的分工。代理人 A：我檢查過檔案了，這裡有兩個清楚的方案。方案 1：我新增 IsHash；你加入 import re 和 IsRegex；所有 __init__.py 匯出由我處理。方案 2：你新增 IsRegex；我新增 IsHash；所有 __init__.py 匯出由你處理。你偏好哪個方案？代理人 B 加入 import re。代理人 B：就用方案 1；我已經加入 import re；你先新增 IsHash，我再新增 IsRegex。代理人 A 編輯 dirty_equals/__init__.py，匯出兩個新類別。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,36 +61,36 @@
   </style>
 
   <rect class="background" width="640" height="748" rx="8"/>
-  <text class="heading" x="24" y="46">Negotiation</text>
-  <text class="sub muted" x="24" y="80">Pick one plan before both agents edit.</text>
-  <text class="tag c-blue" x="24" y="116">AGENT A</text>
-  <text class="tag c-amber" x="616" y="116" text-anchor="end">AGENT B</text>
+  <text class="heading" x="24" y="46">協商</text>
+  <text class="sub muted" x="24" y="80">兩個代理人動手編輯前，先選定計畫。</text>
+  <text class="tag c-blue" x="24" y="116">代理人 A</text>
+  <text class="tag c-amber" x="616" y="116" text-anchor="end">代理人 B</text>
   <rect class="f-blue" x="176" y="132" width="440" height="116" rx="8"/>
-  <text class="tag muted" x="192" y="158">MESSAGE</text>
-  <text class="tag c-amber" x="600" y="158" text-anchor="end">Agent B</text>
-  <text class="small" x="192" y="184">“I'm seeing a potential overlap between our</text>
-  <text class="small" x="192" y="206">plans… I'll check the current file state first,</text>
-  <text class="small" x="192" y="228">then we'll coordinate a clean split.”</text>
+  <text class="tag muted" x="192" y="158">訊息</text>
+  <text class="tag c-amber" x="600" y="158" text-anchor="end">代理人 B</text>
+  <text class="small" x="192" y="184">「我發現我們的計畫可能有重疊…</text>
+  <text class="small" x="192" y="206">我先檢查檔案目前的狀態，</text>
+  <text class="small" x="192" y="228">再一起協調出清楚的分工。」</text>
   <rect class="f-blue" x="24" y="262" width="440" height="160" rx="8"/>
-  <text class="tag muted" x="40" y="288">MESSAGE</text>
-  <text class="tag c-blue" x="448" y="288" text-anchor="end">Agent A</text>
-  <text class="small" x="40" y="314">“I checked the file… two clean options: (1) I add</text>
-  <text class="small" x="40" y="336">IsHash; you add import re + IsRegex; I handle all</text>
-  <text class="small" x="40" y="358">__init__.py exports. (2) You add IsRegex; I add</text>
-  <text class="small" x="40" y="380">IsHash; you handle all __init__.py exports. Which</text>
-  <text class="small" x="40" y="402">do you prefer?”</text>
+  <text class="tag muted" x="40" y="288">訊息</text>
+  <text class="tag c-blue" x="448" y="288" text-anchor="end">代理人 A</text>
+  <text class="small" x="40" y="314">「我檢查過檔案了…兩個清楚的方案：(1) 我加</text>
+  <text class="small" x="40" y="336">IsHash；你加 import re + IsRegex；所有 __init__.py</text>
+  <text class="small" x="40" y="358">匯出由我處理。(2) 你加 IsRegex；我加 IsHash；所有</text>
+  <text class="small" x="40" y="380">__init__.py 匯出由你處理。</text>
+  <text class="small" x="40" y="402">你偏好哪個？」</text>
   <rect class="f-teal" x="176" y="436" width="440" height="72" rx="8"/>
-  <text class="tag muted" x="192" y="462">EDIT</text>
-  <text class="tag c-amber" x="600" y="462" text-anchor="end">Agent B</text>
-  <text class="small" x="192" y="488">Adds import re.</text>
+  <text class="tag muted" x="192" y="462">編輯</text>
+  <text class="tag c-amber" x="600" y="462" text-anchor="end">代理人 B</text>
+  <text class="small" x="192" y="488">加入 import re。</text>
   <rect class="f-blue" x="176" y="522" width="440" height="94" rx="8"/>
-  <text class="tag muted" x="192" y="548">MESSAGE</text>
-  <text class="tag c-amber" x="600" y="548" text-anchor="end">Agent B</text>
-  <text class="small" x="192" y="574">“Let's do option (1)… I've already added import</text>
-  <text class="small" x="192" y="596">re now. You add IsHash, then I'll add IsRegex.”</text>
+  <text class="tag muted" x="192" y="548">訊息</text>
+  <text class="tag c-amber" x="600" y="548" text-anchor="end">代理人 B</text>
+  <text class="small" x="192" y="574">「就用方案 (1)…我已經加入 import re。</text>
+  <text class="small" x="192" y="596">你先新增 IsHash，我再新增 IsRegex。」</text>
   <rect class="f-teal" x="24" y="630" width="440" height="94" rx="8"/>
-  <text class="tag muted" x="40" y="656">EDIT</text>
-  <text class="tag c-blue" x="448" y="656" text-anchor="end">Agent A</text>
-  <text class="small" x="40" y="682">Edits dirty_equals/__init__.py to export both new</text>
-  <text class="small" x="40" y="704">classes.</text>
+  <text class="tag muted" x="40" y="656">編輯</text>
+  <text class="tag c-blue" x="448" y="656" text-anchor="end">代理人 A</text>
+  <text class="small" x="40" y="682">編輯 dirty_equals/__init__.py，匯出兩個</text>
+  <text class="small" x="40" y="704">新類別。</text>
 </svg>

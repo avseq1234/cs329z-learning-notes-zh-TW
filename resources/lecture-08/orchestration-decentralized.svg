@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="356" viewBox="0 0 640 356" role="img" aria-labelledby="title description">
-  <title id="title">Decentralized</title>
-  <desc id="description">The decentralized pattern. The input goes to shared state tracking, which every worker agent reads and updates. The three workers also exchange messages directly with one another. The output is produced from the shared state.</desc>
+  <title id="title">去中心化</title>
+  <desc id="description">去中心化模式。輸入交給共享狀態追蹤，每個工作者代理人都會讀取並更新它。三個工作者也會直接互相交換訊息。輸出由共享狀態產生。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,24 +61,24 @@
   </style>
 
   <rect class="background" width="640" height="356" rx="8"/>
-  <text class="heading" x="24" y="46">Decentralized</text>
-  <text class="sub muted" x="24" y="80">Agents talk as peers and share state.</text>
+  <text class="heading" x="24" y="46">去中心化</text>
+  <text class="sub muted" x="24" y="80">代理人以對等身分溝通並共享狀態。</text>
   <rect class="f-neutral" x="24" y="112" width="76" height="52" rx="8"/>
-  <text class="bodyb" x="62" y="144.3" text-anchor="middle">In</text>
+  <text class="bodyb" x="62" y="144.3" text-anchor="middle">輸入</text>
   <rect class="f-teal" x="210" y="112" width="220" height="52" rx="8"/>
-  <text class="bodyb" x="320" y="144.3" text-anchor="middle">Shared state</text>
+  <text class="bodyb" x="320" y="144.3" text-anchor="middle">共享狀態</text>
   <rect class="f-neutral" x="540" y="112" width="76" height="52" rx="8"/>
-  <text class="bodyb" x="578" y="144.3" text-anchor="middle">Out</text>
+  <text class="bodyb" x="578" y="144.3" text-anchor="middle">輸出</text>
   <path class="connector" d="M102 138 L208 138"/>
   <path class="connector" d="M199.0 143.5 L208 138 L199.0 132.5"/>
   <path class="connector" d="M432 138 L538 138"/>
   <path class="connector" d="M529.0 143.5 L538 138 L529.0 132.5"/>
   <rect class="f-neutral" x="40" y="250" width="160" height="52" rx="8"/>
-  <text class="bodyb" x="120" y="282.3" text-anchor="middle">Worker 1</text>
+  <text class="bodyb" x="120" y="282.3" text-anchor="middle">工作者 1</text>
   <rect class="f-neutral" x="240" y="250" width="160" height="52" rx="8"/>
-  <text class="bodyb" x="320" y="282.3" text-anchor="middle">Worker 2</text>
+  <text class="bodyb" x="320" y="282.3" text-anchor="middle">工作者 2</text>
   <rect class="f-neutral" x="440" y="250" width="160" height="52" rx="8"/>
-  <text class="bodyb" x="520" y="282.3" text-anchor="middle">Worker 3</text>
+  <text class="bodyb" x="520" y="282.3" text-anchor="middle">工作者 3</text>
   <path class="connector" d="M240 166 L120 248"/>
   <path class="connector" d="M124.3 238.4 L120 248 L130.5 247.5"/>
   <path class="connector" d="M235.7 175.6 L240 166 L229.5 166.5"/>

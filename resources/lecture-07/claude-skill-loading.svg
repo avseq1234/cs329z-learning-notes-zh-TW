@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="828" viewBox="0 0 640 828" role="img" aria-labelledby="title description">
-  <title id="title">Loading a skill only when it is needed</title>
-  <desc id="description">What an agent's context window holds, top to bottom, based on Anthropic's Agent Skills overview. 1: after the core system prompt, a short description of each installed skill is appended: bigquery, docx, nda-review, pdf, pptx, and xlsx. 2: the user asks, 'Fill out this PDF based on what you know about me', attaching /mnt/uploads/order_form.pdf. 3: Claude decides to use the PDF skill and reads /mnt/skills/pdf/SKILL.md with a Bash tool call; the tool result is the file's contents. 4: SKILL.md refers to forms.md, so Claude reads /mnt/skills/pdf/forms.md too, and its contents arrive as another tool result. Only the skill that the task needs is loaded in full.</desc>
+  <title id="title">只在需要時載入 skill</title>
+  <desc id="description">代理人上下文視窗的內容，由上到下，根據 Anthropic 的 Agent Skills 概覽繪製。1：核心系統提示詞之後，附加每個已安裝 skill 的簡短描述：bigquery、docx、nda-review、pdf、pptx 和 xlsx。2：使用者要求「根據你對我的了解填寫這份 PDF」，並附上 /mnt/uploads/order_form.pdf。3：Claude 決定使用 PDF skill，用 Bash 工具呼叫讀取 /mnt/skills/pdf/SKILL.md；工具結果就是檔案內容。4：SKILL.md 提到 forms.md，所以 Claude 也讀取 /mnt/skills/pdf/forms.md，內容以另一個工具結果傳回。只有任務需要的 skill 才會完整載入。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,15 +61,15 @@
   </style>
 
   <rect class="background" width="640" height="828" rx="8"/>
-  <text class="heading" x="24" y="46">Loading a skill only when it is needed</text>
-  <text class="sub muted" x="24" y="80">The context window, top to bottom.</text>
+  <text class="heading" x="24" y="46">只在需要時載入 skill</text>
+  <text class="sub muted" x="24" y="80">上下文視窗，由上到下。</text>
   <rect class="f-neutral" x="24" y="100" width="592" height="708" rx="8"/>
-  <text class="tag muted" x="40" y="128">CONTEXT WINDOW</text>
+  <text class="tag muted" x="40" y="128">上下文視窗</text>
   <rect class="f-blue" x="40" y="144" width="560" height="44" rx="8"/>
-  <text class="mono" x="56" y="171" xml:space="preserve">&lt;the agent's core system prompt&gt;</text>
+  <text class="mono" x="56" y="171" xml:space="preserve">&lt;代理人的核心系統提示詞&gt;</text>
   <circle class="c-teal" cx="52" cy="215" r="12"/>
   <text class="tag on-accent" x="52" y="220.5" text-anchor="middle">1</text>
-  <text class="small c-teal" x="74" y="220">A short description of each skill is appended</text>
+  <text class="small c-teal" x="74" y="220">附加每個 skill 的簡短描述</text>
   <rect class="f-blue" x="40" y="236" width="91.44" height="36" rx="6"/>
   <text class="mono" x="85.72" y="259" text-anchor="middle" xml:space="preserve">bigquery</text>
   <rect class="f-blue" x="139.44" y="236" width="57.72" height="36" rx="6"/>
@@ -87,26 +87,26 @@
   <path class="rule" d="M24 300 L616 300"/>
   <circle class="c-teal" cx="52" cy="329" r="12"/>
   <text class="tag on-accent" x="52" y="334.5" text-anchor="middle">2</text>
-  <text class="small c-teal" x="74" y="334">The user's request</text>
+  <text class="small c-teal" x="74" y="334">使用者的請求</text>
   <rect class="f-neutral" x="40" y="350" width="560" height="84" rx="8"/>
-  <text class="mono" x="56" y="378" xml:space="preserve">User: Fill out this PDF based on what you</text>
-  <text class="mono" x="56" y="400" xml:space="preserve">      know about me</text>
-  <text class="mono" x="56" y="422" xml:space="preserve">Attached: /mnt/uploads/order_form.pdf</text>
+  <text class="mono" x="56" y="378" xml:space="preserve">使用者：根據你對我的了解，</text>
+  <text class="mono" x="56" y="400" xml:space="preserve">      填寫這份 PDF</text>
+  <text class="mono" x="56" y="422" xml:space="preserve">附件：/mnt/uploads/order_form.pdf</text>
   <circle class="c-teal" cx="52" cy="465" r="12"/>
   <text class="tag on-accent" x="52" y="470.5" text-anchor="middle">3</text>
-  <text class="small c-teal" x="74" y="470">Claude decides to use the PDF skill by reading it</text>
+  <text class="small c-teal" x="74" y="470">Claude 讀取 PDF skill，決定使用它</text>
   <rect class="f-neutral" x="40" y="486" width="560" height="62" rx="8"/>
-  <text class="mono" x="56" y="514" xml:space="preserve">Claude: I'll use the PDF skill to help.</text>
+  <text class="mono" x="56" y="514" xml:space="preserve">Claude：我會用 PDF skill 來協助。</text>
   <text class="mono" x="56" y="536" xml:space="preserve">Tool use: Bash("cat /mnt/skills/pdf/SKILL.md")</text>
   <rect class="f-blue" x="40" y="558" width="560" height="40" rx="8"/>
   <text class="mono" x="56" y="586" xml:space="preserve">Tool result: &lt;contents of SKILL.md&gt;</text>
   <circle class="c-teal" cx="52" cy="629" r="12"/>
   <text class="tag on-accent" x="52" y="634.5" text-anchor="middle">4</text>
-  <text class="small c-teal" x="74" y="634">SKILL.md refers to forms.md, so Claude reads it too</text>
+  <text class="small c-teal" x="74" y="634">SKILL.md 提到 forms.md，所以 Claude 也讀取它</text>
   <rect class="f-neutral" x="40" y="650" width="560" height="40" rx="8"/>
   <text class="mono" x="56" y="678" xml:space="preserve">Tool use: Bash("cat /mnt/skills/pdf/forms.md")</text>
   <rect class="f-blue" x="40" y="700" width="560" height="40" rx="8"/>
   <text class="mono" x="56" y="728" xml:space="preserve">Tool result: &lt;contents of forms.md&gt;</text>
   <rect class="f-blue" x="40" y="764" width="18" height="18" rx="4"/>
-  <text class="small muted" x="66" y="779">Text loaded into the context from a skill</text>
+  <text class="small muted" x="66" y="779">從 skill 載入上下文的文字</text>
 </svg>

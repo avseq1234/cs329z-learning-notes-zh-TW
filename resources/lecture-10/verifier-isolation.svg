@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="402" viewBox="0 0 640 402" role="img" aria-labelledby="title description">
-  <title id="title">Keeping the tests out of the agent's environment</title>
-  <desc id="description">Redrawn from Lecture 10, PDF page 51. The slide lists three defenses against reward hacking: a locked down agent environment, verifier environment isolation, and agent code execution isolation. Its diagram shows two separate boxes. In the agent environment the agent produces an artifact. Only the artifact is copied into the verifier environment, which holds the tests.</desc>
+  <title id="title">不讓測試進入代理人的環境</title>
+  <desc id="description">依第 10 講 PDF 第 51 頁重繪。投影片列出三種防範獎勵作弊的措施：鎖定代理人環境、隔離驗證器環境，以及隔離代理人程式碼的執行。圖中有兩個分開的方框。代理人在代理人環境中產生產出物。只有產出物會複製到存放測試的驗證器環境。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,28 +61,28 @@
   </style>
 
   <rect class="background" width="640" height="402" rx="8"/>
-  <text class="heading" x="24" y="46">Keeping the tests out of reach</text>
-  <text class="sub muted" x="24" y="80">Defenses against reward hacking listed on the slide:</text>
-  <text class="body" x="40" y="116">•  Locked-down agent environment</text>
-  <text class="body" x="40" y="144">•  Verifier environment isolation</text>
-  <text class="body" x="40" y="172">•  Agent code execution isolation</text>
+  <text class="heading" x="24" y="46">讓代理人碰不到測試</text>
+  <text class="sub muted" x="24" y="80">投影片列出的獎勵作弊防範措施：</text>
+  <text class="body" x="40" y="116">•  鎖定代理人環境</text>
+  <text class="body" x="40" y="144">•  隔離驗證器環境</text>
+  <text class="body" x="40" y="172">•  隔離代理人程式碼的執行</text>
   <rect class="f-teal" x="24" y="200" width="272" height="150" rx="8"/>
-  <text class="label" x="160" y="234" text-anchor="middle">Agent environment</text>
+  <text class="label" x="160" y="234" text-anchor="middle">代理人環境</text>
   <rect class="f-neutral" x="48" y="260" width="104" height="64" rx="8"/>
-  <text class="bodyb" x="100" y="287.9" text-anchor="middle">Agent</text>
-  <text class="small muted" x="100" y="309.3" text-anchor="middle">works here</text>
+  <text class="bodyb" x="100" y="287.9" text-anchor="middle">代理人</text>
+  <text class="small muted" x="100" y="309.3" text-anchor="middle">在此工作</text>
   <rect class="f-amber" x="172" y="260" width="104" height="64" rx="8"/>
-  <text class="bodyb" x="224" y="287.9" text-anchor="middle">Artifact</text>
-  <text class="small muted" x="224" y="309.3" text-anchor="middle">e.g. out.step</text>
+  <text class="bodyb" x="224" y="287.9" text-anchor="middle">產出物</text>
+  <text class="small muted" x="224" y="309.3" text-anchor="middle">如 out.step</text>
   <rect class="f-pink" x="344" y="200" width="272" height="150" rx="8"/>
-  <text class="label" x="480" y="234" text-anchor="middle">Verifier environment</text>
+  <text class="label" x="480" y="234" text-anchor="middle">驗證器環境</text>
   <rect class="f-amber" x="368" y="260" width="104" height="64" rx="8"/>
-  <text class="bodyb" x="420" y="287.9" text-anchor="middle">Artifact</text>
-  <text class="small muted" x="420" y="309.3" text-anchor="middle">copied in</text>
+  <text class="bodyb" x="420" y="287.9" text-anchor="middle">產出物</text>
+  <text class="small muted" x="420" y="309.3" text-anchor="middle">複製進來</text>
   <rect class="f-neutral" x="488" y="260" width="104" height="64" rx="8"/>
-  <text class="bodyb" x="540" y="287.9" text-anchor="middle">Tests</text>
-  <text class="small muted" x="540" y="309.3" text-anchor="middle">stay here</text>
+  <text class="bodyb" x="540" y="287.9" text-anchor="middle">測試</text>
+  <text class="small muted" x="540" y="309.3" text-anchor="middle">留在這裡</text>
   <path class="connector" d="M278 292 L366 292"/>
   <path class="connector" d="M357.0 297.5 L366 292 L357.0 286.5"/>
-  <text class="small muted" x="24" y="386">As drawn, the tests never enter the agent’s environment.</text>
+  <text class="small muted" x="24" y="386">如圖所示，測試永遠不會進入代理人的環境。</text>
 </svg>

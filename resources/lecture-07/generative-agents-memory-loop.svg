@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="596" viewBox="0 0 640 596" role="img" aria-labelledby="title description">
-  <title id="title">Generative Agents: one memory stream</title>
-  <desc id="description">The Generative Agents architecture from Park et al. The agent perceives its environment, and every perception is saved in the memory stream, a full record of its experiences. The agent retrieves relevant memories from the stream and uses the retrieved memories to act. The retrieved memories are also used to make longer-term plans and to write higher-level reflections, and both plans and reflections are written back into the memory stream for future use. The memory stream, retrieval, and the retrieved memories together form the agent's memory.</desc>
+  <title id="title">Generative Agents：一條記憶流</title>
+  <desc id="description">Park et al. 的 Generative Agents 架構。代理人感知環境，每次感知都存入記憶流，也就是它所有經驗的完整紀錄。代理人從記憶流檢索相關記憶，並根據檢索到的記憶採取行動。這些記憶也用來制定較長期的計畫，以及撰寫較高層次的反思；計畫和反思都會寫回記憶流，供未來使用。記憶流、檢索和檢索到的記憶，共同構成代理人的記憶。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,22 +61,22 @@
   </style>
 
   <rect class="background" width="640" height="596" rx="8"/>
-  <text class="heading" x="24" y="46">Generative Agents: one memory stream</text>
-  <text class="sub muted" x="24" y="80">Plans and reflections go back into the stream.</text>
+  <text class="heading" x="24" y="46">Generative Agents：一條記憶流</text>
+  <text class="sub muted" x="24" y="80">計畫和反思會回到記憶流中。</text>
   <rect class="f-neutral" x="80" y="102" width="240" height="48" rx="8"/>
-  <text class="label" x="200" y="133" text-anchor="middle">Perceive</text>
+  <text class="label" x="200" y="133" text-anchor="middle">感知</text>
   <rect class="f-neutral" x="48" y="176" width="304" height="296" rx="8" stroke-dasharray="6 5"/>
-  <text class="tag muted" x="64" y="462">THE AGENT'S MEMORY</text>
+  <text class="tag muted" x="64" y="462">代理人的記憶</text>
   <rect class="f-blue" x="80" y="218" width="240" height="52" rx="8"/>
-  <text class="bodyb" x="200" y="239.9" text-anchor="middle">Memory stream</text>
-  <text class="small muted" x="200" y="261.3" text-anchor="middle">every experience, in order</text>
+  <text class="bodyb" x="200" y="239.9" text-anchor="middle">記憶流</text>
+  <text class="small muted" x="200" y="261.3" text-anchor="middle">依序保存每次經驗</text>
   <rect class="f-neutral" x="80" y="306" width="240" height="48" rx="8"/>
-  <text class="label" x="200" y="337" text-anchor="middle">Retrieve</text>
+  <text class="label" x="200" y="337" text-anchor="middle">檢索</text>
   <rect class="f-blue" x="80" y="390" width="240" height="52" rx="8"/>
-  <text class="bodyb" x="200" y="411.9" text-anchor="middle">Retrieved memories</text>
-  <text class="small muted" x="200" y="433.3" text-anchor="middle">relevant to now</text>
+  <text class="bodyb" x="200" y="411.9" text-anchor="middle">檢索到的記憶</text>
+  <text class="small muted" x="200" y="433.3" text-anchor="middle">與當下相關</text>
   <rect class="f-neutral" x="80" y="512" width="240" height="48" rx="8"/>
-  <text class="label" x="200" y="543" text-anchor="middle">Act</text>
+  <text class="label" x="200" y="543" text-anchor="middle">行動</text>
   <path class="connector" d="M200 152 L200 216"/>
   <path class="connector" d="M194.5 207.0 L200 216 L205.5 207.0"/>
   <path class="connector" d="M200 272 L200 304"/>
@@ -86,9 +86,9 @@
   <path class="connector" d="M200 444 L200 510"/>
   <path class="connector" d="M194.5 501.0 L200 510 L205.5 501.0"/>
   <rect class="f-teal" x="432" y="300" width="164" height="48" rx="8"/>
-  <text class="label" x="514" y="331" text-anchor="middle">Plan</text>
+  <text class="label" x="514" y="331" text-anchor="middle">計畫</text>
   <rect class="f-teal" x="432" y="392" width="164" height="48" rx="8"/>
-  <text class="label" x="514" y="423" text-anchor="middle">Reflect</text>
+  <text class="label" x="514" y="423" text-anchor="middle">反思</text>
   <path class="connector" d="M322 416 L390 416 L390 324 L430 324"/>
   <path class="connector" d="M421.0 329.5 L430 324 L421.0 318.5"/>
   <path class="connector" d="M390 416 L430 416"/>
@@ -96,5 +96,5 @@
   <path class="connector" d="M514 298 L514 244 L322 244"/>
   <path class="connector" d="M331.0 238.5 L322 244 L331.0 249.5"/>
   <path class="connector" d="M598 416 L616 416 L616 244 L514 244"/>
-  <text class="small muted" x="468" y="232" text-anchor="middle">written back</text>
+  <text class="small muted" x="468" y="232" text-anchor="middle">寫回</text>
 </svg>

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="446" viewBox="0 0 640 446" role="img" aria-labelledby="title description">
-  <title id="title">The control-flow spectrum</title>
-  <desc id="description">Redrawn from Lecture 5, PDF pages 14 and 15. A spectrum of control flow, or agency, runs from Model to Workflow or compound AI system to Agent. At the model end, the model is a small part of a larger system; examples are model APIs such as OpenAI, Anthropic, and LiteLLM. In the middle, logic and orchestration live in the program; examples are DSPy and LangGraph. At the agent end, control flow is the role of the AI model; examples are SWE-agent and OpenHands. Page 15 adds reliability, with Temporal as an example, and observability, with Langfuse and MLflow, across the whole spectrum.</desc>
+  <title id="title">控制流光譜</title>
+  <desc id="description">依第 5 講 PDF 第 14 和 15 頁重繪。控制流（或自主性）的光譜從模型，經過工作流程或複合 AI 系統，延伸到代理人。在模型這一端，模型是更大系統中的一小部分，例子是 OpenAI、Anthropic 和 LiteLLM 等模型 API。在中間，邏輯和編排放在程式裡，例子是 DSPy 和 LangGraph。在代理人這一端，控制流由 AI 模型負責，例子是 SWE-agent 和 OpenHands。第 15 頁另外加上橫跨整個光譜的可靠性（以 Temporal 為例）和可觀測性（以 Langfuse 和 MLflow 為例）。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,33 +61,33 @@
   </style>
 
   <rect class="background" width="640" height="446" rx="8"/>
-  <text class="heading" x="24" y="46">Where does control flow live?</text>
-  <text class="sub muted" x="24" y="80">Who chooses the next step, the program or the model?</text>
+  <text class="heading" x="24" y="46">控制流放在哪裡？</text>
+  <text class="sub muted" x="24" y="80">下一步由誰選擇，程式還是模型？</text>
   <rect class="f-amber" x="24" y="100" width="592" height="56" rx="8"/>
-  <text class="body" x="40" y="125" xml:space="preserve"><tspan class="bodyb c-amber">Reliability</tspan><tspan class="small muted">  keep running or recover, e.g. Temporal</tspan></text>
-  <text class="body" x="40" y="147" xml:space="preserve"><tspan class="bodyb c-amber">Observability</tspan><tspan class="small muted">  see what happened, e.g. Langfuse, MLflow</tspan></text>
-  <text class="small muted" x="320" y="180" text-anchor="middle">both apply across the whole spectrum</text>
+  <text class="body" x="40" y="125" xml:space="preserve"><tspan class="bodyb c-amber">可靠性</tspan><tspan class="small muted">  持續執行或復原，例如 Temporal</tspan></text>
+  <text class="body" x="40" y="147" xml:space="preserve"><tspan class="bodyb c-amber">可觀測性</tspan><tspan class="small muted">  看見發生了什麼，如 Langfuse、MLflow</tspan></text>
+  <text class="small muted" x="320" y="180" text-anchor="middle">兩者都適用於整個光譜</text>
   <path class="connector" d="M40 268 L602 268"/>
   <path class="connector" d="M593.0 273.5 L602 268 L593.0 262.5"/>
   <circle class="c-blue" cx="100" cy="268" r="9"/>
-  <text class="small muted" x="100" y="222" text-anchor="middle">a small part of a</text>
-  <text class="small muted" x="100" y="242" text-anchor="middle">larger system</text>
-  <text class="label" x="100" y="302" text-anchor="middle">Model</text>
-  <text class="small muted" x="100" y="332" text-anchor="middle">model APIs:</text>
-  <text class="small muted" x="100" y="352" text-anchor="middle">OpenAI, Anthropic,</text>
+  <text class="small muted" x="100" y="222" text-anchor="middle">大型系統中的</text>
+  <text class="small muted" x="100" y="242" text-anchor="middle">一小部分</text>
+  <text class="label" x="100" y="302" text-anchor="middle">模型</text>
+  <text class="small muted" x="100" y="332" text-anchor="middle">模型 API：</text>
+  <text class="small muted" x="100" y="352" text-anchor="middle">OpenAI、Anthropic、</text>
   <text class="small muted" x="100" y="372" text-anchor="middle">LiteLLM</text>
   <circle class="c-blue" cx="320" cy="268" r="9"/>
-  <text class="small muted" x="320" y="222" text-anchor="middle">logic and orchestration</text>
-  <text class="small muted" x="320" y="242" text-anchor="middle">live in the program</text>
-  <text class="label" x="320" y="302" text-anchor="middle">Workflow or</text>
-  <text class="label" x="320" y="326" text-anchor="middle">compound AI system</text>
+  <text class="small muted" x="320" y="222" text-anchor="middle">邏輯和編排</text>
+  <text class="small muted" x="320" y="242" text-anchor="middle">放在程式裡</text>
+  <text class="label" x="320" y="302" text-anchor="middle">工作流程或</text>
+  <text class="label" x="320" y="326" text-anchor="middle">複合 AI 系統</text>
   <text class="small muted" x="320" y="356" text-anchor="middle">DSPy</text>
   <text class="small muted" x="320" y="376" text-anchor="middle">LangGraph</text>
   <circle class="c-blue" cx="540" cy="268" r="9"/>
-  <text class="small muted" x="540" y="222" text-anchor="middle">control flow is the</text>
-  <text class="small muted" x="540" y="242" text-anchor="middle">role of the model</text>
-  <text class="label" x="540" y="302" text-anchor="middle">Agent</text>
+  <text class="small muted" x="540" y="222" text-anchor="middle">控制流由</text>
+  <text class="small muted" x="540" y="242" text-anchor="middle">模型負責</text>
+  <text class="label" x="540" y="302" text-anchor="middle">代理人</text>
   <text class="small muted" x="540" y="332" text-anchor="middle">SWE-agent</text>
   <text class="small muted" x="540" y="352" text-anchor="middle">OpenHands</text>
-  <text class="small muted" x="24" y="428">A spectrum of control decisions, not a ranking of sophistication.</text>
+  <text class="small muted" x="24" y="428">這是控制決策的光譜，不是先進程度的排名。</text>
 </svg>

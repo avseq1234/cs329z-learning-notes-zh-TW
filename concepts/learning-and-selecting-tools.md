@@ -1,32 +1,34 @@
-# Learning and selecting tools
+# 學習與選擇工具
 
-**Course source:** [Lecture 4: Learning to call tools](../lectures/04-tool-use.md#part-2-learning-to-call-tools-pdf-pages-22-35) and [scaling to many tools](../lectures/04-tool-use.md#part-3-scaling-to-many-tools-pdf-pages-37-45) | [PDF pages 22-45](https://web.stanford.edu/class/cs329z/slides/lecture04.pdf#page=22)
+**課程來源：** [第 4 講：學習呼叫工具](../lectures/04-tool-use.md#part-2-learning-to-call-tools-pdf-pages-22-35)與[擴展到許多工具](../lectures/04-tool-use.md#part-3-scaling-to-many-tools-pdf-pages-37-45) | [PDF 第 22-45 頁](https://web.stanford.edu/class/cs329z/slides/lecture04.pdf#page=22)
 
-## The question
+## 核心問題
 
-How can a model learn when to request a tool, and how can a system help it choose among many possible tools?
+模型如何學會何時該請求工具？系統又如何幫助它在許多可能的工具中做選擇？
 
-## Two problems, several approaches
+<a id="two-problems-several-approaches"></a>
 
-**Learning when to call** concerns the model's behavior. Toolformer samples candidate calls, runs them, and retains calls whose returned results lower the loss on the real text continuation. ToolkenGPT learns a special token for each tool; predicting that token switches the system into a mode for filling arguments and executing the tool. These are training approaches with different representations of a call. Neither removes the host application's responsibility to check a request before execution.
+## 兩個問題，數種做法
 
-**Finding what to call** becomes harder as the catalog grows or APIs change. ToolLLM uses an API retriever to narrow a large catalog to relevant candidates before generating tool-use traces. Gorilla uses API documentation in training and optionally at inference to help produce calls to real interfaces. Retrieval reduces what the model must inspect at once, but a missed or stale document can still lead to a wrong call. The lecture also uses abstract syntax tree (AST) matching to distinguish an invented API from an incorrect call to a real API. That is a structural check, not proof of permission or task success.
+**學習何時呼叫**關乎模型的行為。Toolformer 會取樣候選呼叫並執行，再保留那些回傳結果能降低真實後續文字損失的呼叫。ToolkenGPT 為每個工具學習一個特殊 token；預測出該 token，就會讓系統切換到填入引數並執行工具的模式。這些都是訓練方法，只是呼叫的表示方式不同。兩者都不會免除主機應用程式在執行前檢查請求的責任。
 
-| Decision | Useful question |
+**找到該呼叫什麼**會隨著目錄變大或 API 改變而更困難。ToolLLM 使用 API 檢索器，把龐大的目錄縮小到相關候選，再產生工具使用的執行紀錄。Gorilla 在訓練中使用 API 文件，推論時也可以選用，以協助產生對真實介面的呼叫。檢索減少了模型一次要檢視的內容，但漏掉或過時的文件仍可能導致錯誤的呼叫。課堂也使用抽象語法樹（AST）比對，區分捏造的 API 與對真實 API 的錯誤呼叫。那是結構檢查，不能證明具有權限或任務成功。
+
+| 決策 | 有用的問題 |
 | --- | --- |
-| Whether to call | Does the task need external information, computation, or action? |
-| Which tool to call | Is the needed operation among the tools actually available? |
-| What to send | Do the arguments match both the schema and this task's real values? |
-| Whether to execute | Does the host's policy allow this call now? |
+| 是否要呼叫 | 任務需要外部資訊、計算或動作嗎？ |
+| 要呼叫哪個工具 | 需要的操作是否在實際可用的工具之中？ |
+| 要送出什麼 | 引數是否同時符合 schema 與這個任務的真實值？ |
+| 是否要執行 | 主機的政策現在允許這次呼叫嗎？ |
 
-If application code already knows the correct tool and arguments, it can make that choice deterministically and leave interpretation to the model. See [workflows versus agents](workflows-vs-agents.md). The paper-specific examples, training details, and reported scale remain in the [Lecture 4 note](../lectures/04-tool-use.md#part-2-learning-to-call-tools-pdf-pages-22-35).
+如果應用程式的程式碼已經知道正確的工具與引數，就可以用確定性的方式做這個選擇，把解讀留給模型。請見[工作流程與代理人](workflows-vs-agents.md)。各論文的具體範例、訓練細節與回報的規模，留在[第 4 講筆記](../lectures/04-tool-use.md#part-2-learning-to-call-tools-pdf-pages-22-35)中。
 
-[Lecture 1's tool-use section](../lectures/01-introduction-to-agentic-systems.md#tool-use) previews both problems. Toolformer trains a model to decide which API to call, when, with what arguments, and how to use the result ([PDF page 51](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=51)). In Gorilla's setup, an information retriever can add a reference API from an API database to the model's input ([PDF page 52](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=52)).
+[第 1 講的工具使用一節](../lectures/01-introduction-to-agentic-systems.md#tool-use)預告了這兩個問題。Toolformer 訓練模型決定要呼叫哪個 API、何時呼叫、用什麼引數，以及如何使用結果（[PDF 第 51 頁](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=51)）。在 Gorilla 的設定中，資訊檢索器可以從 API 資料庫取出參考 API，加入模型的輸入（[PDF 第 52 頁](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=52)）。
 
-## Connection to practice
+## 與實務的連結
 
-The [two-stage routing field note](../field-notes/two-stage-intent-routing-and-dynamic-tool-gating.md#dynamic-toolset-injection) narrows which tools the flagship model can choose from: code maps each message's classified intent to a set of tool schemas, with none for conversational turns. Its first release sent all six tools with every message, and "the model sometimes invoked `add_itinerary_item` instead of `remove_itinerary_item`" when a user said "I don't think I want to visit Senso-ji anymore". In the deployed version, search messages still get all six tools "as a pragmatic accommodation for composite search-and-add user journeys." This is a contributor's system, not a course example.
+[兩階段路由的實務筆記](../field-notes/two-stage-intent-routing-and-dynamic-tool-gating.md#dynamic-toolset-injection)縮小了旗艦模型可以選擇的工具範圍：程式碼把每則訊息分類出的意圖，對應到一組工具 schema，對話性質的回合則完全不提供工具。它的第一個版本在每則訊息都送出全部六個工具，結果使用者說「我想我不想去淺草寺了」時，「模型有時會呼叫 `add_itinerary_item`，而不是 `remove_itinerary_item`」。在已部署的版本中，搜尋類訊息仍會得到全部六個工具，「作為對『搜尋並加入』複合使用者旅程的務實通融」。這是貢獻者的系統，不是課程範例。
 
-## Check your understanding
+## 檢查你的理解
 
-A retriever shows the model three API descriptions, but omits the only API that can perform the requested action. What kind of failure is this? Would better argument generation for the three retrieved APIs solve it?
+檢索器向模型展示了三個 API 描述，卻漏掉唯一能執行所請求動作的 API。這是哪一種失敗？為檢索到的三個 API 產生更好的引數，能解決問題嗎？

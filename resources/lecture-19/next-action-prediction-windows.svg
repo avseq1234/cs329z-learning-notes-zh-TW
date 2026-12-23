@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="372" viewBox="0 0 640 372" role="img" aria-labelledby="title description">
-  <title id="title">Next-action prediction: past window and future window</title>
-  <desc id="description">Drawn for this guide from Lecture 19, PDF pages 32 and 33, using the guide's alarm example. The recent event history from t minus k to t, the past context window, is three snoozes of an alarm. A vision-language model policy takes that history and predicts the next h events, the future context window: one more snooze, dismissing the alarm, and opening the phone.</desc>
+  <title id="title">下一步動作預測：過去視窗與未來視窗</title>
+  <desc id="description">本指南依第 19 講 PDF 第 32 和 33 頁繪製，使用本指南的鬧鐘例子。從 t 減 k 到 t 的近期事件歷史，也就是過去的上下文視窗，是按了三次鬧鐘貪睡。視覺語言模型策略接收這段歷史，預測接下來 h 個事件，也就是未來的上下文視窗：再按一次貪睡、關掉鬧鐘，以及打開手機。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,30 +61,30 @@
   </style>
 
   <rect class="background" width="640" height="372" rx="8"/>
-  <text class="heading" x="24" y="46">Next-action prediction</text>
-  <text class="sub muted" x="24" y="80">Recent events in, predicted next events out</text>
-  <text class="bodyb c-teal" x="24" y="134">recent history</text>
+  <text class="heading" x="24" y="46">下一步動作預測</text>
+  <text class="sub muted" x="24" y="80">輸入近期事件，輸出預測的後續事件</text>
+  <text class="bodyb c-teal" x="24" y="134">近期歷史</text>
   <rect class="f-teal" x="24" y="150" width="76" height="52" rx="8"/>
-  <text class="small" x="62" y="181.6" text-anchor="middle">snooze</text>
+  <text class="small" x="62" y="181.6" text-anchor="middle">貪睡</text>
   <rect class="f-teal" x="108" y="150" width="76" height="52" rx="8"/>
-  <text class="small" x="146" y="181.6" text-anchor="middle">snooze</text>
+  <text class="small" x="146" y="181.6" text-anchor="middle">貪睡</text>
   <rect class="f-teal" x="192" y="150" width="76" height="52" rx="8"/>
-  <text class="small" x="230" y="181.6" text-anchor="middle">snooze</text>
+  <text class="small" x="230" y="181.6" text-anchor="middle">貪睡</text>
   <rect class="f-blue" x="282" y="146" width="64" height="60" rx="8"/>
   <text class="bodyb" x="314" y="171.9" text-anchor="middle">VLM</text>
-  <text class="small muted" x="314" y="193.3" text-anchor="middle">policy</text>
+  <text class="small muted" x="314" y="193.3" text-anchor="middle">策略</text>
   <path class="connector" d="M270 176 L280 176"/>
   <path class="connector" d="M271.0 181.5 L280 176 L271.0 170.5"/>
   <path class="connector" d="M348 176 L354 176"/>
   <path class="connector" d="M345.0 181.5 L354 176 L345.0 170.5"/>
-  <text class="bodyb c-amber" x="356" y="134">predicted next events</text>
+  <text class="bodyb c-amber" x="356" y="134">預測的後續事件</text>
   <rect class="f-amber" x="356" y="150" width="84" height="52" rx="8" stroke-dasharray="6 5"/>
-  <text class="small" x="398" y="181.6" text-anchor="middle">snooze</text>
+  <text class="small" x="398" y="181.6" text-anchor="middle">貪睡</text>
   <rect class="f-amber" x="446" y="150" width="84" height="52" rx="8" stroke-dasharray="6 5"/>
-  <text class="small" x="488" y="181.6" text-anchor="middle">dismiss</text>
+  <text class="small" x="488" y="181.6" text-anchor="middle">關閉</text>
   <rect class="f-amber" x="536" y="150" width="84" height="52" rx="8" stroke-dasharray="6 5"/>
-  <text class="small" x="578" y="171.2" text-anchor="middle">open</text>
-  <text class="small" x="578" y="192" text-anchor="middle">phone</text>
+  <text class="small" x="578" y="171.2" text-anchor="middle">打開</text>
+  <text class="small" x="578" y="192" text-anchor="middle">手機</text>
   <text class="body c-teal" x="24" y="230">e<tspan dy="6" style="font-size: 13px">t−k</tspan></text>
   <text class="body muted" x="64" y="230">…</text>
   <text class="body c-teal" x="192" y="230">e<tspan dy="6" style="font-size: 13px">t</tspan></text>
@@ -94,7 +94,7 @@
   <path class="connector" d="M24 266 L616 266"/>
   <path class="connector" d="M607.0 271.5 L616 266 L607.0 260.5"/>
   <path class="connector" d="M314 256 L314 276"/>
-  <text class="small muted" x="314" y="294" text-anchor="middle">now (t)</text>
-  <text class="small muted" x="24" y="330">k sets how far back the model sees; h sets how far ahead it predicts.</text>
-  <text class="small muted" x="24" y="354">Training compares the prediction with what the user actually did next.</text>
+  <text class="small muted" x="314" y="294" text-anchor="middle">現在 (t)</text>
+  <text class="small muted" x="24" y="330">k 決定模型往回看多遠；h 決定它往前預測多遠。</text>
+  <text class="small muted" x="24" y="354">訓練時，把預測與使用者接下來實際做的事相比較。</text>
 </svg>

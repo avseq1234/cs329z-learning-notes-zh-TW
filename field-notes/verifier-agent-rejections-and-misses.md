@@ -1,124 +1,124 @@
-# What a separate verifier agent rejected, and what it missed, in 368 checks of my own agents' work
+# 獨立驗證代理人拒絕了什麼、漏掉了什麼：對我自己的代理人工作所做的 368 次檢查
 
-**Contributor:** [@waynehacking8](https://github.com/waynehacking8)
+**貢獻者：** [@waynehacking8](https://github.com/waynehacking8)
 
-**Source type:** Personal experience, with counts taken from my own Claude Code session logs.
+**來源類型：** 個人經驗，次數取自我自己的 Claude Code session 日誌。
 
-**Evidence basis:** 368 verifier and 106 plan-verifier subagent calls in 34 of my sessions between 2026-10-13 and 2026-11-17. Verdicts were read mechanically from each subagent's final message. What happened after each of the 150 rejections was classified by Claude Opus subagents reading the session logs; I checked 19 of those classifications against the logs by hand and one missed-defect case against git history. The logs are private and mostly concern internal training material, so readers cannot re-run the counts. The verifier role definitions are not mine; they come from [Pilotfish v1.5.0](https://github.com/Nanako0129/pilotfish/tree/v1.5.0) by Nanako0129.
+**證據依據：** 我在 2026-10-13 到 2026-11-17 之間的 34 個 session 中，共有 368 次 verifier 和 106 次 plan-verifier 子代理人呼叫。判定是以機械方式，從每個子代理人的最終訊息讀取。150 次拒絕之後各自發生了什麼，由 Claude Opus 子代理人閱讀 session 日誌後分類；我親自對照日誌檢查了其中 19 項分類，並對照 git 歷史檢查了一個漏掉缺陷的案例。日誌是私有的，而且大多涉及內部訓練教材，所以讀者無法重新統計。驗證器的角色定義不是我寫的，而是來自 Nanako0129 的 [Pilotfish v1.5.0](https://github.com/Nanako0129/pilotfish/tree/v1.5.0)。
 
-**Course connections:** [Lecture 15: a grader can make two different mistakes](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#a-grader-can-make-two-different-mistakes); [Agent-as-a-Judge](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#agent-as-a-judge-let-the-evaluator-gather-evidence); [Grader design and evidence](../concepts/grader-design-and-evidence.md).
+**課程連結：** [第 15 講：評分器可能犯兩種不同的錯](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#a-grader-can-make-two-different-mistakes)；[代理人評審（Agent-as-a-Judge）](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#agent-as-a-judge-let-the-evaluator-gather-evidence)；[評分器設計與證據](../concepts/grader-design-and-evidence.md)。
 
-## Case and context
+## 案例與背景
 
-I use Claude Code with one main session that plans and integrates, and subagents that do the edits. A subagent would report the work as done, and when I looked, it was not done right. So I stopped accepting "done" from the agent that did the work. A separate `verifier` subagent re-checks the result before I count it.
+我使用 Claude Code 的方式，是由一個主 session 負責規劃和整合，再由子代理人負責編輯。子代理人會回報工作已完成，但我一看，卻發現沒有做對。所以我不再接受由做事的代理人自己說「完成」。在我把結果算數之前，會由另一個 `verifier` 子代理人重新檢查。
 
-This note answers the question I posted in [Issue #162](https://github.com/bohr109/cs329z-learning-notes/issues/162). **When a separate verifier rejects my agents' work, how often is the rejection real, how many rounds does the fix take, and what does it confirm that is still wrong?**
+本筆記回答我在 [Issue #162](https://github.com/bohr109/cs329z-learning-notes/issues/162) 提出的問題：**獨立驗證器拒絕我的代理人的工作時，這項拒絕有多常是真的？修正需要幾輪？又有哪些仍然錯誤的內容被它確認通過？**
 
-Most of the work in this sample is documentation, not application code: lessons and runbooks for an internal training course, a slide deck with measured numbers, and a few deployment and site checks. The "acceptance" a verifier checks is usually a claim like "every step in this lesson matches what the install script does" or "the rewrite dropped no fact".
+這個樣本中的工作大多是文件，不是應用程式的程式碼：內部訓練課程的教材和操作手冊（runbook）、一份含有量測數字的簡報，以及少數部署和網站檢查。驗證器檢查的「驗收條件」，通常是像「這份教材的每個步驟都符合安裝腳本的行為」或「改寫時沒有漏掉任何事實」這類說法。
 
-### Who built which part
+### 哪一部分由誰建立
 
-- **Role definitions (not mine).** The `verifier` and `plan-verifier` agents come from [Pilotfish v1.5.0](https://github.com/Nanako0129/pilotfish/blob/v1.5.0/templates/agents/verifier.md). My installed `plan-verifier.md` is identical to the v1.5.0 template; my `verifier.md` differs in one line: I switched its model from Opus to Sonnet on 2026-11-02.
-- **My own rules.** I added three rules to my global instructions. Substantive work gets at least two independent verification rounds. Subagent output is a hypothesis, not ground truth. High-stakes findings are re-checked first hand against the primary source.
+- **角色定義（不是我寫的）。** `verifier` 和 `plan-verifier` 代理人來自 [Pilotfish v1.5.0](https://github.com/Nanako0129/pilotfish/blob/v1.5.0/templates/agents/verifier.md)。我安裝的 `plan-verifier.md` 和 v1.5.0 範本完全相同；我的 `verifier.md` 只差一行：我在 2026-11-02 把模型從 Opus 換成 Sonnet。
+- **我自己的規則。** 我在全域指示中加了三條規則。實質性的工作至少要經過兩輪獨立驗證。子代理人的輸出是假設，不是標準答案。影響重大的發現，要親自對照原始資料再查核一次。
 
-## Approach and evidence
+## 做法與證據
 
-### How the gate works
+### 這道關卡如何運作
 
-The verifier gets the exact claim, the acceptance conditions and the relevant paths or diff. It starts in a fresh context. Its definition blocks the Write, Edit, NotebookEdit, Agent and Workflow tools. It keeps Bash so it can run checks. That means "do not edit" is an instruction, not something the harness enforces. The plan-verifier is stricter: it only has Read, Glob and Grep. The verifier returns one verdict:
+驗證器會收到確切的說法、驗收條件，以及相關路徑或 diff，並在全新的上下文中開始。它的定義禁止使用 Write、Edit、NotebookEdit、Agent 和 Workflow 工具，但保留 Bash，以便執行檢查。這表示「不要編輯」只是指示，不是由 harness（代理人執行框架）強制執行的限制。plan-verifier 更嚴格：只有 Read、Glob 和 Grep。驗證器會回傳一種判定：
 
-- **CONFIRMED:** every acceptance condition has evidence produced in that session.
-- **REFUTED:** at least one reproducible finding of priority P0 to P2 breaks the claim. P3 and P4 items are advisories and cannot cause REFUTED on their own.
-- **INCONCLUSIVE:** evidence or environment is missing.
+- **CONFIRMED：** 每項驗收條件都有在該 session 中產生的證據。
+- **REFUTED：** 至少有一項可重現、優先級為 P0 到 P2 的發現推翻了該說法。P3 和 P4 只屬於建議，不能單獨造成 REFUTED。
+- **INCONCLUSIVE：** 缺少證據或環境。
 
-The main session then decides what to do with each finding: fix it, defer it, or reject it with evidence. The verifier is told never to fix anything.
+接著由主 session 決定如何處理每項發現：修正、延後，或以證據駁回。驗證器被告知絕對不要自行修正任何東西。
 
-### What I counted
+### 我計算了什麼
 
-I searched all 1,061 session logs on my machine for subagent calls of type `verifier` or `plan-verifier` and read the verdict word from each subagent's final message. The parser looks for an explicit `Verdict:` label first, then the opening, then the first 400 characters.
+我在自己機器上的全部 1,061 份 session 日誌中，搜尋類型為 `verifier` 或 `plan-verifier` 的子代理人呼叫，並從每個子代理人的最終訊息讀取判定字詞。剖析程式會先找明確的 `Verdict:` 標籤，再看開頭，最後看前 400 個字元。
 
-| Role | Verdict | Calls |
+| 角色 | 判定 | 呼叫次數 |
 | --- | --- | --- |
 | verifier | CONFIRMED | 186 |
 | verifier | REFUTED | 150 |
 | verifier | INCONCLUSIVE | 2 |
-| verifier | no verdict word found | 30 |
+| verifier | 找不到判定字詞 | 30 |
 | plan-verifier | REVISE | 76 |
 | plan-verifier | READY | 18 |
-| plan-verifier | no verdict word found | 12 |
+| plan-verifier | 找不到判定字詞 | 12 |
 
-Of the 338 verifier calls with a readable verdict, 150 (44%) were REFUTED. The model that actually ran: 315 verifier calls on Claude Opus 5.5 and 53 on Claude Sonnet 5.5; all 106 plan-verifier calls on Opus 5.5.
+在 338 次可讀出判定的 verifier 呼叫中，有 150 次（44%）是 REFUTED。實際執行的模型如下：315 次 verifier 呼叫使用 Claude Opus 5.5，53 次使用 Claude Sonnet 5.5；全部 106 次 plan-verifier 呼叫都使用 Opus 5.5。
 
-For the 150 rejections, I asked five Opus subagents (30 cases each) to read what the main session did next. A sixth looked for the opposite error: a CONFIRMED that was later shown wrong on the same artifact.
+針對 150 次拒絕，我請五個 Opus 子代理人（各 30 個案例）閱讀主 session 接下來做了什麼。第六個子代理人則尋找相反的錯誤：某次 CONFIRMED，後來在同一份產出物上被證明是錯的。
 
-| After a REFUTED, the main session... | Count |
+| 收到 REFUTED 之後，主 session… | 次數 |
 | --- | --- |
-| fixed the findings | 139 |
-| fixed some, rejected or deferred others with a reason | 6 |
-| rejected or knowingly kept the issue | 3 |
-| handed the fix to another session | 1 |
-| unclear | 1 |
+| 修正了發現的問題 | 139 |
+| 修正一部分，其他則附理由駁回或延後 | 6 |
+| 駁回，或明知問題存在仍保留 | 3 |
+| 把修正交給另一個 session | 1 |
+| 不清楚 | 1 |
 
-| How did the rejection end? | Count |
+| 拒絕最後如何收場？ | 次數 |
 | --- | --- |
-| Fixed, then a later verifier on the same artifact returned CONFIRMED | 99 |
-| Main session accepted the finding, but no later CONFIRMED (for at least 9 of these the only evidence is the main session saying it fixed the issue; some were re-checked and failed again) | 47 |
-| Left unfixed by my decision (pre-existing, outside this round, or a stated exception) | 3 |
-| Handed to another session | 1 |
+| 修正後，後來的驗證器對同一份產出物回傳 CONFIRMED | 99 |
+| 主 session 接受了發現，但後來沒有 CONFIRMED（其中至少 9 次，唯一的證據是主 session 說自己修好了；有些重新檢查後再次失敗） | 47 |
+| 由我決定不修正（原本就存在、不屬於這一輪，或是已說明的例外） | 3 |
+| 交給另一個 session | 1 |
 
-The subagents also labelled each finding as real, not real or unknown. I did not use that label for the table. In my hand check of 6 cases labelled unknown, the main session had fixed 5 of them, saying in 3 that the finding was real. The subagents labelled the same situation real elsewhere. So the table uses only what the main session did and whether a later CONFIRMED came on the same artifact. Only the first row (99) rests on a later CONFIRMED; the second row (47) rests on the main session's own judgment.
+子代理人也把每項發現標記為真實、不真實或未知，但我沒有在表中採用這個標籤。我親自檢查了 6 個標為未知的案例，主 session 修正了其中 5 個，並在 3 個案例中說該發現屬實。同樣的情況，子代理人在別處卻標為真實。因此，表格只採用主 session 做了什麼，以及同一份產出物後來是否得到 CONFIRMED。只有第一列（99）以後來的 CONFIRMED 為依據；第二列（47）則依據主 session 自己的判斷。
 
-99 of the 150 rejections were followed by a CONFIRMED on the same artifact in the same session. 51 never reached a later CONFIRMED, 46 of them after a fix; some of those were re-checked and failed again. Counted from each rejection up to the first CONFIRMED, most chains closed in 2 verifier calls (65 cases), and the longest took 6. A chain with several rejections contributes one count per rejection, so these numbers are not independent chains.
+150 次拒絕中，有 99 次在同一個 session 的同一份產出物上，後來得到 CONFIRMED。51 次始終沒有得到 CONFIRMED，其中 46 次曾經修正，有些重新檢查後又失敗。從每次拒絕算到第一次 CONFIRMED，大部分的鏈在 2 次驗證器呼叫內結束（65 個案例），最長的用了 6 次。一條鏈如果有多次拒絕，每次拒絕都會各算一次，所以這些數字不是互相獨立的鏈。
 
-### What slipped through
+### 漏掉了什麼
 
-Of 130 candidate pairs (a CONFIRMED followed later in the same session by a REFUTED), 117 were about different artifacts. Among the 13 same-artifact pairs, the classifier marked 3 as missed defects: one high, one medium and one low confidence.
+在 130 組候選配對（同一個 session 中，先有 CONFIRMED，後來有 REFUTED）裡，117 組涉及不同的產出物。其餘 13 組涉及同一份產出物，分類器把其中 3 組標為漏掉的缺陷：高、中、低信心各一個。
 
-The high-confidence one I checked in git myself. An upgrade lesson told the engineer: when the plan shows a "no API key" warning, set the key and then answer `y`. The script had already read its config before that prompt, so following the lesson would deploy the new version and then stop at the API-key check. A batch verifier had CONFIRMED that lesson. A later, wider verification flagged the same sentence as a pre-existing P2, and the fix (answer `n`, set the key, re-run) was committed on 2026-10-21.
+高信心的那一個，我親自在 git 中查核過。一份升級教材告訴工程師：當計畫顯示「no API key」警告時，先設定金鑰，再回答 `y`。但腳本在出現那個提示之前就已經讀完設定，所以照著教材做，會部署新版本，接著在 API 金鑰檢查時停下來。一個批次驗證器先前對該教材給出 CONFIRMED。後來一次範圍更廣的驗證，指出同一句話是原本就存在的 P2 問題，修正方式（回答 `n`、設定金鑰、重新執行）在 2026-10-21 提交。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-### A rejection usually led to a fix, which is not the same as being right
+### 拒絕通常會促成修正，但這不等於拒絕是對的
 
-For 99 of the 150 rejections, the fix was re-checked and passed. The main session accepted 47 more findings without a passing re-check. In this sample, I acted on a REFUTED far more often than I argued with it.
+150 次拒絕中，有 99 次的修正經過重新檢查並通過。主 session 另外接受了 47 項發現，但沒有通過重新檢查的紀錄。在這個樣本中，我照著 REFUTED 採取行動的次數，遠多於提出反駁。
 
-That is a count of what I did, not a measure of how often the verdict was correct. I did not separate two questions for the 147 rejections I acted on: does the reported defect exist, and does it break the exact acceptance claim I submitted? The pinned [verifier rubric](https://github.com/Nanako0129/pilotfish/blob/v1.5.0/templates/agents/verifier.md) asks for a reproducible issue that blocks the claim, so a real but unrelated defect could still have produced a wrong REFUTED. A fix, or a later CONFIRMED from another model call, shows that I changed something and a verifier was then satisfied. It does not show that the first rejection was justified, so I do not treat those counts as an accuracy rate.
+這計算的是我做了什麼，不是判定有多常正確。對於我採取行動的 147 次拒絕，我沒有把兩個問題分開：回報的缺陷是否存在？它是否推翻了我提交的那項確切驗收說法？固定版本的[驗證器評分標準](https://github.com/Nanako0129/pilotfish/blob/v1.5.0/templates/agents/verifier.md)要求提出能推翻該說法的可重現問題，所以真實但無關的缺陷，仍可能造成錯誤的 REFUTED。修正，或後來另一次模型呼叫給出的 CONFIRMED，只顯示我改了某些東西，而且之後的驗證器感到滿意，並不能證明最初的拒絕合理，所以我不把這些次數當成準確率。
 
-I did read the 3 findings I left unfixed against the verifier's own reports. In all 3, the report says a stated acceptance condition failed. Two were P2 failures on a site check: release numbers visible and a console error on software-course pages, and an admin page returning HTTP 500 that was already broken before the release. The third was a real network ID in lesson captions, which I allowed as a stated exception. So these were not out-of-scope advisories under the written claim. I overrode them because I judged the condition out of scope for that release or accepted an exception, and the verifier could not know that. I did not check whether the other 147 findings were this clear.
+對於 3 項我沒有修正的發現，我確實閱讀了驗證器自己的報告。3 份報告全都說，某項明確寫出的驗收條件沒有通過。其中兩項是網站檢查的 P2 失敗：一項是看得到版本號，而且軟體課程頁面出現 console 錯誤；另一項是管理頁面回傳 HTTP 500，但這在發布前就已經壞了。第三項是教材圖說中出現真實的網路 ID，我把它列為明確說明的例外而允許。因此，依照書面說法，這些並不是範圍外的建議。我推翻它們，是因為我判斷該條件不屬於那次發布的範圍，或接受了例外，而驗證器不可能知道這些。我沒有檢查其餘 147 項發現是否也這麼清楚。
 
-### The errors it caught were ordinary
+### 它抓到的都是很普通的錯誤
 
-The classifiers' labels repeat: a claim with no source behind it, a rewrite that silently dropped or added a fact, a step that contradicts what the script does, a missing data-loss warning, a misread number, a quiz item that leaks its answer. None of these show up when the agent that did the work says it is done.
+分類器的標籤一再重複：沒有來源支持的說法、改寫時悄悄漏掉或加入事實、步驟和腳本行為矛盾、缺少資料遺失警告、數字讀錯、測驗題洩漏答案。做事的代理人說自己完成時，這些都不會顯現出來。
 
-### A CONFIRMED was not a guarantee, even with the evidence in front of it
+### 即使證據就在眼前，CONFIRMED 也不是保證
 
-The upgrade step was inside that verifier's brief, and its log shows it read the lesson and the relevant lines of the install script. It still confirmed. A later, wider check caught it. Reading the right evidence did not mean it drew the right conclusion.
+那個升級步驟就在驗證器的任務說明中，日誌也顯示它讀過教材和安裝腳本的相關行。它仍然確認通過。後來一次範圍更廣的檢查才發現問題。讀到正確的證據，不代表會得出正確的結論。
 
-### The re-check is part of the cost
+### 重新檢查也是成本的一部分
 
-Of the 99 rejections that ended in a CONFIRMED, 65 passed on the next verifier call; some took four to six. A third of rejections (51) never reached a CONFIRMED. If I want the outcome table to mean something, the fix has to be re-checked until it passes.
+在最後得到 CONFIRMED 的 99 次拒絕中，65 次在下一次驗證器呼叫就通過；有些用了四到六次。三分之一的拒絕（51 次）始終沒有得到 CONFIRMED。如果我希望結果表有意義，修正就必須反覆重新檢查，直到通過為止。
 
-### The main session still decides
+### 最後仍由主 session 決定
 
-Ten rejections were partly or wholly left unfixed for stated reasons such as scope or a deliberate exception, and one fix was rolled back. Treating every REFUTED as an order would have been wrong in some of those cases.
+有十次拒絕因為範圍或刻意例外等已說明的理由，部分或全部沒有修正，另外有一次修正被復原。如果把每個 REFUTED 都當成命令，在其中一些案例中就會做錯。
 
-## Course connections
+## 課程連結
 
-Lecture 15 frames a grader by its [two error directions](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#a-grader-can-make-two-different-mistakes) (PDF page 8): accepting an invalid solution and rejecting a valid one. My verifier is a grader in that sense. I did not measure false rejections. The 3 findings I did not act on each broke a written acceptance condition and were overridden by my own scope or exception call, and I did not test whether the other 147 rejections were justified against the exact claim. The missed upgrade step is a false acceptance. Unlike the lecture's SWE-bench example, where the grader's tests did not cover a requirement, this requirement was in scope and the verifier read the relevant script; it still judged wrongly. The concept page's advice to [evaluate the criterion and evidence, not just the strictness of the grader](../concepts/grader-design-and-evidence.md#distinguish-the-graders-two-error-directions) matches what I see. The useful property was that its rejections were reproducible, not that it rejected often.
+第 15 講從[兩種錯誤方向](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#a-grader-can-make-two-different-mistakes)說明評分器（PDF 第 8 頁）：接受無效的解答，以及拒絕有效的解答。從這個意義來說，我的驗證器就是評分器。我沒有量測錯誤拒絕。3 項我沒有處理的發現，都違反了書面的驗收條件，是由我自己的範圍判斷或例外決定推翻；其餘 147 次拒絕，相對於確切說法是否合理，我也沒有測試。漏掉的升級步驟則是錯誤接受。它和課堂的 SWE-bench 例子不同：那個例子的評分器測試沒有涵蓋某項需求；這裡的需求在範圍內，驗證器也讀了相關腳本，仍然判斷錯誤。概念頁建議[評估標準和證據，而不只是評分器有多嚴格](../concepts/grader-design-and-evidence.md#distinguish-the-graders-two-error-directions)，和我看到的情況一致。有用的特性在於它的拒絕可以重現，而不是它經常拒絕。
 
-The verifier is also closer to [Agent-as-a-Judge](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#agent-as-a-judge-let-the-evaluator-gather-evidence) (PDF pages 64 to 66) than to a judge reading a summary: it opens files, runs scripts and diffs commits before deciding. My interpretation, not the lecture's claim, is that this is why its findings came with evidence I could check. The wiki's Lecture 15 note adds that giving a judge tools does not guarantee it verifies every requirement correctly, which is what the missed upgrade step shows.
+這個驗證器也比較接近[代理人評審](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#agent-as-a-judge-let-the-evaluator-gather-evidence)（PDF 第 64 到 66 頁），而不是只閱讀摘要的評審：它會開啟檔案、執行腳本，並在決定前比較 commit 的差異。我的解讀（不是課堂的主張）是，這就是它的發現附有我能查核的證據的原因。本 wiki 的第 15 講筆記補充，給評審工具，不保證它能正確驗證每項需求；漏掉的升級步驟就說明了這一點。
 
-The Lecture 15 note's [practical extension on validating a judge](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#practical-extension-validate-a-judge-before-using-it-as-a-gate), a proposed workflow rather than a slide claim, asks for human reference judgments. I did not have those. My outcome table rests on later re-checks, which are themselves model judgments, plus my hand checks.
+第 15 講筆記中[關於驗證評審的實務延伸](../lectures/15-llm-as-judge-and-evaluation-infrastructure.md#practical-extension-validate-a-judge-before-using-it-as-a-gate)，是提議的工作流程，不是投影片的主張。它要求有人類的參考判斷，而我沒有。我的結果表依據的是後來的重新檢查（這些本身也是模型判斷），加上我的人工查核。
 
-For a different angle on the same idea, [Gates that keep coding agents from grading their own work](agent-pipeline-verification-gates.md) describes gate design inside a multi-agent development pipeline. It reports another author's figure that adversarial rounds overturned about 37% of examined conclusions. This note instead counts one person's verifier verdicts over five weeks and follows each rejection to its outcome.
+對同一個概念的不同角度，可以看[讓程式開發代理人不能替自己打分數的關卡](agent-pipeline-verification-gates.md)，該筆記描述多代理人開發管線中的關卡設計。它引用另一位作者的數字：對抗式輪次推翻了約 37% 受檢查的結論。本筆記則計算一個人在五週內的驗證器判定，並追蹤每次拒絕到最後的結果。
 
-## Limits and open questions
+## 限制與未解問題
 
-- **One person, one setup, mostly documentation.** These rates describe my sessions between 2026-10-13 and 2026-11-17, not verifiers in general, and not code-heavy work.
-- **Selection.** The orchestration rules I run call a verifier mainly for risky or substantive work, so the rejection rate is for that work, not for everything the agents did.
-- **Model-judged labels.** Verdict words were parsed by script; the follow-up classification was done by Opus subagents. I checked 19 distinct cases by hand: 2 picked first, then 18 drawn at random, 6 each from the cases the subagents labelled real with a later CONFIRMED, real without one, and unknown (one random draw repeated an earlier case). One of the first 2 was mislabeled (a hand-off recorded as a rejection) and is corrected above; after that, what the main session did matched the logs in every case. The real-or-unknown label was inconsistent, so the table does not use it.
-- **Rejection accuracy is not established.** Fixes and later CONFIRMED verdicts show what I did next, not that each REFUTED was justified against its exact claim. I checked that only for the 3 findings I left unfixed. A reviewer-style check of that kind on all 150 would be needed to say how often a rejection was wrong.
-- **The missed-defect count is a floor.** A miss is only visible when something checked the same artifact again. I cannot estimate how many CONFIRMED results were wrong and never re-examined.
-- **No baseline.** I did not run the same work without a verifier, so I cannot say how many of these errors would have reached readers anyway.
-- **Mixed models.** Most calls ran on Opus and some on Sonnet; the sample is too uneven to compare them.
-- **Open question:** would a small set of human-labelled verdicts, as the wiki's Lecture 15 note suggests, find false rejections that my re-checks did not?
+- **一個人、一種設定、大多是文件。** 這些比率描述的是我在 2026-10-13 到 2026-11-17 之間的 session，不代表一般驗證器，也不代表以程式碼為主的工作。
+- **選擇偏差。** 我採用的編排規則，主要在工作有風險或屬於實質性工作時才呼叫驗證器，所以拒絕率只適用於這些工作，不是代理人做的所有事情。
+- **由模型判定的標籤。** 判定字詞由腳本剖析；後續分類由 Opus 子代理人完成。我親自檢查了 19 個不同案例：先挑選 2 個，再隨機抽取 18 個，分別從子代理人標為「真實且後來 CONFIRMED」、「真實但沒有 CONFIRMED」和「未知」的案例各抽 6 個（其中一個隨機案例和先前重複）。最初 2 個案例中有一個標錯（把交接記成拒絕），上文已修正；除此之外，每個案例中主 session 所做的事都和日誌相符。真實或未知的標籤並不一致，所以表格沒有採用。
+- **沒有確立拒絕的準確率。** 修正和後來的 CONFIRMED 判定，顯示的是我接下來做了什麼，不代表每個 REFUTED 相對於確切說法都合理。我只對自己沒有修正的 3 項發現檢查了這一點。若要說拒絕有多常是錯的，就需要像審查者那樣檢查全部 150 次。
+- **漏掉缺陷的次數只是下限。** 只有同一份產出物後來又受到檢查時，漏掉的問題才會顯現。我無法估計有多少 CONFIRMED 結果是錯的，卻再也沒有被檢查過。
+- **沒有基準線。** 我沒有在沒有驗證器的情況下執行同樣的工作，所以無法說有多少錯誤原本就會送到讀者手上。
+- **模型混用。** 大多數呼叫使用 Opus，部分使用 Sonnet；樣本太不平均，無法比較兩者。
+- **未解問題：** 如果像本 wiki 的第 15 講筆記所建議，準備一小組人工標註的判定，能不能找出我的重新檢查沒有發現的錯誤拒絕？

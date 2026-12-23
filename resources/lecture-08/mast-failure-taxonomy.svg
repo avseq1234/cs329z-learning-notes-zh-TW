@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="744" viewBox="0 0 640 744" role="img" aria-labelledby="title description">
-  <title id="title">MAST: where multi-agent systems fail</title>
-  <desc id="description">The Multi-Agent System Failure Taxonomy from Cemri et al., with the share of annotated failures in each mode and the conversation stages it spans: pre-execution, execution, post-execution. System design issues, 44.2 percent: disobey task specification 11.8, disobey role specification 1.5, step repetition 15.7, loss of conversation history 2.8, unaware of termination conditions 12.4. Inter-agent misalignment, 32.3 percent: conversation reset 2.2, fail to ask for clarification 6.8, task derailment 7.4, information withholding 0.8, ignored other agent's input 1.9, reasoning-action mismatch 13.2. Task verification, 23.5 percent: premature termination 6.2, no or incomplete verification 8.2, incorrect verification 9.1.</desc>
+  <title id="title">MAST：多代理人系統在哪裡失敗</title>
+  <desc id="description">多代理人系統失敗分類法，出自 Cemri et al.，列出各失敗模式在已標註失敗中的占比，以及它橫跨的對話階段：執行前、執行中、執行後。系統設計問題，44.2%：違反任務規格 11.8、違反角色規格 1.5、重複步驟 15.7、遺失對話歷史 2.8、不知道終止條件 12.4。代理人之間不一致，32.3%：對話重置 2.2、未要求釐清 6.8、任務偏離 7.4、隱瞞資訊 0.8、忽略其他代理人的輸入 1.9、推理與動作不符 13.2。任務驗證，23.5%：過早終止 6.2、沒有驗證或驗證不完整 8.2、驗證不正確 9.1。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,100 +61,100 @@
   </style>
 
   <rect class="background" width="640" height="744" rx="8"/>
-  <text class="heading" x="24" y="46">MAST: where multi-agent systems fail</text>
-  <text class="sub muted" x="24" y="80">Share of annotated failures, and the stages each spans.</text>
+  <text class="heading" x="24" y="46">MAST：多代理人系統在哪裡失敗</text>
+  <text class="sub muted" x="24" y="80">各類占已標註失敗的比例，以及橫跨的階段。</text>
   <text class="small muted" x="512" y="124" text-anchor="middle" transform="rotate(-50 512 124)"></text>
   <text class="small muted" x="556" y="124" text-anchor="middle" transform="rotate(-50 556 124)"></text>
   <text class="small muted" x="600" y="124" text-anchor="middle" transform="rotate(-50 600 124)"></text>
-  <text class="tag muted" x="556" y="118" text-anchor="middle">STAGES</text>
-  <text class="small muted" x="512" y="140" text-anchor="middle">pre</text>
-  <text class="small muted" x="556" y="140" text-anchor="middle">exec</text>
-  <text class="small muted" x="600" y="140" text-anchor="middle">post</text>
-  <text class="bodyb c-blue" x="24" y="178">System design issues</text>
+  <text class="tag muted" x="556" y="118" text-anchor="middle">執行</text>
+  <text class="small muted" x="512" y="140" text-anchor="middle">前</text>
+  <text class="small muted" x="556" y="140" text-anchor="middle">中</text>
+  <text class="small muted" x="600" y="140" text-anchor="middle">後</text>
+  <text class="bodyb c-blue" x="24" y="178">系統設計問題</text>
   <text class="bodyb c-blue" x="488" y="178" text-anchor="end">44.2%</text>
-  <text class="small" x="36" y="210">1.1 Disobey task specification</text>
+  <text class="small" x="36" y="210">1.1 違反任務規格</text>
   <rect class="f-blue" x="344" y="196" width="76.7" height="18" rx="3"/>
   <text class="small muted" x="428.7" y="210">11.8%</text>
   <rect class="c-blue" x="500" y="196" width="24" height="18" rx="3"/>
   <rect class="c-blue" x="544" y="196" width="24" height="18" rx="3"/>
   <rect class="f-neutral" x="588" y="196" width="24" height="18" rx="3"/>
-  <text class="small" x="36" y="240">1.2 Disobey role specification</text>
+  <text class="small" x="36" y="240">1.2 違反角色規格</text>
   <rect class="f-blue" x="344" y="226" width="9.75" height="18" rx="3"/>
   <text class="small muted" x="361.75" y="240">1.5%</text>
   <rect class="c-blue" x="500" y="226" width="24" height="18" rx="3"/>
   <rect class="c-blue" x="544" y="226" width="24" height="18" rx="3"/>
   <rect class="f-neutral" x="588" y="226" width="24" height="18" rx="3"/>
-  <text class="small" x="36" y="270">1.3 Step repetition</text>
+  <text class="small" x="36" y="270">1.3 重複步驟</text>
   <rect class="f-blue" x="344" y="256" width="102.05" height="18" rx="3"/>
   <text class="small muted" x="454.05" y="270">15.7%</text>
   <rect class="f-neutral" x="500" y="256" width="24" height="18" rx="3"/>
   <rect class="c-blue" x="544" y="256" width="24" height="18" rx="3"/>
   <rect class="f-neutral" x="588" y="256" width="24" height="18" rx="3"/>
-  <text class="small" x="36" y="300">1.4 Loss of conversation history</text>
+  <text class="small" x="36" y="300">1.4 遺失對話歷史</text>
   <rect class="f-blue" x="344" y="286" width="18.2" height="18" rx="3"/>
   <text class="small muted" x="370.2" y="300">2.8%</text>
   <rect class="c-blue" x="500" y="286" width="24" height="18" rx="3"/>
   <rect class="c-blue" x="544" y="286" width="24" height="18" rx="3"/>
   <rect class="f-neutral" x="588" y="286" width="24" height="18" rx="3"/>
-  <text class="small" x="36" y="330">1.5 Unaware of termination conditions</text>
+  <text class="small" x="36" y="330">1.5 不知道終止條件</text>
   <rect class="f-blue" x="344" y="316" width="80.6" height="18" rx="3"/>
   <text class="small muted" x="432.6" y="330">12.4%</text>
   <rect class="c-blue" x="500" y="316" width="24" height="18" rx="3"/>
   <rect class="c-blue" x="544" y="316" width="24" height="18" rx="3"/>
   <rect class="c-blue" x="588" y="316" width="24" height="18" rx="3"/>
-  <text class="bodyb c-pink" x="24" y="376">Inter-agent misalignment</text>
+  <text class="bodyb c-pink" x="24" y="376">代理人之間不一致</text>
   <text class="bodyb c-pink" x="488" y="376" text-anchor="end">32.3%</text>
-  <text class="small" x="36" y="408">2.1 Conversation reset</text>
+  <text class="small" x="36" y="408">2.1 對話重置</text>
   <rect class="f-pink" x="344" y="394" width="14.3" height="18" rx="3"/>
   <text class="small muted" x="366.3" y="408">2.2%</text>
   <rect class="f-neutral" x="500" y="394" width="24" height="18" rx="3"/>
   <rect class="c-pink" x="544" y="394" width="24" height="18" rx="3"/>
   <rect class="f-neutral" x="588" y="394" width="24" height="18" rx="3"/>
-  <text class="small" x="36" y="438">2.2 Fail to ask for clarification</text>
+  <text class="small" x="36" y="438">2.2 未要求釐清</text>
   <rect class="f-pink" x="344" y="424" width="44.2" height="18" rx="3"/>
   <text class="small muted" x="396.2" y="438">6.8%</text>
   <rect class="c-pink" x="500" y="424" width="24" height="18" rx="3"/>
   <rect class="c-pink" x="544" y="424" width="24" height="18" rx="3"/>
   <rect class="f-neutral" x="588" y="424" width="24" height="18" rx="3"/>
-  <text class="small" x="36" y="468">2.3 Task derailment</text>
+  <text class="small" x="36" y="468">2.3 任務偏離</text>
   <rect class="f-pink" x="344" y="454" width="48.1" height="18" rx="3"/>
   <text class="small muted" x="400.1" y="468">7.4%</text>
   <rect class="f-neutral" x="500" y="454" width="24" height="18" rx="3"/>
   <rect class="c-pink" x="544" y="454" width="24" height="18" rx="3"/>
   <rect class="f-neutral" x="588" y="454" width="24" height="18" rx="3"/>
-  <text class="small" x="36" y="498">2.4 Information withholding</text>
+  <text class="small" x="36" y="498">2.4 隱瞞資訊</text>
   <rect class="f-pink" x="344" y="484" width="5.2" height="18" rx="3"/>
   <text class="small muted" x="357.2" y="498">0.8%</text>
   <rect class="c-pink" x="500" y="484" width="24" height="18" rx="3"/>
   <rect class="c-pink" x="544" y="484" width="24" height="18" rx="3"/>
   <rect class="f-neutral" x="588" y="484" width="24" height="18" rx="3"/>
-  <text class="small" x="36" y="528">2.5 Ignored other agent's input</text>
+  <text class="small" x="36" y="528">2.5 忽略其他代理人的輸入</text>
   <rect class="f-pink" x="344" y="514" width="12.35" height="18" rx="3"/>
   <text class="small muted" x="364.35" y="528">1.9%</text>
   <rect class="f-neutral" x="500" y="514" width="24" height="18" rx="3"/>
   <rect class="c-pink" x="544" y="514" width="24" height="18" rx="3"/>
   <rect class="f-neutral" x="588" y="514" width="24" height="18" rx="3"/>
-  <text class="small" x="36" y="558">2.6 Reasoning-action mismatch</text>
+  <text class="small" x="36" y="558">2.6 推理與動作不符</text>
   <rect class="f-pink" x="344" y="544" width="85.8" height="18" rx="3"/>
   <text class="small muted" x="437.8" y="558">13.2%</text>
   <rect class="c-pink" x="500" y="544" width="24" height="18" rx="3"/>
   <rect class="c-pink" x="544" y="544" width="24" height="18" rx="3"/>
   <rect class="f-neutral" x="588" y="544" width="24" height="18" rx="3"/>
-  <text class="bodyb c-teal" x="24" y="604">Task verification</text>
+  <text class="bodyb c-teal" x="24" y="604">任務驗證</text>
   <text class="bodyb c-teal" x="488" y="604" text-anchor="end">23.5%</text>
-  <text class="small" x="36" y="636">3.1 Premature termination</text>
+  <text class="small" x="36" y="636">3.1 過早終止</text>
   <rect class="f-teal" x="344" y="622" width="40.3" height="18" rx="3"/>
   <text class="small muted" x="392.3" y="636">6.2%</text>
   <rect class="f-neutral" x="500" y="622" width="24" height="18" rx="3"/>
   <rect class="c-teal" x="544" y="622" width="24" height="18" rx="3"/>
   <rect class="c-teal" x="588" y="622" width="24" height="18" rx="3"/>
-  <text class="small" x="36" y="666">3.2 No or incomplete verification</text>
+  <text class="small" x="36" y="666">3.2 沒有驗證或驗證不完整</text>
   <rect class="f-teal" x="344" y="652" width="53.3" height="18" rx="3"/>
   <text class="small muted" x="405.3" y="666">8.2%</text>
   <rect class="f-neutral" x="500" y="652" width="24" height="18" rx="3"/>
   <rect class="f-neutral" x="544" y="652" width="24" height="18" rx="3"/>
   <rect class="c-teal" x="588" y="652" width="24" height="18" rx="3"/>
-  <text class="small" x="36" y="696">3.3 Incorrect verification</text>
+  <text class="small" x="36" y="696">3.3 驗證不正確</text>
   <rect class="f-teal" x="344" y="682" width="59.15" height="18" rx="3"/>
   <text class="small muted" x="411.15" y="696">9.1%</text>
   <rect class="f-neutral" x="500" y="682" width="24" height="18" rx="3"/>

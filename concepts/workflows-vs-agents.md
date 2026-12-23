@@ -1,61 +1,63 @@
-# Workflows versus agents
+# 工作流程與代理人
 
-**Course source:** [Lecture 1: Compound systems and control](../lectures/01-introduction-to-agentic-systems.md#compound-systems-and-control) | [PDF page 56](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=56); [Lecture 6: Workflows versus agents](../lectures/06-agent-design-patterns-and-scaffolds.md#part-1-workflows-versus-agents-pdf-pages-1-12) | [PDF pages 9-12](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=9)
+**課程來源：** [第 1 講：複合系統與控制](../lectures/01-introduction-to-agentic-systems.md#compound-systems-and-control) | [PDF 第 56 頁](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=56)；[第 6 講：工作流程與代理人](../lectures/06-agent-design-patterns-and-scaffolds.md#part-1-workflows-versus-agents-pdf-pages-1-12) | [PDF 第 9-12 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=9)
 
-## The question
+## 核心問題
 
-Who chooses the next step? In Lecture 1's distinction, code fixes the sequence in a workflow, while an agent lets the model decide the steps. Both can combine a language model with tools and other components. The distinction describes *where control lives*, rather than whether a system uses an LLM.
+下一步由誰選擇？依第 1 講的區分，工作流程（workflow）的順序由程式碼固定，代理人（agent）則讓模型決定步驟。兩者都可以把語言模型與工具、其他元件結合起來。這項區分描述的是**控制權位在哪裡**，而不是系統有沒有使用 LLM。
 
-## Why it matters
+## 為什麼重要
 
-When a task has a known route and repeatable checks, code can carry out those decisions consistently. A model is useful where the next step depends on interpreting ambiguous evidence. A practical system can combine these approaches and define exactly which decisions the model may make.
+如果任務有已知的路線和可重複的檢查，程式碼就能一致地執行這些決定。如果下一步取決於如何解讀模糊的證據，模型就很有用。實際系統可以結合兩種做法，並明確定義模型可以做哪些決定。
 
-For example, an incident system can route an alert to a runbook in code, execute prescribed checks, and use a model to explain the results. If the model proposes a system-changing action, a separate approval step can decide whether it proceeds. See the [alert investigation field note](../field-notes/alert-investigation.md) for one implementation.
+例如，事件處理系統可以用程式碼把警報分派到操作手冊、執行規定的檢查，再用模型解釋結果。如果模型提議會改變系統的動作，可以由獨立的核准步驟決定是否執行。[警報調查實務筆記](../field-notes/alert-investigation.md)介紹了其中一種實作。
 
-This diagram illustrates that hybrid arrangement; it is an interpretation of the course distinction, not a reproduction of a course slide:
+這張圖說明這種混合安排；它是對課程區分的詮釋，不是課程投影片的重製：
 
-![A hybrid incident system: code selects the skill and runs the prescribed checks, the model interprets the evidence, and a proposed system change goes to human approval. Approved changes are executed; declined changes, and cases with no proposed change, end in a report of the findings.](../resources/workflow-agent-hybrid.svg)
+![混合式事件處理系統：程式碼選擇 skill 並執行規定的檢查，模型解讀證據，提議的系統變更則送交人工核准。核准的變更會執行；遭拒絕的變更，以及沒有提議變更的案例，最後都會回報發現。](../resources/workflow-agent-hybrid.svg)
 
-The [PDF extraction field note](../field-notes/pdf-document-extraction.md) explores another decision boundary: when extracted information is uncertain, should code prescribe the next check or should the model choose it from the evidence? It draws on implementation experience and uses a simplified teaching example to explain how code and the model can share verification decisions.
+[PDF 擷取實務筆記](../field-notes/pdf-document-extraction.md)探討另一個決策邊界：如果擷取的資訊不確定，下一項檢查應該由程式碼規定，還是由模型根據證據選擇？它取材自實作經驗，並用簡化的教學例子說明程式碼與模型如何分擔驗證決定。
 
-## Lecture 1's examples
+## 第 1 講的例子
 
-The [slide on PDF page 56](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=56) names three systems. **Agentless** and **AlphaCode 2** are workflows: code fixes the steps. **SWE-agent** is an agent: the LLM decides the steps. Agentless and SWE-agent are evaluated on the same benchmark, SWE-bench, where each problem is a real GitHub issue to resolve. The [Lecture 1 companion on workflow and agent examples](../lectures/01c-workflow-and-agent-examples.md) walks through all three sources and their results.
+[PDF 第 56 頁的投影片](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=56)列出三個系統。**Agentless** 和 **AlphaCode 2** 是工作流程：步驟由程式碼固定。**SWE-agent** 是代理人：由 LLM 決定步驟。Agentless 和 SWE-agent 在同一個基準測試 SWE-bench 上評估，其中每個問題都是一個有待解決的真實 GitHub issue。[第 1 講延伸閱讀：工作流程與代理人的例子](../lectures/01c-workflow-and-agent-examples.md)逐一說明這三個來源及其結果。
 
-## Lecture 5's LangGraph examples
+## 第 5 講的 LangGraph 例子
 
-[Lecture 5's LangGraph section](../lectures/05-frameworks-and-orchestration.md#part-3-langgraph---state-nodes-and-edges-pdf-pages-52-77) uses one library for both sides of the distinction. In its calendar workflow, a routing function whose code comment reads "plain Python decides where to go next" chooses whether to continue after extraction ([PDF pages 69-70](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=69)). Its agent outline instead loops between an LLM node and a tools node, so the model's output helps choose the route ([PDF page 58](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=58)).
+[第 5 講的 LangGraph 一節](../lectures/05-frameworks-and-orchestration.md#part-3-langgraph---state-nodes-and-edges-pdf-pages-52-77)用同一個程式庫呈現這項區分的兩邊。在它的行事曆工作流程中，有一個路由函式負責決定擷取之後是否繼續，其程式碼註解寫著「plain Python decides where to go next」（由一般 Python 決定接下來去哪裡）（[PDF 第 69-70 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=69)）。它的代理人概要則在 LLM 節點和工具節點之間循環，因此模型的輸出會協助選擇路線（[PDF 第 58 頁](https://web.stanford.edu/class/cs329z/slides/lecture05.pdf#page=58)）。
 
-## Lecture 6's version
+<a id="lecture-6s-version"></a>
 
-Part 1 of Lecture 6 asks "Where does the control flow lie?" and places a model, a workflow or compound AI system, and an agent along a spectrum ([PDF pages 9-12](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=9)). [Lecture 6, Part 1](../lectures/06-agent-design-patterns-and-scaffolds.md#part-1-workflows-versus-agents-pdf-pages-1-12) walks through these slides.
+## 第 6 講的版本
 
-## Practical extension: Anthropic's definitions
+第 6 講第 1 部分問「控制流位在哪裡？」，並把模型、工作流程或複合 AI 系統，以及代理人放在同一道光譜上（[PDF 第 9-12 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=9)）。[第 6 講第 1 部分](../lectures/06-agent-design-patterns-and-scaffolds.md#part-1-workflows-versus-agents-pdf-pages-1-12)會逐張說明這些投影片。
 
-Lecture 6 introduces an "Anthropic Workflow Taxonomy" with a link to Anthropic's [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) (December 2024; [PDF page 14](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=14)). [Composing workflow patterns](workflow-composition-patterns.md) covers the taxonomy's five patterns. The post also defines the two terms. It groups both under "agentic systems" and draws "an important architectural distinction":
+## 實務延伸：Anthropic 的定義
 
-- "Workflows are systems where LLMs and tools are orchestrated through predefined code paths."
-- "Agents, on the other hand, are systems where LLMs dynamically direct their own processes and tool usage, maintaining control over how they accomplish tasks."
+第 6 講介紹「Anthropic Workflow Taxonomy」（Anthropic 工作流程分類），並連結到 Anthropic 的 [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents)（2024 年 12 月；[PDF 第 14 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=14)）。[組合工作流程模式](workflow-composition-patterns.md)涵蓋該分類的五種模式。這篇文章也定義了這兩個術語。它把兩者都歸在「代理式系統（agentic systems）」之下，並提出「一項重要的架構區分」：
 
-The post recommends "finding the simplest solution possible, and only increasing complexity when needed." When more complexity is warranted, "workflows offer predictability and consistency for well-defined tasks, whereas agents are the better option when flexibility and model-driven decision-making are needed at scale."
+- 「工作流程是透過預先定義的程式碼路徑來編排 LLM 和工具的系統。」
+- 「代理人則是由 LLM 動態主導自身流程和工具使用、掌控如何完成任務的系統。」
 
-## Lecture 8's extension to multiple agents
+文章建議「尋找最簡單可行的解法，只在必要時才增加複雜度」。如果確實需要更高的複雜度，「對於定義明確的任務，工作流程提供可預測性和一致性；如果需要大規模的彈性和由模型驅動的決策，代理人則是較好的選擇。」
 
-[Lecture 8's opening](../lectures/08-multi-agent-systems.md#what-changes-when-we-add-another-agent) places a model, a workflow or compound AI system, and an agent on a scale from simple to complex, then adds a fourth position after the agent, the multi-agent system ([PDF pages 8-9](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=8)). In [its engineering-swarm case study](../lectures/08-multi-agent-systems.md#orchestration-persistent-execution-with-decentralized-task-choice), control sits at two levels: a shell loop keeps launching agent sessions and logging their output, while the agents choose which tasks to claim ([PDF pages 85 and 87](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=85)).
+## 第 8 講延伸到多個代理人
 
-## Connection to practice
+[第 8 講的開場](../lectures/08-multi-agent-systems.md#what-changes-when-we-add-another-agent)把模型、工作流程或複合 AI 系統，以及代理人，放在從簡單到複雜的尺度上，並在代理人之後加上第四個位置：多代理人系統（[PDF 第 8-9 頁](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=8)）。在[它的工程群集案例研究](../lectures/08-multi-agent-systems.md#orchestration-persistent-execution-with-decentralized-task-choice)中，控制權分在兩個層級：shell 迴圈不斷啟動代理人工作階段並記錄輸出，代理人則選擇要認領哪些任務（[PDF 第 85 和 87 頁](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=85)）。
 
-Other field notes draw the boundary in different places:
+## 與實務的連結
 
-- The [verification-gates field note](../field-notes/agent-pipeline-verification-gates.md#connections-to-the-course) runs four coding agents in a fixed PM, SA, PG, QA order, and each role decides only within its stage: "the sequence lives in files, the judgment lives in the model."
-- The [Auditor field note](../field-notes/auditor-event-extraction.md#what-i-learned) gives the model the choice of which field to read, because a code-only parser would need a rule for every upstream event format in advance. The author ties that choice to evidence that varies case to case, "not because every part of extraction needed to move to the model."
-- The [bug-fixing agent](../field-notes/bug-fixing-agent.md#skill-files-as-bounded-instructions) prescribes [repeatable procedures](learning-and-reusing-procedures.md#from-an-episode-to-a-reusable-method) in Markdown skill files, while the agent interprets the QA report and proposes a fix: "The skill text guides the model but does not control execution the way a coded workflow would."
-- The [hooks-versus-skills field note](../field-notes/hooks-as-guardrails-skills-as-advice.md#where-control-flow-lives-applied-to-rules) applies the question of where control lives to a coding-agent plugin's rules, an extension the author marks as their own: the host runs a hook every time its event fires, while a skill takes effect only if the model decides to load and follow it. In a simulated run, the model silently skipped a skill that applied. It also passed over a skill that did not apply, which the author judged correct; a hook keyed on the user's words would have fired there.
-- The [Gemini LangGraph quickstart study](../field-notes/gemini-langgraph-research-agent.md#what-the-code-does) shows a model judging whether research evidence is sufficient, while code defines the routes, the fan-out, and a hard loop limit. The note argues that this split is more precise than calling the whole graph either model-controlled or deterministic. [Agentic retrieval and stopping](agentic-retrieval-and-stopping.md#connection-to-practice) reads this loop's exit condition as a stopping rule: in the note's illustrative trace, the loop limit is reached while the evidence is still insufficient, and code routes to the final answer step as it would for sufficient evidence.
-- The [two-stage routing field note](../field-notes/two-stage-intent-routing-and-dynamic-tool-gating.md#the-two-stage-hybrid-harness-architecture) routes some turns with deterministic rules, classifies the rest with a small model under a bounded timeout, and only then gives the main model a reduced set of tools.
+其他實務筆記把邊界畫在不同的地方：
 
-These are contributor systems, not course examples.
+- [驗證關卡實務筆記](../field-notes/agent-pipeline-verification-gates.md#connections-to-the-course)依固定的 PM、SA、PG、QA 順序執行四個程式開發代理人，每個角色只在自己的階段內做決定：「順序放在檔案裡，判斷放在模型裡。」
+- [Auditor 實務筆記](../field-notes/auditor-event-extraction.md#what-i-learned)讓模型選擇要讀取哪個欄位，因為如果只用程式碼剖析，就必須事先為每種上游事件格式寫規則。作者說明，這個選擇是因為證據隨案例而異，「而不是因為擷取的每個部分都需要移交給模型」。
+- [修 bug 代理人](../field-notes/bug-fixing-agent.md#skill-files-as-bounded-instructions)用 Markdown skill 檔案規定[可重複的程序](learning-and-reusing-procedures.md#from-an-episode-to-a-reusable-method)，由代理人解讀 QA 報告並提議修正：「skill 文字會引導模型，但不會像寫成程式的工作流程那樣控制執行。」
+- [hook 與 skill 比較的實務筆記](../field-notes/hooks-as-guardrails-skills-as-advice.md#where-control-flow-lives-applied-to-rules)把控制權位在哪裡的問題，套用到程式開發代理人外掛的規則上，作者標明這是自己的延伸：每次事件觸發時，主程式都會執行 hook；skill 則只有在模型決定載入並遵循時才生效。在一次模擬執行中，模型無聲無息地略過了一個適用的 skill。它也略過了一個不適用的 skill，作者認為這是正確的；如果是依使用者字詞觸發的 hook，在那裡就會觸發。
+- [Gemini LangGraph 快速入門研究](../field-notes/gemini-langgraph-research-agent.md#what-the-code-does)顯示，由模型判斷研究證據是否充分，路線、扇出和硬性迴圈上限則由程式碼定義。該筆記認為，這樣區分比把整張圖稱為「由模型控制」或「確定性」更精確。[代理人式檢索與停止](agentic-retrieval-and-stopping.md#connection-to-practice)把這個迴圈的離開條件解讀為停止規則：在該筆記的示範軌跡中，到達迴圈上限時證據仍然不足，而程式碼會像證據充分時一樣，轉到產生最終答案的步驟。
+- [兩階段路由實務筆記](../field-notes/two-stage-intent-routing-and-dynamic-tool-gating.md#the-two-stage-hybrid-harness-architecture)用確定性規則為部分回合分流，其餘則在有限的逾時時間內由小型模型分類，之後才把縮減後的工具集交給主模型。
 
-## Check your understanding
+這些是貢獻者的系統，不是課程例子。
 
-For a system you know, list three decisions it makes. Which are fixed in code, and which depend on the model's judgment? What would happen if you moved one decision across that boundary?
+## 檢查你的理解
+
+針對你熟悉的一個系統，列出它做的三個決定。哪些固定在程式碼裡，哪些取決於模型的判斷？如果把其中一個決定移到邊界的另一邊，會發生什麼事？

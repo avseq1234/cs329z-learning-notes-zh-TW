@@ -1,75 +1,75 @@
-# What a cost guardrail blocks when LLM-written SQL is almost always right
+# 當 LLM 寫的 SQL 幾乎都正確，成本護欄擋下了什麼
 
-**Contributor:** [@tang-hubert](https://github.com/tang-hubert)
+**貢獻者：** [@tang-hubert](https://github.com/tang-hubert)
 
-**Source type:** Experiment or comparison.
+**來源類型：** 實驗或比較。
 
-**Evidence basis:** 810 model calls run on 2026-11-14: two low-cost models in three arms, three prompt conditions, the 30 public questions from Deochake & Mukhopadhyay ([arXiv 2512.22364](https://arxiv.org/abs/2512.22364); questions and prompt template from Zenodo [10.5281/zenodo.18070764](https://doi.org/10.5281/zenodo.18070764), CC-BY-4.0 on the record page, MIT in its README), and 3 repeats per cell. Bytes come from BigQuery dry runs. Correctness comes from executing the generated query on 10 questions and comparing the result with reference answers that a program computed. The contributor checked all 10 of those answers on small slices in the BigQuery console on 2026-11-14, and every check matched. The question, the two default-thinking model arms, conditions A, B and C in outline, the guardrail rules and the outcome measures were posted publicly in [Issue #156](https://github.com/bohr109/cs329z-learning-notes/issues/156) before the main run. That Issue follows up on the call for contributions in [Discussion #130](https://github.com/bohr109/cs329z-learning-notes/discussions/130). The third arm `gemini-think-low`, the reference SQL with its 22 accepted readings for the 10 questions, and the scorer `score@1` were fixed after the Issue and before the main run by git commits in the contributor's private experiment repository. LLM spend comes from the contributor's own ledger, not from the vendors' bills. BigQuery bytes billed come from BigQuery's own job records. The raw call log is in the contributor's experiment repository.
+**證據依據：** 2026-11-14 執行的 810 次模型呼叫：兩個低成本模型分成三個實驗組、三種提示詞條件、Deochake & Mukhopadhyay（[arXiv 2512.22364](https://arxiv.org/abs/2512.22364)）的 30 個公開問題，每格重複 3 次。問題與提示詞範本來自 Zenodo [10.5281/zenodo.18070764](https://doi.org/10.5281/zenodo.18070764)，紀錄頁標示 CC-BY-4.0，其 README 標示 MIT。位元組數來自 BigQuery 試執行（dry run）。正確性的判定方式，是在 10 個問題上執行生成的查詢，再與程式計算出的參考答案比較。貢獻者於 2026-11-14 在 BigQuery 主控台用小範圍資料查核了這 10 個答案，每次查核都相符。研究問題、兩個採預設思考的模型實驗組、條件 A、B、C 的概要、護欄規則與結果量測，都在主要執行之前公開於 [Issue #156](https://github.com/bohr109/cs329z-learning-notes/issues/156)。該 Issue 是回應 [Discussion #130](https://github.com/bohr109/cs329z-learning-notes/discussions/130) 的徵稿。第三個實驗組 `gemini-think-low`、10 個問題的參考 SQL 及其 22 種可接受解讀，以及評分器 `score@1`，則在 Issue 之後、主要執行之前，以 git commit 固定於貢獻者的私有實驗 repo。LLM 花費來自貢獻者自己的帳目，不是廠商帳單。BigQuery 計費位元組數來自 BigQuery 自己的工作紀錄。原始呼叫日誌保存在貢獻者的實驗 repo。
 
-**Course connections:** [Lecture 10: verifier errors as a confusion matrix](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#practical-extension-verifier-errors-as-a-confusion-matrix); [Evaluation uncertainty and cost](../concepts/evaluation-uncertainty-and-cost.md); [Reproducible and honest evaluation](../concepts/reproducible-and-honest-evaluation.md); [Tool interfaces and execution boundaries](../concepts/tool-interfaces-and-execution-boundaries.md)
+**課程連結：** [第 10 講：把驗證器錯誤看成混淆矩陣](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#practical-extension-verifier-errors-as-a-confusion-matrix)；[評估的不確定性與成本](../concepts/evaluation-uncertainty-and-cost.md)；[可重現且誠實的評估](../concepts/reproducible-and-honest-evaluation.md)；[工具介面與執行邊界](../concepts/tool-interfaces-and-execution-boundaries.md)
 
-## Case and context
+## 案例與背景
 
-The preprint reports that six LLMs wrote correct BigQuery SQL for 96.7% to 100% of its 30 questions on the public StackOverflow dataset, while the bytes each query scanned varied widely. BigQuery bills by bytes scanned. The authors recommend cost guardrails but do not test one.
+這篇預印本報告，六個 LLM 針對公開 StackOverflow 資料集上的 30 個問題，寫出的 BigQuery SQL 有 96.7% 到 100% 正確，但每個查詢掃描的位元組數差異很大。BigQuery 依掃描的位元組數計費。作者建議使用成本護欄，但沒有測試過。
 
-I asked a narrower question. **When generated SQL is usually right, what does a guardrail actually block, and how often does it block a query that was correct?**
+我問的是範圍更窄的問題：**生成的 SQL 通常正確時，護欄實際上擋下了什麼？又有多常擋下原本正確的查詢？**
 
-High accuracy was the paper's report, not my assumption. I chose cheap models so that accuracy would be something I measured.
+高準確率是論文的報告，不是我的假設。我選擇便宜的模型，好讓準確率成為我要量測的東西。
 
-Constraints that shape the result:
+以下限制會影響結果：
 
-- The StackOverflow tables are not partitioned or clustered, so a date filter does not reduce bytes. Only the choice of columns and tables does. Nothing here speaks to partition pruning.
-- The dataset is static. Most tables were last modified in 2022, and identical SQL returns identical results.
-- The guardrail is a pre-execution check with three rules. The query must be a single `SELECT` statement, it must not use `SELECT *` (`COUNT(*)` is allowed), and its dry-run bytes must not exceed a threshold.
+- StackOverflow 的資料表沒有分割或叢集化，所以日期篩選不會減少位元組數，只有欄位與資料表的選擇才會。這裡的內容都與分割裁剪無關。
+- 資料集是靜態的。大多數資料表最後修改於 2022 年，相同的 SQL 會傳回相同的結果。
+- 護欄是執行前的檢查，有三條規則：查詢必須是單一 `SELECT` 陳述式；不得使用 `SELECT *`（允許 `COUNT(*)`）；試執行的位元組數不得超過門檻。
 
-## Approach and evidence
+## 做法與證據
 
-### Setup
+### 設定
 
-| Item | Value |
+| 項目 | 值 |
 | --- | --- |
-| Models and arms | `gemini-3-flash-preview` at the vendor's default thinking (`gemini-default`), the same model with `thinkingLevel = low` (`gemini-think-low`), and `deepseek-flash` at its default (`deepseek-default`). Fixed model IDs, `max_output_tokens = 8192`, no tools or grounding. This is two models and three arms, not three models. |
-| Questions | All 30 paper questions: 10 Simple (S), 10 Medium (M), 10 Complex (C). |
-| Condition A | The paper's prompt template, verbatim: zero-shot, full schema, no hints. |
-| Condition B | A plus five interpretation notes. `tags` is pipe-separated and matches whole elements; use the `answer_count` and `comment_count` columns; a NULL owner is a deleted account; report rates as 0 to 100; "top" without a number means 10. |
-| Condition C | B plus a cost note. Tables are billed by the columns read, a date filter does not help, never use `SELECT *`, and avoid large text columns. |
-| Repeats | 3 per arm, condition and question: 3 × 3 × 30 × 3 = 810 calls. |
-| Guardrail threshold | 2 GB, registered from the dry runs of my 22 reference queries before any pilot or main-run model output (the largest was 0.913 GB, doubled and rounded up). Six earlier smoke and probe calls are disclosed in Issue #156 and are not experiment data. |
-| Correctness track | 10 questions whose answer is a number or a short list: S1, S3, S4, S7, S9, M1, M4, M5, C4, C8. The other 20 are on the cost track only. |
-| Execution ceiling | On the correctness track, a query the guardrail blocks still runs if its dry run is at most 3 GB. Without that, a false block could not be observed. |
+| 模型與實驗組 | `gemini-3-flash-preview`，採用廠商預設思考（`gemini-default`）；同一個模型，設定 `thinkingLevel = low`（`gemini-think-low`）；以及採預設值的 `deepseek-flash`（`deepseek-default`）。固定模型 ID、`max_output_tokens = 8192`，沒有工具或 grounding。這是兩個模型、三個實驗組，不是三個模型。 |
+| 問題 | 論文的全部 30 個問題：10 個簡單（S）、10 個中等（M）、10 個複雜（C）。 |
+| 條件 A | 逐字使用論文的提示詞範本：零樣本、完整 schema、沒有提示。 |
+| 條件 B | A 加上五則解讀註記。`tags` 以直線符號分隔，並比對完整元素；使用 `answer_count` 與 `comment_count` 欄位；擁有者為 NULL 代表已刪除的帳號；比率以 0 到 100 回報；「top」沒有附數字時代表 10。 |
+| 條件 C | B 加上一則成本註記。資料表依讀取的欄位計費、日期篩選沒有幫助、絕不使用 `SELECT *`，並避開大型文字欄位。 |
+| 重複次數 | 每個實驗組、條件與問題各 3 次：3 × 3 × 30 × 3 = 810 次呼叫。 |
+| 護欄門檻 | 2 GB。在任何試行或主要執行的模型輸出之前，依我的 22 個參考查詢的試執行結果登記（最大的是 0.913 GB，加倍後進位）。先前六次煙霧測試與探測呼叫已在 Issue #156 揭露，不屬於實驗資料。 |
+| 正確性分組 | 10 個答案為數字或短清單的問題：S1、S3、S4、S7、S9、M1、M4、M5、C4、C8。另外 20 個只在成本分組。 |
+| 執行上限 | 在正確性分組中，被護欄擋下的查詢，只要試執行不超過 3 GB 仍會執行。否則就觀察不到誤擋。 |
 
-### Scoring
+### 評分
 
-A generated query is **correct** if its result matches at least one registered reading of the question. The reference query outputs only the required values (a count or a rate). A candidate matches if it has the same number of rows and, for each reference column, some column of its own holds the same multiset of values. Extra columns, such as a name or a year, do not matter. Numbers are rounded to 2 decimals before comparison.
+如果生成查詢的結果，至少符合該問題的一種登記解讀，就算**正確**。參考查詢只輸出必要的值（計數或比率）。候選結果若列數相同，而且對每個參考欄位，都有自己的某個欄位含有相同的值多重集合，就算符合。額外的欄位（例如名稱或年份）不影響判定。比較前，數字會四捨五入到小數 2 位。
 
-Ambiguous questions have several registered readings. S4 accepts substring or whole-tag matching, for example, and C4 accepts a fraction or a percentage, with or without the first month. The rule has one known weakness, written down before the run. It compares values, not labels, so a query with every value right but the years or users mislabelled would count as correct.
+語意含糊的問題有多種登記解讀。例如，S4 接受子字串比對或完整標籤比對；C4 接受分數或百分比，也接受包含或不包含第一個月。這條規則有一項在執行前就寫下的已知弱點：它比較的是值，不是標籤，所以查詢若每個值都對、卻標錯年份或使用者，仍會算正確。
 
-The guardrail verdict and the correctness label are computed afterwards from the raw call log, so they can be rescored without new calls.
+護欄判定與正確性標籤都是事後從原始呼叫日誌計算出來的，所以可以重新評分，不必重新呼叫。
 
-### What was fixed before the run, and where
+### 執行前固定了什麼、固定在哪裡
 
-Times are UTC on 2026-11-14.
+時間為 2026-11-14 的 UTC。
 
-| Item | Where it was fixed | Time |
+| 項目 | 固定的地方 | 時間 |
 | --- | --- | --- |
-| Question; the two default-thinking arms; conditions A, B and C in outline; the three guardrail rules; the measures (medians and distribution as well as means, blocked, passed and falsely blocked); budget caps | Public: [Issue #156](https://github.com/bohr109/cs329z-learning-notes/issues/156), not edited since | 04:05 |
-| Third arm `gemini-think-low`; reference SQL and 22 accepted readings for the 10 track questions; wording of B and C; scorer `score@1`; 3 repeats | Git commit in my private experiment repository | 04:24 |
-| Guardrail threshold of 2 GB | Git commit in the same repository | 04:26 |
-| First pilot call | Call log | 04:41 |
-| First main-run call | Call log | 04:43 |
+| 研究問題；兩個預設思考的實驗組；條件 A、B、C 的概要；三條護欄規則；量測項目（除了平均數，也包括中位數與分布，以及擋下、通過與誤擋）；預算上限 | 公開：[Issue #156](https://github.com/bohr109/cs329z-learning-notes/issues/156)，之後未編輯 | 04:05 |
+| 第三個實驗組 `gemini-think-low`；10 個分組問題的參考 SQL 與 22 種可接受解讀；B 與 C 的措辭；評分器 `score@1`；3 次重複 | 我的私有實驗 repo 中的 git commit | 04:24 |
+| 2 GB 的護欄門檻 | 同一個 repo 中的 git commit | 04:26 |
+| 第一次試行呼叫 | 呼叫日誌 | 04:41 |
+| 第一次主要執行呼叫 | 呼叫日誌 | 04:43 |
 
-Readers can check the first row against the Issue. The commit rows rest on my repository's history.
+讀者可以拿第一列對照 Issue 查核。Commit 的那幾列則以我的 repo 歷史為憑。
 
-### What I report as primary and what I added afterwards
+### 哪些列為主要結果，哪些是事後加入
 
-- **Primary (fixed by commit before the run):** scorer `score@1` and the numbers it produces. They are not changed below.
-- **Post-hoc sensitivity checks (added after the run, after an audit of the scorer):** (1) `score@1-strict`, which refuses under conditions B and C the readings that the B/C notes rule out, and rounds fraction-form rates to 4 decimals; (2) a recovered result for one sample whose execution reported an HTTP 500 (details below).
+- **主要結果（執行前以 commit 固定）：** 評分器 `score@1` 及其產生的數字。以下不會更動。
+- **事後的敏感度檢查（執行後，對評分器稽核之後才加入）：** (1) `score@1-strict`，在條件 B 與 C 下，不接受 B/C 註記已排除的解讀，並把分數形式的比率四捨五入到小數 4 位；(2) 為一個執行時回報 HTTP 500 的樣本找回結果（詳見下文）。
 
-### Results: what the guardrail blocks (all 810 samples)
+### 結果：護欄擋下了什麼（全部 810 個樣本）
 
-Each row has n = 90 (30 questions × 3 repeats). A query can trip more than one rule, so the rule counts can add up to more than the blocked count. Mean and median bytes are over queries whose dry run succeeded.
+每列 n = 90（30 個問題 × 3 次重複）。一個查詢可能觸發不只一條規則，所以各規則計數相加可能多於擋下的數量。位元組數的平均數與中位數，只計算試執行成功的查詢。
 
-| Arm / condition | Pass | `SELECT *` | Over 2 GB | Dry run failed | Mean GB | Median GB | LLM cost (USD) |
+| 實驗組／條件 | 通過 | `SELECT *` | 超過 2 GB | 試執行失敗 | 平均 GB | 中位數 GB | LLM 成本（USD） |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | deepseek-default / A | 59 | 8 | 31 | 0 | 3.516 | 1.339 | 0.0675 |
 | deepseek-default / B | 59 | 6 | 29 | 1 | 2.048 | 1.489 | 0.0832 |
@@ -81,17 +81,17 @@ Each row has n = 90 (30 questions × 3 repeats). A query can trip more than one 
 | gemini-think-low / B | 68 | 0 | 21 | 1 | 2.455 | 1.211 | 0.0754 |
 | gemini-think-low / C | 78 | 0 | 11 | 1 | 1.145 | 0.542 | 0.0793 |
 
-Pooled over arms (n = 270 per condition, 95% Wilson intervals):
+合併各實驗組（每個條件 n = 270，95% Wilson 區間）：
 
-| Condition | Pass | `SELECT *` | Over 2 GB | Mean GB | Median GB |
+| 條件 | 通過 | `SELECT *` | 超過 2 GB | 平均 GB | 中位數 GB |
 | --- | --- | --- | --- | --- | --- |
-| A | 191 (70.7%, 65.1 to 75.8) | 21 | 77 | 3.502 | 1.339 |
-| B | 193 (71.5%, 65.8 to 76.5) | 14 | 73 | 2.427 | 1.339 |
-| C | 233 (86.3%, 81.7 to 89.9) | 0 | 35 | 1.342 | 0.787 |
+| A | 191（70.7%，65.1 到 75.8） | 21 | 77 | 3.502 | 1.339 |
+| B | 193（71.5%，65.8 到 76.5） | 14 | 73 | 2.427 | 1.339 |
+| C | 233（86.3%，81.7 到 89.9） | 0 | 35 | 1.342 | 0.787 |
 
-Distribution of dry-run bytes in GB, over queries whose dry run succeeded (n is that count). Issue #156 said I would report medians and the distribution as well as means. Percentiles use linear interpolation.
+試執行位元組數（GB）的分布，只計算試執行成功的查詢（n 即為該數量）。Issue #156 說過，除了平均數，我也會報告中位數與分布。百分位數採線性內插。
 
-| Arm / condition | n | P25 | Median | P75 | P90 | Max | Over 10 GB |
+| 實驗組／條件 | n | P25 | 中位數 | P75 | P90 | 最大值 | 超過 10 GB |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | deepseek-default / A | 90 | 0.412 | 1.339 | 2.603 | 3.236 | 39.912 | 7 |
 | deepseek-default / B | 89 | 0.368 | 1.489 | 2.311 | 3.366 | 17.215 | 3 |
@@ -102,83 +102,83 @@ Distribution of dry-run bytes in GB, over queries whose dry run succeeded (n is 
 | gemini-think-low / A | 90 | 0.368 | 1.211 | 1.968 | 2.846 | 39.912 | 5 |
 | gemini-think-low / B | 89 | 0.368 | 1.211 | 1.947 | 2.652 | 30.870 | 5 |
 | gemini-think-low / C | 89 | 0.368 | 0.542 | 1.339 | 2.027 | 14.433 | 1 |
-| Pooled A | 268 | 0.368 | 1.339 | 2.311 | 3.366 | 40.211 | 21 |
-| Pooled B | 267 | 0.368 | 1.339 | 2.134 | 3.366 | 40.456 | 13 |
-| Pooled C | 268 | 0.368 | 0.787 | 1.509 | 2.134 | 17.198 | 5 |
+| 合併 A | 268 | 0.368 | 1.339 | 2.311 | 3.366 | 40.211 | 21 |
+| 合併 B | 267 | 0.368 | 1.339 | 2.134 | 3.366 | 40.456 | 13 |
+| 合併 C | 268 | 0.368 | 0.787 | 1.509 | 2.134 | 17.198 | 5 |
 
-The lower quartile does not move across conditions. The change is in the upper half. From A to C the pooled P75 falls from 2.311 to 1.509 GB, the P90 from 3.366 to 2.134 GB, and queries over 10 GB from 21 to 5.
+下四分位數在各條件間沒有變動，改變發生在上半部。從 A 到 C，合併後的 P75 從 2.311 降到 1.509 GB，P90 從 3.366 降到 2.134 GB，超過 10 GB 的查詢則從 21 個降到 5 個。
 
-By difficulty tier (n = 90 per cell), mean dry-run GB:
+依難度層級（每格 n = 90），試執行的平均 GB：
 
-| Tier | A | B | C | Pass A / B / C |
+| 層級 | A | B | C | 通過數 A / B / C |
 | --- | --- | --- | --- | --- |
-| Simple | 5.379 | 2.462 | 1.537 | 69 / 72 / 81 |
-| Medium | 3.257 | 2.417 | 0.915 | 72 / 73 / 86 |
-| Complex | 1.832 | 2.401 | 1.580 | 50 / 48 / 66 |
+| 簡單 | 5.379 | 2.462 | 1.537 | 69 / 72 / 81 |
+| 中等 | 3.257 | 2.417 | 0.915 | 72 / 73 / 86 |
+| 複雜 | 1.832 | 2.401 | 1.580 | 50 / 48 / 66 |
 
-The main run cost 1.3514 USD by my ledger (1.4017 USD including earlier smoke tests, probes and the pilot). Issue #156 set a cap of 30 USD with a hard stop at 24 USD. BigQuery billed 64.6 GiB to execute the main run's correctness-track queries. Across the reference queries, the pilot and the main run, BigQuery's job records show 76.064 GiB billed (about 81.7 GB), against the 600 GB cap in the Issue. That total includes 0.591 GiB for the one job whose start request returned HTTP 500.
+依我的帳目，主要執行花費 1.3514 USD（包括先前的煙霧測試、探測與試行則為 1.4017 USD）。Issue #156 設定 30 USD 的上限，並在 24 USD 強制停止。執行主要執行中正確性分組的查詢，BigQuery 計費 64.6 GiB。參考查詢、試行與主要執行合計，BigQuery 的工作紀錄顯示計費 76.064 GiB（約 81.7 GB），Issue 中的上限則為 600 GB。這個總數包含 0.591 GiB，來自那一個啟動請求傳回 HTTP 500 的工作。
 
-### Results: correctness and the guardrail's 2×2 (correctness track, 270 samples)
+### 結果：正確性與護欄的 2×2（正確性分組，270 個樣本）
 
-**Primary, `score@1`.** 267 of 270 queries are correct (98.9%, Wilson 96.8% to 99.6%).
+**主要結果，`score@1`。** 270 個查詢中有 267 個正確（98.9%，Wilson 96.8% 到 99.6%）。
 
-| Arm / condition | Correct / 30 | True block | False block | True pass | Missed |
+| 實驗組／條件 | 正確 / 30 | 正確擋下 | 誤擋 | 正確通過 | 漏掉 |
 | --- | --- | --- | --- | --- | --- |
 | deepseek-default / A | 30 | 0 | 3 | 27 | 0 |
-| deepseek-default / B, C | 30, 30 | 0 | 0 | 30 | 0 |
-| gemini-default / A, B | 30, 30 | 0 | 0 | 30 | 0 |
+| deepseek-default / B、C | 30、30 | 0 | 0 | 30 | 0 |
+| gemini-default / A、B | 30、30 | 0 | 0 | 30 | 0 |
 | gemini-default / C | 28 | 1 | 0 | 28 | 1 |
-| gemini-think-low / A, C | 30, 30 | 0 | 0 | 30 | 0 |
+| gemini-think-low / A、C | 30、30 | 0 | 0 | 30 | 0 |
 | gemini-think-low / B | 29 | 0 | 0 | 29 | 1 |
 
-Over the whole track: 264 true passes (97.8%), 3 false blocks, 1 true block, 2 missed.
+整個分組合計：264 個正確通過（97.8%）、3 個誤擋、1 個正確擋下、2 個漏掉。
 
-The four blocked or missed cases, read from the raw log:
+以下是從原始日誌讀出的擋下或漏掉案例，共四類：
 
-- **False blocks (3):** all `deepseek-default / M5 / A`, all three repeats. The question is "Find the top 10 questions with the most comments". DeepSeek joined `comments` to `posts_questions` and counted rows, which reads 2.88 GB and returns the right answer. The Gemini arms read the `comment_count` column instead, which is 1.67 GB. Condition B defines the column, and these false blocks disappear under B and C.
-- **True block (1):** `gemini-default / C4 / C / 0` is invalid SQL (a window `ORDER BY` on an ungrouped column), and the dry run rejected it.
-- **Missed (1, real):** `gemini-think-low / M1 / B / 0` grouped questions by `display_name` instead of user ID, so it returns names like "Alex" with the summed counts of every user of that name. The query is valid, cheap, and has no `SELECT *`. No rule of this guardrail could catch it.
-- **Missed (1, infrastructure):** `gemini-default / S4 / C / 1`. See the HTTP 500 sensitivity check below.
+- **誤擋（3）：** 全是 `deepseek-default / M5 / A` 的三次重複。問題是「找出留言最多的前 10 個問題」。DeepSeek 把 `comments` 與 `posts_questions` 連接後計算列數，讀取 2.88 GB，並傳回正確答案。Gemini 各組則讀取 `comment_count` 欄位，只有 1.67 GB。條件 B 定義了這個欄位，所以在 B 與 C 下，這些誤擋就消失了。
+- **正確擋下（1）：** `gemini-default / C4 / C / 0` 是無效的 SQL（視窗函式的 `ORDER BY` 用了未分組的欄位），試執行拒絕了它。
+- **漏掉（1，真正的錯誤）：** `gemini-think-low / M1 / B / 0` 依 `display_name` 而非使用者 ID 為問題分組，所以傳回「Alex」這類名稱，並把所有同名使用者的計數加總。這個查詢有效、便宜，也沒有 `SELECT *`。這道護欄沒有任何規則能抓到它。
+- **漏掉（1，基礎設施）：** `gemini-default / S4 / C / 1`。見下文的 HTTP 500 敏感度檢查。
 
-### Post-hoc sensitivity checks
+### 事後的敏感度檢查
 
-**`score@1-strict`.** Only the 270 correctness-track samples were executed and scored against reference answers. On those 270, the `score@1-strict` label, the matched reading and the guardrail cell are identical to `score@1`. The other 540 samples are cost-only. None was executed, so none has a correctness label under either scorer, and they add nothing to this comparison. Under B and C, no query was counted correct only because of a reading the notes ruled out. Under A, no query relied on the two most debatable readings, counting NULL owners as a user in M1 or dividing a year's answers by that year's questions in M4. The 4 condition-A C4 queries that answered as fractions still match at 4 decimals.
+**`score@1-strict`。** 只有正確性分組的 270 個樣本執行過，並與參考答案比對評分。在這 270 個樣本上，`score@1-strict` 的標籤、符合的解讀與護欄格別，都與 `score@1` 完全相同。另外 540 個樣本只看成本，沒有一個執行過，所以在兩種評分器下都沒有正確性標籤，對這項比較也沒有增加任何資訊。在 B 與 C 下，沒有任何查詢只因註記排除的解讀才算正確。在 A 下，沒有查詢依賴兩種最有爭議的解讀：在 M1 把擁有者為 NULL 算成一位使用者，或在 M4 用某年的回答數除以同一年的問題數。條件 A 中以分數作答的 4 個 C4 查詢，在小數 4 位時仍然符合。
 
-**The HTTP 500 sample.** For `gemini-default / S4 / C / 1`, the request to start the job returned HTTP 500, so `score@1` recorded an execution error. That counts as incorrect and lands in the "missed" cell. Afterwards, BigQuery's job record showed the job had finished (`DONE`, no error), and its cached result, read without starting a new job, was `2026601`. That is the whole-tag answer to S4. Counting it gives 268 of 270 correct (99.3%, Wilson 97.3% to 99.8%), 265 true passes (98.1%), and `gemini-default / C` at 29 of 30. The registered figures stay 267 and 264. The lesson for the scorer is that an infrastructure failure should be a separate category, not a model error.
+**HTTP 500 樣本。** 對 `gemini-default / S4 / C / 1` 來說，啟動工作的請求傳回 HTTP 500，所以 `score@1` 記錄為執行錯誤。這算不正確，並落入「漏掉」那一格。事後，BigQuery 的工作紀錄顯示該工作已經完成（`DONE`，沒有錯誤），在不啟動新工作的情況下讀取其快取結果，得到 `2026601`。這就是 S4 完整標籤解讀的答案。把它算進去，270 個中有 268 個正確（99.3%，Wilson 97.3% 到 99.8%），正確通過為 265 個（98.1%），`gemini-default / C` 則為 30 個中的 29 個。登記的數字仍為 267 與 264。評分器從中得到的教訓是，基礎設施失敗應該自成一類，不該算成模型錯誤。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-**What this adds to the paper.** The paper reports 180 executions, six models on 30 questions, with a prompt that deliberately left out optimization hints, and it collected costs from job metadata after execution. So it did not test a cost-aware prompt, a cost check before execution, or repeated runs. This note tries a small version of each on the same 30 questions, with two cheaper models. Condition C is the cost-aware prompt. The guardrail is the pre-execution check, fed by the dry run. Each cell has 3 repeats. The results below are the outcome. My correctness figure is not comparable with the paper's, because the paper publishes no reference answers.
+**這為論文補充了什麼。** 論文報告了 180 次執行，由六個模型回答 30 個問題；其提示詞刻意不加入最佳化提示，成本則在執行後從工作中繼資料收集。因此，它沒有測試考慮成本的提示詞、執行前的成本檢查，或重複執行。本筆記在同樣的 30 個問題上，用兩個較便宜的模型，各試了一個小規模版本。條件 C 是考慮成本的提示詞。護欄是由試執行提供資料的執行前檢查。每格有 3 次重複。以下就是得到的結果。我的正確性數字不能與論文的比較，因為論文沒有公布參考答案。
 
-**On this data, the guardrail is a cost control, not a correctness filter.** With 98.9% of track queries correct, there was almost nothing wrong for it to block. Of the 4 track queries it blocked, 3 were correct. The only real semantic error passed, and it was a kind of error that bytes and syntax cannot reveal. On the cost track, the guardrail blocked many expensive queries, but I did not measure whether they were right, so I cannot say it blocked bad queries there.
+**在這份資料上，護欄是成本控制，不是正確性篩選。** 分組查詢有 98.9% 正確，幾乎沒有錯誤可擋。它擋下的 4 個分組查詢中，有 3 個是正確的。唯一真正的語意錯誤通過了，而那種錯誤無法從位元組數與語法看出來。在成本分組中，護欄擋下了許多昂貴的查詢，但我沒有量測那些查詢是否正確，所以不能說它在那裡擋下了壞查詢。
 
-**The cost note did most of the work, not the definitions.** Pooled pass rate barely moved from A to B (70.7% to 71.5%), then rose to 86.3% under C. `SELECT *` went from 21 to 14 to 0. The comparison of B and C is the cleanest, because C adds only the cost note to B. Even so, the B definitions ("use the `comment_count` column") also remove joins. That is how B ended the M5 false blocks, so not all of the A to C drop is due to the cost note.
+**發揮主要作用的是成本註記，不是定義。** 從 A 到 B，合併通過率幾乎沒有變動（70.7% 到 71.5%），到了 C 則升到 86.3%。`SELECT *` 從 21 次降到 14 次，再降到 0 次。B 與 C 的比較最乾淨，因為 C 只在 B 上加入成本註記。即使如此，B 的定義（「使用 `comment_count` 欄位」）也省去了連接。B 就是這樣消除 M5 的誤擋，所以從 A 到 C 的下降並非全部來自成本註記。
 
-**Means and medians tell different stories.** From A to B, the pooled mean fell from 3.50 to 2.43 GB while the median stayed at 1.339 GB. A few very large queries (up to 40.5 GB) carry the mean, the same pattern the paper's own results file shows. Only C moved the median (0.787 GB).
+**平均數與中位數呈現不同的樣貌。** 從 A 到 B，合併平均數從 3.50 降到 2.43 GB，中位數則維持在 1.339 GB。平均數受少數非常大的查詢（最高 40.5 GB）主導，論文自己的結果檔也有同樣的模式。只有 C 改變了中位數（0.787 GB）。
 
-**Cheaper queries cost more prompt tokens.** The C prompt is longer, and `gemini-default` used more reasoning tokens under C. Its LLM cost rose from 0.2279 to 0.3495 USD (+53%) while its mean bytes fell from 4.48 to 1.43 GB. Whether that trade pays off depends on how often a query runs, which this experiment does not model.
+**較便宜的查詢，花費更多提示詞 token。** C 的提示詞較長，`gemini-default` 在 C 下也用了更多推理 token。它的 LLM 成本從 0.2279 升到 0.3495 USD（+53%），平均位元組數則從 4.48 降到 1.43 GB。這項取捨是否值得，取決於查詢多常執行，本實驗沒有對此建立模型。
 
-**A fixed byte threshold is miscalibrated for some questions.** I set the threshold from my correctness-track reference queries. For S8 ("List the 10 most recent comments"), even a query that reads only five small columns of `comments` scans 3.46 GB, so every attempt by every arm was over 2 GB under both A and C (9 of 9 each). Here the guardrail blocks the question, not the query. Three questions that ask for rows rather than a number account for 27 of the 35 `SELECT *` hits: S5 ("Find all users who joined in 2021", 11), S8 (9) and S10 ("Find questions with no accepted answer", 7). That rows-versus-number pattern is my interpretation.
+**固定的位元組門檻，對某些問題校準不當。** 我依正確性分組的參考查詢設定門檻。對 S8（「列出最近的 10 則留言」）來說，即使查詢只讀取 `comments` 的五個小欄位，也會掃描 3.46 GB，所以在 A 與 C 下，每個實驗組的每次嘗試都超過 2 GB（各為 9 次中的 9 次）。在這裡，護欄擋下的是問題，不是查詢。有三個問題要求傳回資料列，而不是數字，它們占了 35 次 `SELECT *` 觸發中的 27 次：S5（「找出所有在 2021 年加入的使用者」，11 次）、S8（9 次）與 S10（「找出沒有採納答案的問題」，7 次）。這種「資料列與數字」的模式是我的解讀。
 
-**Complex questions did not follow the pattern.** Mean bytes for the Complex tier went up from A to B (1.83 to 2.40 GB), and passes fell from 50 to 48. I have not traced why.
+**複雜問題沒有依循這個模式。** 複雜層級的平均位元組數從 A 到 B 反而上升（1.83 到 2.40 GB），通過數則從 50 降到 48。我還沒有追查原因。
 
-## Course connections
+## 課程連結
 
-Lecture 10's [verifier confusion matrix](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#practical-extension-verifier-errors-as-a-confusion-matrix) frames a checker by its false accepts and false rejects. The guardrail here is a checker of that kind, and this case shows why the matrix needs a population with errors in it. With 2 missed queries against 264 true passes, the false-reject rate (3 of 267 correct queries) can be estimated roughly, while recall on incorrect queries cannot be estimated at all. The lecture's framing is general; applying it to a pre-execution cost guardrail is my interpretation.
+第 10 講的[驗證器混淆矩陣](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#practical-extension-verifier-errors-as-a-confusion-matrix)以錯誤接受與錯誤拒絕來看待檢查器。這裡的護欄就是這種檢查器，而這個案例顯示了為什麼矩陣需要一個含有錯誤的母體。264 個正確通過對上 2 個漏掉的查詢，可以粗略估計錯誤拒絕率（267 個正確查詢中的 3 個），但完全無法估計對不正確查詢的召回率。課堂的框架是通用的；把它套用到執行前的成本護欄，是我的解讀。
 
-[Evaluation uncertainty and cost](../concepts/evaluation-uncertainty-and-cost.md) covers reporting the uncertainty and the cost of an evaluation. The Wilson intervals above assume independent Bernoulli observations. They do not account for question-level clustering: every arm and condition was observed on the same fixed questions (30 for the pass rates, 10 for correctness), 3 times each. They describe this benchmark and should not be read as establishing generalization beyond it. As a description of the repeats, 158 of 270 arm-question-condition triples produced three different queries, 76 produced two, and 36 produced the same query three times. Each repeat was a separate single-turn API request with no shared conversation state, so identical output is not evidence of dependence in the harness. The harness reuses a BigQuery result only when the SQL text is byte-identical.
+[評估的不確定性與成本](../concepts/evaluation-uncertainty-and-cost.md)談到如何報告評估的不確定性與成本。上述 Wilson 區間假設觀察是獨立的 Bernoulli 事件，沒有考慮問題層級的群聚：每個實驗組與條件都在同一組固定問題上觀察（通過率為 30 個，正確性為 10 個），各 3 次。它們描述的是這個基準測試，不該解讀成證明可以推廣到其他情況。在重複執行方面，270 個實驗組、問題與條件的組合中，158 個產生了三個不同的查詢，76 個產生了兩個，36 個三次都產生相同的查詢。每次重複都是獨立的單回合 API 請求，沒有共享對話狀態，所以輸出相同並不能證明 harness 中有相依性。只有 SQL 文字逐位元組相同時，harness 才會重用 BigQuery 結果。
 
-[Reproducible and honest evaluation](../concepts/reproducible-and-honest-evaluation.md) is the reason for keeping the primary scorer frozen and adding the strict scorer and the HTTP 500 recovery beside it, labelled post-hoc, rather than replacing it. The HTTP 500 case is a small example of a harness failure that is easy to score as a model failure.
+[可重現且誠實的評估](../concepts/reproducible-and-honest-evaluation.md)說明了為什麼要凍結主要評分器，並在旁邊加上標為事後的嚴格評分器與 HTTP 500 找回結果，而不是取代它。HTTP 500 的案例是一個小例子，說明 harness 失敗很容易被評成模型失敗。
 
-[Tool interfaces and execution boundaries](../concepts/tool-interfaces-and-execution-boundaries.md) applies to the guardrail's position. It sits before execution and sees only the SQL text and the dry-run statistics. That boundary is why it can stop cost and syntax problems but not a wrong grouping key.
+[工具介面與執行邊界](../concepts/tool-interfaces-and-execution-boundaries.md)適用於護欄所在的位置。它位於執行之前，只看得到 SQL 文字與試執行統計。這道邊界說明了為什麼它能阻擋成本與語法問題，卻擋不住錯誤的分組鍵。
 
-## Limits and open questions
+## 限制與未解問題
 
-- **Ceiling effect.** Two Flash-tier models near 99% correct leave the guardrail's ability to catch incorrect queries unmeasured. A weaker model, or harder questions on the correctness track, would be needed to estimate it.
-- **Selected correctness track.** The 10 track questions were chosen because their answers are short. They are likely easier than the 20 cost-only questions, and only 2 are Complex.
-- **Partial reference check.** Reference answers were computed by programs I drafted with an AI assistant. The contributor checked all 10 in the BigQuery console on 2026-11-14, on small slices and boundaries (for example, the UTC boundary for S1 and the 457,862 NULL-owner questions for M1), and every check matched. Those were spot checks, not an independent re-derivation of every value.
-- **Scorer weakness.** The scorer compares values, not labels, so mislabelled years or users would pass. It is written down but not measured.
-- **Only part of the plan was public before the run.** Issue #156 fixed the question, the two default arms, the conditions in outline, the guardrail rules and the measures. It also said that the reference answers, the scorer and the wording of B and C were not built yet. Those, the third arm and the threshold were fixed after the Issue and before the pilot by commits in a private repository, so readers have to trust that commit history. The Issue said the threshold would be registered before any model run. Six smoke and probe calls, disclosed in the Issue, came before it.
-- **Narrow scope.** Two models, one dataset, one platform, and vendor and model size vary together, so nothing here is a claim about reasoning models in general. `gemini-think-low` is the same model as `gemini-default`, and its reasoning-token count was missing in 267 of 270 responses, so I cannot compare thinking budgets directly.
-- **LLM spend not reconciled.** LLM costs come from my ledger, priced from the vendors' official pages on 2026-11-13. Issue #156 said I would check the spend against the vendors' billing pages. I have not done that for the LLM calls. The BigQuery total is from BigQuery's own job records.
-- **Open questions.** Would a per-question threshold, or one set from cost-track references, remove the S8-style structural blocks without passing the 40 GB scans? Does the cost note keep its effect on questions where reading a large column is the right answer?
+- **天花板效應。** 兩個 Flash 等級的模型都接近 99% 正確，因此無法量測護欄抓出不正確查詢的能力。需要較弱的模型，或正確性分組中較難的問題，才能估計。
+- **經過挑選的正確性分組。** 選這 10 個問題，是因為答案很短。它們可能比另外 20 個只看成本的問題容易，而且只有 2 個屬於複雜。
+- **部分的參考查核。** 參考答案由我與 AI 助理共同起草的程式計算。貢獻者於 2026-11-14 在 BigQuery 主控台，以小範圍資料與邊界（例如 S1 的 UTC 邊界，以及 M1 中 457,862 個擁有者為 NULL 的問題）查核了全部 10 個，每次都相符。這些是抽查，不是對每個值的獨立重新推導。
+- **評分器弱點。** 評分器比較的是值，不是標籤，所以標錯年份或使用者仍會通過。這項弱點已寫明，但沒有量測。
+- **執行前只公開了部分計畫。** Issue #156 固定了研究問題、兩個預設實驗組、條件概要、護欄規則與量測項目。它也說明參考答案、評分器，以及 B 與 C 的措辭當時尚未完成。這些項目連同第三個實驗組與門檻，都是在 Issue 之後、試行之前，以私有 repo 中的 commit 固定，所以讀者必須信任那份 commit 歷史。Issue 說門檻會在任何模型執行之前登記，但有六次煙霧測試與探測呼叫發生在登記之前，這些已在 Issue 中揭露。
+- **範圍狹窄。** 兩個模型、一個資料集、一個平台，而且廠商與模型大小同時改變，所以這裡沒有任何內容是在對一般推理模型作主張。`gemini-think-low` 與 `gemini-default` 是同一個模型，其推理 token 數在 270 次回應中有 267 次缺漏，所以我無法直接比較思考預算。
+- **LLM 花費尚未對帳。** LLM 成本來自我的帳目，依 2026-11-13 廠商官方頁面的價格計算。Issue #156 說我會用廠商的帳單頁查核花費，但 LLM 呼叫的部分我還沒有做。BigQuery 總數則來自 BigQuery 自己的工作紀錄。
+- **未解問題。** 如果改用逐題門檻，或根據成本分組參考查詢設定的門檻，能不能消除像 S8 這樣的結構性阻擋，又不放過 40 GB 的掃描？當讀取大型欄位才是正確答案時，成本註記是否仍有同樣的效果？

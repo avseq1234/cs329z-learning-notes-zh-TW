@@ -1,75 +1,81 @@
-# Verifiable tasks and environment synthesis
+# 可驗證的任務與環境合成
 
-**Course source:** [Lecture 11: Synthesized tasks and environments](../lectures/11-what-data-do-agents-need.md#part-6-synthesized-tasks-and-environments-pdf-pages-46-51) | [PDF pages 47-51](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=47)
+**課程來源：** [第 11 講：合成任務與環境](../lectures/11-what-data-do-agents-need.md#part-6-synthesized-tasks-and-environments-pdf-pages-46-51) | [PDF 第 47-51 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=47)
 
-**Further course source:** [Lecture 10: Example task](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#anatomy-of-an-example-task) and [writing tasks](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#part-5-writing-tasks-pdf-pages-43-54) | [PDF page 38](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=38) and [43-53](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=43)
+**其他課程來源：** [第 10 講：範例任務](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#anatomy-of-an-example-task)與[撰寫任務](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#part-5-writing-tasks-pdf-pages-43-54) | [PDF 第 38 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=38)與[第 43-53 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=43)
 
-**Further course source:** [Lecture 12: Task validity](../lectures/12-data-selection-and-quality.md#part-2-which-tasks-are-worth-training-on-pdf-pages-13-34) | [PDF pages 15-24](https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=15)
+**其他課程來源：** [第 12 講：任務有效性](../lectures/12-data-selection-and-quality.md#part-2-which-tasks-are-worth-training-on-pdf-pages-13-34) | [PDF 第 15-24 頁](https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=15)
 
-**Further course source:** [Lecture 13: Task formulation and protocol](../lectures/13-evaluation-fundamentals-and-benchmark-design.md#task-formulation-request-environment-and-verification) | [PDF pages 32-37](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=32)
+**其他課程來源：** [第 13 講：任務形式化與評估協定](../lectures/13-evaluation-fundamentals-and-benchmark-design.md#task-formulation-request-environment-and-verification) | [PDF 第 32-37 頁](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=32)
 
-## The question
+## 核心問題
 
-How do we construct a task, runnable environment, and checker that provide useful agent practice?
+如何建構任務、可執行的環境與檢查器，讓代理人得到有用的練習？
 
-## Three components make an executable exercise
+<a id="three-components-make-an-executable-exercise"></a>
 
-| Component | Coding example | Tool-use example |
+## 三個元件構成可執行的練習
+
+| 元件 | 程式設計的例子 | 工具使用的例子 |
 | --- | --- | --- |
-| **Task instruction** | Describe a bug to repair. | Describe a desired order update. |
-| **Environment** | A repository with dependencies and runnable tools. | A database behind tool interfaces. |
-| **Verifier** | Tests that detect the bug and check a repair. | Comparison with the expected resulting state. |
+| **任務指示** | 描述要修復的 bug。 | 描述想要的訂單更新。 |
+| **環境** | 具備相依套件與可執行工具的 repo。 | 工具介面背後的資料庫。 |
+| **驗證器** | 能偵測 bug 並檢查修復的測試。 | 與預期的最終狀態比較。 |
 
-The instruction specifies the goal; the environment supplies actions and observations; the verifier judges results. A generated issue alone supplies neither a runnable task nor an outcome check. Once constructed, the setup can produce many [rollouts](agent-trajectories-and-loss-masking.md).
+指示說明目標；環境提供動作與觀察；驗證器評判結果。光是產生一則 issue，既沒有可執行的任務，也沒有結果檢查。設定一旦建構完成，就能產生許多 [rollout](agent-trajectories-and-loss-masking.md)。
 
-Lecture 10 shows the same three parts in an example task: an instruction to produce a 3D model file (STEP) from a 2D schematic, a Dockerfile that sets up a container holding the schematic, and tests that check properties of the resulting object rather than how the agent produced it ([PDF page 38](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=38)). Its guidance on writing tasks asks for instructions that are fully specified but concise and natural, environments that simulate production use as closely as possible, and verifiers whose checks map one-to-one to the instruction's requirements ([PDF pages 45-49](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=45)). The task format it presents also includes a solution script ([PDF page 43](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=43)), and a later slide says a solution is for debugging the verifier and environment ([PDF page 53](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=53)).
+第 10 講用一個範例任務呈現同樣的三個部分：指示要求根據 2D 示意圖產生 3D 模型檔案（STEP）；Dockerfile 建立包含該示意圖的容器；測試則檢查產出物件的性質，而不是代理人如何產生它（[PDF 第 38 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=38)）。關於撰寫任務，它的指引要求：指示要完整明確，但簡潔自然；環境要盡可能模擬正式使用情境；驗證器的檢查要與指示中的要求一對一對應（[PDF 第 45-49 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=45)）。它介紹的任務格式還包含一支解答腳本（[PDF 第 43 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=43)），後面的投影片則說，解答是用來為驗證器與環境除錯的（[PDF 第 53 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=53)）。
 
-## Construct tasks from code or tool state
+<a id="construct-tasks-from-code-or-tool-state"></a>
 
-Lecture 11 illustrates three approaches:
+## 從程式碼或工具狀態建構任務
 
-- **SWE-smith:** introduce code changes that break existing tests, write issue descriptions, and package tasks with execution environments ([PDF pages 48-49](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=48)).
-- **R2E-Gym:** use commits, generated tests, and back-translation from code changes into problem descriptions to create executable tasks ([PDF page 50](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=50)).
-- **AgentScaler:** build stateful tool-use environments with simulated databases and tasks involving dependent calls ([PDF page 51](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=51)). Real API schemas define interfaces; they do not imply calling production services.
+第 11 講說明三種做法：
 
-In coding tasks, **fail-to-pass tests** fail on the buggy version and pass after repair. Checks for existing behavior can help detect regressions. In tool-use tasks, a final-state comparison can expose a failed write even when the agent's final message sounds correct. Trace and state checks answer different questions; see [evaluating tool use](evaluating-tool-use.md).
+- **SWE-smith：** 引入會破壞既有測試的程式碼改動、撰寫 issue 描述，再把任務與執行環境包裝在一起（[PDF 第 48-49 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=48)）。
+- **R2E-Gym：** 使用 commit、產生的測試，以及從程式碼改動反向翻譯而成的問題描述，建立可執行的任務（[PDF 第 50 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=50)）。
+- **AgentScaler：** 以模擬資料庫與涉及相依呼叫的任務，建立有狀態的工具使用環境（[PDF 第 51 頁](https://web.stanford.edu/class/cs329z/slides/lecture11.pdf#page=51)）。真實的 API schema 用來定義介面，並不表示會呼叫正式環境的服務。
 
-## Keep collection and agent-performance metrics separate
+在程式設計任務中，**由失敗轉為通過的測試（fail-to-pass tests）** 在有 bug 的版本上會失敗，修復後則會通過。針對既有行為的檢查有助於偵測回歸。在工具使用任務中，即使代理人的最終訊息聽起來正確，比較最終狀態也能揭露寫入失敗。執行紀錄檢查與狀態檢查回答的是不同的問題，請見[評估工具使用](evaluating-tool-use.md)。
 
-SWE-smith's **yield** is the fraction of generated candidates that break at least one test. It is not the fraction of tasks an agent solves. Likewise, cost per generated candidate is not necessarily cost per retained task. Downstream benchmark performance measures another stage entirely.
+## 區分收集指標與代理人表現指標
 
-**Practical extension:** A repeatable verifier makes reward collection possible, but only for the conditions it checks. Validate task setup and checker coverage before interpreting high reward as broad correctness. See [reward hacking](reward-hacking-and-proxy-objectives.md) and [user and environment simulation](user-and-environment-simulation.md).
+SWE-smith 的**產出率（yield）** 是指產生的候選中，至少破壞一項測試的比例，不是代理人解決任務的比例。同樣地，每個產生候選的成本，不一定等於每個保留任務的成本。下游基準測試的表現衡量的又是另一個階段。
 
-## Validate acceptance criteria and execution controls
+**實務延伸：** 可重複的驗證器讓收集獎勵成為可能，但只涵蓋它所檢查的條件。在把高獎勵解讀為廣泛的正確性之前，先驗證任務設定與檢查器的涵蓋範圍。請見[獎勵作弊](reward-hacking-and-proxy-objectives.md)與[使用者與環境模擬](user-and-environment-simulation.md)。
 
-Lecture 12 distinguishes generating runnable tasks from checking whether their rewards are meaningful:
+<a id="validate-acceptance-criteria-and-execution-controls"></a>
 
-- **Fair requirements:** SWE-bench Verified identifies tests that require details absent from the visible request. A correct alternative implementation should not fail merely for differing from an unstated reference detail ([PDF pages 15-18](https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=15)).
-- **Layered validation:** APIGen checks format, execution, and semantic agreement with the request. Executability alone does not establish that a call accomplishes the requested task ([PDF page 19](https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=19)).
-- **Execution controls:** CodeMidas requires an unsolved starting setup to fail twice and a reference solution to pass four times in fresh containers, then checks leakage and verifier verdicts after rollouts ([PDF pages 20-24](https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=20)). These controls reject specific defects without proving completeness of the verifier.
+## 驗證驗收標準與執行對照
 
-Validity is separate from [difficulty](task-difficulty-and-adaptive-curricula.md): a trustworthy task can still produce uninformative outcomes for the current training method.
+第 12 講把「產生可執行的任務」與「檢查獎勵是否有意義」分開：
 
-## Executable tasks still need evaluation conditions
+- **公平的要求：** SWE-bench Verified 找出一些測試，它們要求的細節並未出現在可見的請求中。正確的替代實作，不應該只因為與某個沒有明說的參考細節不同就失敗（[PDF 第 15-18 頁](https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=15)）。
+- **分層驗證：** APIGen 檢查格式、執行，以及語意上是否符合請求。單憑可以執行，並不能證明呼叫完成了要求的任務（[PDF 第 19 頁](https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=19)）。
+- **執行對照：** CodeMidas 要求在全新的容器中，尚未解決的起始設定必須失敗兩次，參考解答必須通過四次；接著在 rollout 之後檢查洩漏與驗證器的判定（[PDF 第 20-24 頁](https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=20)）。這些對照能排除特定缺陷，但不能證明驗證器是完整的。
 
-Lecture 13 calls the request, environment, and verification rule the **task formulation**. A runnable exercise does not by itself specify how many attempts an agent receives, its stopping limits, model settings, permitted access, or how runs are aggregated. Those belong to the **evaluation protocol** ([PDF page 37](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=37)).
+有效性與[難度](task-difficulty-and-adaptive-curricula.md)是兩回事：值得信任的任務，對目前的訓練方法來說，仍可能產生沒有資訊量的結果。
 
-The same constructed task can support training practice or held-out evaluation, depending on how it is used. Producing a verifier makes a score computable; it does not automatically make that score a fair comparison or establish [benchmark quality](benchmark-quality-and-lifecycle.md). See [benchmark tasks and evaluation protocols](benchmark-tasks-and-evaluation-protocols.md) for the distinction.
+## 可執行的任務仍需要評估條件
 
-## Connection to practice
+第 13 講把請求、環境與驗證規則稱為**任務形式化（task formulation）**。可執行的練習本身並未指定代理人能嘗試幾次、停止上限、模型設定、允許的存取權，或如何彙整各次執行。這些屬於**評估協定（evaluation protocol）**（[PDF 第 37 頁](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=37)）。
 
-Outside model training, seven field notes apply this page's pairing of a task, an environment, and a verifier, and its point that a verifier covers only the conditions it checks:
+同一個建構出來的任務，視用途而定，可以用於訓練練習，也可以用於保留評估。有了驗證器，就能算出分數；但這不會自動讓分數成為公平的比較，也不能確立[基準測試品質](benchmark-quality-and-lifecycle.md)。兩者的區別請見[基準測試任務與評估協定](benchmark-tasks-and-evaluation-protocols.md)。
 
-- The [Tax AI field note](../field-notes/tax-ai-feedback-driven-improvement.md#example-a-missing-rental-property-field) reads a published loop that turns reviewed practitioner corrections into bounded tasks for a coding agent, each packaged with "representative inputs, expected outputs, traces, code, and validation commands" in a worktree kept apart from read-only production evidence. The author adds that the expected outputs and scoring rules must themselves be validated, and has not inspected the private implementation.
-- The [planted-defects field note](../field-notes/code-review-rules-planted-defects.md#the-fixture) tests reviewer rules on a small Python repository for a refund feature, planted with "issues whose answers were known in advance", and gives every reviewer the same model and prompt with read-only access so that each miss can be counted. Every rule version caught the newly introduced bugs, so the fixture could not show whether the new rules find more of them.
-- The [video artifact field note](../field-notes/agent-video-artifact-validation.md#proposed-regression-tests-not-yet-established-as-a-benchmark) proposes a fixture that adds a global offset to an otherwise valid two-track edit, with a grader that parses the serialized output project and fails "even if the agent's planning trace claimed the right cuts." The tests are proposed; the author has not measured them across agents, editors, or videos.
-- The [non-deterministic agent testing field note](../field-notes/testing-non-deterministic-agents.md#lessons-and-trade-offs) checks a production ops agent's tool calls, answer relevance, and grounding against tool responses, but "nobody checks whether the final system state is correct." Offline, partial-credit scoring against a 0.5 threshold can still pass a single wrong account ID; a final-state comparison is planned.
-- In the [verification-gates field note](../field-notes/agent-pipeline-verification-gates.md#layer-1-shape--did-the-test-really-fail-first), a pipeline designed by the author's colleagues has the implementing agent rerun QA's new test before writing code, and the test must fail with an assertion or a missing-symbol import error: "An environment error does not count as red." A mutation check breaks production code to confirm that the tests can tell broken code from working code, though the author notes that a randomly broken line may sit on a path the new tests never reach.
-- The [alert-investigation field note](../field-notes/alert-investigation.md#current-review-and-next-step) plans evaluation cases from human-flagged failures that check evidence and parameters, the analysis, and support for the recommended action separately. They would accept any valid order of tool calls when order does not affect correctness, and a case "should not demand a perfect fix when the available evidence cannot determine one"; none has been built yet.
-- The [reference-answer field note](../field-notes/extraction-scores-and-changing-ground-truth.md#course-connections) reviews a document-extraction reference table whose expected end date came from a business rule that the source document did not state. The author compares it with Lecture 12's SWE-bench Verified test that required wording "decided in a PR discussion the agent did not receive", and concludes that the task must specify whether it includes that filling rule, and which sources the extractor may use, before its output can be scored.
+## 與實務的連結
 
-These are contributor field notes, not course examples.
+在模型訓練之外，有七篇實務筆記應用了本頁「任務、環境與驗證器」的組合，以及「驗證器只涵蓋它所檢查的條件」這個觀點：
 
-## Check your understanding
+- [Tax AI 實務筆記](../field-notes/tax-ai-feedback-driven-improvement.md#example-a-missing-rental-property-field)解讀一個已公開的迴圈，它把經審查的從業人員更正，轉化成給程式開發代理人的有界線任務；每項任務都附上「有代表性的輸入、預期輸出、執行紀錄、程式碼與驗證指令」，並放在與唯讀正式環境證據分開的 worktree 中。作者補充，預期輸出與評分規則本身也必須經過驗證，而作者並未檢視過該未公開的實作。
+- [植入缺陷實務筆記](../field-notes/code-review-rules-planted-defects.md#the-fixture)在一個退款功能的小型 Python repo 上測試審查者規則，其中植入「事先已知答案的問題」，並讓每個審查者使用相同的模型與提示詞及唯讀權限，以便計算每次漏掉的問題。每個版本的規則都抓到了新引入的 bug，因此這組測試素材無法顯示新規則是否能找到更多。
+- [影片產物實務筆記](../field-notes/agent-video-artifact-validation.md#proposed-regression-tests-not-yet-established-as-a-benchmark)提議一組測試素材，為原本有效的雙軌剪輯加入整體偏移，並由評分器解析序列化後的輸出專案；「即使代理人的規劃紀錄聲稱剪輯正確」，也要判為失敗。這些測試只是提議；作者尚未在不同代理人、剪輯軟體或影片上測量。
+- [非確定性代理人測試實務筆記](../field-notes/testing-non-deterministic-agents.md#lessons-and-trade-offs)檢查正式環境維運代理人的工具呼叫、答案相關性，以及是否以工具回應為依據，但「沒有人檢查最終系統狀態是否正確」。以 0.5 為門檻的離線部分給分評分，仍可能讓單一錯誤的帳號 ID 通過；最終狀態比較則在規劃中。
+- 在[驗證關卡實務筆記](../field-notes/agent-pipeline-verification-gates.md#layer-1-shape--did-the-test-really-fail-first)中，作者同事設計的管線要求負責實作的代理人在寫程式前，先重跑 QA 的新測試，而且測試必須因斷言失敗或缺少符號的匯入錯誤而失敗：「環境錯誤不算紅燈。」變異檢查會破壞正式程式碼，以確認測試能分辨壞掉與正常的程式碼；不過作者指出，隨機破壞的那一行，可能位於新測試根本到不了的路徑上。
+- [警報調查實務筆記](../field-notes/alert-investigation.md#current-review-and-next-step)計畫從人工標記的失敗建立評估案例，分別檢查證據與參數、分析，以及建議動作的依據。如果順序不影響正確性，任何有效的工具呼叫順序都會被接受；而且「如果現有證據無法確定，案例就不應要求完美的修正」。目前還沒有建立任何案例。
+- [參考答案實務筆記](../field-notes/extraction-scores-and-changing-ground-truth.md#course-connections)檢視一份文件擷取的參考表，其中預期的結束日期來自來源文件沒有說明的商業規則。作者把它與第 12 講的 SWE-bench Verified 測試比較，該測試要求的措辭是「在代理人沒有收到的 PR 討論中決定的」；作者的結論是，任務必須先說明是否包含這條填補規則，以及擷取器可以使用哪些來源，才能為輸出評分。
 
-An LM generates convincing issue descriptions, but dependencies cannot be installed and tests never run. What is missing? If an agent claims a database update succeeded, which independent state check would verify that claim?
+這些是貢獻者的實務筆記，不是課程範例。
+
+## 檢查你的理解
+
+語言模型產生了令人信服的 issue 描述，但相依套件無法安裝，測試也從未執行。缺少了什麼？如果代理人聲稱資料庫更新成功，哪一項獨立的狀態檢查可以驗證這個說法？

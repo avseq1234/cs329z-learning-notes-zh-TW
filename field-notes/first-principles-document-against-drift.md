@@ -1,131 +1,131 @@
-# Agree on the problem before the agent builds: a first-principles document against drift
+# 代理人動手之前，先對問題達成共識：用第一原理文件防止偏離
 
-**Contributor:** [@samantha-yu-chen](https://github.com/samantha-yu-chen)
+**貢獻者：** [@samantha-yu-chen](https://github.com/samantha-yu-chen)
 
-**Source type:** Personal experience. Working with coding agents on a proof of concept (POC) for a startup product in 2026.
+**來源類型：** 個人經驗。2026 年與程式開發代理人合作，為一個新創產品製作概念驗證（proof of concept，POC）。
 
-**Evidence basis:** My own account of one project: how the POC drifted, the working habit I use to keep it on track, and where that habit fits in my build workflow (standing instructions, build prompts, and a checker). Transcripts are not published. The first-principles document shown below is an illustration of its shape, not the project's actual file.
+**證據依據：** 我自己對一個專案的描述：POC 如何偏離目標、我用什麼工作習慣讓它維持方向，以及這個習慣在我的建置流程（長期指示、建置提示詞和檢查器）中放在哪裡。對話紀錄沒有公開。以下的第一原理文件只是用來說明它的樣貌，不是專案的實際檔案。
 
-**Course connections:** [Lecture 1: Challenges previewed by the course](../lectures/01-introduction-to-agentic-systems.md#challenges-previewed-by-the-course) (long-horizon drift, slide 61; asking for missing preferences, slide 65); [Lecture 6: Context management](../lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75) (preserving requirements and constraints across calls); [Lecture 8: A failure taxonomy](../lectures/08-multi-agent-systems.md#a-taxonomy-locate-the-failure-before-proposing-a-fix) (task derailment, disobeying task specifications); [Lecture 10: Specification → Evaluation](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#specification--evaluation); [Lecture 1 companion: The Mom Test and question framing](../lectures/01f-sycophancy-and-question-framing.md); [Context engineering](../concepts/context-engineering.md).
+**課程連結：** [第 1 講：課程預告的挑戰](../lectures/01-introduction-to-agentic-systems.md#challenges-previewed-by-the-course)（長期任務的偏離，第 61 張投影片；詢問缺少的偏好，第 65 張投影片）；[第 6 講：上下文管理](../lectures/06-agent-design-patterns-and-scaffolds.md#part-4-context-management-patterns-pdf-pages-55-75)（跨呼叫保留需求和限制）；[第 8 講：失敗分類法](../lectures/08-multi-agent-systems.md#a-taxonomy-locate-the-failure-before-proposing-a-fix)（任務偏離、違反任務規格）；[第 10 講：規格 → 評估](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#specification--evaluation)；[第 1 講延伸閱讀：The Mom Test 與提問框架](../lectures/01f-sycophancy-and-question-framing.md)；[上下文工程](../concepts/context-engineering.md)。
 
-## Case and context
+## 案例與背景
 
-### What we were trying to prove
+### 我們想證明什麼
 
-The product was an early-stage startup project. We wanted to turn it into a **multi-tenant** product: several customers (tenants) share the same system, but each one's data stays behind its own wall.
+這個產品是早期階段的新創專案。我們想把它改成**多租戶（multi-tenant）** 產品：幾個客戶（租戶）共用同一個系統，但每個租戶的資料都留在自己的圍牆內。
 
-The hard part was governance for the agents inside the product. When an agent fetches memory or context from the shared intelligence layer, it must only ever see memories inside its own tenant's wall. That covers who can access which data, how the agent fetches from memory, and proof that the context it uses came from the right place.
+困難的部分是如何治理產品裡的代理人。代理人從共享的智慧層取得記憶或上下文時，只能看到自己租戶圍牆內的記憶。這涉及誰可以存取哪些資料、代理人如何從記憶取得內容，以及如何證明它使用的上下文來自正確的地方。
 
-Before building this into the product, we needed a POC that answered one question: **does this method of keeping a hard boundary actually work?** It was meant to be small and to prove one thing.
+在把這項功能放進產品之前，我們需要一個 POC 來回答一個問題：**這種維持硬性邊界的方法真的有效嗎？** 它原本應該很小，只證明一件事。
 
-### What happened instead
+### 實際發生了什麼
 
-I worked through the design with coding agents. Each step looked reasonable: add a way to manage tenants, add request handling, add workflows around it. By the end, the POC had grown into something much closer to a general service-management platform (a ServiceNow-like system) than a proof of a boundary.
+我和程式開發代理人一起完成設計。每一步看起來都很合理：加上租戶管理、加上請求處理、再加上周邊的工作流程。到最後，POC 變得比較像通用的服務管理平台（類似 ServiceNow 的系統），而不是邊界的證明。
 
-Nothing was broken. The app worked and solved *a* problem. It just wasn't the problem we set out to prove. The question "can an agent ever reach memory outside its wall?" was buried under features nobody had asked for.
+沒有東西壞掉。應用程式能運作，也解決了*某個*問題，只是並非我們一開始想證明的問題。「代理人是否可能碰到圍牆外的記憶？」這個問題，被一堆沒有人要求的功能蓋住了。
 
-## Approach and evidence
+## 做法與證據
 
-### Noticing the drift
+### 發現偏離
 
-Drift is common in long agent conversations. The agent takes the most direct path to whatever the latest message asks for, and each step builds on the one before. If no one restates the goal, the goal quietly becomes "make the current thing more complete."
+長時間和代理人對話時，偏離很常見。代理人會用最直接的路徑處理最新訊息的要求，而每一步又建立在前一步上。如果沒有人重新說明目標，目標就會悄悄變成「把目前的東西做得更完整」。
 
-I noticed it when I tried to explain what the POC had shown and couldn't connect most of what had been built to the original question.
-### The habit: ask for first principles, more than once
+我是在試著解釋 POC 證明了什麼時發現問題的：大部分做出來的東西，都無法和原本的問題連在一起。
+### 養成習慣：多次追問第一原理
 
-What I do now, before and during the work, is ask the agent questions like:
+現在我會在工作之前和過程中，問代理人這類問題：
 
-- What are the first principles behind this discussion? What are we actually trying to solve or prove?
-- Have we drifted away from the original problem or core objective?
-- What is truly a MUST, and what is just nice to have?
+- 這段討論背後的第一原理是什麼？我們真正想解決或證明的是什麼？
+- 我們是否已經偏離原本的問題或核心目標？
+- 哪些真的是必要條件（MUST），哪些只是有了更好？
 
-I usually need to ask the first question more than twice. The first answer is often a restatement of the solution we're already building. Later answers, after I push on "why," get closer to the core issue. The point isn't for the agent to find the answer for me. The questions make *me* get my head around the problem.
+第一個問題通常要問兩次以上。第一個答案往往只是把我們正在做的解法換句話說。繼續追問「為什麼」之後，後面的答案會更接近核心問題。重點不是讓代理人替我找到答案，而是這些問題讓*我自己*把問題想清楚。
 
-### Writing it down as a document the agent reads
+### 寫成代理人會讀的文件
 
-Once the first principles are clear to both me and the agent, I ask the agent to write them down as a short document in the project. I don't write it myself; the agent writes everything, and we both check the work against it. The document is for the app as a whole: it stays the same for the entire app, not just for one change. The shape looks like this (illustration, not the project's real file):
+等我和代理人都清楚第一原理之後，我會請代理人在專案裡寫成一份簡短文件。我不自己寫；全部由代理人撰寫，再由我們兩方拿來檢查工作。這份文件針對整個應用程式：從頭到尾保持不變，不是只適用於某一次變更。它的樣貌如下（示意，不是專案的真實檔案）：
 
 ```markdown
-# First principles: tenant memory boundary POC
+# 第一原理：租戶記憶邊界 POC
 
-## What we are trying to prove
-An agent serving tenant A can never fetch memory or context belonging to tenant B.
+## 我們想證明什麼
+服務租戶 A 的代理人，永遠無法取得屬於租戶 B 的記憶或上下文。
 
-## Why it matters
-Customers will only trust a shared product if their data cannot leak across tenants.
+## 為什麼重要
+只有在資料不會跨租戶外洩時，客戶才會信任共用的產品。
 
-## MUST (the POC fails without these)
-- A hard boundary enforced outside the agent, not by the agent's own judgment.
-- A way to show which tenant every piece of fetched context came from.
-- A test that tries to cross the wall and is expected to fail.
+## 必要條件（MUST，缺少任何一項，POC 就算失敗）
+- 在代理人之外強制執行的硬性邊界，不靠代理人自己的判斷。
+- 能顯示取得的每一段上下文來自哪個租戶。
+- 一項嘗試越過圍牆、而且預期會失敗的測試。
 
-## NOT in scope (nice to have, later)
-- Tenant management screens, ticketing, workflows, billing.
+## 不在範圍內（有了更好，以後再做）
+- 租戶管理畫面、工單、工作流程、計費。
 ```
 
-### Checking for drift during the conversation
+### 在對話中檢查是否偏離
 
-Writing the document down is not the end of it. Throughout the conversation, the user and the agent should keep checking in on whether the work has drifted from the first principles, especially when the agent doesn't notice it on its own. The agent won't stop halfway through to say it is drifting, so the user has to ask, for example: "Do you think we are drifting from our first principles?" Then one of two things happens:
+寫下文件並不是終點。整段對話中，使用者和代理人都應該持續確認工作是否偏離第一原理，尤其是代理人自己沒有察覺的時候。代理人不會做到一半停下來說自己正在偏離，所以使用者必須主動問，例如：「你覺得我們是不是正在偏離第一原理？」接下來會有兩種情況：
 
-- **The person makes the call.** The agent's answer is input; the person decides whether the work is still on track.
-- **The agent refreshes its memory of the first principles.** I ask it to re-read the document and restate what we are trying to prove. Then the conversation can carry on, and the agent can help steer us back. I still check whether it has.
+- **由人來判斷。** 代理人的答案是參考意見，工作是否仍在正軌上，由人決定。
+- **讓代理人重新想起第一原理。** 我請它重讀文件，並重新說明我們想證明什麼。然後對話可以繼續，代理人也能幫忙把方向拉回來。我仍然會檢查它是否真的做到了。
 
-After a few rounds of conversation, the person should always be able to say what they are trying to solve, what the core principle is, and what core issue they are trying to get to.
+經過幾輪對話後，人應該隨時都能說出自己想解決什麼、核心原理是什麼，以及想釐清的核心問題是什麼。
 
-### Where the first principles get loaded
+### 第一原理在哪裡載入
 
-A file in the repo means the agent *can* read it, not that it *has*. In my workflow the goal gets back in front of the agent in three ways, from softest to hardest. The first two carry the first principles, which cover the whole app. The third carries the narrower goal of a single change.
+檔案放在 repo 裡，表示代理人*可以*讀到，不代表它*已經*讀過。在我的工作流程中，目標會以三種方式重新出現在代理人面前，從最軟到最硬。前兩種帶入涵蓋整個應用程式的第一原理，第三種則帶入單次變更的較小目標。
 
-| Stage | How the goal comes back | Strength |
+| 階段 | 目標如何重新出現 | 強度 |
 | --- | --- | --- |
-| Brainstorming, in a desktop chat | Every three to five rounds I ask what the core problem is and what must be locked in. Nothing reloads automatically; it depends on the person remembering to ask. | A habit |
-| Building | The first-principles file is referenced from the repo's standing instructions file (`AGENTS.md`), which works like a system prompt. After I plan and break down the tickets, the agent writes the prompt I paste into the Claude Code CLI to run the build, and that prompt names the files to read before starting. | An instruction the agent is told to follow |
-| Checking | In my harness, a checker loads the original request for each change, which states the goal of that one change, and judges the change against it. It does not depend on what the conversation remembers. This is separate from the first principles: they stay the same for the whole app, while each change has its own request. | A hard reload, for one change |
+| 腦力激盪，使用桌面版聊天 | 每三到五輪，我會問核心問題是什麼、哪些必須先確定。沒有任何東西會自動重新載入，要靠人記得發問。 | 習慣 |
+| 建置 | repo 的長期指示檔（`AGENTS.md`）引用第一原理檔案，作用類似系統提示詞。我規劃並拆解工作票之後，代理人會寫出讓我貼進 Claude Code CLI 執行建置的提示詞，其中列出開始前要讀的檔案。 | 代理人被告知要遵守的指示 |
+| 檢查 | 在我的 harness（代理人執行框架）中，檢查器會載入每次變更的原始請求，裡面寫明該次變更的目標，並據此評判變更。它不依賴對話記得什麼。這和第一原理是分開的：第一原理對整個應用程式保持不變，每次變更則有自己的請求。 | 針對單次變更的強制重新載入 |
 
-None of these makes the agent comply. The first two tell it what to read; the checker can only catch a change that doesn't match the goal. Whether a CLI loads `AGENTS.md` by itself also depends on the host, so it is worth checking which standing instructions file yours reads.
+這些都無法強迫代理人遵守。前兩種告訴它該讀什麼；檢查器只能抓出不符合目標的變更。CLI 會不會自行載入 `AGENTS.md`，也取決於主機，所以值得確認你的主機讀取哪一個長期指示檔。
 
-### Who decides what a MUST is
+### 誰決定什麼是必要條件
 
-The MUST list is a human decision. Without it, the agent can still produce a working app, because there are always many working apps. The MUST list is what makes the result an answer to *our* question. An agent has no way to know which business need is core unless someone tells it.
+必要條件清單由人決定。沒有它，代理人仍能做出能運作的應用程式，因為能運作的應用程式永遠有很多種。正是必要條件清單，讓結果成為*我們的*問題的答案。除非有人告訴代理人，否則它不可能知道哪項業務需求才是核心。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-- **A working result is not the same as the right result.** The drifted POC worked. That is exactly why the drift was easy to miss.
-- **Drift comes from many small reasonable steps, not one bad one.** No single change looked wrong, so reviewing changes one at a time didn't catch it. Checking each change against the original goal did.
-- **The first answer to "what's the core problem?" is often the current solution, restated.** Asking again, and asking why, is where the thinking happens.
-- **A written goal outlives the conversation, but only helps when it is loaded.** Restating the goal in chat helps for a while. A file in the repo is a durable reference: it survives the conversation and gives a person something concrete to check a change against. It reaches the agent only when something loads it, and even then the agent may not follow it, so the check-ins and the checker still matter.
-- **"Not in scope" is as useful as "in scope."** Listing what we deliberately won't build gave both me and the agent a clear reason to say no.
-- **Trade-off: time up front versus time lost later.** Agreeing on first principles takes a few rounds of conversation before any code. In this case, skipping it cost far more: a POC that had to be re-scoped to answer its original question.
-- **The judgment stays with the person.** The agent can help restate and challenge the goal, but deciding what the business actually needs (why is the customer asking for this?) is the human's job.
+- **能運作的結果，不等於正確的結果。** 偏離後的 POC 能運作，正因如此，偏離才容易被忽略。
+- **偏離來自許多小而合理的步驟，不是某個錯誤的步驟。** 沒有任何一次變更看起來有問題，所以逐次審查變更時沒有發現。把每次變更和原始目標比對，才抓到偏離。
+- **對「核心問題是什麼？」的第一個答案，往往只是目前解法換句話說。** 再問一次，並追問為什麼，才會真正開始思考。
+- **寫下的目標比對話活得更久，但只有載入時才有幫助。** 在聊天中重述目標，能維持一段時間。repo 裡的檔案則是持久的參考：對話結束後仍然存在，讓人有具體的依據來檢查變更。只有在某個機制載入它時，代理人才會看到，而且即使看到也可能不遵守，所以定期確認和檢查器仍然重要。
+- **「不在範圍內」和「在範圍內」一樣有用。** 列出我們刻意不做的事，讓我和代理人都有明確理由拒絕。
+- **取捨：事先花時間，還是之後損失時間。** 對第一原理達成共識，需要在寫程式之前先花幾輪對話。在這個案例中，跳過它的代價高得多：POC 必須重新界定範圍，才能回答原本的問題。
+- **判斷仍由人負責。** 代理人可以幫忙重述和質疑目標，但決定業務真正需要什麼（客戶為什麼要求這個？），是人的工作。
 
-## Course connections
+## 課程連結
 
-### Drift is one of the course's named challenges
+### 偏離是課程點名的挑戰之一
 
-[Lecture 1's challenge map (slide 61)](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=61) lists long-horizon work, asking how an agent keeps relevant context "from being buried or drifting over time." This case is that problem at the level of the *goal*, not just a single fact. The same lecture's example of an agent acting before [asking for missing user preferences (slide 65)](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=65) is close to what happened here: the missing input was the MUST list, and the agent filled the gap with reasonable guesses.
+[第 1 講的挑戰地圖（第 61 張投影片）](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=61)列出長期任務，問代理人如何避免相關的上下文「被埋沒，或隨時間偏離」。這個案例是同樣的問題，只是發生在*目標*的層次，而不只是單一事實。同一講的例子中，代理人在[詢問缺少的使用者偏好（第 65 張投影片）](https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=65)之前就採取行動，和這裡的情況很接近：缺少的輸入是必要條件清單，而代理人用合理的猜測填補了空缺。
 
-### Keeping requirements alive across calls
+### 讓需求跨呼叫延續
 
-Lecture 6 names two principles for context management: focus the context on what the task needs, and preserve continuity so requirements, constraints, and progress survive across calls ([PDF page 59](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=59); see [context engineering](../concepts/context-engineering.md)). A first-principles document is one simple way of applying the continuity principle by hand: the core requirement is written outside the conversation, so a durable copy survives when the conversation grows or gets summarized. That copy only helps once it is loaded back into the model's context. Saving a file does not by itself keep the requirement in front of the model; in my workflow it comes back through the check-ins, the build prompt, and the checker described above. Reading it this way is my interpretation, not a claim from the lecture.
+第 6 講提出兩項上下文管理原則：讓上下文聚焦在任務所需的內容；並保持連續性，讓需求、限制和進度能跨呼叫延續（[PDF 第 59 頁](https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=59)；請見[上下文工程](../concepts/context-engineering.md)）。第一原理文件是以人工方式應用連續性原則的一種簡單做法：把核心需求寫在對話之外，即使對話變長或被摘要，仍有一份持久的副本。這份副本只有重新載入模型的上下文後才有幫助。只把檔案存起來，並不會讓需求一直出現在模型面前；在我的工作流程中，它透過上述的定期確認、建置提示詞和檢查器回到上下文。這樣解讀是我的看法，不是課堂的主張。
 
-### Task derailment
+### 任務偏離
 
-[Lecture 8's failure taxonomy](../lectures/08-multi-agent-systems.md#a-taxonomy-locate-the-failure-before-proposing-a-fix) lists "disobeying task or role specifications," "task derailment," and "failing to ask for clarification" among observed failure types. The taxonomy is about multi-agent systems. This case involved one person and one agent, but the failure looks similar: when the task specification only lived in early messages, later work wandered away from it.
+[第 8 講的失敗分類法](../lectures/08-multi-agent-systems.md#a-taxonomy-locate-the-failure-before-proposing-a-fix)在觀察到的失敗類型中，列出「違反任務或角色規格」、「任務偏離」和「沒有要求釐清」。這個分類法針對多代理人系統。本案例只有一個人和一個代理人，但失敗看起來很類似：任務規格只存在於早期訊息時，後面的工作就逐漸離開了它。
 
-### Who checks the output
+### 誰來檢查輸出
 
-[Lecture 10](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#specification--evaluation) describes a shift from "Specification → Evaluation" and leaves "Evaluator = ?" open ([PDF pages 26-28](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=26)). In a discovery POC, my answer is the person who owns the business question. The MUST list works like a small evaluation: a result passes only if it proves what the MUST items require, however complete it looks otherwise. This is my extension, not the lecture's.
+[第 10 講](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#specification--evaluation)描述了從「規格 → 評估」的轉變，並留下「評估者 = ？」這個問題（[PDF 第 26-28 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=26)）。在探索性的 POC 中，我的答案是：負責業務問題的那個人。必要條件清單就像小型評估：不論結果在其他方面看起來多完整，只有證明了必要條件所要求的內容，才算通過。這是我的延伸，不是課堂的主張。
 
-### How the question is framed
+### 問題如何表述
 
-The [Mom Test companion](../lectures/01f-sycophancy-and-question-framing.md) explains how handing a model a confident conclusion invites it to agree. A vague request has a similar effect: the agent fills in the blanks with its own assumptions and carries on. Asking "what are we actually trying to prove?" puts the problem back on the table instead of the current solution.
+[Mom Test 延伸閱讀](../lectures/01f-sycophancy-and-question-framing.md)說明，把一個充滿自信的結論交給模型，會引導它表示同意。模糊的請求也有類似效果：代理人用自己的假設填補空白，然後繼續做下去。問「我們真正想證明什麼？」會讓討論回到問題本身，而不是停在目前的解法。
 
-## Limits and open questions
+## 限制與未解問題
 
-### Evidence boundary
+### 證據範圍
 
-- The document example is illustrative. The real project's file contained project-specific details that aren't shared here.
+- 文件範例只是示意。真實專案的檔案包含專案特定的細節，沒有在這裡公開。
 
-### Open questions
+### 未解問題
 
-- **What else can prevent drift during brainstorming, before any solution is proposed?** The first-principles document helps once the core problem is clear. In the earlier brainstorming stage, when the conversation continues with the agent in a single window, what other methods keep it from drifting?
+- **在提出任何解法之前的腦力激盪階段，還有什麼方法能防止偏離？** 核心問題清楚之後，第一原理文件就有幫助。但在更早的腦力激盪階段，如果一直在同一個視窗中和代理人對話，還有哪些方法能讓對話不偏離？

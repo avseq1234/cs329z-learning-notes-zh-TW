@@ -1,52 +1,52 @@
-# An agent wrote 655 exercises: which answers could its own tests confirm?
+# 代理人寫了 655 道練習：它自己的測試能確認哪些答案？
 
-**Contributor:** [@onedaydayy](https://github.com/onedaydayy)
+**貢獻者：** [@onedaydayy](https://github.com/onedaydayy)
 
-**Source type:** Personal experience; experiment or comparison.
+**來源類型：** 個人經驗；實驗或比較。
 
-**Evidence basis:** My own project, PyFlow, an interactive Python tutor that Claude Code built from my written specification on 2026-10-27. The project is local and not published. Counts come from its content files and test code as of 2026-11-08; quotations come from the build session's transcript and from the brief the agent wrote for its helper agents. The checks on 2026-11-08 were AI-assisted: scripted checks of all 37 find-the-bug and 13 modify exercises, a random sample of 50 stored answers and explanations judged separately by two Claude auditors (every flagged item re-checked by running the code), a small test of one proposed fix on two refactoring tasks, and the fixes I then made in PyFlow. This is one project and one sample, not an error-rate estimate.
+**證據依據：** 我自己的專案 PyFlow，這是一個互動式 Python 教學程式，由 Claude Code 在 2026-10-27 依我撰寫的規格建立。專案只在本機，沒有公開。數量統計自 2026-11-08 當時的內容檔與測試程式碼；引文來自建置工作階段的對話紀錄，以及代理人寫給輔助代理人的任務簡報。2026-11-08 的檢查有 AI 協助：以腳本檢查全部 37 道找 bug 練習與 13 道修改練習；隨機抽樣 50 個儲存的答案與說明，由兩個 Claude 稽核者分別評判（每個被標記的項目都再執行程式碼重新確認）；在兩項重構任務上，小規模測試一種提議的修正；以及我後來在 PyFlow 中做的修正。這只是一個專案、一份樣本，不是錯誤率的估計。
 
-**Course connections:** [Lecture 8: Failure taxonomy](../lectures/08-multi-agent-systems.md#a-taxonomy-locate-the-failure-before-proposing-a-fix); [Lecture 10: Verifiers](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#verifiers); [Lecture 12: CodeMidas](../lectures/12-data-selection-and-quality.md#codemidas-validate-generated-coding-environments-by-running-them); [Verifiable tasks and environment synthesis](../concepts/verifiable-tasks-and-environment-synthesis.md#validate-acceptance-criteria-and-execution-controls); [Structured output and validation](../concepts/structured-output-and-validation.md#three-distinct-checks); [Synthetic demonstrations and data provenance](../concepts/synthetic-demonstrations-and-data-provenance.md#track-the-origin-of-each-field).
+**課程連結：** [第 8 講：失敗分類](../lectures/08-multi-agent-systems.md#a-taxonomy-locate-the-failure-before-proposing-a-fix)；[第 10 講：驗證器](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#verifiers)；[第 12 講：CodeMidas](../lectures/12-data-selection-and-quality.md#codemidas-validate-generated-coding-environments-by-running-them)；[可驗證的任務與環境合成](../concepts/verifiable-tasks-and-environment-synthesis.md#validate-acceptance-criteria-and-execution-controls)；[結構化輸出與驗證](../concepts/structured-output-and-validation.md#three-distinct-checks)；[合成示範與資料來源追溯](../concepts/synthetic-demonstrations-and-data-provenance.md#track-the-origin-of-each-field)。
 
-## Case and context
+## 案例與背景
 
-### What the agent built
+### 代理人建立了什麼
 
-PyFlow teaches Python by running a student's program in the browser and replaying it step by step. I wrote a long specification and gave it to Claude Code, which built the app in one session, including its tests. Its report says it wrote the engine, the interface and four modules itself, while helper agents wrote the other modules and the glossary in parallel, "then checked by the automated content tests and a spot-check for common technical misstatements." More lessons were added later that day. The project now has 20 modules, 85 lessons, 655 exercises and 191 exam model answers.
+PyFlow 教 Python 的方式，是在瀏覽器中執行學生的程式，再一步一步重播。我寫了一份很長的規格交給 Claude Code，它在一個工作階段內建好整個應用程式，包括測試。它的報告說，引擎、介面與四個模組是它自己寫的，其他模組與詞彙表則由輔助代理人平行撰寫，「再由自動化內容測試檢查，並針對常見的技術誤述抽查」。當天稍後又加入更多課程。專案目前有 20 個模組、85 堂課、655 道練習，以及 191 份考題參考答案。
 
-My specification asked for verified program behavior: "Use actual Python execution traces or deterministic traces verified against Python," and "Verify all important scenarios against actual Python 3 behavior." It also asked for "focused validation of the execution engine and essential user workflows," and for "test results, and clearly identified limitations." It did not say how the exercises' answer keys should be checked.
+我的規格要求程式行為必須經過驗證：「使用實際的 Python 執行紀錄，或與 Python 核對過的確定性執行紀錄」，以及「所有重要情境都要與實際的 Python 3 行為核對」。它也要求「針對執行引擎與必要的使用者流程做重點驗證」，並提供「測試結果，以及清楚指出的限制」。它沒有說明該如何檢查練習的標準答案。
 
-### How the agent divided the work
+### 代理人如何分工
 
-The agent wrote a shared brief for five helper agents that worked in parallel: two wrote glossary terms and three wrote modules. One of the three passed three of its modules to further parallel copies and, in its own report, "spot-checked their levels and callouts for accuracy." The brief handled three kinds of requirement in different ways:
+代理人為五個平行工作的輔助代理人寫了一份共用簡報：兩個寫詞彙表條目，三個寫模組。三個當中有一個把自己的三個模組再交給更多平行的副本，並在自己的報告中說，它「抽查了程度與提示框是否準確」。這份簡報以不同方式處理三種要求：
 
-- **Format was enforced by a test.** Each helper had to run the content test, which the brief described as "structure + exercises checked against real traces", and reply with "the exact test command output summary." A passing test was how a helper showed it was done.
-- **Checkable answers were required by design.** "At least 3 must be trace-derived types": every lesson needed at least three exercises whose answers the app computes from the run.
-- **Correctness was asked for in prose.** "Be technically exact. Things that must never be misstated:" opened a list of rules, such as "`range` stop is exclusive" and "assignment binds names (never copies)." The only automated check against that list came at the end: the regular-expression search described below.
+- **格式由測試強制執行。** 每個輔助代理人都必須執行內容測試，簡報把它描述為「結構＋與真實執行紀錄核對過的練習」，並回覆「測試指令輸出的確切摘要」。輔助代理人就是靠通過測試來證明自己完成了。
+- **可檢查的答案由設計要求。** 「至少 3 道必須是從執行紀錄推導的類型」：每堂課至少要有三道練習，其答案由應用程式從執行結果計算。
+- **正確性則以文字要求。** 「技術上必須精確。絕對不能說錯的事：」後面接著一串規則，例如「`range` 的終止值不包含在內」與「指派是綁定名稱（絕不複製）」。針對這份清單的自動化檢查只有一項，而且到最後才做：也就是下面會說明的正規表示式搜尋。
 
-The brief's description of the test was true for computed exercises. For stored answers the same test checked only format, so a helper could follow the brief, pass every test and still store a wrong answer.
+簡報對測試的描述，對於計算得出的練習是正確的。但對於儲存的答案，同一個測試只檢查格式。因此，輔助代理人可以遵循簡報、通過所有測試，卻仍然存入錯誤的答案。
 
-### What the agent reported
+### 代理人回報了什麼
 
-The final report began: "Every test passes, including a full run in headless Chrome over all 82 lessons and all their exercises." It also named the answers that did not depend on anyone's writing:
+最終報告的開頭是：「所有測試都通過，包括在無頭 Chrome 中完整跑過全部 82 堂課及其所有練習。」它也指出哪些答案不依賴任何人的撰寫：
 
-> **Answers you can trust:** for output, condition, next-line, iteration-count, trace-table and type exercises, the answer is computed from the real run, not written by hand.
+> **可以信任的答案：** 輸出、條件、下一行、迭代次數、追蹤表與型別這幾類練習，答案是從真實執行計算出來的，不是人工撰寫的。
 
-Its limitations covered sandboxing, step granularity, object lifetime, offline use and progress storage. They did not say how the other exercise types' answers were checked. Every statement in the report was accurate. This note asks what those statements, taken together, established about the answers a student would see.
+它列出的限制包括沙箱、步驟粒度、物件生命週期、離線使用與進度儲存，但沒有說明其他類型練習的答案如何檢查。報告中的每句陳述都正確。這篇筆記要問的是：這些陳述合起來，究竟證明了學生所看到的答案有哪些性質？
 
-## Approach and evidence
+## 做法與證據
 
-### Two ways an answer is produced
+### 產生答案的兩種方式
 
-With Claude Code, I read the app's grading code and the content test as they were before the fixes described below, then counted exercises by type.
+我與 Claude Code 一起閱讀了應用程式的評分程式碼與內容測試（以下述修正之前的版本為準），再依類型統計練習數量。
 
-| How the correct answer is produced | Exercise types | Count | What the content test checks |
+| 正確答案如何產生 | 練習類型 | 數量 | 內容測試檢查什麼 |
 | --- | --- | --- | --- |
-| Computed from the program's actual run when the student checks an answer | predict-output (198), predict-next-line (79), predict-condition (48), predict-type (39), count-iterations (38), trace-table (19) | 421 | The referenced line, condition, loop, or variable really occurs when the program runs. |
-| Stored, written with the content | multiple choice (73), true/false (56), find-the-bug (37), identify-the-term (29), explain-why (26), modify (13) | 234 | The stored answer has the right shape. |
-| Stored model answers | exam questions | 191 | The question and the answer are not empty. |
+| 學生檢查答案時，從程式的實際執行計算得出 | predict-output（198）、predict-next-line（79）、predict-condition（48）、predict-type（39）、count-iterations（38）、trace-table（19） | 421 | 程式執行時，所參照的行、條件、迴圈或變數確實會出現。 |
+| 與內容一起撰寫並儲存 | multiple choice（選擇題，73）、true/false（是非題，56）、find-the-bug（找 bug，37）、identify-the-term（辨識術語，29）、explain-why（解釋原因，26）、modify（修改，13） | 234 | 儲存的答案形狀正確。 |
+| 儲存的參考答案 | 考題 | 191 | 問題與答案都不是空的。 |
 
-Two exercises from the same lesson show the difference. Both ask about a type:
+同一堂課的兩道練習可以看出差別。兩道都在問型別：
 
 ```json
 {"id": "type-total", "type": "predict-type", "example": "m02/numbers.py", "var": "total", "line": 3,
@@ -57,11 +57,11 @@ Two exercises from the same lesson show the difference. Both ask about a type:
  "explain": ["`/` is true division and always returns a float: ..."]}
 ```
 
-*Two records from PyFlow's lesson file, with their explanations shortened.*
+*PyFlow 課程檔案中的兩筆紀錄，說明文字經過縮短。*
 
-The first has no answer field. When a student answers, the app runs `m02/numbers.py` and reads the type that `total` actually has after line 3. The second stores its answer as the number 1, an index into its options, and the content test checks only that 1 points to an existing option. Its explanation is one of the three that the spot-check below found imprecise.
+第一道沒有答案欄位。學生作答時，應用程式會執行 `m02/numbers.py`，讀取第 3 行之後 `total` 實際的型別。第二道則把答案存成數字 1，也就是選項的索引，而內容測試只檢查 1 是否指向存在的選項。下面的抽查發現三則說明不精確，它的說明就是其中之一。
 
-For the computed types there is no stored answer that could be wrong: the app compares the student's answer with what the trace recorded. For the stored types, the content test checks shape only. A multiple-choice answer passes if its index points to an existing option, a true/false answer if it is a boolean, a find-the-bug line if it falls inside the file, and, before the fixes below, a modify exercise if it had an expected output. Explain-why exercises are self-graded: the student compares their answer with a stored model answer.
+對於計算得出的類型，並沒有可能出錯的儲存答案：應用程式會把學生的答案與執行紀錄比對。對於儲存的類型，內容測試只檢查形狀。選擇題只要索引指向存在的選項就通過；是非題只要是布林值就通過；找 bug 題只要行號落在檔案範圍內就通過；而在下述修正之前，修改題只要有預期輸出就通過。解釋原因的練習由學生自評：學生把自己的答案與儲存的參考答案比較。
 
 ```python
 elif t == "mcq":
@@ -72,128 +72,130 @@ elif t == "find-bug":
     self.assertTrue(1 <= ex["bugLine"] <= n, "%s: bugLine out of range" % where)
 ```
 
-*A shortened excerpt from the content test.*
+*內容測試的節錄，經過縮短。*
 
-One more layer has no check at all. Every one of the 655 exercises carries a hand-written explanation, shown after the student answers, including the 421 whose answers are computed. A computed answer can appear next to an explanation that nothing compared with the run.
+還有一層完全沒有檢查。655 道練習中的每一道都附有人工撰寫的說明，在學生作答後顯示，包括 421 道答案由計算得出的練習。因此，計算得出的答案旁邊，可能出現從未與執行結果比對過的說明。
 
-### What the other checks covered
+### 其他檢查涵蓋了什麼
 
-- The headless-browser check opens every lesson and renders every exercise. It fails on a JavaScript error, or when a computed exercise points at something that never runs. It does not answer any exercise.
-- The "spot-check for common technical misstatements" was a search with 10 regular expressions for well-known misconceptions, seven of them from the brief's list, such as describing `range` as including its stop value. The transcript lists its 16 matches: they state the rule, sometimes in simplified form, describe the misconception as a mistake, or offer it as a wrong option in a multiple-choice question. The session's next step was its final report.
+- 無頭瀏覽器檢查會打開每堂課，並呈現每道練習。如果出現 JavaScript 錯誤，或計算型練習指向從未執行的內容，就會失敗。它不會作答任何練習。
+- 所謂「針對常見的技術誤述抽查」，是用 10 個正規表示式搜尋眾所周知的誤解，其中七個來自簡報的清單，例如把 `range` 說成包含終止值。對話紀錄列出了 16 筆符合的結果：有的是在陳述規則，有時是簡化過的形式；有的把誤解描述為錯誤；有的則是把它放進選擇題當作錯誤選項。該工作階段的下一步就是撰寫最終報告。
 
-So "every test passes" established correct answers for the 421 computed exercises and a valid format for the rest.
+所以，「所有測試都通過」只證明了 421 道計算型練習的答案正確，以及其餘內容的格式有效。
 
-### My spot-check
+### 我的抽查
 
-On 2026-11-08 I checked the stored answers, using Claude Code to write and run the checks.
+2026-11-08，我用 Claude Code 撰寫並執行檢查，檢視儲存的答案。
 
-**Scripted checks of every find-the-bug and modify exercise:**
+**以腳本檢查所有找 bug 與修改練習：**
 
-- **Find-the-bug (37):** in all 37, the buggy and fixed programs behave differently in CPython. In 34, the stored bug line is a line the fix changes. In the other 3, the fix inserts a missing statement, and the prompt asks the student to click the line just before where it belongs; the stored line matches.
-- **Modify (13):** no exercise stored a reference solution, so the expected outputs had never been produced by running working code. A solution written to each goal reproduced all 13 expected outputs. In 2 refactoring tasks, the unchanged starting code already printed the expected output, so the check passed before the student changed anything. Their goals: "Rewrite the loop as a `for` loop (no index variable) that prints the same total for `size = 8`." and "Replace the whole `if`/`elif`/`else` ladder with a dictionary and one `.get()` call, keeping the output the same for `day = "sun"`."
+- **找 bug（37 道）：** 全部 37 道中，有 bug 的程式與修正後的程式在 CPython 中行為都不同。其中 34 道，儲存的 bug 行就是修正時改動的行。另外 3 道，修正方式是插入缺少的陳述式，題目要求學生點選應插入位置的前一行；儲存的行號相符。
+- **修改（13 道）：** 沒有任何練習儲存參考解答，所以預期輸出從未由執行可用的程式碼產生過。依每個目標撰寫解答後，全部 13 個預期輸出都能重現。其中 2 道重構任務，未改動的起始程式碼就已經印出預期輸出，因此學生什麼都還沒改，檢查就通過了。它們的目標是：「把迴圈改寫成 `for` 迴圈（不使用索引變數），並在 `size = 8` 時印出相同的總和。」以及「把整個 `if`/`elif`/`else` 階梯換成字典與一次 `.get()` 呼叫，並在 `day = "sun"` 時維持相同輸出。」
 
-**A judged sample of 50 stored answers and explanations.** I drew a random sample with a fixed seed (329): 12 multiple-choice, 10 true/false, 5 identify-the-term, 5 explain-why and 10 exam answers, plus the explanations of 8 computed exercises. Each item came with its program and that program's real output. Two Claude auditors judged every item separately and ran Python to test each claim about behavior.
+**評判 50 個儲存答案與說明的樣本。** 我用固定種子（329）隨機抽樣：12 道選擇題、10 道是非題、5 道辨識術語、5 道解釋原因、10 份考題答案，加上 8 道計算型練習的說明。每個項目都附上它的程式與該程式的實際輸出。兩個 Claude 稽核者分別評判每個項目，並執行 Python 來測試每一項關於行為的說法。
 
-| Result | Items |
+| 結果 | 項目數 |
 | --- | --- |
-| Stored answer wrong | 0 |
-| Answer right, but the explanation imprecise or overstated | 3 |
-| Correct | 47 |
+| 儲存的答案錯誤 | 0 |
+| 答案正確，但說明不精確或誇大 | 3 |
+| 正確 | 47 |
 
-The three explanations:
+這三則說明是：
 
-- "`/` is true division and always returns a float." This holds for integers and floats, but `(3+4j) / 2` is complex, and the same lesson teaches complex numbers.
-- A polymorphism example says rectangles, squares and triangles each answer "with its own implementation", but `Square` defines no `area` method and inherits `Rectangle`'s.
-- A true/false explanation says a method call "involves an extra attribute lookup, so it is, if anything, very slightly slower". The bytecode shows the method lookup replacing the function's name lookup rather than adding one, and in a small timing on Python 3.15.2 a deposit method took 53 ns against 74 ns for the same function on a dictionary. The answer itself, that rewriting a program with classes does not make it faster, is right.
+- 「`/` 是真除法，總是回傳 float。」這對整數與浮點數成立，但 `(3+4j) / 2` 是複數，而同一堂課也教了複數。
+- 一個多型範例說，矩形、正方形與三角形各自「以自己的實作」回應，但 `Square` 並沒有定義 `area` 方法，而是繼承 `Rectangle` 的。
+- 一則是非題說明說，方法呼叫「多了一次屬性查找，所以真要說的話，會稍微慢一點」。但位元組碼顯示，方法查找是取代了函式的名稱查找，而不是額外增加；在 Python 3.15.2 上的小型計時中，存款方法耗時 53 ns，同樣功能的函式對字典操作則耗時 74 ns。答案本身是對的：把程式改寫成類別並不會讓它變快。
 
-The auditors agreed on every answer key. Both flagged the polymorphism explanation; each flagged one of the other two and noted the remaining one as a minor point.
+兩個稽核者對每個標準答案的判斷都一致。兩者都標記了多型的說明；另外兩則則各由一個稽核者標記，而另一個只把該則記為次要問題。
 
-The scripted checks took about 4 seconds to run. Each auditor took about 11 minutes, and 140,000 to 160,000 tokens, for its 50 items.
+腳本檢查大約花了 4 秒。每個稽核者檢查自己的 50 個項目，大約花了 11 分鐘與 140,000 到 160,000 個 token。
 
-### Testing one proposed fix
+<a id="testing-one-proposed-fix"></a>
 
-At the time, PyFlow checked a modify exercise by running the student's code once and comparing its output with the stored one. For the two refactoring tasks, I compared that check with two others:
+### 測試一種提議的修正
 
-- **A structure check** parses the code. For the loop task it requires a `for` loop that neither loops over `range()` nor indexes the list, and no `while` loop. For the dictionary task it requires a dictionary, exactly one `.get()` call and no `if`.
-- **More inputs:** the code runs again with other starting values (`size` of 1, 5, 8 and 10; five values of `day`), and each output is compared with a reference solution's.
+當時，PyFlow 檢查修改練習的方式，是執行一次學生的程式碼，再把輸出與儲存的輸出比較。針對兩項重構任務，我拿這種檢查與另外兩種比較：
 
-I tried each check on the starting code, a correct refactor and wrong refactors written to probe the checks.
+- **結構檢查**會解析程式碼。迴圈任務要求有 `for` 迴圈，不能對 `range()` 迭代，也不能用索引存取清單，而且不能有 `while` 迴圈。字典任務要求有字典、恰好一次 `.get()` 呼叫，而且不能有 `if`。
+- **更多輸入：** 用其他起始值（`size` 為 1、5、8 與 10；`day` 的五個值）再次執行程式碼，並把每次輸出與參考解答的輸出比較。
 
-| Task | Submission | Current output check | Structure check | More inputs |
+我用起始程式碼、正確的重構，以及為了試探檢查而寫的錯誤重構，逐一測試每種檢查。
+
+| 任務 | 提交內容 | 目前的輸出檢查 | 結構檢查 | 更多輸入 |
 | --- | --- | --- | --- | --- |
-| Loop | Starting code (`while` loop with an index) | passes | rejects | passes |
-| Loop | Correct refactor | passes | passes | passes |
-| Loop | `for i in range(len(numbers))` with an index | passes | rejects | passes |
-| Loop | `sum(numbers)` with no loop | passes | rejects | passes |
-| Loop | An empty `for` loop, then `print(36)` | passes | passes | rejects |
-| Dictionary | Starting code (`if`/`elif` ladder) | passes | rejects | passes |
-| Dictionary | Correct refactor | passes | passes | passes |
-| Dictionary | `table[day] if day in table else 0` | passes | rejects | passes |
-| Dictionary | A dictionary with only the tested day | passes | passes | rejects |
+| 迴圈 | 起始程式碼（使用索引的 `while` 迴圈） | 通過 | 拒絕 | 通過 |
+| 迴圈 | 正確的重構 | 通過 | 通過 | 通過 |
+| 迴圈 | 使用索引的 `for i in range(len(numbers))` | 通過 | 拒絕 | 通過 |
+| 迴圈 | 沒有迴圈的 `sum(numbers)` | 通過 | 拒絕 | 通過 |
+| 迴圈 | 空的 `for` 迴圈，再接 `print(36)` | 通過 | 通過 | 拒絕 |
+| 字典 | 起始程式碼（`if`/`elif` 階梯） | 通過 | 拒絕 | 通過 |
+| 字典 | 正確的重構 | 通過 | 通過 | 通過 |
+| 字典 | `table[day] if day in table else 0` | 通過 | 拒絕 | 通過 |
+| 字典 | 只含測試那一天的字典 | 通過 | 通過 | 拒絕 |
 
-Of the seven wrong submissions, the current check rejected none, the structure check five and the extra inputs two. Together they rejected all seven, and both correct refactors passed every check. Neither new check was enough alone: the extra inputs cannot see structure, and the structure check cannot see results.
+在七份錯誤提交中，目前的檢查一份都沒拒絕，結構檢查拒絕五份，更多輸入拒絕兩份。兩者合起來拒絕了全部七份，而兩份正確的重構通過了所有檢查。單靠任何一種新檢查都不夠：更多輸入看不到結構，結構檢查則看不到結果。
 
-### Fixing PyFlow afterwards
+### 之後對 PyFlow 的修正
 
-Later the same day I fixed what the checks found, again with Claude Code, after backing up the project:
+當天稍後，我先備份專案，再同樣用 Claude Code 修正檢查發現的問題：
 
-- **The three explanations** now say only what the run supports, for example "with int or float operands it always returns a float".
-- **Every modify exercise has a reference solution:** 12 new files, plus one the stack lesson already had. PyFlow's content test now runs two controls on each exercise: the solution must pass every check, and the unchanged starting code must fail at least one. With the new checks removed from the two refactoring tasks, the second control fails on both, so the original problem would now stop the test suite.
-- **The two refactoring tasks** declare structure rules and extra inputs (`size` of 1, 5 and 10; four other values of `day`). The browser grader checks the structure with Python's syntax tree, reruns the code with each input against the reference solution, and tells the student which check failed.
-- **The README** now says which answers are written by hand and checked only for format.
+- **三則說明**現在只陳述執行結果所支持的內容，例如「運算元為 int 或 float 時，總是回傳 float」。
+- **每道修改練習都有參考解答：** 新增 12 個檔案，加上堆疊課程原本就有的一個。PyFlow 的內容測試現在對每道練習執行兩項對照：解答必須通過所有檢查，未改動的起始程式碼則必須至少有一項檢查失敗。如果從兩項重構任務移除新檢查，第二項對照在兩者上都會失敗，因此原本的問題現在會讓測試套件停下來。
+- **兩項重構任務**宣告了結構規則與更多輸入（`size` 為 1、5 與 10；`day` 的另外四個值）。瀏覽器評分器用 Python 的語法樹檢查結構，再以每個輸入重新執行程式碼並與參考解答比較，最後告訴學生哪項檢查失敗。
+- **README** 現在說明哪些答案是人工撰寫、只檢查過格式。
 
-PyFlow's 41 unit and content tests pass, 5 of them new tests that encode the experiment above. The headless-browser check also passes, and its new step submits three versions of each refactoring task in the real app. The unchanged code is rejected for its structure ("It should use a `for` loop."), the shortcut for its result ("with size = 1 your program prints 36 where a reference solution prints 1"), and the correct refactor is accepted.
+PyFlow 的 41 項單元與內容測試都通過，其中 5 項是把上述實驗寫成程式的新測試。無頭瀏覽器檢查也通過，其中新增的步驟會在真實的應用程式中，為每項重構任務提交三種版本。未改動的程式碼因結構而遭拒（「應該使用 `for` 迴圈。」），走捷徑的版本因結果而遭拒（「size = 1 時，你的程式印出 36，但參考解答印出 1」），正確的重構則被接受。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-### A pass means different things for different answers
+### 對不同的答案，「通過」的意義並不相同
 
-The report was accurate, and it even named the six types whose answers are computed. What "every test passes" did not show me was that, for the other 234 exercises and the 191 model answers, passing meant only a valid format. I now ask of each generated artifact whether its correctness was computed from execution, checked against a reference, or checked only for shape. A test report grouped that way would have shown the gap without a separate audit.
+報告是正確的，甚至還列出了六種由計算得出答案的類型。但「所有測試都通過」沒有讓我看出的是：對其餘 234 道練習與 191 份參考答案來說，通過只代表格式有效。現在，我對每項產生的產物都會問：它的正確性是由執行計算得出、與參考比對過，還是只檢查過形狀？如果測試報告依這種方式分組，不必另外稽核就能看出這個落差。
 
-### The test became the helpers' definition of done
+### 測試成了輔助代理人對「完成」的定義
 
-The brief made a passing content test the helpers' finish line. Whatever the test checked, every helper had to get right. Whatever it did not check depended on the brief's wording and on each helper's care, and the final report could still say that every test passed. In my sample that care held, since no stored answer was wrong, but nothing in the process would have stopped a wrong one. When one agent writes the tests and directs other agents to produce content that passes them, I would review the test as part of the brief, as carefully as the instructions.
+簡報把通過內容測試當成輔助代理人的終點線。測試檢查什麼，每個輔助代理人就必須做對什麼。測試沒檢查的部分，則取決於簡報的措辭與每個輔助代理人的細心程度，而最終報告仍然可以說所有測試都通過。在我的樣本中，這份細心是足夠的，因為沒有任何儲存的答案是錯的；但流程中沒有任何機制能擋下錯誤答案。如果由一個代理人撰寫測試，再指揮其他代理人產出能通過測試的內容，我會把測試視為簡報的一部分，與指示同樣仔細地審查。
 
-### Computing answers from the run is the design worth keeping
+### 從執行計算答案，是值得保留的設計
 
-The 421 computed answers cannot drift from their programs, even when a lesson's code changes. In the sample, the stored answers were right, so this case is not about an agent writing bad keys. The point is that nothing would have caught a bad one. A stored answer is only as good as whoever wrote it, and it does not change when the program does.
+即使課程的程式碼改變，421 個計算得出的答案也不會與程式脫節。在樣本中，儲存的答案都是對的，所以這個案例並不是在說代理人寫出了糟糕的標準答案。重點是，就算有錯的答案，也沒有任何機制會抓到。儲存的答案好不好，完全取決於撰寫者，而且程式改變時它也不會跟著改變。
 
-Answers that can be run are also the cheapest to check. The scripted checks of the 50 find-the-bug and modify exercises took seconds, while judging 50 other stored items took each auditor about 11 minutes.
+可以執行的答案，檢查成本也最低。對 50 道找 bug 與修改練習的腳本檢查只花了幾秒，而評判另外 50 個儲存的項目，每個稽核者大約花了 11 分鐘。
 
-### An output check cannot see the change it asks for
+### 輸出檢查看不到它所要求的改動
 
-The two refactoring tasks ask for a different structure with the same output. An output check passes the starting code, a correct refactor and any other program that prints the right result. The requirement that mattered, the structure, had no check. On these two tasks, a structure check plus a few more inputs closed that gap, and PyFlow now uses both.
+兩項重構任務要求的是結構不同、輸出相同。輸出檢查會讓起始程式碼、正確的重構，以及任何印出正確結果的程式都通過。真正重要的要求，也就是結構，卻沒有檢查。在這兩項任務上，結構檢查加上幾個額外輸入就補上了這個缺口，PyFlow 現在兩者都用。
 
-### What I changed, and what is still open
+### 我改了什麼，還有什麼未解決
 
-- **Done:** a reference solution for every modify exercise, with both controls in the content test.
-- **Done:** structure rules and extra inputs for the two refactoring tasks.
-- **Open:** where a multiple-choice or true/false question is about a program's behavior, compute its key from the run, as the six computed types already do.
-- **Open:** generate the factual part of an explanation from the trace, and keep the hand-written part to the reasoning.
-- **Open:** report test results grouped by how each answer's correctness is established. The README now describes the groups; the test output does not show them yet.
+- **已完成：** 每道修改練習都有參考解答，且內容測試包含兩項對照。
+- **已完成：** 兩項重構任務都有結構規則與更多輸入。
+- **未解決：** 如果選擇題或是非題問的是程式行為，應該像六種計算型練習那樣，從執行計算標準答案。
+- **未解決：** 從執行紀錄產生說明中的事實部分，只保留推理部分由人工撰寫。
+- **未解決：** 依「每個答案的正確性如何確立」分組回報測試結果。README 現在描述了這些分組，測試輸出則還沒有呈現。
 
-## Course connections
+## 課程連結
 
-- [Lecture 8's failure taxonomy](../lectures/08-multi-agent-systems.md#a-taxonomy-locate-the-failure-before-proposing-a-fix), from Cemri et al.'s study of multi-agent traces, lists "No or Incomplete Verification" among its task-verification failures ([PDF page 72](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=72)). PyFlow's build fits that row for its stored answers: the main agent accepted its helpers' work on a test that checked their format.
-- [Lecture 10's verifier slide](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#verifiers) asks for a "1-1 MAPPING TO REQUIREMENTS IN THE INSTRUCTION" ([PDF page 49](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=49)). In its [practical extension](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#practical-extension-verifier-errors-as-a-confusion-matrix), the Lecture 10 note reads a requirement with no check as one that lets "incomplete work pass, a false positive." The two refactoring tasks fit that reading: the requirement to use a dictionary has no check, so the unchanged program passes. The [solution slide](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#solution) gives a task's solution the purpose of "DEBUGGING YOUR VERIFIER AND ENVIRONMENT" ([PDF page 53](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=53)). PyFlow's modify exercises had no solution to play that role until I added them; in the refactoring tasks, the reference solution is what lets the extra inputs catch a wrong result.
-- [Lecture 12's CodeMidas](../lectures/12-data-selection-and-quality.md#codemidas-validate-generated-coding-environments-by-running-them) keeps a generated task only if its starting code fails twice and its reference solution passes four times ([PDF page 22](https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=22)). My modify check ran a similar pair of controls once each, and the starting-code control is the one that caught the two refactoring tasks. PyFlow's content test now runs both controls on every modify exercise. [APIGen](../lectures/12-data-selection-and-quality.md#apigen-automate-several-different-checks) checks generated calls for format, then execution, then whether the result matches the request ([PDF page 19](https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=19)). For most stored answers, PyFlow's content test still stops at the first of these; for modify exercises it now also runs the reference solution. [Verifiable tasks and environment synthesis](../concepts/verifiable-tasks-and-environment-synthesis.md#validate-acceptance-criteria-and-execution-controls) collects these checks.
-- [Structured output and validation](../concepts/structured-output-and-validation.md#three-distinct-checks) separates a shape check (can the program parse it, and does it satisfy the schema?) from a meaning check, and notes that "A numeric field can have the right type but the wrong value." A stored multiple-choice answer is such a field: the content test checks its shape, and only a meaning check, such as my spot-check, can tell whether 1 is the right option.
-- The table in [synthetic demonstrations and data provenance](../concepts/synthetic-demonstrations-and-data-provenance.md#track-the-origin-of-each-field) separates content "generated during execution" from content "synthesized offline", which it describes as "a generated candidate demonstration, not proof of live success." A single PyFlow exercise can hold both: an answer computed from the run and an explanation written without running anything.
+- [第 8 講的失敗分類](../lectures/08-multi-agent-systems.md#a-taxonomy-locate-the-failure-before-proposing-a-fix)來自 Cemri et al. 對多代理人執行紀錄的研究，在任務驗證失敗中列出「沒有驗證或驗證不完整」（No or Incomplete Verification，[PDF 第 72 頁](https://web.stanford.edu/class/cs329z/slides/lecture08.pdf#page=72)）。PyFlow 建置過程中的儲存答案就符合這一項：主代理人依據只檢查格式的測試，接受了輔助代理人的成果。
+- [第 10 講的驗證器投影片](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#verifiers)要求「與指示中的要求一對一對應」（1-1 MAPPING TO REQUIREMENTS IN THE INSTRUCTION，[PDF 第 49 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=49)）。第 10 講筆記在它的[實務延伸](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#practical-extension-verifier-errors-as-a-confusion-matrix)中，把沒有檢查的要求解讀為會讓「未完成的工作通過，也就是偽陽性」。兩項重構任務符合這種解讀：使用字典的要求沒有檢查，所以未改動的程式也會通過。[解答投影片](../lectures/10-evaluating-agents-terminal-bench-and-harbor.md#solution)說明，任務的解答用途是「為你的驗證器與環境除錯」（DEBUGGING YOUR VERIFIER AND ENVIRONMENT，[PDF 第 53 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=53)）。在我加入解答之前，PyFlow 的修改練習沒有解答能扮演這個角色；在重構任務中，正是參考解答讓額外輸入能抓到錯誤結果。
+- [第 12 講的 CodeMidas](../lectures/12-data-selection-and-quality.md#codemidas-validate-generated-coding-environments-by-running-them)只有在起始程式碼失敗兩次、參考解答通過四次時，才保留產生的任務（[PDF 第 22 頁](https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=22)）。我對修改練習的檢查，執行了類似的一對對照，各一次，而抓到兩項重構任務的正是起始程式碼那項對照。PyFlow 的內容測試現在會對每道修改練習執行這兩項對照。[APIGen](../lectures/12-data-selection-and-quality.md#apigen-automate-several-different-checks) 檢查產生的呼叫時，先看格式，再看能否執行，最後看結果是否符合請求（[PDF 第 19 頁](https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=19)）。對大多數儲存的答案，PyFlow 的內容測試仍然停在第一項；對修改練習，現在還會執行參考解答。[可驗證的任務與環境合成](../concepts/verifiable-tasks-and-environment-synthesis.md#validate-acceptance-criteria-and-execution-controls)彙整了這些檢查。
+- [結構化輸出與驗證](../concepts/structured-output-and-validation.md#three-distinct-checks)把形狀檢查（程式能否解析？是否符合 schema？）與意義檢查分開，並指出「數字欄位可能型別正確，數值卻是錯的」。儲存的選擇題答案就是這種欄位：內容測試檢查它的形狀，只有意義檢查（例如我的抽查）才能判斷 1 是不是正確選項。
+- [合成示範與資料來源追溯](../concepts/synthetic-demonstrations-and-data-provenance.md#track-the-origin-of-each-field)中的表格，區分「執行期間產生」的內容與「離線合成」的內容，並把後者描述為「產生的候選示範，不能證明實際執行成功」。同一道 PyFlow 練習可以同時包含兩者：從執行計算得出的答案，以及沒有執行任何東西就寫出的說明。
 
-These links are my reading. The lectures discuss training data, benchmark tasks and multi-agent traces, not teaching material.
+這些連結是我自己的解讀。課堂討論的是訓練資料、基準測試任務與多代理人執行紀錄，不是教材。
 
-### Related field notes
+### 相關實務筆記
 
-- [Gates that keep coding agents from grading their own work](agent-pipeline-verification-gates.md) asks "how to stop an agent from being the judge of its own output" in a chain of coding agents. In PyFlow, the agent that wrote the test also briefed the helpers whose work it judged, so the question was also what that test covered.
-- [When an agent verified the plan, but the media artifact was wrong](agent-video-artifact-validation.md) found that its checks "were answering narrower questions than the task required." PyFlow's content test did the same for stored answers, and the brief made that narrower test the helpers' definition of done.
+- [讓程式開發代理人不能替自己打分數的關卡](agent-pipeline-verification-gates.md)探討在一連串程式開發代理人中，「如何避免代理人評判自己的產出」。在 PyFlow 中，撰寫測試的代理人也負責向輔助代理人下達簡報，並評判它們的成果，所以問題還包括該測試涵蓋了什麼。
+- [代理人驗證了計畫，媒體產物卻是錯的](agent-video-artifact-validation.md)發現，它的檢查「回答的問題比任務所要求的更窄」。PyFlow 的內容測試對儲存的答案也是如此，而簡報又把這個較窄的測試當成輔助代理人對「完成」的定義。
 
-## Limits and open questions
+## 限制與未解問題
 
-- This is one project built in one session. The report I quote predates later additions: it counted 82 lessons and 622 exercises, against 85 and 655 now.
-- The brief and the transcript show what the helpers were told and what they reported, not every step they took.
-- The judged sample is 50 of 796 items: the 184 stored answers of the four types without scripted checks, the 191 exam answers and the explanations of the 421 computed exercises. Finding no wrong answer key in it does not show that none exist.
-- Both auditors, and the Claude Code session that ran my scripted checks, come from the same model family as the agent that wrote the content, so their agreement is not independent evidence. The [inference-time scaling](../concepts/inference-time-scaling.md#more-agents-and-correlated-answers) page notes that "Several matching answers can share one unsupported assumption." Claims about program behavior were also tested by running Python, which does not share that weakness.
-- The test of the proposed fix covers two tasks and nine submissions that I wrote to probe the checks, not real student work. A structure check tests only the structure it names.
-- The fixes were tested by PyFlow's own tests and browser check, which were also written with Claude Code. No student has used the new grader yet.
-- The checks ran on CPython 3.15.2, and some on 3.11.9; the app runs CPython 3.14 in the browser. The timing comparison may differ there.
-- What is the cheapest dependable check for answers that cannot be computed, such as which term names a construct? A second model, a button that lets students report a wrong answer and a person reviewing a small sample would each catch different errors.
+- 這只是一個在單一工作階段中建立的專案。我引用的報告早於後來新增的內容：當時統計為 82 堂課與 622 道練習，現在則是 85 堂課與 655 道練習。
+- 簡報與對話紀錄顯示輔助代理人收到什麼指示、回報了什麼，但不包含它們採取的每個步驟。
+- 評判的樣本是 796 個項目中的 50 個：這 796 個項目包括沒有腳本檢查的四種類型共 184 個儲存答案、191 份考題答案，以及 421 道計算型練習的說明。樣本中沒有發現錯誤的標準答案，不代表就不存在。
+- 兩個稽核者，以及執行腳本檢查的 Claude Code 工作階段，都與撰寫內容的代理人來自同一個模型家族，所以它們的一致並不是獨立證據。[推論階段擴展](../concepts/inference-time-scaling.md#more-agents-and-correlated-answers)頁面指出：「多個相符的答案，可能共用同一個沒有依據的假設。」關於程式行為的說法，另外也透過執行 Python 測試，這部分沒有同樣的弱點。
+- 對提議修正的測試只涵蓋兩項任務與九份提交，而且這些提交是我為了試探檢查而寫的，不是真實學生的作業。結構檢查只測試它指明的結構。
+- 這些修正由 PyFlow 自己的測試與瀏覽器檢查來測試，而它們同樣是用 Claude Code 撰寫的。目前還沒有學生使用過新的評分器。
+- 檢查在 CPython 3.15.2 上執行，部分在 3.11.9 上執行；應用程式在瀏覽器中則使用 CPython 3.14。計時比較在那裡的結果可能不同。
+- 對於無法計算的答案，例如哪個術語才是某個語法結構的名稱，最便宜又可靠的檢查方式是什麼？第二個模型、讓學生回報錯誤答案的按鈕，以及由人審查少量樣本，各自會抓到不同的錯誤。

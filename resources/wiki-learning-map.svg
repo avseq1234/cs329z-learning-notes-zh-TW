@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="608" viewBox="0 0 640 608" role="img" aria-labelledby="title description">
-  <title id="title">From course material to your own design decisions</title>
-  <desc id="description">One possible reading path: lectures explain the course, concepts explain reusable ideas, field notes connect them to implementation evidence, and you apply the questions to your own project. Enter at any stage.</desc>
+  <title id="title">從課程教材到你自己的設計決策</title>
+  <desc id="description">一種可能的閱讀路徑：課堂導讀說明課程，概念頁說明可重複使用的概念，實務筆記把它們連結到實作證據，最後由你把這些問題套用到自己的專案。可以從任何階段開始。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; }
@@ -37,31 +37,31 @@
   <rect x="92" y="48" width="4" height="68" rx="2" fill="#2563eb"/>
   <circle cx="48" cy="82" r="22" fill="#2563eb"/>
   <text class="number" x="48" y="89">1</text>
-  <text class="title" x="116" y="62">Lectures</text>
-  <text class="detail" x="116" y="94">Understand the course material.</text>
-  <text class="detail" x="116" y="120">Slides, explanations, and learning checks.</text>
+  <text class="title" x="116" y="62">課堂導讀</text>
+  <text class="detail" x="116" y="94">理解課程教材。</text>
+  <text class="detail" x="116" y="120">投影片、說明和學習檢核。</text>
 
   <rect class="concept" x="92" y="172" width="524" height="116" rx="8"/>
   <rect x="92" y="196" width="4" height="68" rx="2" fill="#0f766e"/>
   <circle cx="48" cy="230" r="22" fill="#0f766e"/>
   <text class="number" x="48" y="237">2</text>
-  <text class="title" x="116" y="210">Concepts</text>
-  <text class="detail" x="116" y="242">Understand an idea across lectures.</text>
-  <text class="detail" x="116" y="268">Focused explanations with course links.</text>
+  <text class="title" x="116" y="210">概念</text>
+  <text class="detail" x="116" y="242">理解貫穿多堂課的概念。</text>
+  <text class="detail" x="116" y="268">聚焦的說明，附課程連結。</text>
 
   <rect class="field" x="92" y="320" width="524" height="116" rx="8"/>
   <rect x="92" y="344" width="4" height="68" rx="2" fill="#be185d"/>
   <circle cx="48" cy="378" r="22" fill="#be185d"/>
   <text class="number" x="48" y="385">3</text>
-  <text class="title" x="116" y="358">Field notes</text>
-  <text class="detail" x="116" y="390">Examine a concrete implementation.</text>
-  <text class="detail" x="116" y="416">Evidence, trade-offs, and open questions.</text>
+  <text class="title" x="116" y="358">實務筆記</text>
+  <text class="detail" x="116" y="390">檢視一個具體實作。</text>
+  <text class="detail" x="116" y="416">證據、取捨和未解問題。</text>
 
   <rect class="project" x="92" y="468" width="524" height="116" rx="8"/>
   <rect x="92" y="492" width="4" height="68" rx="2" fill="#52525b"/>
   <circle cx="48" cy="526" r="22" fill="#52525b"/>
   <text class="number" x="48" y="533">4</text>
-  <text class="title" x="116" y="506">Your project</text>
-  <text class="detail" x="116" y="538">Apply the idea to your own situation.</text>
-  <text class="detail" x="116" y="564">What would you check or change?</text>
+  <text class="title" x="116" y="506">你的專案</text>
+  <text class="detail" x="116" y="538">把概念套用到你的情況。</text>
+  <text class="detail" x="116" y="564">你會檢查或改變什麼？</text>
 </svg>

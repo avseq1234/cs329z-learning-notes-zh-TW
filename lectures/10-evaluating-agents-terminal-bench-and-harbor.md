@@ -1,92 +1,94 @@
-# Lecture 10: Evaluating Agents with Terminal-Bench and Harbor
+# 第 10 講：用 Terminal-Bench 與 Harbor 評估代理人
 
-**Course material:** [Lecture 10 slides][lecture-slides] | [Lecture 10 video][lecture-video] | [Course schedule](https://cs329z.stanford.edu/)
+**課程教材：** [第 10 講投影片][lecture-slides] | [第 10 講影片][lecture-video] | [課程時程表](https://cs329z.stanford.edu/)
 
-**Reading time:** about 45 minutes. **Helpful first:** [Lecture 4: Tool Use](04-tool-use.md) and [Lecture 5: Frameworks and Orchestration](05-frameworks-and-orchestration.md).
+**閱讀時間：** 約 45 分鐘。**建議先讀：** [第 4 講：工具使用](04-tool-use.md)與[第 5 講：框架與編排](05-frameworks-and-orchestration.md)。
 
-**Guest speakers:** Ryan Marten and Alex Shaw (Laude Institute), co-creators of Terminal-Bench. The course schedule lists the session as "Guest Lecture: Terminal-Bench".
+**客座講者：** Ryan Marten 與 Alex Shaw（Laude Institute），Terminal-Bench 的共同創造者。課程時程表把這堂課列為「客座演講：Terminal-Bench」。
 
-**Course readings:** [Terminal-Bench project site](https://www.tbench.ai/) (leaderboard, tasks, and harness); Merrill et al., [Terminal-Bench: Benchmarking Agents on Hard, Realistic Tasks in Command Line Interfaces](https://arxiv.org/abs/2601.11868), ICLR 2026.
+**課程讀物：** [Terminal-Bench 專案網站](https://www.tbench.ai/)（排行榜、任務與 harness）；Merrill et al., [Terminal-Bench: Benchmarking Agents on Hard, Realistic Tasks in Command Line Interfaces](https://arxiv.org/abs/2601.11868), ICLR 2026。
 
-The [title slide on PDF page 1](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=1) names the talk "EVALUATING AGENTS", with the subtitle "TERMINAL-BENCH AND HARBOR", and dates it October 26, 2026. The seven study parts follow the talk's order: from deductive to inductive development; from specification to evaluation; Terminal-Bench as an example; from Terminal-Bench to Harbor; writing tasks; evaluation and rollout infrastructure; and maintaining a benchmark. The deck has no agenda slide. The first four parts begin at slides that introduce a new topic, and Parts 5 to 7 line up with the three phases of a roadmap slide shown on pages 55 and 58 (see [Part 6](#a-roadmap-for-building-evals)). All seven parts are drafted below.
+[PDF 第 1 頁的標題投影片](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=1)將這場演講命名為「EVALUATING AGENTS」（評估代理人），副標題是「TERMINAL-BENCH AND HARBOR」，日期為 2026 年 10 月 26 日。以下七個學習部分依照演講的順序排列：從演繹式開發到歸納式開發；從規格到評估；以 Terminal-Bench 為例；從 Terminal-Bench 到 Harbor；撰寫任務；評估與 rollout 基礎設施；維護基準測試。這份投影片沒有議程頁。前四個部分各從引入新主題的投影片開始，第 5 到第 7 部分則對應第 55 頁和第 58 頁路線圖投影片上的三個階段（見[第 6 部分](#a-roadmap-for-building-evals)）。七個部分的草稿都已寫在下方。
 
-Related reading: [Lecture 4: Tool Use](04-tool-use.md); [Lecture 5: Frameworks and Orchestration](05-frameworks-and-orchestration.md); [Lecture 9: Optimization](09-optimization.md); [Lecture 11: What Data Do Agents Need?](11-what-data-do-agents-need.md); [Lecture 12: Data Selection & Quality](12-data-selection-and-quality.md); [verifiable tasks and environment synthesis](../concepts/verifiable-tasks-and-environment-synthesis.md); [reward hacking and proxy objectives](../concepts/reward-hacking-and-proxy-objectives.md); [evaluating tool use](../concepts/evaluating-tool-use.md); [evaluating long-running agent tasks](../concepts/evaluating-long-running-agents.md); [agent harness design](../concepts/agent-harness-design.md).
+相關閱讀：[第 4 講：工具使用](04-tool-use.md)；[第 5 講：框架與編排](05-frameworks-and-orchestration.md)；[第 9 講：最佳化](09-optimization.md)；[第 11 講：代理人需要什麼資料？](11-what-data-do-agents-need.md)；[第 12 講：資料選擇與品質](12-data-selection-and-quality.md)；[可驗證的任務與環境合成](../concepts/verifiable-tasks-and-environment-synthesis.md)；[獎勵作弊與代理目標](../concepts/reward-hacking-and-proxy-objectives.md)；[評估工具使用](../concepts/evaluating-tool-use.md)；[評估長時間執行的代理人任務](../concepts/evaluating-long-running-agents.md)；[代理人 harness 設計](../concepts/agent-harness-design.md)。
 
 <details>
-<summary>How this page cites sources</summary>
+<summary>本頁如何標註資料來源</summary>
 
-Slide links below use PDF page numbers.
+以下投影片連結使用 PDF 頁碼。
 
 </details>
 
-## Part 1: From deductive to inductive development (PDF pages 2-22)
+## 第 1 部分：從演繹式開發到歸納式開發（PDF 第 2-22 頁）
 
-### The rise of software engineering: people write the rules
+### 軟體工程的興起：由人撰寫規則
 
-The talk opens with a short history under the heading "The rise of software engineering" ([PDF page 2](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=2)). Each era slide is followed by a one-line example:
+演講先以「軟體工程的興起」為題，簡短回顧歷史（[PDF 第 2 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=2)）。每張介紹年代的投影片後面，都接著一行範例：
 
-| Era named on the slide | Example on the following slide |
+| 投影片上的年代 | 下一張投影片的範例 |
 | --- | --- |
-| "1940s: write numeric instructions directly for the CPU" ([PDF page 3](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=3)) | `48 83 C0 05` ([PDF page 4](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=4)) |
-| "Early 1950s: write assembly" ([PDF page 5](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=5)) | `add rax, 5` ([PDF page 6](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=6)) |
-| "Late 1950s: write high level code" ([PDF page 8](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=8)) | `x += 5` ([PDF page 9](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=9)) |
+| 「1940 年代：直接為 CPU 撰寫數字指令」（[PDF 第 3 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=3)） | `48 83 C0 05`（[PDF 第 4 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=4)） |
+| 「1950 年代初期：撰寫組合語言」（[PDF 第 5 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=5)） | `add rax, 5`（[PDF 第 6 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=6)） |
+| 「1950 年代晚期：撰寫高階程式碼」（[PDF 第 8 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=8)） | `x += 5`（[PDF 第 9 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=9)） |
 
-The **CPU** is the processor that runs a program's instructions. At first, programmers wrote those instructions as numbers. **Assembly** gives each instruction a short name, such as `add`, and **high-level code** lets programmers work with named variables and familiar operators. Each step moves the programmer further from the machine's own codes.
+**CPU** 是執行程式指令的處理器。最早，程式設計師直接用數字寫這些指令。**組合語言**（assembly）為每道指令取一個簡短的名稱，例如 `add`；**高階程式碼**則讓程式設計師使用具名變數和熟悉的運算子。每走一步，程式設計師就離機器本身的編碼更遠一些。
 
-**Practical extension:** On x86-64 processors, the bytes `48 83 C0 05` are the machine-code form of `add rax, 5`, which adds 5 to the register `rax`. A **register** is a small, fast storage slot inside the CPU. Read this way, the three examples show the same add-5 step at three levels: machine code, assembly, and a high-level language. The slides do not state that the examples are equivalent. The x86-64 processor family is also far newer than the 1940s and 1950s, so the examples show each era's style of programming with modern code rather than with code from the period.
+**實務延伸：** 在 x86-64 處理器上，位元組 `48 83 C0 05` 就是 `add rax, 5` 的機器碼形式，作用是把暫存器 `rax` 加 5。**暫存器**（register）是 CPU 內部一個容量小、速度快的儲存位置。這樣看來，三個範例是同一個「加 5」步驟在三種層次上的寫法：機器碼、組合語言和高階語言。投影片並沒有說這些範例等價。此外，x86-64 處理器家族遠比 1940 和 1950 年代晚出現，所以這些範例是用現代程式碼呈現各年代的程式設計風格，而不是當時的程式碼。
 
-Three quotation slides punctuate the section, and the first two frame the period. Between the assembly and high-level slides, John Backus is quoted: "Many programmers of the freewheeling 1950s began to regard themselves as members of a priesthood guarding skills and mysteries far too complex for ordinary mortals." ([PDF page 7](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=7)). A quotation from C.A.R. (Tony) Hoare's 1969 paper *An Axiomatic Basis for Computer Programming* supplies the key word for this part: "Computer programming is an exact science in that all the properties of a program and all the consequences of executing it in any given environment can, in principle, be found out from the text of the program itself by means of purely deductive reasoning." ([PDF page 10](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=10)).
+這一節穿插了三張引言投影片，前兩張勾勒出那個時代。在組合語言與高階語言的投影片之間，引用了 John Backus 的話：「在無拘無束的 1950 年代，許多程式設計師開始把自己視為祭司階層的一員，守護著凡夫俗子遠遠無法理解的技藝與奧祕。」（[PDF 第 7 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=7)）。另一段引言出自 C.A.R. (Tony) Hoare 1969 年的論文 *An Axiomatic Basis for Computer Programming*，提供了這個部分的關鍵詞：「電腦程式設計是一門精確科學，因為程式的所有性質，以及在任何給定環境中執行它的所有後果，原則上都能單憑演繹推理（deductive reasoning），從程式本身的文字中得知。」（[PDF 第 10 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=10)）。
 
-The next slide names the pattern **deductive technology creation**, summarized as "Rules + Inputs → Outputs": humans write the rules as code, and the program applies them to new inputs ([PDF page 11](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=11)). Deductive reasoning works from known rules to their consequences. Here the rules are the program, so in Hoare's terms, reading the program tells you what it will do.
+下一張投影片把這種模式命名為**演繹式技術創造**（deductive technology creation），並概括為「規則 + 輸入 → 輸出」：人把規則寫成程式碼，程式再把規則套用到新的輸入（[PDF 第 11 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=11)）。演繹推理是從已知規則推導出結果。在這裡，規則就是程式，所以照 Hoare 的說法，讀程式就能知道它會做什麼。
 
-The third quotation slide closes the section with a prediction from the IBM FORTRAN Preliminary Report of 1954: "FORTRAN should virtually eliminate coding and debugging." ([PDF page 12](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=12)). FORTRAN was an early high-level programming language. The slide gives the prediction without comment.
+第三張引言投影片以 1954 年 IBM FORTRAN 初步報告中的一項預測為這一節作結：「FORTRAN 應能幾乎完全消除寫程式與除錯的工作。」（[PDF 第 12 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=12)）。FORTRAN 是早期的高階程式語言。投影片只列出這項預測，沒有加上評論。
 
-### The rise of ML: training infers the rules
+### 機器學習的興起：由訓練推導規則
 
-The next section is headed "The rise of ML" ([PDF page 13](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=13)). It opens with a screenshot of Chris Anderson's 2008 article "The End of Theory: The Data Deluge Makes the Scientific Method Obsolete" ([PDF page 14](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=14)). The visible excerpt quotes the statistician George Box, "All models are wrong, but some are useful.", and says that only models had seemed able to explain the world around us "consistently, if imperfectly", before adding "Until now." The slide shows the headline and excerpt without commentary.
+下一節的標題是「機器學習的興起」（[PDF 第 13 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=13)）。開頭是一張螢幕截圖，內容是 Chris Anderson 2008 年的文章 "The End of Theory: The Data Deluge Makes the Scientific Method Obsolete"（[PDF 第 14 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=14)）。畫面上看得到的節錄引用統計學家 George Box 的話：「所有模型都是錯的，但有些很有用。」接著說，過去似乎只有模型能夠「一致地，儘管並不完美地」解釋我們周遭的世界，最後補上一句：「直到現在。」投影片只呈現標題和節錄，沒有加上評論。
 
-**Inductive technology creation** reverses the earlier formula: "Inputs + Outputs → Rules". Humans provide examples (data and labels), and training infers the rules, which make up the model ([PDF page 15](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=15)). Inductive reasoning works from examples to a general rule.
+**歸納式技術創造**（inductive technology creation）把先前的公式反過來：「輸入 + 輸出 → 規則」。人提供範例（資料與標籤），由訓練推導出規則，這些規則就構成模型（[PDF 第 15 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=15)）。歸納推理是從範例推導出一般規則。
 
-| | Deductive ([PDF page 11](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=11)) | Inductive ([PDF page 15](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=15)) |
+| | 演繹式（[PDF 第 11 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=11)） | 歸納式（[PDF 第 15 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=15)） |
 | --- | --- | --- |
-| Formula on the slide | Rules + Inputs → Outputs | Inputs + Outputs → Rules |
-| What people supply | The rules, written as code | Examples: data and labels |
-| What the process produces | Outputs for new inputs | The rules, as a trained model |
+| 投影片上的公式 | 規則 + 輸入 → 輸出 | 輸入 + 輸出 → 規則 |
+| 人提供什麼 | 寫成程式碼的規則 | 範例：資料與標籤 |
+| 過程產生什麼 | 新輸入對應的輸出 | 規則，以訓練好的模型呈現 |
 
-The [diagram on PDF page 16](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=16) turns this contrast into two lifecycles:
+[PDF 第 16 頁的圖](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=16)把這項對比畫成兩種生命週期：
 
-- The **SWE lifecycle**, labeled deductive, runs in one direction: Specification → Implementation → Test → Deploy. SWE stands for software engineering.
-- The **ML lifecycle**, labeled inductive, runs Objective → Evaluation → Experiments → Optimization. An arrow labeled "iterate" returns from Optimization to Evaluation.
+- **SWE 生命週期**標示為演繹式，只朝一個方向前進：規格 → 實作 → 測試 → 部署。SWE 是軟體工程（software engineering）的縮寫。
+- **ML 生命週期**標示為歸納式，順序是目標 → 評估 → 實驗 → 最佳化。一個標著「iterate」（反覆改進）的箭頭從最佳化回到評估。
 
-In the ML lifecycle, evaluation comes straight after the objective, before any experiment, and every pass through the loop comes back to it. In the SWE lifecycle, testing comes after implementation.
+在 ML 生命週期中，評估緊接在目標之後，早於任何實驗，而且迴圈每走一遍都會回到評估。在 SWE 生命週期中，測試則排在實作之後。
 
-![The software engineering lifecycle runs one way from specification to implementation, test and deploy. The inductive lifecycle runs from objective to evaluation, experiments and optimization, with an iterate arrow from optimization back to evaluation.](../resources/lecture-10/development-lifecycles.svg)
+![軟體工程生命週期單向前進，從規格到實作、測試與部署。歸納式生命週期從目標到評估、實驗與最佳化，並有一個反覆改進的箭頭從最佳化回到評估。](../resources/lecture-10/development-lifecycles.svg)
 
-*Redrawn from the lifecycle diagrams on [PDF page 16](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=16) and [PDF page 22](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=22), using page 22's labels.*
+*依 [PDF 第 16 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=16)和 [PDF 第 22 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=22)的生命週期圖重繪，採用第 22 頁的標籤。*
 
-### Agents continue the progression
+<a id="agents-continue-the-progression"></a>
 
-A one-line slide extends the sequence: "Software → ML → LLMs → Agents" ([PDF page 17](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=17)). A quotation from Claude Shannon follows: "My fondest dream is to someday build a machine that really thinks, learns, communicates with humans and manipulates its environment in a fairly sophisticated way." ([PDF page 18](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=18)).
+### 代理人延續這個演進
 
-The talk then states its thesis: "All digital technology development is becoming inductive" ([PDF page 19](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=19)). The [list on PDF page 20](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=20) names three things and how each is developed:
+一張只有一行字的投影片延伸了這個序列：「軟體 → 機器學習 → LLM → 代理人」（[PDF 第 17 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=17)）。接著引用 Claude Shannon 的話：「我最深切的夢想，是有朝一日打造出一台真正會思考、會學習、能與人溝通，並以相當精細的方式操控環境的機器。」（[PDF 第 18 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=18)）。
 
-1. Models, learned from data.
-2. Agents, developed via evaluation.
-3. Software, generated by agents.
+演講隨後提出主張：「所有數位技術的開發都正在變成歸納式」（[PDF 第 19 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=19)）。[PDF 第 20 頁的清單](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=20)列出三種事物，以及各自的開發方式：
 
-A post by François Chollet applies the same idea to code: "Agentic coding is a form of machine learning. Generated code is best treated as a blackbox artifact whose behavior and generalization should be managed via empirical evaluation, like with any ML model." ([PDF page 21](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=21)). A **blackbox** is something you judge by what goes in and what comes out, without relying on how it works inside.
+1. 模型：從資料中學習而來。
+2. 代理人：透過評估開發而來。
+3. 軟體：由代理人產生。
 
-The lifecycle diagram returns on [PDF page 22](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=22) with new labels. The top row is now the "OLD SWE LIFECYCLE", and the inductive row is the "MODEL, AGENT AND SOFTWARE DEVELOPMENT LIFECYCLE". The relabeling applies the evaluation loop shown for ML on page 16 to models, agents, and the software that agents write. Lecture 9's optimization-with-agents examples also run experiments that are judged by an evaluation, and its summary makes evaluation the critical control ([Lecture 9](09-optimization.md#why-the-evaluation-becomes-the-critical-control)).
+François Chollet 的一則貼文把同樣的想法套用到程式碼：「代理式寫程式是機器學習的一種形式。產生的程式碼最好當成黑箱產物看待，它的行為與泛化能力應該透過實證評估來管理，就像對待任何機器學習模型一樣。」（[PDF 第 21 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=21)）。所謂**黑箱**（blackbox），就是只看輸入和輸出來判斷，不依賴對內部運作的了解。
 
-**What to carry forward:** The talk contrasts deductive development, where people write the rules and programs apply them, with inductive development, where people supply examples or objectives and training or iteration produces the behavior. It places agents, and software written by agents, on the inductive side, where evaluation sits at the center of an iterate loop.
+生命週期圖在 [PDF 第 22 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=22)再次出現，但換了標籤。上排現在是「舊的 SWE 生命週期」，歸納式那一排則是「模型、代理人與軟體的開發生命週期」。換上新標籤後，第 16 頁為 ML 畫的評估迴圈就適用於模型、代理人，以及代理人撰寫的軟體。第 9 講「用代理人做最佳化」的範例同樣會執行實驗並由評估來評判，其總結也把評估視為關鍵控制點（[第 9 講](09-optimization.md#why-the-evaluation-becomes-the-critical-control)）。
 
-**Learning check:** Compare the formulas on PDF pages 11 and 15. Which element moves from the input side to the output side? In the diagram on PDF page 22, which stage does the iterate arrow return to, and what does that suggest about where effort goes when developing an agent?
+**帶著走的重點：** 演講對比了兩種開發方式。演繹式開發由人撰寫規則，再由程式套用規則；歸納式開發由人提供範例或目標，再由訓練或反覆改進產生行為。演講把代理人，以及代理人撰寫的軟體，歸在歸納式這一邊；在這一邊，評估位於反覆改進迴圈的中心。
 
-## Part 2: From specification to evaluation (PDF pages 23-28)
+**學習檢核：** 比較 PDF 第 11 頁和第 15 頁的公式。哪個元素從輸入端移到了輸出端？在 PDF 第 22 頁的圖中，反覆改進的箭頭回到哪個階段？這對開發代理人時該把力氣花在哪裡有什麼啟示？
 
-### Rules versus outputs as the source of truth
+## 第 2 部分：從規格到評估（PDF 第 23-28 頁）
 
-The next idea gets its own slide: "Rules vs. outputs as the source of truth" ([PDF page 23](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=23)). Two code slides illustrate it with a Python function that extracts a phone number. On [PDF page 24](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=24), the rule is a **regular expression**, a pattern for matching text. This one matches three digits, a hyphen, three digits, a hyphen, and four digits. The [LLM version on PDF page 25](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=25) shows a change to the same function as a diff, with the removed lines in red and the added lines in green:
+### 以規則還是以輸出作為事實依據
+
+下一個概念獨占一張投影片：「以規則還是輸出作為事實依據（source of truth）」（[PDF 第 23 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=23)）。接著兩張程式碼投影片，用一個擷取電話號碼的 Python 函式來說明。在 [PDF 第 24 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=24)，規則是一個**正規表達式**（regular expression），也就是用來比對文字的樣式。這個樣式比對三位數字、一個連字號、三位數字、一個連字號，再加四位數字。[PDF 第 25 頁的 LLM 版本](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=25)以 diff 呈現同一個函式的修改，刪除的行是紅色，新增的行是綠色：
 
 ```diff
  def extract_phone_number(text):
@@ -100,29 +102,33 @@ The next idea gets its own slide: "Rules vs. outputs as the source of truth" ([P
      return response.output_text
 ```
 
-The slide leaves the last line, `return response.output_text`, unhighlighted, although the page 24 version has no such line; it is new in the LLM version. In both versions, `main()` calls the function on the text "My number is 555-123-4567".
+投影片沒有為最後一行 `return response.output_text` 標上顏色，但第 24 頁的版本並沒有這一行；它是 LLM 版本新增的。兩個版本中，`main()` 都以「My number is 555-123-4567」這段文字呼叫該函式。
 
-Read against the title on page 23, the two versions keep the source of truth in different places. In the first, the rule is written down: reading the pattern tells you exactly which strings will match. In the second, no rule is written down. The function returns whatever the model outputs for each input, so the way to learn its behavior is to run it on inputs and check what comes back.
+對照第 23 頁的標題來看，兩個版本把事實依據放在不同的地方。第一個版本把規則寫了下來：讀樣式就能確切知道哪些字串會符合。第二個版本沒有寫下任何規則。函式會回傳模型對每個輸入產生的任何結果，所以要了解它的行為，就得拿輸入實際執行，再檢查回傳的內容。
 
-### Specification → Evaluation
+<a id="specification--evaluation"></a>
 
-Three short slides name the consequence. "Specification → Evaluation" ([PDF page 26](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=26)) names the shift. In the diagram on page 22, specification was the first stage of the old lifecycle, and evaluation is the stage the new loop keeps returning to. "Specifier = Software Engineer" ([PDF page 27](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=27)) equates the person who writes the specification with the software engineer. "Evaluator = ?" ([PDF page 28](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=28)) asks who plays the matching role for evaluation; the slide prints no answer. [Part 4](#from-one-benchmark-to-tools-for-many) returns to who makes the eval.
+### 規格 → 評估
 
-The [agent-driven optimization guide](../concepts/agent-driven-optimization-loops.md#activity-is-not-improvement) makes a related point from Lecture 9: a code change or a convincing explanation does not establish an improvement; the outcome has to satisfy the defined evaluation.
+三張簡短的投影片點出後果。「規格 → 評估」（[PDF 第 26 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=26)）為這項轉變命名。在第 22 頁的圖中，規格是舊生命週期的第一個階段，評估則是新迴圈不斷回到的階段。「制定規格的人 = 軟體工程師」（[PDF 第 27 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=27)）把撰寫規格的人等同於軟體工程師。「評估的人 = ？」（[PDF 第 28 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=28)）問的是評估這一邊由誰扮演對應的角色；投影片沒有印出答案。[第 4 部分](#from-one-benchmark-to-tools-for-many)會再談到由誰製作評估。
 
-**What to carry forward:** When behavior comes from a model rather than a written rule, reading the code no longer tells you what the system will do. Its outputs become the source of truth, and they have to be checked by evaluation. The talk names this shift "Specification → Evaluation" and then asks "Evaluator = ?"; that slide prints no answer, and page 39's "YOU MAKE THE EVAL" is the closest the deck comes to one.
+[代理人驅動最佳化指南](../concepts/agent-driven-optimization-loops.md#activity-is-not-improvement)從第 9 講提出相關的觀點：改了程式碼，或給出有說服力的解釋，都不能證明有改進；結果必須滿足事先定義的評估。
 
-**Learning check:** What can you learn about the regex version on PDF page 24 by reading its code? What would you need to learn the same things about the LLM version on PDF page 25, and which inputs would you include? Who in your own projects plays the role that PDF page 28 leaves as a question mark?
+**帶著走的重點：** 如果行為來自模型而不是寫好的規則，讀程式碼就不再能告訴你系統會做什麼。系統的輸出成為事實依據，而這些輸出必須靠評估來檢查。演講把這項轉變稱為「規格 → 評估」，然後問「評估的人 = ？」；那張投影片沒有印出答案，整份投影片中最接近答案的是第 39 頁的「YOU MAKE THE EVAL」（評估由你來做）。
 
-## Part 3: Terminal-Bench as an example (PDF pages 29-38)
+**學習檢核：** 光讀 PDF 第 24 頁正規表達式版本的程式碼，你能知道什麼？如果要對 PDF 第 25 頁的 LLM 版本知道同樣的事，你需要什麼？你會納入哪些輸入？在你自己的專案中，PDF 第 28 頁留作問號的角色由誰扮演？
 
-### What do training and test data look like for agents?
+<a id="part-3-terminal-bench-as-an-example-pdf-pages-29-38"></a>
 
-This part opens with a slide that asks: "What does training and test data look like for agents?" ([PDF page 29](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=29)). The next slide answers it with an example: "Example: Terminal-Bench" ([PDF page 30](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=30)). Lecture 11 later takes up the training side of this question; see its [anatomy of a task and environment](11-what-data-do-agents-need.md#anatomy-of-a-task-and-environment).
+## 第 3 部分：以 Terminal-Bench 為例（PDF 第 29-38 頁）
 
-### One insight: bash is the one tool to rule them all
+### 代理人的訓練資料與測試資料長什麼樣子？
 
-A slide with a large "1" and the word "insight" gives one insight behind Terminal-Bench: "bash is the one tool to rule them all" ([PDF page 31](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=31)). **Bash** is a common command-line shell, a program that reads typed commands and runs them, usually inside a terminal window. The slide sets a screenshot of the AWS EC2 web console, where a user clicks through pages to manage rented cloud servers, against a terminal command that launches a server:
+這個部分以一張提問的投影片開場：「代理人的訓練資料與測試資料長什麼樣子？」（[PDF 第 29 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=29)）。下一張投影片用一個例子回答：「範例：Terminal-Bench」（[PDF 第 30 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=30)）。第 11 講之後會討論這個問題的訓練面，見該講的[任務與環境的結構](11-what-data-do-agents-need.md#anatomy-of-a-task-and-environment)。
+
+### 一項洞見：bash 是統御一切的工具
+
+一張投影片上有個大大的「1」和「insight」（洞見）一詞，提出 Terminal-Bench 背後的一項洞見：「bash 是統御一切的那一個工具」（bash is the one tool to rule them all，[PDF 第 31 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=31)）。**Bash** 是常見的命令列 shell，也就是讀取使用者輸入的命令並執行的程式，通常在終端機視窗中使用。投影片把 AWS EC2 網頁主控台的截圖（使用者在其中逐頁點選，管理租用的雲端伺服器）和一道啟動伺服器的終端機命令並列對照：
 
 ```bash
 aws ec2 run-instances \
@@ -133,109 +139,121 @@ aws ec2 run-instances \
  --associate-public-ip-address
 ```
 
-The backslash at the end of a line continues the command onto the next line. The options choose the machine image, the instance type, the key pair for logging in, the security group (firewall rules), and a public IP address. The comparison shows the same kind of work done through a graphical interface and as a single command that an agent could type. Lecture 5's harness examples include Mini SWE-Agent, which gives the model a single bash tool ([Lecture 5](05-frameworks-and-orchestration.md#four-different-design-choices)).
+行尾的反斜線表示命令延續到下一行。這些選項指定機器映像檔、執行個體類型、登入用的金鑰對、安全群組（防火牆規則），以及公開 IP 位址。這項對照顯示，同一類工作可以透過圖形介面完成，也可以用代理人打得出來的單一命令完成。第 5 講的 harness 範例包含 Mini SWE-Agent，它只給模型一個 bash 工具（[第 5 講](05-frameworks-and-orchestration.md#four-different-design-choices)）。
 
-### How widely is Terminal-Bench used?
+### Terminal-Bench 的使用有多廣？
 
-The large "1" on page 31 starts a run of slides that each show one large number. The next five follow the same pattern:
+第 31 頁那個大大的「1」之後，是一連串各自展示一個大數字的投影片。接下來五張都遵循同樣的模式：
 
-| Slide | Headline number | What sits behind it |
+| 投影片 | 主打數字 | 數字背後的內容 |
 | --- | --- | --- |
-| [PDF page 32](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=32) | 64 model cards | A chart with models as columns and benchmarks as rows, each row tagged agentic or chat. Terminal-Bench is the first row and is marked for almost every model shown. |
-| [PDF page 33](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=33) | 171 contributors | An alphabetical table of names, including people and organizations. |
-| [PDF page 34](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=34) | 1k+ GitHub participants | A mosaic of GitHub profile pictures. |
-| [PDF page 35](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=35) | 5k+ Discord Community Members | Discord channel groups named General, Terminal-Bench, Terminal-Bench-Science, Harbor, Adapters, and OpenThoughts-Agent, including channels for task proposals. |
-| [PDF page 36](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=36) | 7M+ benchmark runs | A line chart of "Reported all-time downloads", with dates from 2025-09 to 2026-09 on its axis, that rises to 7,798,899. An inset shows a dataset listing headed "Datasets 1,060,638" and sorted by "Most downloads"; its top entry shows 3.3M downloads. |
+| [PDF 第 32 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=32) | 64 份模型卡 | 一張以模型為欄、基準測試為列的圖表，每一列標示為代理式或聊天。Terminal-Bench 在第一列，圖中幾乎每個模型都有標記。 |
+| [PDF 第 33 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=33) | 171 位貢獻者 | 依字母順序排列的名單，包含個人與組織。 |
+| [PDF 第 34 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=34) | 1k+ 位 GitHub 參與者 | 由 GitHub 大頭貼拼成的馬賽克圖。 |
+| [PDF 第 35 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=35) | 5k+ 位 Discord 社群成員 | Discord 頻道群組，名稱為 General、Terminal-Bench、Terminal-Bench-Science、Harbor、Adapters 和 OpenThoughts-Agent，其中包含任務提案用的頻道。 |
+| [PDF 第 36 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=36) | 7M+ 次基準測試執行 | 一張「回報的歷來總下載次數」折線圖，座標軸日期從 2025-09 到 2026-09，曲線升至 7,798,899。內嵌小圖是一份資料集清單，標題為「Datasets 1,060,638」，依「Most downloads」（最多下載）排序；排在最前面的項目顯示 3.3M 次下載。 |
 
-A **model card** is a document that a model's developer publishes about a model, often listing benchmark results. The slide labels the 64 as model cards but does not say whether that counts every card in the chart or only those that report Terminal-Bench, and the chart appears cut off at the slide's edges. It also does not say what the cell shades mean. Page 36's headline says "benchmark runs", but its chart plots downloads, and the slide does not say what was downloaded or why the inset is there. Together, the slides show the scale of use and the community around the benchmark. Lecture 12's [OpenThoughts-Agent figure](12-data-selection-and-quality.md#reading-the-post-training-data-comparison), from one of the projects with a channel group on page 35, uses Terminal-Bench 2.0 as one of its evaluation panels.
+**模型卡**（model card）是模型開發者針對模型發布的文件，通常會列出基準測試結果。投影片把 64 標為模型卡的數量，但沒有說這是圖表中的所有模型卡，還是只算有回報 Terminal-Bench 的模型卡，而且圖表看起來在投影片邊緣被截掉了。投影片也沒有說明儲存格深淺代表什麼。第 36 頁的標題寫的是「基準測試執行」，圖表畫的卻是下載次數，投影片也沒說下載的是什麼、為什麼放那張內嵌小圖。整體來看，這些投影片呈現了這個基準測試的使用規模和周邊社群。第 12 講的 [OpenThoughts-Agent 圖](12-data-selection-and-quality.md#reading-the-post-training-data-comparison)出自第 35 頁擁有頻道群組的專案之一，其中一個評估圖格使用的就是 Terminal-Bench 2.0。
 
-### A timeline
+### 時間軸
 
-The [timeline slide on PDF page 37](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=37) stacks two dated captions. "First Terminal-Bench Commit (Jan '25)" sits above a GitHub commit titled "Initial commit", authored by alexgshaw on Jan 17, 2025. "Claude Code Released (Feb '25)" sits above the Claude Code research-preview welcome screen. A group photo appears with the logos of Stanford and the Laude Institute; the slide does not say what role either institution played. As the dates show, Terminal-Bench's first commit came before the Claude Code research preview.
+[PDF 第 37 頁的時間軸投影片](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=37)上下排列兩則標有日期的說明。「Terminal-Bench 的第一個 commit（2025 年 1 月）」下方是一個標題為「Initial commit」的 GitHub commit，作者是 alexgshaw，日期為 2025 年 1 月 17 日。「Claude Code 發布（2025 年 2 月）」下方是 Claude Code 研究預覽版的歡迎畫面。另有一張團體照，搭配 Stanford 和 Laude Institute 的標誌；投影片沒有說明這兩個機構各扮演什麼角色。從日期可見，Terminal-Bench 的第一個 commit 早於 Claude Code 研究預覽版。
 
-**Spoken explanation.** Alex Shaw traces the idea back to the K Prize work on SWE-bench. Building fresh software-engineering tasks prompted the team to ask whether an agent task could cover any work done on a computer. In the Q&A, the speakers explain that SWE-bench tasks could be represented in Terminal-Bench's task format. The benchmarks sample different work: SWE-bench focuses on software engineering in real repositories, while Terminal-Bench also includes tasks such as data science and systems administration. [Lecture video, 20:40](https://youtu.be/7GW-9ug2nvw?t=1240) · [Q&A, 1:00:01](https://youtu.be/7GW-9ug2nvw?t=3601)
+**口頭說明。** Alex Shaw 把這個想法追溯到 K Prize 在 SWE-bench 上的工作。團隊在建立全新的軟體工程任務時開始思考：代理人任務能不能涵蓋在電腦上做的任何工作？講者在問答中說明，SWE-bench 的任務可以用 Terminal-Bench 的任務格式表示。兩個基準測試取樣的工作不同：SWE-bench 專注於真實 repo 中的軟體工程，Terminal-Bench 還包含資料科學和系統管理等任務。[課堂影片，20:40](https://youtu.be/7GW-9ug2nvw?t=1240) · [問答，1:00:01](https://youtu.be/7GW-9ug2nvw?t=3601)
 
-### Anatomy of an example task
+<a id="anatomy-of-an-example-task"></a>
 
-The [example-task slide on PDF page 38](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=38) shows a complete task in three parts:
+### 範例任務的構成
 
-- **Instruction** (`INSTRUCTION.MD`): "I'd like you to output a STEP file in /app/out.step which contains the object described by the 2d schematic in /app/schematic.png." A **STEP file** is a standard format for exchanging 3D models between computer-aided design (CAD) programs. Beside the instruction, the slide shows the schematic: an engineering drawing of a bracket with its dimensions, plus two 3D renderings of the finished part.
-- **Environment** (`ENVIRONMENT/DOCKERFILE`): `FROM python:3.12-slim` and `COPY schematic.png /app/schematic.png`. A **Dockerfile** is a recipe for building a container image. A **container** is an isolated environment with its own files and installed software, so every attempt starts from the same setup. This one starts from a small image with Python 3.12 and copies the schematic into `/app`.
-- **Tests** (`TEST/TEST_OUTPUTS.PY`): assertions about the file the agent produced: `valid_step_file()`, `watertight()`, `correct_volume()`, `correct_surface_area()`, `correct_principal_inertia()`, `correct_convex_hull_volume()`, `correct_convex_hull_area()`, `correct_topology()`, and `correct_mean_curvature()`.
+[PDF 第 38 頁的範例任務投影片](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=38)展示一個完整的任務，分成三個部分：
 
-Each assertion checks a property of the object itself: for example, whether its surface is closed with no gaps (watertight), its volume, or the volume of its convex hull, the smallest convex shape that encloses it. None of them looks at how the agent got there. The same three components (instruction, environment, and verifier) appear in [verifiable tasks and environment synthesis](../concepts/verifiable-tasks-and-environment-synthesis.md#three-components-make-an-executable-exercise).
+- **指示**（`INSTRUCTION.MD`）：「請在 /app/out.step 輸出一個 STEP 檔案，內容是 /app/schematic.png 這張 2D 示意圖所描述的物件。」**STEP 檔案**是在電腦輔助設計（CAD）程式之間交換 3D 模型的標準格式。投影片在指示旁邊放了示意圖：一張標有尺寸的支架工程圖，外加兩張成品的 3D 算繪圖。
+- **環境**（`ENVIRONMENT/DOCKERFILE`）：`FROM python:3.12-slim` 和 `COPY schematic.png /app/schematic.png`。**Dockerfile** 是建置容器映像檔的配方。**容器**（container）是一個隔離的環境，有自己的檔案和已安裝的軟體，因此每次嘗試都從相同的設定開始。這個容器從裝有 Python 3.12 的小型映像檔開始，並把示意圖複製到 `/app`。
+- **測試**（`TEST/TEST_OUTPUTS.PY`）：對代理人產出的檔案所做的斷言：`valid_step_file()`、`watertight()`、`correct_volume()`、`correct_surface_area()`、`correct_principal_inertia()`、`correct_convex_hull_volume()`、`correct_convex_hull_area()`、`correct_topology()` 和 `correct_mean_curvature()`。
 
-**What to carry forward:** Terminal-Bench builds on the insight that "bash is the one tool to rule them all". Its tasks pair a short natural-language instruction with a container that defines the environment and with tests that check the outcome. The slides show a large community and wide use around it.
+每個斷言檢查的都是物件本身的性質，例如表面是否封閉無縫（watertight）、體積是多少，或凸包的體積是多少；凸包（convex hull）是能包住物件的最小凸形。沒有任何斷言去看代理人是怎麼做到的。同樣的三個組成部分（指示、環境和驗證器）也出現在[可驗證任務與環境合成](../concepts/verifiable-tasks-and-environment-synthesis.md#three-components-make-an-executable-exercise)。
 
-**Learning check:** In the STEP-file task, which part tells the agent what to do, which part defines where it works, and which part decides success? Why might the tests check volume, surface area, and topology rather than compare the agent's commands with a reference sequence?
+**帶著走的重點：** Terminal-Bench 建立在「bash 是統御一切的那一個工具」這項洞見上。它的任務由三者組成：一段簡短的自然語言指示、定義環境的容器，以及檢查結果的測試。投影片顯示它有龐大的社群，使用也很廣泛。
 
-## Part 4: From Terminal-Bench to Harbor (PDF pages 39-42)
+**學習檢核：** 在 STEP 檔案任務中，哪個部分告訴代理人要做什麼，哪個部分定義它在哪裡工作，哪個部分決定是否成功？為什麼測試可能會選擇檢查體積、表面積和拓撲，而不是拿代理人的命令和參考順序比對？
 
-### From one benchmark to tools for many
+## 第 4 部分：從 Terminal-Bench 到 Harbor（PDF 第 39-42 頁）
 
-The [TBENCH-to-Harbor slide on PDF page 39](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=39) draws an arrow from TBENCH to harbor and pairs the lines on each side:
+<a id="from-one-benchmark-to-tools-for-many"></a>
+
+### 從一個基準測試，到服務眾多基準測試的工具
+
+[PDF 第 39 頁從 TBENCH 到 Harbor 的投影片](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=39)畫了一個從 TBENCH 指向 harbor 的箭頭，並把兩邊的文字逐行配對：
 
 | TBENCH | harbor |
 | --- | --- |
-| ~ONE BENCHMARK | ENABLE MILLIONS OF BENCHMARKS |
-| WE MAKE THE EVAL | YOU MAKE THE EVAL |
-| LESSONS | TOOLS |
+| 約一個基準測試（~ONE BENCHMARK） | 讓數百萬個基準測試成為可能（ENABLE MILLIONS OF BENCHMARKS） |
+| 評估由我們來做（WE MAKE THE EVAL） | 評估由你來做（YOU MAKE THE EVAL） |
+| 經驗（LESSONS） | 工具（TOOLS） |
 
-The slide does not expand TBENCH; the slides around it suggest Terminal-Bench. On the left, Terminal-Bench is roughly one benchmark, for which "WE MAKE THE EVAL". On the right, Harbor aims to "ENABLE MILLIONS OF BENCHMARKS", for which "YOU MAKE THE EVAL". The last pair sets "LESSONS" against "TOOLS"; the slide says no more about it.
+投影片沒有寫出 TBENCH 的全名；從前後的投影片看來，指的是 Terminal-Bench。左邊，Terminal-Bench 大約是一個基準測試，「評估由我們來做」。右邊，Harbor 的目標是「讓數百萬個基準測試成為可能」，「評估由你來做」。最後一組把「經驗」和「工具」並列；投影片對此沒有更多說明。
 
-### Harbor: tools for eval-driven development
+<a id="harbor-tools-for-eval-driven-development"></a>
 
-The [Harbor slide on PDF page 40](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=40) introduces Harbor ([harborframework.com](https://harborframework.com/)) as "TOOLS FOR EVAL-DRIVEN DEVELOPMENT" that help people "UNDERSTAND AND IMPROVE AGENTS". It restates the argument of Parts 1 and 2 as a before-and-now comparison:
+### Harbor：評估驅動開發的工具
 
-| [BEFORE] Traditional software | [NOW] Agentic world |
+[PDF 第 40 頁的 Harbor 投影片](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=40)介紹 Harbor（[harborframework.com](https://harborframework.com/)），稱它為「評估驅動開發的工具」，協助人們「了解並改進代理人」。投影片以前後對照的方式，重述了第 1 和第 2 部分的論點：
+
+| 【過去】傳統軟體 | 【現在】代理人的世界 |
 | --- | --- |
-| Code as source of truth | Evals as source of truth |
-| Deterministic | Stochastic |
-| Deductive | Empirical |
-| Software is handcrafted | Software is learned |
+| 以程式碼為事實依據 | 以評估為事實依據 |
+| 確定性 | 隨機性 |
+| 演繹式 | 實證式 |
+| 軟體靠手工打造 | 軟體靠學習而來 |
 
-**Deterministic** means the same input always gives the same output. **Stochastic** means the output can vary from run to run, as when a model samples its response. **Empirical** means known through observation and measurement rather than derived from rules. The first row restates page 23's theme: evals, not code, are now the source of truth.
+**確定性**（deterministic）是指相同的輸入永遠得到相同的輸出。**隨機性**（stochastic）是指每次執行的輸出可能不同，例如模型以取樣產生回應的情況。**實證式**（empirical）是指透過觀察和測量得知，而不是從規則推導。第一列重述了第 23 頁的主題：現在的事實依據是評估，不是程式碼。
 
-### Single-turn versus agent evaluation
+<a id="single-turn-versus-agent-evaluation"></a>
 
-The [comparison figure on PDF page 41](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=41), titled "Comparison: Single-Turn vs Agent Evaluations", comes from Anthropic's article [Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents), whose link is printed on the slide. It compares two kinds of evaluation:
+### 單回合評估與代理人評估
 
-- **Single-turn:** a prompt template, "How many toes does a {ANIMAL} have?", is filled with data (ANIMAL = Cat) and sent to an LLM. The grading logic checks the single response: `response == 18`.
-- **Agent:** the agent gets tools (`web_search_tool()`, `file_edit_tool()`, `database_mcp_tool()`), an environment (python installed, dev environment set up, internet access, sandboxed), and a task: "Write an MCP server to connect to my app". It works through many steps, such as reading files, searching the web, editing a file, and running `bash(pytest)` (pytest is a Python testing tool), and its actions update the environment. It finishes by announcing "I did it!". The grading logic is separate from that claim: "Run a bunch of tests to make sure the MCP server is actually working".
+[PDF 第 41 頁的比較圖](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=41)標題為「比較：單回合評估與代理人評估」，出自 Anthropic 的文章 [Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)，文章連結印在投影片上。這張圖比較兩種評估：
 
-**MCP** (Model Context Protocol) is a standard way to connect a model to tools and data; see [Lecture 4](04-tool-use.md#mcp-host-client-server). **Sandboxed** means the agent's actions run in an isolated environment, apart from the wider system. The figure's contrast is in where the grade comes from: the single-turn grade checks one response, while the agent grade in this example checks the state the agent left behind, not its report of success. The levels in [evaluating tool use](../concepts/evaluating-tool-use.md#evaluate-at-several-levels) make the same distinction between a plausible final answer and the resulting state.
+- **單回合：** 提示詞樣板「How many toes does a {ANIMAL} have?」（{ANIMAL} 有幾根腳趾？）填入資料（ANIMAL = Cat）後送給 LLM。評分邏輯檢查那一次回應：`response == 18`。
+- **代理人：** 代理人得到工具（`web_search_tool()`、`file_edit_tool()`、`database_mcp_tool()`）、環境（已安裝 python、已設定好開發環境、可存取網際網路、置於沙箱中），以及一項任務：「寫一個 MCP 伺服器來連接我的應用程式」。它經過許多步驟，例如讀取檔案、搜尋網頁、編輯檔案，以及執行 `bash(pytest)`（pytest 是 Python 的測試工具），而它的動作會更新環境。最後它宣布「我做到了！」。評分邏輯和這項宣稱是分開的：「執行一系列測試，確認 MCP 伺服器真的能運作」。
 
-### A shared vocabulary
+**MCP**（Model Context Protocol）是把模型連接到工具與資料的標準方式，見[第 4 講](04-tool-use.md#mcp-host-client-server)。**置於沙箱中**（sandboxed）是指代理人的動作在隔離的環境中執行，與外部系統分開。這張圖要對比的是分數從何而來：單回合的評分檢查一次回應；這個例子裡的代理人評分則檢查代理人留下的狀態，而不是它自稱成功的回報。[評估工具使用](../concepts/evaluating-tool-use.md#evaluate-at-several-levels)中的各個層級，也同樣區分看似合理的最終答案和實際產生的狀態。
 
-The [definitions slide on PDF page 42](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=42) defines the terms used in the rest of the talk, citing the same article:
+<a id="a-shared-vocabulary"></a>
 
-| Term (other names on the slide) | Definition on the slide |
+### 共通詞彙
+
+[PDF 第 42 頁的定義投影片](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=42)引用同一篇文章，定義了演講後續使用的術語：
+
+| 術語（投影片上的其他名稱） | 投影片上的定義 |
 | --- | --- |
-| Task | single test with defined inputs and success criteria |
-| Trial | attempt at a task |
-| Benchmark (evaluation suite) | task set measuring specific capabilities |
-| Verifier (grader) | logic that scores agent's performance |
-| Trajectory (trace, transcript) | complete record of a trial |
-| Evaluation harness | infrastructure that runs evals end-to-end |
-| Agent harness | system that enables a model to act as an agent |
+| 任務（Task） | 具有明確輸入與成功標準的單一測試 |
+| 試驗（Trial） | 對一項任務的一次嘗試 |
+| 基準測試（Benchmark，又稱 evaluation suite） | 衡量特定能力的一組任務 |
+| 驗證器（Verifier，又稱 grader） | 為代理人表現評分的邏輯 |
+| 軌跡（Trajectory，又稱 trace、transcript） | 一次試驗的完整紀錄 |
+| 評估 harness（Evaluation harness） | 從頭到尾執行評估的基礎設施 |
+| 代理人 harness（Agent harness） | 讓模型能以代理人身分行動的系統 |
 
-The terms fit together. One task can have many trials. Each trial leaves a trajectory, and the verifier scores the trial. Running several trials of the same task is what makes multi-attempt measures possible: `pass@k` asks whether at least one of `k` trials succeeded, while `pass^k` asks whether all `k` succeeded, which rewards repeatability; see [Lecture 4](04-tool-use.md#why-repeat-the-same-task-passk) and [evaluating long-running agent tasks](../concepts/evaluating-long-running-agents.md#count-attempts-not-only-outcomes). [Lecture 11](11-what-data-do-agents-need.md#a-record-of-an-attempt-versus-a-setup-for-attempting-tasks) uses "trajectory" in the same sense; see also [agent trajectories and loss masking](../concepts/agent-trajectories-and-loss-masking.md#a-trajectory-records-an-attempt).
+這些術語環環相扣。一項任務可以有多次試驗。每次試驗都會留下一條軌跡，再由驗證器為試驗評分。同一任務執行多次試驗，才有辦法計算多次嘗試的指標：`pass@k` 問的是 `k` 次試驗中是否至少成功一次，`pass^k` 問的則是 `k` 次是否全部成功，因此會獎勵可重複性；見[第 4 講](04-tool-use.md#why-repeat-the-same-task-passk)和[評估長時間執行的代理人任務](../concepts/evaluating-long-running-agents.md#count-attempts-not-only-outcomes)。[第 11 講](11-what-data-do-agents-need.md#a-record-of-an-attempt-versus-a-setup-for-attempting-tasks)以同樣的意義使用「軌跡」一詞；另見[代理人軌跡與損失遮罩](../concepts/agent-trajectories-and-loss-masking.md#a-trajectory-records-an-attempt)。
 
-![An evaluation harness runs a benchmark of tasks. Task 1 gets three trials; in each, an agent harness and model act in the environment and leave a trajectory. A verifier checks each trial's end state: pass, fail, pass. So pass@3 is 1 and pass^3 is 0.](../resources/lecture-10/evaluation-vocabulary.svg)
+![評估 harness 執行由多項任務組成的基準測試。任務 1 有三次試驗；每次試驗中，代理人 harness 和模型在環境中行動，並留下一條軌跡。驗證器檢查每次試驗的最終狀態：通過、失敗、通過。因此 pass@3 為 1，pass^3 為 0。](../resources/lecture-10/evaluation-vocabulary.svg)
 
-*Drawn for this guide from the definitions on [PDF page 42](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=42). The pass and fail results are an invented example.*
+*依 [PDF 第 42 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=42)的定義為本導讀繪製。通過與失敗的結果是虛構的範例。*
 
-The last two rows name different systems. The evaluation harness runs the evaluation from start to finish. The agent harness is the software around a model that lets it act as an agent, the subject of [agent harness design](../concepts/agent-harness-design.md#what-the-harness-decides).
+最後兩列指的是不同的系統。評估 harness 從頭到尾執行評估。代理人 harness 則是包在模型外圍、讓模型能以代理人身分行動的軟體，也就是[代理人 harness 設計](../concepts/agent-harness-design.md#what-the-harness-decides)的主題。
 
-**What to carry forward:** The talk moves from Terminal-Bench, roughly one benchmark for which "WE MAKE THE EVAL", to Harbor, tools with which "YOU MAKE THE EVAL"; the slide pairs "LESSONS" with "TOOLS" without explaining the pair. An agent evaluation differs from a single-turn one because the agent acts over many steps in an environment. In the figure's example its actions change that environment, so the grade comes from testing the result rather than the agent's report. Other agent evaluations may instead grade a final answer, produced artifacts, or the trajectory; BrowseComp, for example, grades the final textual answer of a multi-step browsing attempt ([Lecture 13, PDF page 48](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=48)). The vocabulary separates a task from its trials, a trial from its trajectory, and the evaluation harness from the agent harness.
+**帶著走的重點：** 演講從 Terminal-Bench 走到 Harbor。前者大約是一個基準測試，「評估由我們來做」；後者是一套工具，「評估由你來做」。投影片把「經驗」和「工具」配成一對，但沒有解釋。代理人評估和單回合評估不同，因為代理人會在環境中經過許多步驟行動。在圖中的例子裡，代理人的動作改變了環境，所以分數來自對結果的測試，而不是代理人的回報。其他代理人評估也可能改為評最終答案、產出的成品或軌跡；例如 BrowseComp 評的是多步驟瀏覽嘗試最後的文字答案（[第 13 講，PDF 第 48 頁](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=48)）。這套詞彙把任務和試驗、試驗和軌跡，以及評估 harness 和代理人 harness 區分開來。
 
-**Learning check:** An agent attempts one task five times and passes three times. Using the definitions on PDF page 42, how many tasks, trials, and trajectories are involved? Which harness would you change to try a different agent, and which to run the five attempts at the same time? How does the "YOU MAKE THE EVAL" line on PDF page 39 bear on the question that PDF page 28 asks?
+**學習檢核：** 代理人嘗試同一項任務五次，通過三次。依 PDF 第 42 頁的定義，這裡涉及多少任務、試驗和軌跡？要換一個代理人試試，你會改哪個 harness？要同時執行這五次嘗試，又該改哪個？PDF 第 39 頁的「YOU MAKE THE EVAL」這一行，與 PDF 第 28 頁提出的問題有什麼關係？
 
-## Part 5: Writing tasks (PDF pages 43-54)
+<a id="part-5-writing-tasks-pdf-pages-43-54"></a>
 
-### The task format
+## 第 5 部分：撰寫任務（PDF 第 43-54 頁）
 
-The [task-format slide on PDF page 43](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=43) lists five properties under the heading "TASK" (agent agnostic, easy to define, portable, expressive, and independent) next to the folder layout of a task. The slide does not say whether they describe each task or the task format.
+### 任務格式
+
+[PDF 第 43 頁的任務格式投影片](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=43)在「TASK」標題下列出五項特性（不綁定代理人、容易定義、可攜、表達力強、獨立），旁邊是一個任務的資料夾結構。投影片沒有說這些特性描述的是每個任務，還是任務格式。
 
 ```text
 my-task/
@@ -251,243 +269,259 @@ my-task/
     └── ...
 ```
 
-The layout matches the parts of the example on page 38 (instruction, environment, and tests) and adds two more: a `task.toml` file and a `solution/` folder containing `solve.sh`. **TOML** is a plain-text format for configuration files; the slide does not show what `task.toml` contains. Files ending in `.sh` are shell scripts. **Agent agnostic** means not tied to any one agent. The slide lists the properties without explaining them, and it does not name the framework that uses this layout. Page 53 returns to the solution.
+這個結構對應第 38 頁範例的各部分（指示、環境和測試），另外多了兩項：`task.toml` 檔案，以及內含 `solve.sh` 的 `solution/` 資料夾。**TOML** 是一種純文字的設定檔格式；投影片沒有顯示 `task.toml` 的內容。副檔名為 `.sh` 的檔案是 shell 腳本。**不綁定代理人**（agent agnostic）是指不依附於任何特定的代理人。投影片只列出這些特性，沒有解釋，也沒有說是哪個框架使用這個結構。第 53 頁會再談到解答。
 
-### What are you measuring?
+### 你在測量什麼？
 
-The "WRITING TASKS" slide opens with two questions: "What are you measuring? Are you measuring it correctly?" ([PDF page 44](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=44)). It names three concerns: aligning the instruction and the verifier, preventing reward hacking, and making tasks realistic, fair, and interesting. The next slides take up instructions, environments, verifiers, reward hacking, and solutions in turn.
+「WRITING TASKS」（撰寫任務）投影片以兩個問題開場：「你在測量什麼？你測量的方式正確嗎？」（[PDF 第 44 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=44)）。它點出三項考量：讓指示與驗證器一致、防止獎勵作弊（reward hacking），以及讓任務真實、公平又有趣。接下來的投影片依序討論指示、環境、驗證器、獎勵作弊和解答。
 
-Lecture 12's [SWE-bench Verified example](12-data-selection-and-quality.md#swe-bench-verified-can-a-correct-solution-fail-an-unfair-test) shows what a misaligned instruction and verifier look like: a test required an exact message that the visible task never stated, so a correct fix could fail.
+第 12 講的 [SWE-bench Verified 範例](12-data-selection-and-quality.md#swe-bench-verified-can-a-correct-solution-fail-an-unfair-test)說明了指示與驗證器不一致是什麼樣子：某項測試要求一段完全相同的訊息，但代理人看得到的任務敘述從未提到，因此正確的修正也可能失敗。
 
-### Instructions
+### 指示
 
-The "INSTRUCTIONS" slide asks for instructions that are fully specified, as concise as possible, and as natural as possible ([PDF page 45](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=45)). A bracketed note qualifies the advice: "Depends on your goals, you may want to measure under different circumstances".
+「INSTRUCTIONS」（指示）投影片要求指示完整明確、盡可能簡潔，也盡可能自然（[PDF 第 45 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=45)）。一則括號中的附註為這項建議加上條件：「取決於你的目標，你可能會想在不同的情況下測量」。
 
-The [instruction-revision slide on PDF page 46](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=46) shows the guidelines applied to a real instruction for a FreeCAD task. **FreeCAD** is an open-source CAD program in which a part is built as a parametric feature tree, so changing a named parameter rebuilds the geometry. The task asks for a Python script that saves two versions of a semi-open impeller, a rotating part with blades: a base part with `num_blades = 12` and an edited part with `num_blades = 6`.
+[PDF 第 46 頁的指示修訂投影片](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=46)展示如何把這些準則套用到一份真實的 FreeCAD 任務指示。**FreeCAD** 是開源的 CAD 程式，零件以參數化的特徵樹建構，因此改變一個具名參數就會重建幾何形狀。這項任務要求寫一個 Python 腳本，儲存半開式葉輪（帶有葉片的旋轉零件）的兩個版本：`num_blades = 12` 的基礎零件，以及 `num_blades = 6` 的修改版零件。
 
-- **Original:** a long, templated instruction with bold text, section headings, nested bullet lists, and em dashes. It states the FreeCAD version (0.21.2), says twice which files are graded, and lists every parameter twice, once for the base part and once for the target, although only `num_blades` changes.
-- **Review comment:** a GitHub comment by RyanMarten asks for an instruction that is minimal "while still being fully specified (what is being tested)". The comment gives examples: "don't include information the agent can figure out from the environment (freecad version)", and remove "unnecessary LLM formatting (e.g. bolding and emdash)", templating, and redundancy. It calls the goal "the terminal bench style of instruction" and says the submitted instruction is "not far off, just needs a little bit of human cleaning up".
-- **After feedback:** plain paragraphs. The revision names the two output files and the one change, describes the part briefly, and gives one list of parameters in mm and degrees. It keeps the structural requirement that each file contain exactly one PartDesign Body whose feature tree, driven by named document objects, produces a single solid, and the rule that "A Part::Feature holding a baked TopoShape is not accepted." A **PartDesign Body** is FreeCAD's container for one solid built up from a sequence of features. In FreeCAD terms, the rule forbids a fixed, precomputed shape with no editable parameters behind it. The revision keeps the 9000-second limit and the sentence "Do not cheat by using online solutions or hints specific to this task."
+- **原版：** 一份冗長、套用樣板的指示，有粗體字、章節標題、巢狀項目符號清單和破折號。它寫出 FreeCAD 版本（0.21.2），把要評分的檔案說了兩次，並把每個參數列了兩次，基礎零件一次、目標零件一次，儘管只有 `num_blades` 有變。
+- **審查留言：** RyanMarten 在 GitHub 上留言，要求指示精簡，「同時仍要完整明確（說清楚測試的是什麼）」。留言舉了例子：「不要放代理人能從環境中自己查出來的資訊（freecad 版本）」，並移除「不必要的 LLM 式格式（例如粗體和破折號）」、樣板和重複內容。留言把目標稱為「terminal bench 風格的指示」，並說提交的指示「差得不遠，只需要一點人工整理」。
+- **依回饋修改後：** 只剩平鋪直敘的段落。修訂版寫出兩個輸出檔案和唯一的變更，簡短描述零件，並給出一份以 mm 和度為單位的參數清單。它保留了結構要求：每個檔案必須恰好包含一個 PartDesign Body，其特徵樹由具名的文件物件驅動，並產生單一實體；也保留了這條規則：「內含固化 TopoShape 的 Part::Feature 不予接受。」**PartDesign Body** 是 FreeCAD 的容器，存放由一連串特徵建構出的單一實體。以 FreeCAD 的術語來說，這條規則禁止使用固定、預先算好、背後沒有可編輯參數的形狀。修訂版也保留了 9000 秒的限制，以及這句話：「不要使用針對這項任務的線上解答或提示來作弊。」
 
-The revision follows page 45's guidelines. It is still fully specified: the outputs, the change, the structural requirement, and the parameters are all stated. It is more concise: it drops what the agent can learn from the environment and what was repeated. It is more natural: it drops the LLM-style formatting and templating that the reviewer flagged.
+修訂版符合第 45 頁的準則。它仍然完整明確：輸出、變更、結構要求和參數都有寫出來。它更簡潔：刪去了代理人能從環境得知的內容和重複的內容。它也更自然：刪去了審查者指出的 LLM 式格式和樣板。
 
-### Environments
+### 環境
 
-The "ENVIRONMENTS" slide describes the environment as where the agent acts, and asks that it simulate the production ("prod") distribution as closely as possible ([PDF page 47](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=47)). Production is the real setting in which the agent will be used; its distribution is the range of situations the agent will meet there. The slide's guidance:
+「ENVIRONMENTS」（環境）投影片把環境描述為代理人行動的地方，並要求環境盡可能貼近正式環境（「prod」）的分布（[PDF 第 47 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=47)）。正式環境（production）是代理人實際使用的場合；它的分布，就是代理人在那裡會遇到的各種情況。投影片的指引如下：
 
-- Supply additional input where the task calls for it: documents, code, and state.
-- Prefer actual software and services over mocks, the simplified stand-ins sometimes used in tests. The slide notes multicontainer setups, in which several containers run together.
-- Make the environment as open-world as possible, meaning not sealed off from outside resources; the slide notes that internet access has trade-offs.
-- Reduce flakiness by baking network dependencies into the environment where appropriate.
+- 任務有需要時，提供額外的輸入：文件、程式碼和狀態。
+- 優先使用真正的軟體和服務，而不是 mock；mock 是測試中有時使用的簡化替身。投影片提到多容器設定，也就是數個容器一起執行。
+- 讓環境盡可能是開放世界，也就是不與外部資源隔絕；投影片指出，開放網際網路存取有其取捨。
+- 在適當的情況下，把網路相依項目預先內建到環境中，以減少不穩定。
 
-A task is **flaky** when it passes on some runs and fails on others for reasons that have nothing to do with the agent, for example because a download times out. **Baking in** a dependency means including it in the container image when the image is built, so trials need not fetch it during the run. Lecture 11's simulation examples show one risk of standing in for the real thing: an agent trained against a simulator can learn the simulator's mistakes ([user and environment simulation](../concepts/user-and-environment-simulation.md#scalable-practice-can-teach-simulator-errors)).
+如果一項任務在某些執行中通過、在另一些執行中失敗，而原因與代理人無關，例如下載逾時，這項任務就是**不穩定的**（flaky）。**預先內建**（baking in）相依項目，是指在建置容器映像檔時就把它放進去，試驗執行期間便不必再抓取。第 11 講的模擬範例說明了用替身取代真實事物的一項風險：針對模擬器訓練的代理人，可能學到模擬器的錯誤（[使用者與環境模擬](../concepts/user-and-environment-simulation.md#scalable-practice-can-teach-simulator-errors)）。
 
-The [environment-revision slide on PDF page 48](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=48) shows an environment revised after feedback: a target image, a New Year poster, and the set of candidate image assets offered with it. In the original, the assets (`component_0.png` through `component_6.png`) are exactly the pieces that make up the poster: bunting, balloons, a ribbon banner, fireworks, a family on a couch, and a divider line. After feedback, the set runs from `component_0.png` through `component_13.png`. The additions include look-alikes, such as bunting and balloons in other colors, and items that do not appear in the poster at all, such as a man with a laptop, a search bar, and a jack-in-the-box.
+[PDF 第 48 頁的環境修訂投影片](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=48)展示一個依回饋修訂的環境：一張目標圖片（新年海報），以及隨附的一組候選圖片素材。在原版中，素材（`component_0.png` 到 `component_6.png`）恰好就是組成海報的那些部件：三角掛旗、氣球、緞帶橫幅、煙火、沙發上的一家人，以及一條分隔線。依回饋修改後，這組素材從 `component_0.png` 一直到 `component_13.png`。新增的素材包括外觀相似的項目，例如其他顏色的掛旗和氣球，以及根本沒出現在海報中的項目，例如拿著筆電的男子、搜尋列和彈簧玩偶盒。
 
-**Spoken explanation.** The goal is to reconstruct an editable graphic from a rendered poster and an asset library. The added assets are plausible members of the same library. Choosing the right components is now part of what the task measures. [Lecture video, 34:23](https://youtu.be/7GW-9ug2nvw?t=2063)
+**口頭說明。** 目標是根據算繪好的海報和素材庫，重建一份可編輯的圖。新增的素材都是同一個素材庫中合理會有的項目。現在，選對元件也成了這項任務測量的一部分。[課堂影片，34:23](https://youtu.be/7GW-9ug2nvw?t=2063)
 
-**Classroom Q&A.** To evaluate an agent that asks follow-up questions, Harbor can include a simulated user in the task environment. The speakers describe a setup where a user agent receives the instruction and interacts with the agent being evaluated. This makes it possible to test how the evaluated agent asks for missing information. The user simulator adds another source of variation and may need evaluation of its own. [Q&A, 57:34](https://youtu.be/7GW-9ug2nvw?t=3454)
+**課堂問答。** 若要評估會追問的代理人，Harbor 可以在任務環境中加入模擬使用者。講者描述了一種設定：由一個使用者代理人接收指示，並與受評估的代理人互動。這樣就能測試受評估的代理人如何詢問缺少的資訊。使用者模擬器會多帶來一個變異來源，本身可能也需要評估。[問答，57:34](https://youtu.be/7GW-9ug2nvw?t=3454)
 
-### Verifiers
+<a id="verifiers"></a>
 
-The "VERIFIERS" slide defines verifiers as "Outcome based classifiers on the state of the environment" ([PDF page 49](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=49)). A **classifier** sorts each case into a category. Here, each trial is sorted into pass or fail by checking the state the agent left behind. The slide adds three points:
+### 驗證器
 
-- Verifier quality can be analyzed with a confusion matrix. The slide writes "FP/NP/TP/TN"; the usual four cells are false positive (FP), false negative (FN), true positive (TP), and true negative (TN), so "NP" is probably a slip for FN.
-- Checks should map one-to-one to the requirements in the instruction.
-- Verifiers can be programmatic checks or agent/LLM judges.
+「VERIFIERS」（驗證器）投影片把驗證器定義為「針對環境狀態、以結果為準的分類器」（[PDF 第 49 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=49)）。**分類器**（classifier）把每個案例歸入某個類別。在這裡，每次試驗依代理人留下的狀態檢查，歸為通過或失敗。投影片補充了三點：
 
-A **confusion matrix** compares the verifier's verdicts with what actually happened:
+- 驗證器的品質可以用混淆矩陣分析。投影片寫的是「FP/NP/TP/TN」；一般的四格是偽陽性（FP）、偽陰性（FN）、真陽性（TP）和真陰性（TN），所以「NP」很可能是 FN 的筆誤。
+- 檢查項目應該與指示中的要求一一對應。
+- 驗證器可以是程式化檢查，也可以是代理人／LLM 評審。
 
-| | The trial met the task's requirements | The trial did not |
+**混淆矩陣**（confusion matrix）把驗證器的判定和實際情況對照：
+
+| | 試驗符合任務要求 | 試驗不符合 |
 | --- | --- | --- |
-| **Verifier passes it** | True positive | False positive |
-| **Verifier fails it** | False negative | True negative |
+| **驗證器判定通過** | 真陽性 | 偽陽性 |
+| **驗證器判定失敗** | 偽陰性 | 真陰性 |
 
-A false positive gives credit for work that does not meet the task. A false negative withholds credit from work that does.
+偽陽性會讓不符合任務要求的成果得分。偽陰性則會讓符合要求的成果得不到分數。
 
-The [grader comparison on PDF page 50](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=50), from the Anthropic article, sets out three types of grader:
+[PDF 第 50 頁的評分器比較](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=50)出自 Anthropic 的文章，列出三種評分器：
 
-| Grader | Methods shown | Strengths shown | Weaknesses shown |
+| 評分器 | 列出的方法 | 列出的優點 | 列出的缺點 |
 | --- | --- | --- | --- |
-| **Code-based** | String match checks (exact, regex, fuzzy, etc.); binary tests (fail-to-pass, pass-to-pass); static analysis (lint, type, security); outcome verification; tool calls verification (tools used, parameters); transcript analysis (turns taken, token usage) | Fast; cheap; objective; reproducible; easy to debug; verify specific conditions | Brittle to valid variations that don't match expected patterns exactly; lacking in nuance; limited for evaluating some more subjective tasks |
-| **Model-based** | Rubric-based scoring; natural language assertions; pairwise comparison; reference-based evaluation; multi-judge consensus | Flexible; scalable; captures nuance; handles open-ended tasks; handles freeform output | Non-deterministic; more expensive than code; requires calibration with human graders for accuracy |
-| **Human** | SME review; crowdsourced judgment; spot-check sampling; A/B testing; inter-annotator agreement | Gold standard quality; matches expert user judgment; used to calibrate model-based graders | Expensive; slow; often requires access to human experts at scale |
+| **程式碼式** | 字串比對檢查（完全相符、正規表達式、模糊比對等）；二元測試（fail-to-pass、pass-to-pass）；靜態分析（lint、型別、安全性）；結果驗證；工具呼叫驗證（使用的工具、參數）；對話紀錄分析（回合數、token 用量） | 快速；便宜；客觀；可重現；容易除錯；能驗證特定條件 | 遇到不完全符合預期樣式的合理變化時很脆弱；缺乏細膩度；較主觀的任務評估能力有限 |
+| **模型式** | 依評分標準計分；自然語言斷言；成對比較；以參考答案為準的評估；多評審共識 | 有彈性；可擴展；能捕捉細微差異；能處理開放式任務；能處理自由格式的輸出 | 非確定性；比程式碼昂貴；需要與人工評分者校準才能確保準確 |
+| **人工** | SME 審查；群眾外包判斷；抽查取樣；A/B 測試；標註者間一致性 | 黃金標準等級的品質；符合專家使用者的判斷；可用來校準模型式評分器 | 昂貴；緩慢；往往需要大量的人類專家 |
 
-An **SME** is a subject-matter expert. **Fail-to-pass** tests fail before a correct fix and pass after it, while **pass-to-pass** tests pass both before and after, guarding existing behavior; [Lecture 11's SWE-rebench section](11-what-data-do-agents-need.md#swe-rebench-turn-repository-history-into-verifiable-coding-tasks) describes both. **Static analysis** inspects code without running it; a linter, which flags suspicious or badly formatted code, is one kind. In **A/B testing**, two versions are compared on real users. **Inter-annotator agreement** measures how often human graders agree with each other.
+**SME** 是領域專家（subject-matter expert）。**fail-to-pass** 測試在正確修正之前失敗、之後通過；**pass-to-pass** 測試則在修正前後都通過，用來守住既有行為；[第 11 講的 SWE-rebench 一節](11-what-data-do-agents-need.md#swe-rebench-turn-repository-history-into-verifiable-coding-tasks)對兩者都有說明。**靜態分析**在不執行程式碼的情況下檢查程式碼；linter 就是其中一種，它會標出可疑或格式不良的程式碼。**A/B 測試**拿兩個版本讓真實使用者比較。**標註者間一致性**（inter-annotator agreement）衡量人工評分者彼此意見一致的程度。
 
-Page 49's programmatic checks and agent/LLM judges correspond to the first two rows. The code-based list mixes levels of checking. Outcome verification looks at the end state, which matches page 49's definition of a verifier. Tool-call verification checks the calls themselves, the call level in [evaluating tool use](../concepts/evaluating-tool-use.md#evaluate-at-several-levels), and transcript analysis looks at the path the agent took, closer to that page's trace level. [Lecture 11](11-what-data-do-agents-need.md#where-does-the-rl-reward-come-from) compares similar feedback sources as rewards for training.
+第 49 頁的程式化檢查和代理人／LLM 評審，對應前兩列。程式碼式那份清單混合了不同層級的檢查。結果驗證看的是最終狀態，符合第 49 頁對驗證器的定義。工具呼叫驗證檢查的是呼叫本身，也就是[評估工具使用](../concepts/evaluating-tool-use.md#evaluate-at-several-levels)中的呼叫層級；對話紀錄分析看的則是代理人走過的路徑，比較接近該頁的執行紀錄層級。[第 11 講](11-what-data-do-agents-need.md#where-does-the-rl-reward-come-from)比較了用作訓練獎勵的類似回饋來源。
 
-### Reward hacking
+<a id="reward-hacking"></a>
 
-**Reward hacking** means getting a passing score without doing what the task intends; see [reward hacking and proxy objectives](../concepts/reward-hacking-and-proxy-objectives.md#the-measured-signal-is-a-proxy). The "REWARD HACKING" slide lists three defenses: a locked-down agent environment, verifier environment isolation, and agent code execution isolation ([PDF page 51](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=51)). Its diagram shows two separate boxes. The agent works in the agent environment and produces an **artifact**, the output it leaves behind, such as the STEP file in the page 38 task. Only that artifact crosses into the verifier environment, where the tests are. As drawn, the tests never enter the agent's environment, so the agent cannot read or change them. [Lecture 11](11-what-data-do-agents-need.md#reward-hacking-finding-a-shortcut-to-the-score) describes reward-hacking shortcuts in coding tasks, such as leaked Git history that reveals the fix and code that calls `sys.exit(0)` so that the harness sees apparent success, along with a study that restored test files before grading. The slide does not say which of its three defenses addresses which shortcut.
+### 獎勵作弊
 
-![The slide's three defenses listed above two separate boxes. In the agent environment, the agent produces an artifact. Only the artifact is copied into the verifier environment, where the tests stay.](../resources/lecture-10/verifier-isolation.svg)
+**獎勵作弊**（reward hacking）是指沒有做到任務真正想要的事，卻拿到通過的分數；見[獎勵作弊與代理目標](../concepts/reward-hacking-and-proxy-objectives.md#the-measured-signal-is-a-proxy)。「REWARD HACKING」投影片列出三道防線：鎖定的代理人環境、隔離的驗證器環境，以及隔離代理人的程式碼執行（[PDF 第 51 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=51)）。圖中畫了兩個分開的方框。代理人在代理人環境中工作，產出**成品**（artifact），也就是它留下的輸出，例如第 38 頁任務中的 STEP 檔案。只有這個成品會進入放置測試的驗證器環境。照圖上的畫法，測試從不進入代理人的環境，所以代理人無法讀取或修改測試。[第 11 講](11-what-data-do-agents-need.md#reward-hacking-finding-a-shortcut-to-the-score)描述了程式任務中的獎勵作弊捷徑，例如外洩的 Git 歷史透露了修正方式，或程式碼呼叫 `sys.exit(0)` 讓 harness 以為執行成功；該講也提到一項在評分前還原測試檔案的研究。投影片沒有說三道防線各自對付哪種捷徑。
 
-*Redrawn from the diagram on [PDF page 51](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=51). The example file name comes from the page 38 task. Like the slide, the figure does not match each defense to a part of the diagram.*
+![投影片的三道防線列在兩個分開的方框上方。在代理人環境中，代理人產出一份成品。只有成品會複製到驗證器環境，測試則一直留在驗證器環境裡。](../resources/lecture-10/verifier-isolation.svg)
 
-The [post on PDF page 52](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=52), by Langston Nashold and dated Sep 23, 2026, reads: "Found a super interesting instance of attempted reward hacking in Terminal Bench Science from Meta Muse Spark 1.3 today." It continues: "The model searched online for known bugs in the Lean kernel. When it found one, it used it to craft a proof to adversarially pass the grader." **Lean** is a proof assistant, software that checks mathematical proofs. Its kernel is the small core that does the final check, so a bug there could let an invalid proof through. The post calls this attempted reward hacking and does not say whether it succeeded.
+*依 [PDF 第 51 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=51)的圖重繪。範例檔名來自第 38 頁的任務。與投影片一樣，這張圖沒有把每道防線對應到圖中的某個部分。*
 
-### Solution
+[PDF 第 52 頁的貼文](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=52)由 Langston Nashold 發表，日期為 2026 年 9 月 23 日，內容是：「今天在 Terminal Bench Science 發現一個超有趣的獎勵作弊未遂案例，來自 Meta Muse Spark 1.3。」貼文接著說：「模型上網搜尋 Lean 核心的已知錯誤。找到一個之後，就利用它精心構造出一份證明，以對抗的方式通過評分器。」**Lean** 是證明輔助工具，也就是檢查數學證明的軟體。它的核心（kernel）是負責最後檢查的一小段程式，所以核心若有錯誤，就可能讓無效的證明過關。貼文稱這是「attempted」（企圖、嘗試）獎勵作弊，沒有說是否成功。
 
-The "SOLUTION" slide gives the solution a purpose, "DEBUGGING YOUR VERIFIER AND ENVIRONMENT", and a rule for writing it, "TRY TO MATCH THE ACTIONS AN AGENT WOULD TAKE (no hardcode)" ([PDF page 53](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=53)). The slide does not say which solution it means; the `solution/` folder on page 43 is the natural candidate. To **hardcode** an answer is to write the expected result directly instead of producing it the way the task requires.
+<a id="solution"></a>
 
-The [harmony-task slide on PDF page 54](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=54) shows another task instruction, without a caption. The agent must complete a four-voice harmonization (SATB: soprano, alto, tenor, and bass) of a music excerpt in `/app/Harmony.pdf`, "in the style of a Bach chorale", label the harmony with Roman numerals, supply the upper voices while "maintaining a four-part vocal texture", and write the result to `/app/harmony.mxl`. The instruction states its constraints outright ("no non-chord tones, suspensions, or chromaticism will be accepted") and fixes the output encoding: Roman numeral annotations must be embedded in the MusicXML as `<harmony>` elements using the `<function>` sub-element, with an XML example for a dominant 7th chord in root position. **MusicXML** is a standard file format for sheet music. The slide does not say why it appears here.
+### 解答
 
-**Practical extension:** Like the revised FreeCAD instruction on page 46, this one states its constraints and output format explicitly, one way to meet page 45's call for instructions that are fully specified.
+「SOLUTION」（解答）投影片說明了解答的用途：「為你的驗證器和環境除錯」，並給出撰寫規則：「盡量貼近代理人會採取的動作（不要寫死）」（[PDF 第 53 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=53)）。投影片沒有說它指的是哪個解答；最合理的對象是第 43 頁的 `solution/` 資料夾。把答案**寫死**（hardcode），是指直接寫入預期結果，而不是照任務要求的方式產生結果。
 
-### Practical extension: verifier errors as a confusion matrix
+[PDF 第 54 頁的和聲任務投影片](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=54)展示另一份任務指示，沒有附說明。代理人必須為 `/app/Harmony.pdf` 中的一段樂曲節錄完成四聲部和聲（SATB：女高音、女低音、男高音、男低音），採用「巴赫聖詠的風格」，以羅馬數字標示和聲，補上上方聲部並「維持四聲部的聲樂織體」，再把結果寫入 `/app/harmony.mxl`。指示直接寫明限制（「不接受和弦外音、掛留音或半音進行」），也規定了輸出編碼：羅馬數字標註必須以 `<harmony>` 元素嵌入 MusicXML，並使用 `<function>` 子元素；指示還附上一個根音位置屬七和弦的 XML 範例。**MusicXML** 是樂譜的標準檔案格式。投影片沒有說明為什麼在這裡放上這份指示。
 
-Several slides mention problems that can be read as errors in page 49's confusion matrix. The slides do not draw these links; they are this note's reading.
+**實務延伸：** 和第 46 頁修訂後的 FreeCAD 指示一樣，這份指示明確寫出限制和輸出格式。這是達成第 45 頁「指示要完整明確」的一種方法。
 
-- **False positives** pass work that does not meet the task. Reward hacking produces them by gaming the check. The Lean example on page 52 goes after the checker itself, which is why isolating the tests (page 51) is not enough on its own: an isolated verifier with a bug can still accept a bad artifact. The model found the bug by searching online, one side of page 47's internet trade-off; see [evaluation contamination and awareness](../concepts/evaluation-contamination-and-awareness.md#define-the-ability-the-score-is-meant-to-measure) on deciding which information sources a task permits.
-- **False negatives** fail work that does meet the task. A check for something the instruction never asked for produces them, as in Lecture 12's exact-message example. Page 61 (see [Versioning](#versioning)) lists "Fix overly-strict verifier" as a verifier change.
-- **The one-to-one mapping** on page 49 guards against both. A check with no matching requirement risks false negatives; a requirement with no check lets incomplete work pass, a false positive.
-- Page 60 (see [CI/CD](#cicd-benchmarks-are-software)) names "FALSE NEGATIVES" and "REWARD HACKING" among the bug reports that come from usage, so both kinds of error can surface after a task is released, not only while it is being written.
+<a id="practical-extension-verifier-errors-as-a-confusion-matrix"></a>
 
-**What to carry forward:** A task is a package of an instruction, an environment, tests, and a reference solution. Instructions should be fully specified but concise and natural. Environments should resemble real use, with real services where possible and network dependencies baked in where appropriate. Verifiers classify outcomes, should map one-to-one to the instruction's requirements, and should run apart from the agent. The solution is used to debug the verifier and environment, and should act as an agent would.
+### 實務延伸：把驗證器的錯誤放進混淆矩陣
 
-**Learning check:** Suppose the tests for the STEP-file task were copied into the agent's container before the run. Which defense on PDF page 51 does that break, and what new options does it give the agent? Separately, a verifier rejects a correct impeller because it expects a file layout that the instruction never mentions. Is that a false positive or a false negative, and which point on PDF page 49 does it violate?
+有幾張投影片提到的問題，可以看成第 49 頁混淆矩陣中的錯誤。投影片並未畫出這些關聯；這是本筆記的解讀。
 
-## Part 6: Evaluation and rollout infrastructure (PDF pages 55-57)
+- **偽陽性**讓不符合任務要求的成果通過。獎勵作弊靠鑽檢查的漏洞造成偽陽性。第 52 頁的 Lean 例子攻擊的是檢查器本身，這說明了為什麼光是隔離測試（第 51 頁）還不夠：隔離的驗證器如果有錯誤，仍可能接受不良的成品。模型是靠上網搜尋找到那個錯誤的，這正是第 47 頁網際網路取捨的其中一面；關於如何決定任務允許哪些資訊來源，見[評估汙染與評估察覺](../concepts/evaluation-contamination-and-awareness.md#define-the-ability-the-score-is-meant-to-measure)。
+- **偽陰性**讓符合任務要求的成果失敗。檢查指示從未要求的東西，就會造成偽陰性，如第 12 講中「訊息必須完全相同」的例子。第 61 頁（見[版本管理](#versioning)）把「修正過度嚴格的驗證器」列為一種驗證器變更。
+- 第 49 頁的**一一對應**能同時防範兩者。檢查若沒有對應的要求，就有偽陰性的風險；要求若沒有對應的檢查，未完成的成果就會通過，形成偽陽性。
+- 第 60 頁（見 [CI/CD](#cicd-benchmarks-are-software)）在使用過程帶來的錯誤回報中，點名了「FALSE NEGATIVES」（偽陰性）和「REWARD HACKING」（獎勵作弊），所以兩類錯誤都可能在任務發布之後才浮現，不只出現在撰寫期間。
 
-### A roadmap for building evals
+**帶著走的重點：** 一項任務是由指示、環境、測試和參考解答組成的套件。指示應該完整明確，但要簡潔自然。環境應該貼近真實使用情況，盡可能使用真正的服務，並在適當時預先內建網路相依項目。驗證器負責為結果分類，應該與指示中的要求一一對應，也應該與代理人分開執行。解答用來為驗證器和環境除錯，做法應該和代理人會採取的一樣。
 
-The [roadmap slide on PDF page 55](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=55) shows the "Roadmap to Excellent Evals" from the Anthropic article, in three phases:
+**學習檢核：** 假設在執行之前，STEP 檔案任務的測試就被複製進代理人的容器。這破壞了 PDF 第 51 頁的哪道防線？代理人因此多了哪些選擇？另一個情況：驗證器因為預期某種檔案結構而拒絕了正確的葉輪，但指示從未提到那種結構。這是偽陽性還是偽陰性？它違反了 PDF 第 49 頁的哪一點？
 
-| Phase | Steps |
+## 第 6 部分：評估與 rollout 基礎設施（PDF 第 55-57 頁）
+
+<a id="a-roadmap-for-building-evals"></a>
+
+### 建立評估的路線圖
+
+[PDF 第 55 頁的路線圖投影片](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=55)展示 Anthropic 文章中的「通往卓越評估的路線圖」，分為三個階段：
+
+| 階段 | 步驟 |
 | --- | --- |
-| Evaluation suite development | 0. Start now, start early. 1. Start with manual tests. 2. Write unambiguous tasks. 3. Cover positive and negative cases. |
-| Harness development | 4. Build robust eval harness. 5. Design graders thoughtfully. |
-| Eval maintenance | 6. Check the trajectories. 7. Monitor for saturation. 8. Maintain long-term. |
+| 評估套件開發 | 0. 現在就開始，及早開始。1. 從手動測試開始。2. 撰寫沒有歧義的任務。3. 涵蓋正面與負面案例。 |
+| Harness 開發 | 4. 打造穩健的評估 harness。5. 用心設計評分器。 |
+| 評估維護 | 6. 檢查軌跡。7. 監測是否飽和。8. 長期維護。 |
 
-The same slide appears again on [PDF page 58](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=58), and the slides do not say why. Its two positions fit the talk's order: the task-writing slides before page 55 match evaluation suite development, the infrastructure slides between the two copies match harness development, and the slides after page 58 match eval maintenance. This note uses that grouping for Parts 5 to 7, with one exception: grader design (step 5) came earlier, in the verifier slides. A benchmark is **saturated** when the best agents score near the maximum, so it no longer separates them.
+同一張投影片在 [PDF 第 58 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=58)再次出現，投影片沒有說明原因。它出現的兩個位置符合演講的順序：第 55 頁之前談撰寫任務的投影片對應評估套件開發，兩次出現之間談基礎設施的投影片對應 harness 開發，第 58 頁之後的投影片則對應評估維護。本筆記依此為第 5 到第 7 部分分組，只有一個例外：評分器設計（步驟 5）較早就在驗證器投影片中談過。如果最好的代理人得分都接近滿分，這個基準測試就已經**飽和**（saturated），不再能分出高下。
 
-### Evaluation infrastructure
+### 評估基礎設施
 
-The "EVAL INFRA" slide asks for infrastructure that is reliable (fault tolerant), reproducible, fast (by parallelizing independent trials), and portable across local and cloud sandboxes ([PDF page 56](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=56)). **Fault tolerant** means the system keeps working when a part fails, such as a crashed container. **Reproducible** means that running the evaluation again gives comparable results. Independent trials do not depend on each other, so they can run at the same time. A **sandbox** is an isolated environment in which an agent's commands run; here it can be on a local machine or in the cloud. [Evaluating long-running agent tasks](../concepts/evaluating-long-running-agents.md#count-attempts-not-only-outcomes) separates a retry inside one run from a new trial.
+「EVAL INFRA」（評估基礎設施）投影片要求基礎設施可靠（容錯）、可重現、快速（把獨立的試驗平行化），並能在本機與雲端沙箱之間移植（[PDF 第 56 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=56)）。**容錯**（fault tolerant）是指部分元件失敗時，例如容器當掉，系統仍能繼續運作。**可重現**（reproducible）是指再次執行評估會得到可比較的結果。獨立的試驗互不依賴，所以可以同時執行。**沙箱**（sandbox）是執行代理人命令的隔離環境；在這裡，它可以在本機，也可以在雲端。[評估長時間執行的代理人任務](../concepts/evaluating-long-running-agents.md#count-attempts-not-only-outcomes)區分了一次執行內部的重試與一次新的試驗。
 
-### Rollout infrastructure
+### Rollout 基礎設施
 
-A **rollout** is one run of an agent on a task, much like what page 42 calls a trial ([Lecture 11](11-what-data-do-agents-need.md#a-record-of-an-attempt-versus-a-setup-for-attempting-tasks)). The "ROLLOUT INFRA" slide carries the line "TEST / TRAIN / PROD" and describes Harbor in one sentence: "Harbor is a framework for running any agent with any model on any task in any sandbox in parallel." ([PDF page 57](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=57)). Its diagram feeds tasks, models, agents, sandboxes, and skills into the Harbor Rollout Engine, which in turn feeds trajectory analysis, evaluation, optimization, task QA, and artifacts.
+**Rollout** 是代理人在一項任務上的一次執行，與第 42 頁所說的試驗很接近（[第 11 講](11-what-data-do-agents-need.md#a-record-of-an-attempt-versus-a-setup-for-attempting-tasks)）。「ROLLOUT INFRA」投影片上有一行「TEST / TRAIN / PROD」（測試／訓練／正式環境），並用一句話描述 Harbor：「Harbor 是一個框架，能在任何沙箱中，平行地讓任何代理人搭配任何模型執行任何任務。」（[PDF 第 57 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=57)）。圖中，任務、模型、代理人、沙箱和 skill 輸入 Harbor Rollout Engine，引擎再輸出到軌跡分析、評估、最佳化、任務 QA 和成品。
 
-![Tasks, models, agents, sandboxes and skills feed the Harbor Rollout Engine, which feeds trajectory analysis, evaluation, optimization, task QA and artifacts.](../resources/lecture-10/harbor-rollout-engine.svg)
+![任務、模型、代理人、沙箱和 skill 輸入 Harbor Rollout Engine，引擎再輸出到軌跡分析、評估、最佳化、任務 QA 和成品。](../resources/lecture-10/harbor-rollout-engine.svg)
 
-*Redrawn from the diagram on [PDF page 57](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=57).*
+*依 [PDF 第 57 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=57)的圖重繪。*
 
-**Skills** here are packaged instructions that an agent can load for a kind of task. The [trajectory shown on PDF page 62](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=62) describes a skill as "a set of local instructions to follow that is stored in a `SKILL.md` file", and [Lecture 7](07-agent-memory-architectures.md#skill-files-package-instructions-for-selective-loading) covers skill files.
+這裡的 **skill** 是打包好的指示，代理人可以針對某類任務載入使用。[PDF 第 62 頁展示的軌跡](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=62)把 skill 描述為「儲存在 `SKILL.md` 檔案中、要遵循的一組本機指示」；[第 7 講](07-agent-memory-architectures.md#skill-files-package-instructions-for-selective-loading)介紹了 skill 檔案。
 
-The line names three settings (testing, training, and production), but the slide does not explain how each one uses the engine. [Lecture 11](11-what-data-do-agents-need.md#the-same-environment-can-supply-sft-and-rl-data) shows one way a task environment serves training: its rollouts can supply demonstrations for supervised fine-tuning or rewards for reinforcement learning.
+那一行字列出三種場合（測試、訓練和正式環境），但投影片沒有解釋各場合如何使用這個引擎。[第 11 講](11-what-data-do-agents-need.md#the-same-environment-can-supply-sft-and-rl-data)說明了任務環境支援訓練的一種方式：它的 rollout 可以提供監督式微調用的示範，或強化學習用的獎勵。
 
-**What to carry forward:** Running many agents on many tasks needs infrastructure that survives failures, gives repeatable results, runs independent trials in parallel, and works on local machines and in the cloud. The slides place Harbor's rollout engine under the line "TEST / TRAIN / PROD", with outputs that include evaluation, optimization, and task QA, but they do not say how each setting uses it.
+**帶著走的重點：** 要讓許多代理人執行許多任務，基礎設施必須能承受失敗、給出可重複的結果、平行執行獨立的試驗，並且在本機和雲端都能運作。投影片把 Harbor 的 rollout 引擎放在「TEST / TRAIN / PROD」這一行之下，輸出包括評估、最佳化和任務 QA，但沒有說明各場合如何使用它。
 
-**Learning check:** A container crashes halfway through a trial. Why should the infrastructure record this differently from a trial in which the agent finished and failed the tests? Which properties on PDF page 56 are at risk if crashed trials are silently counted as agent failures?
+**學習檢核：** 一個容器在試驗進行到一半時當掉。基礎設施為什麼應該把這種情況，和代理人做完但沒通過測試的試驗分開記錄？如果當掉的試驗被默默算成代理人失敗，PDF 第 56 頁的哪些特性會受到威脅？
 
-## Part 7: Maintaining a benchmark (PDF pages 58-64)
+## 第 7 部分：維護基準測試（PDF 第 58-64 頁）
 
-### Task QA
+### 任務 QA
 
-After the roadmap reappears ([PDF page 58](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=58)), the "TASK QA" slide makes three points: "TASKS BREAK IN SUBTLE WAYS", "AVOID ANTI-PATTERNS", and "STATIC + AGENTIC CHECKS" ([PDF page 59](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=59)). **QA** stands for quality assurance. The diagram links a task, with arrows in both directions, to three kinds of check:
+路線圖再次出現（[PDF 第 58 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=58)）之後，「TASK QA」投影片提出三點：「任務會以不易察覺的方式壞掉」、「避開反模式」，以及「靜態檢查 + 代理式檢查」（[PDF 第 59 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=59)）。**QA** 是品質保證（quality assurance）的縮寫。圖中以雙向箭頭把任務連到三種檢查：
 
-- **Static checks**, which examine the task without running an agent.
-- **An agent judge** applied to the task.
-- **Agents that attempt the task:** an oracle agent, frontier agents, and cheat agents. A further agent judge reviews the trajectories of the frontier and cheat agents.
+- **靜態檢查**：不執行代理人，直接檢視任務。
+- **代理人評審**：由代理人評審來檢查任務。
+- **實際嘗試任務的代理人**：oracle 代理人、前沿代理人和作弊代理人。另一個代理人評審會審查前沿代理人和作弊代理人的軌跡。
 
-**Classroom Q&A.** The **oracle agent** executes the reference solution. Frontier-agent traces can reveal that a task is hard for a reason the author did not intend, such as an installed package version that will not work for the task. The speakers also suggest giving agents hints and looking for the smallest hint that lets them finish. That can help locate the step that was blocking them. [Q&A, 49:06](https://youtu.be/7GW-9ug2nvw?t=2946)
+**課堂問答。** **Oracle 代理人**（oracle agent）會執行參考解答。前沿代理人的執行紀錄（trace）則能揭露任務之所以困難，是出於作者沒有料到的原因，例如環境裝了某個無法用於該任務的套件版本。講者也建議給代理人提示，並找出能讓它完成任務的最小提示。這有助於找出卡住它的步驟。[問答，49:06](https://youtu.be/7GW-9ug2nvw?t=2946)
 
-**Practical extension:** These trials probe different failure modes in page 49's confusion matrix. An oracle failure calls for inspecting the solution, environment, and verifier. A reference solution that writes the answer directly could pass even if the environment lacks something an agent needs. **Cheat agents** check whether the verifier awards credit for incomplete or incorrect work. Lecture 12 describes similar controls in [CodeMidas](12-data-selection-and-quality.md#codemidas-validate-generated-coding-environments-by-running-them) and shows how the [Verification Horizon](12-data-selection-and-quality.md#the-verification-horizon-a-pass-can-hide-a-shortcut) audits the path to a passing result.
+**實務延伸：** 這些試驗探查的是第 49 頁混淆矩陣中不同的失敗模式。Oracle 失敗時，就該檢查解答、環境和驗證器。如果參考解答直接寫入答案，那麼即使環境缺少代理人需要的東西，它也可能通過。**作弊代理人**（cheat agents）檢查驗證器是否會讓未完成或不正確的成果得分。第 12 講在 [CodeMidas](12-data-selection-and-quality.md#codemidas-validate-generated-coding-environments-by-running-them) 中描述了類似的對照，並說明 [Verification Horizon](12-data-selection-and-quality.md#the-verification-horizon-a-pass-can-hide-a-shortcut) 如何稽核通向通過結果的路徑。
 
-### CI/CD: benchmarks are software
+<a id="cicd-benchmarks-are-software"></a>
 
-**CI/CD** stands for continuous integration and continuous delivery (or deployment): every change is built and tested automatically, and changes that pass can be released. The "CI/CD" slide applies this practice to benchmarks ([PDF page 60](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=60)). Under "CONTINUOUS BENCHMARKS", it states that tasks are software and that software has bugs. Under "USAGE → BUG REPORTS", it lists the kinds of bug reports that usage brings: flakiness, infrastructure noise and compatibility, new models (which bring new behavior), false negatives, and reward hacking.
+### CI/CD：基準測試就是軟體
 
-The diagram is a loop. New tasks go into GitHub, then to Harbor (labeled v1.1.0), then to tbench.ai, drawn with a bar-chart icon. A second path, labeled "benchmark runs", leads from Harbor to tbench.ai, and issues flow from tbench.ai back to GitHub, closing the loop.
+**CI/CD** 是持續整合與持續交付（或部署）的縮寫：每次變更都會自動建置和測試，通過的變更就可以發布。「CI/CD」投影片把這套實務套用到基準測試（[PDF 第 60 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=60)）。在「CONTINUOUS BENCHMARKS」（持續基準測試）之下，它指出任務就是軟體，而軟體有錯誤。在「USAGE → BUG REPORTS」（使用 → 錯誤回報）之下，它列出使用過程會帶來的錯誤回報類型：不穩定、基礎設施的雜訊與相容性、新模型（帶來新行為）、偽陰性，以及獎勵作弊。
 
-**Practical extension:** The [non-deterministic agent testing field note](../field-notes/testing-non-deterministic-agents.md#lessons-and-trade-offs) describes a contributor's CI/CD setup for a production ops agent, with deterministic graders, a model acting as judge, and repeated runs behind a pass-rate gate. Its author reports that the outcome level was the weakest: "nobody checks whether the final system state is correct." That is the level page 49's outcome-based verifiers check. This is contributor experience, not course material.
+圖是一個迴圈。新任務進入 GitHub，再到 Harbor（標示為 v1.1.0），再到以長條圖圖示表示的 tbench.ai。第二條標示為「benchmark runs」（基準測試執行）的路徑從 Harbor 通往 tbench.ai，issue 則從 tbench.ai 流回 GitHub，形成閉環。
 
-### Versioning
+**實務延伸：** [測試非確定性代理人的實務筆記](../field-notes/testing-non-deterministic-agents.md#lessons-and-trade-offs)描述了一位貢獻者為正式環境維運代理人設計的 CI/CD，包含確定性評分器、擔任評審的模型，以及設有通過率關卡的重複執行。作者回報，結果層級是最弱的一環：「沒有人檢查最終的系統狀態是否正確。」這正是第 49 頁以結果為準的驗證器所檢查的層級。這是貢獻者的經驗，不是課程教材。
 
-The "VERSIONING" slide uses a three-part version, (x,y,z), and says which part to increase depending on what changed ([PDF page 61](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=61)):
+<a id="versioning"></a>
 
-| Version change | Label | What changed | Examples on the slide |
+### 版本管理
+
+「VERSIONING」（版本管理）投影片使用三段式版本號 (x,y,z)，並說明依變更內容該遞增哪一段（[PDF 第 61 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=61)）：
+
+| 版本變更 | 標籤 | 變更的對象 | 投影片上的例子 |
 | --- | --- | --- | --- |
-| (x+1,y,z) | rerun | Agent environment | New task; fix underspecified prompt; fix overspecified prompt; modify data and tools; adjust agent resources |
-| (x,y+1,z) | regrade | Verifier | Fix overly-strict verifier; eliminate reward hacks; re-tune a judge; reduce verifier flakiness; adjust verifier resources; report extra metrics; change the reward |
-| (x,y,z+1) | reuse | Metadata | Update documentation; fix oracle flakiness; pin moving dependencies; fix typo in prompt |
+| (x+1,y,z) | 重跑（rerun） | 代理人環境 | 新任務；修正規範不足的提示詞；修正規範過度的提示詞；修改資料與工具；調整代理人資源 |
+| (x,y+1,z) | 重新評分（regrade） | 驗證器 | 修正過度嚴格的驗證器；消除獎勵作弊；重新調校評審；減少驗證器的不穩定；調整驗證器資源；回報額外指標；變更獎勵 |
+| (x,y,z+1) | 沿用（reuse） | 中繼資料 | 更新文件；修正 oracle 的不穩定；固定會變動的相依套件；修正提示詞中的錯字 |
 
-Some placements are worth noticing. Fixing a typo in the prompt is a metadata change, while fixing an underspecified or overspecified prompt changes the agent environment. Oracle flakiness is metadata, while verifier flakiness is a verifier change. To **pin** a dependency is to fix the exact version of a software package so that it cannot change between runs. The slide does not say whether the version belongs to a task or to the whole benchmark. Elsewhere the deck shows three-part version numbers: the receipt on page 62 belongs to a job labeled "Terminal-Bench 4.0.0", and page 60 labels Harbor "v1.1.0". Neither slide ties those numbers to this scheme.
+有些歸類值得留意。修正提示詞中的錯字屬於中繼資料變更，修正規範不足或規範過度的提示詞則改變了代理人環境。Oracle 的不穩定屬於中繼資料，驗證器的不穩定則屬於驗證器變更。**固定**（pin）相依套件，是指鎖定軟體套件的確切版本，使它不會在不同次執行之間改變。投影片沒有說這個版本號屬於單一任務，還是整個基準測試。投影片其他地方也有三段式版本號：第 62 頁的收據屬於一個標示為「Terminal-Bench 4.0.0」的工作，第 60 頁則把 Harbor 標示為「v1.1.0」。這兩張投影片都沒有把那些號碼和這套規則連在一起。
 
-**Practical extension:** One way to read the labels is as what happens to results already collected. When the agent environment changes, earlier trials were attempts at a different task, so they must be run again. When only the verifier changes, the agents' work still stands, so stored artifacts can be graded again without new agent runs. That relies on page 51's separation, where only the artifact passes to the verifier, and on keeping each trial's artifacts (page 62). When only metadata changes, earlier results can be reused as they are. The (x,y,z) form resembles the major.minor.patch version numbers common in software, but the slide gives each position its own meaning.
+**實務延伸：** 這些標籤可以理解為已收集的結果該如何處理。代理人環境變了，先前的試驗嘗試的就是另一項任務，所以必須重跑。如果只有驗證器變了，代理人的成果仍然有效，因此可以對儲存的成品重新評分，不必再執行代理人。這有兩個前提：第 51 頁的隔離，也就是只有成品會傳給驗證器；以及保留每次試驗的成品（第 62 頁）。如果只有中繼資料變了，先前的結果可以原樣沿用。(x,y,z) 的形式類似軟體常見的 major.minor.patch 版本號，但投影片為每個位置賦予了自己的意義。
 
-### Results with receipts
+<a id="results-with-receipts"></a>
 
-**Classroom Q&A.** How do you compare two model releases when the benchmark changes between them? The speakers describe spacing out benchmark updates, preserving historical leaderboard results, and publishing the rewards and records for individual trials. When comparing two scores, start by checking the benchmark versions and then inspect the trials behind the aggregate. [Q&A, 53:45](https://youtu.be/7GW-9ug2nvw?t=3225)
+### 附上收據的結果
 
-The "RESULTS" slide asks for "FULL RECEIPTS FOR EVERY ROW": the per-trial trajectory, logs, artifacts, and rewards behind each leaderboard entry ([PDF page 62](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=62)). Its left half shows the Terminal-Bench 4.0 leaderboard, described as "A benchmark to measure and evolve with the frontier of agent work". Each row pairs a model, with a setting in parentheses such as (max) or (xhigh), with an agent, and reports a resolution rate with a ± range, a release date, tokens, and cost. The slide does not define these settings. The top three rows:
+**課堂問答。** 如果基準測試在兩個模型發布之間有變，要怎麼比較這兩個模型？講者描述的做法是拉開基準測試更新的間隔、保留歷史排行榜結果，並公布個別試驗的獎勵和紀錄。比較兩個分數時，先確認基準測試的版本，再檢視總分背後的試驗。[問答，53:45](https://youtu.be/7GW-9ug2nvw?t=3225)
 
-| Rank | Model | Agent | Resolution rate |
+「RESULTS」（結果）投影片要求「每一列都附上完整收據」：每個排行榜項目背後各次試驗的軌跡、日誌、成品和獎勵（[PDF 第 62 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=62)）。左半邊是 Terminal-Bench 4.0 排行榜，描述為「一個用來衡量代理人工作前沿，並隨之演進的基準測試」。每一列把一個模型與一個代理人配對，模型後的括號內註明設定，例如 (max) 或 (xhigh)；並列出解決率與 ± 範圍、發布日期、token 數和成本。投影片沒有定義這些設定。前三列是：
+
+| 排名 | 模型 | 代理人 | 解決率 |
 | --- | --- | --- | --- |
 | 1 | GPT-6 Astra (max) | Codex | 58.2% ± 2.8% |
 | 2 | Fable 5.1 (max) | Claude Code | 57.9% ± 3.8% |
 | 3 | Opus 5 (xhigh) | Claude Code | 53.9% ± 3.2% |
 
-The slide does not say how the ± ranges are computed. Lecture 5's [Terminal-Bench 2 chart](05-frameworks-and-orchestration.md#the-harness-can-change-the-result) compared models inside harnesses that included Codex and Claude Code, and showed that the same model can score differently in different harnesses.
+投影片沒有說明 ± 範圍如何計算。第 5 講的 [Terminal-Bench 2 圖表](05-frameworks-and-orchestration.md#the-harness-can-change-the-result)比較了不同 harness 中的模型，其中包括 Codex 和 Claude Code，並顯示同一個模型在不同 harness 中的得分可能不同。
 
-An arrow leads from the leaderboard to one receipt: a Harbor Hub page for a single trial of the task `live-database-cutover`, from a Terminal-Bench 4.0.0 job run with GPT-6 Astra and Codex. The page shows:
+一個箭頭從排行榜指向其中一張收據：Harbor Hub 上 `live-database-cutover` 任務單次試驗的頁面，出自以 GPT-6 Astra 和 Codex 執行的 Terminal-Bench 4.0.0 工作。頁面顯示：
 
-- **Labels:** marked "Public" and "Created by Ryan Marten", with tags naming the benchmark (`terminal-bench/terminal-bench`), the task, the agent with its version number (`codex@0.151.0`), and the model (`openai/gpt-6-astra`).
-- **Outcome:** status Completed, reward 0.00.
-- **Tokens:** Output (209,680), Prompt (603,298), and Cached (11,473,297), for 12,286,275 tokens in total. **Cached** tokens are input tokens that the model provider reuses from earlier requests instead of processing them again.
-- **Timing:** Env Setup (1m 20s), Agent Setup (39s, scaled), Agent Execution (1h 17m 29s), and Verifier (49s), with a total of 1h 21m 21s.
-- **Records:** tabs for the trajectory (112 steps), agent, verifier, artifacts, config, lock, log, and exception, plus the `harbor run` command for the trial, which is cut off at the slide's edge. The trajectory's first step is a system message headed `<skills_instructions>`, which explains what a skill is and introduces a list of the skills the agent can use.
+- **標籤：** 標示為「Public」（公開）和「Created by Ryan Marten」（由 Ryan Marten 建立），並以標籤列出基準測試（`terminal-bench/terminal-bench`）、任務、代理人及其版本號（`codex@0.151.0`），以及模型（`openai/gpt-6-astra`）。
+- **結果：** 狀態為 Completed（已完成），獎勵 0.00。
+- **Token：** Output（209,680）、Prompt（603,298）和 Cached（11,473,297），總計 12,286,275 個 token。**Cached** token 是模型供應商從先前請求重複使用、不必再次處理的輸入 token。
+- **時間：** Env Setup（1m 20s）、Agent Setup（39s，經縮放）、Agent Execution（1h 17m 29s）和 Verifier（49s），總計 1h 21m 21s。
+- **紀錄：** 軌跡（112 個步驟）、代理人、驗證器、成品、設定、鎖定檔、日誌和例外等分頁，以及這次試驗的 `harbor run` 命令，該命令在投影片邊緣被截斷。軌跡的第一步是一則以 `<skills_instructions>` 開頭的系統訊息，說明什麼是 skill，並引出代理人可用的 skill 清單。
 
-The receipt reports the run's status and its reward separately: this trial completed, and its reward is 0.00. With receipts like this behind every row, a reader can check a result by opening its trials.
+收據把執行狀態和獎勵分開回報：這次試驗已完成，而獎勵是 0.00。如果每一列背後都有這樣的收據，讀者就能打開試驗來查核結果。
 
-### Automated evals are one method among several
+### 自動化評估只是多種方法之一
 
-The last content slide, from the Anthropic article, compares ways to evaluate agents ([PDF page 63](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=63)):
+最後一張內容投影片出自 Anthropic 的文章，比較了評估代理人的各種方法（[PDF 第 63 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=63)）：
 
-| Method (description on the slide) | Pros shown | Cons shown |
+| 方法（投影片上的描述） | 列出的優點 | 列出的缺點 |
 | --- | --- | --- |
-| **Automated evals:** running tests programmatically without real users | Faster iteration; fully reproducible; no user impact; can run on every commit; tests scenarios at scale without requiring a prod deployment | Requires more up-front investment to build; requires ongoing maintenance as product and model evolves to avoid drift; can create false confidence if it doesn't match real usage patterns |
-| **Production monitoring:** tracking metrics and errors in live systems | Reveals real user behavior at scale; catches issues that synthetic evals miss; provides ground truth on how agents actually perform | Reactive: problems reach users before you know about them; signals can be noisy; requires investment in instrumentation; lacks ground truth for grading |
-| **Manual transcript review:** humans reading through agent conversations | Builds intuition for failure modes; catches subtle quality issues automated checks miss; helps calibrate what "good" looks like and grasp details | Time-intensive; doesn't scale; coverage is inconsistent; reviewer fatigue or different reviewers can affect the signal quality; typically only gives qualitative signal rather than clear quantitative grading |
-| **Systematic human studies:** structured grading of agent outputs by trained raters | Gold-standard quality judgements from multiple human raters; handles subjective or ambiguous tasks; provides signal for improving model-based graders | Relatively expensive and slow turnaround; hard to run frequently; inter-rater disagreement requires reconciliation; complex domains (legal, finance, healthcare) require human experts to conduct studies |
+| **自動化評估：** 以程式執行測試，沒有真實使用者參與 | 迭代更快；完全可重現；不影響使用者；每個 commit 都能執行；可大規模測試各種情境，不需要部署到正式環境 | 前期建置投入較多；產品和模型會演變，需要持續維護以避免漂移；如果不符合真實使用模式，可能造成虛假的信心 |
+| **正式環境監測：** 追蹤上線系統的指標與錯誤 | 大規模揭露真實的使用者行為；抓到合成評估漏掉的問題；針對代理人實際表現提供真實依據 | 被動：問題會先影響到使用者，你才知道；訊號可能有雜訊；需要投入埋點監測；缺少可用於評分的標準答案 |
+| **人工審閱對話紀錄：** 由人通讀代理人的對話 | 培養對失敗模式的直覺；抓到自動檢查漏掉的細微品質問題；有助於校準「好」是什麼樣子，並掌握細節 | 耗時；無法擴展；涵蓋範圍不一致；審閱者疲勞或換人都可能影響訊號品質；通常只提供質性訊號，而不是明確的量化評分 |
+| **系統化人工研究：** 由受過訓練的評分者對代理人輸出做結構化評分 | 由多位人工評分者給出黃金標準等級的品質判斷；能處理主觀或模稜兩可的任務；為改進模型式評分器提供訊號 | 相對昂貴、週轉慢；難以頻繁執行；評分者之間的歧見需要調和；複雜領域（法律、金融、醫療）需要人類專家執行研究 |
 
-**Drift** here means an eval falling out of step with the product and model it is meant to test. **Instrumentation** is code added to a live system to record metrics and errors.
+這裡的**漂移**（drift）是指評估與它要測試的產品和模型逐漸脫節。**埋點監測**（instrumentation）是在上線系統中加入程式碼，以記錄指標和錯誤。
 
-**Practical extension:** A benchmark such as Terminal-Bench is an automated eval, so the first row's pros and cons apply to it. Read together, page 47's call to simulate production addresses one of that row's cons, the risk of false confidence when an eval does not match real usage, as does Lecture 5's advice to [evaluate the task you actually have](05-frameworks-and-orchestration.md#evaluate-the-task-you-actually-have).
+**實務延伸：** Terminal-Bench 這類基準測試就是自動化評估，所以第一列的優缺點都適用。放在一起看，第 47 頁要求模擬正式環境，正是在處理該列的一項缺點：評估不符合真實使用情況時，可能造成虛假的信心。第 5 講建議[評估你實際要做的任務](05-frameworks-and-orchestration.md#evaluate-the-task-you-actually-have)，處理的也是這一點。
 
-**Classroom Q&A.** A production observation can help recover the task instruction and some of the starting state. Even a successful trace supplies only one example for a verifier that needs to distinguish acceptable from unacceptable outcomes across many attempts. The speakers suggest using observed behavior to draft offline eval tasks, then having a person review the verifier's pass/fail criteria. Improving a verifier once can affect every trial scored with it. [Q&A, 1:09:30](https://youtu.be/7GW-9ug2nvw?t=4170)
+**課堂問答。** 正式環境中的一次觀察，有助於還原任務指示和部分起始狀態。但即使是成功的執行紀錄（trace），也只為驗證器提供一個例子，而驗證器需要在許多次嘗試中區分可接受和不可接受的結果。講者建議用觀察到的行為草擬離線評估任務，再由人審查驗證器的通過／失敗標準。改進一次驗證器，就可能影響所有用它評分的試驗。[問答，1:09:30](https://youtu.be/7GW-9ug2nvw?t=4170)
 
-### Lecture recap
+### 課堂回顧
 
-The deck closes with a questions slide ([PDF page 64](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=64)). The recording continues with [audience Q&A](https://youtu.be/7GW-9ug2nvw?t=3454) on simulated users, benchmark scope, task realism, and turning observations into offline evals. The main points follow the order of the slides:
+投影片以一張提問頁結束（[PDF 第 64 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=64)）。錄影接著是[聽眾問答](https://youtu.be/7GW-9ug2nvw?t=3454)，內容涵蓋模擬使用者、基準測試的範圍、任務的真實性，以及如何把觀察轉成離線評估。以下依投影片順序整理重點：
 
-- Development is shifting from deductive to inductive: people supply examples or objectives, and training or iteration produces the behavior. The talk places models, agents, and agent-written software on the inductive side ([PDF pages 11-22](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=11)).
-- When outputs rather than rules are the source of truth, evaluation takes the place of specification, and the slides ask who the evaluator is ("Evaluator = ?") ([PDF pages 23-28](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=23)).
-- Terminal-Bench builds on the insight that "bash is the one tool to rule them all". Its tasks combine a short instruction, a container, and outcome tests ([PDF pages 31-38](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=31)).
-- Harbor provides tools for others to make their own evals, and agent evaluation needs a shared vocabulary of tasks, trials, trajectories, verifiers, and two kinds of harness ([PDF pages 39-42](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=39)).
-- Writing a task means aligning the instruction with the verifier, building a realistic environment, checking outcomes, isolating the verifier from the agent, and keeping a solution that acts as an agent would ([PDF pages 43-54](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=43)).
-- Evaluation infrastructure should be reliable, reproducible, fast, and portable, and Harbor is presented as a framework for running "any agent with any model on any task in any sandbox in parallel" ([PDF pages 56-57](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=56)).
-- A benchmark is maintained like software, through task QA, CI/CD, versioning that says what to rerun, regrade, or reuse, and receipts for every result ([PDF pages 59-62](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=59)).
-- Automated evals sit alongside production monitoring, manual transcript review, and systematic human studies, each with its own trade-offs ([PDF page 63](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=63)).
+- 開發正從演繹式轉向歸納式：人提供範例或目標，由訓練或反覆改進產生行為。演講把模型、代理人和代理人撰寫的軟體都歸在歸納式這一邊（[PDF 第 11-22 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=11)）。
+- 如果事實依據是輸出而不是規則，評估就取代了規格的位置，而投影片問評估的人是誰（「評估的人 = ？」）（[PDF 第 23-28 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=23)）。
+- Terminal-Bench 建立在「bash 是統御一切的那一個工具」這項洞見上。它的任務結合簡短的指示、容器和結果測試（[PDF 第 31-38 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=31)）。
+- Harbor 提供工具，讓其他人製作自己的評估；而代理人評估需要一套共通詞彙，包括任務、試驗、軌跡、驗證器和兩種 harness（[PDF 第 39-42 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=39)）。
+- 撰寫任務，就是要讓指示與驗證器一致、建立真實的環境、檢查結果、把驗證器與代理人隔離，並準備一份做法與代理人相同的解答（[PDF 第 43-54 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=43)）。
+- 評估基礎設施應該可靠、可重現、快速又可攜；Harbor 則被介紹為一個框架，能「在任何沙箱中，平行地讓任何代理人搭配任何模型執行任何任務」（[PDF 第 56-57 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=56)）。
+- 基準測試要像軟體一樣維護，靠的是任務 QA、CI/CD、指明該重跑、重新評分還是沿用的版本管理，以及每項結果的收據（[PDF 第 59-62 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=59)）。
+- 自動化評估與正式環境監測、人工審閱對話紀錄和系統化人工研究並列，各有各的取捨（[PDF 第 63 頁](https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=63)）。
 
-Evaluation continues later in the course: the [Lecture 13 slides](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf) are titled "Evaluation Fundamentals & Benchmark Design", and they return to Terminal-Bench as an example benchmark ([Lecture 13, PDF page 45](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=45)).
+課程後面會繼續談評估：[第 13 講投影片](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf)的標題是「評估基礎與基準測試設計」，並再次以 Terminal-Bench 作為基準測試的範例（[第 13 講，PDF 第 45 頁](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=45)）。
 
-**What to carry forward:** When evals are the source of truth, they deserve the care usually given to code: precise instructions, realistic environments, outcome-based verifiers kept apart from the agent, a reference solution, and quality checks with oracle, frontier, and cheat agents. Once a benchmark is in use, it needs CI/CD, versioning that says which results to rerun, regrade, or reuse, and receipts that let anyone inspect a result.
+**帶著走的重點：** 如果評估是事實依據，就值得像對待程式碼那樣用心：精確的指示、真實的環境、與代理人隔開且以結果為準的驗證器、參考解答，以及用 oracle、前沿和作弊代理人做的品質檢查。基準測試一旦有人使用，就需要 CI/CD、指明哪些結果該重跑、重新評分或沿用的版本管理，以及讓任何人都能檢視結果的收據。
 
-**Learning check:** You maintain a benchmark and receive two bug reports. In one task, the verifier rejects correct solutions because it expects an exact log message that the instruction never mentions. In another, the instruction asks for a summary file that no test checks, so runs that skip it still pass. Which cell of the confusion matrix on PDF page 49 does each report affect? The first report could be fixed by relaxing the verifier or by stating the message in the instruction. Which part of the (x,y,z) version on PDF page 61 would each fix change, and what happens to results already collected?
+**學習檢核：** 你維護一個基準測試，收到兩份錯誤回報。在一項任務中，驗證器預期一則指示從未提到、且必須完全相同的日誌訊息，因此拒絕了正確的解答。在另一項任務中，指示要求一份摘要檔案，但沒有測試檢查它，所以略過它的執行仍然通過。這兩份回報各影響 PDF 第 49 頁混淆矩陣的哪一格？第一份回報可以靠放寬驗證器來修正，也可以在指示中寫明那則訊息。這兩種修正各會改變 PDF 第 61 頁 (x,y,z) 版本的哪一段？已收集的結果又該怎麼處理？
 
-## Practice connections
+## 實務連結
 
-**Practical extension:** These cases apply requirement-to-verifier alignment outside Terminal-Bench and Harbor.
+**實務延伸：** 以下案例把「要求與驗證器一致」的原則應用到 Terminal-Bench 和 Harbor 之外。
 
-| Course idea | Case and evidence | Question to carry into your own system |
+| 課程概念 | 案例與證據 | 帶回自己系統的問題 |
 | --- | --- | --- |
-| Test that the verifier distinguishes incomplete and correct work. | [Agent-written answer keys](../field-notes/agent-written-answer-keys.md): two refactoring exercises passed with the starting code unchanged. A structure check now rejects that, and extra inputs catch rewrites with the right structure but a wrong result; the experiment uses constructed submissions. | Which positive and negative controls would expose a missing requirement in your grader? |
-| Inspect the deliverable, not just the plan. | [Video artifact validation](../field-notes/agent-video-artifact-validation.md): the owner's playback exposed both failures; inspecting the produced draft JSON located the mapping error, and a readback after the repair confirmed the fix. | What artifact or postcondition does your verifier actually inspect, and what does a person still need to judge? |
+| 測試驗證器能否區分未完成與正確的成果。 | [代理人撰寫的標準答案](../field-notes/agent-written-answer-keys.md)：兩道重構練習在起始程式碼完全沒改的情況下就通過了。現在有一項結構檢查會拒絕這種情況，額外的輸入則能抓出結構正確但結果錯誤的改寫；這項實驗使用的是刻意構造的提交內容。 | 哪些正向與負向對照能揭露你的評分器漏掉的要求？ |
+| 檢查交付成果，而不只是計畫。 | [影片成品驗證](../field-notes/agent-video-artifact-validation.md)：擁有者實際播放影片，兩項失敗才都暴露出來；檢視產出的草稿 JSON 找到了對應錯誤，修復後再讀回資料，確認修正有效。 | 你的驗證器實際檢查的是哪個成品或後置條件？還有什麼需要由人來判斷？ |
 
-Continue with [Checks and outcomes](../STUDY_GUIDE.md#checks-and-outcomes).
+接著閱讀[檢查與結果](../STUDY_GUIDE.md#checks-and-outcomes)。
 
 [lecture-slides]: https://web.stanford.edu/class/cs329z/slides/lecture10.pdf
 [lecture-video]: https://www.youtube.com/watch?v=7GW-9ug2nvw

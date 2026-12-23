@@ -1,48 +1,52 @@
-# Benchmark tasks and evaluation protocols
+# 基準測試任務與評估協定
 
-**Course source:** [Lecture 13: Agent benchmarks](../lectures/13-evaluation-fundamentals-and-benchmark-design.md#part-3-agent-benchmarks-task-definition-and-evaluation-protocol-pdf-pages-29-50) | [PDF pages 29-50](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=29)
+**課程來源：** [第 13 講：代理人基準測試](../lectures/13-evaluation-fundamentals-and-benchmark-design.md#part-3-agent-benchmarks-task-definition-and-evaluation-protocol-pdf-pages-29-50) | [PDF 第 29-50 頁](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=29)
 
-## The question
+## 核心問題
 
-What does a benchmark define, and how do budgets, tools, attempts, and stopping rules change the comparison?
+基準測試（benchmark）定義了什麼？預算、工具、嘗試次數和停止規則又會如何改變比較？
 
-## Separate the task from the attempt conditions
+## 區分任務和嘗試條件
 
-An agent benchmark combines a **task formulation** with an **evaluation protocol**. Knowing the task set alone does not tell us how a system was allowed to solve it.
+代理人基準測試結合了**任務設計（task formulation）** 和**評估協定（evaluation protocol）**。只知道任務集合，無法得知系統可以用什麼方式解題。
 
-| Layer | What it specifies | Example |
+| 層 | 指定什麼 | 例子 |
 | --- | --- | --- |
-| **Problem statement** | Goal, constraints, and expected deliverable. | Repair the bug described in an issue. |
-| **Environment** | Initial state, assets, available actions, and observations. | A repository snapshot, dependencies, and terminal access. |
-| **Verification** | What counts as success or earns partial credit. | Tests of the repair and existing behavior. |
-| **Evaluation protocol** | How the system attempts tasks and how results are aggregated. | Attempts per issue, time limit, model settings, tool access, and reporting rules. |
+| **問題陳述** | 目標、限制和預期交付物。 | 修正 issue 中描述的 bug。 |
+| **環境** | 初始狀態、素材、可用動作和觀察。 | 儲存庫快照、相依套件和終端機存取。 |
+| **驗證** | 什麼算成功，或可以得到部分分數。 | 針對修正和既有行為的測試。 |
+| **評估協定** | 系統如何嘗試任務，以及結果如何彙總。 | 每個 issue 的嘗試次數、時間限制、模型設定、工具存取和回報規則。 |
 
-The first three define the task formulation ([PDF pages 32-36](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=32)). The protocol supplies the conditions of the experiment ([PDF page 37](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=37)). See [verifiable tasks and environment synthesis](verifiable-tasks-and-environment-synthesis.md) for constructing executable exercises.
+前三層定義任務設計（[PDF 第 32-36 頁](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=32)）。協定則提供實驗條件（[PDF 第 37 頁](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=37)）。如何建構可執行的練習，請見[可驗證的任務與環境合成](verifiable-tasks-and-environment-synthesis.md)。
 
-[Lecture 18's comparison of coding benchmarks](../lectures/18-coding-and-software-agents.md#compare-benchmarks-by-the-work-they-ask-agents-to-do) illustrates how the problem statement changes what the score means. SWE-bench gives the agent a reported issue. SWE-sweep gives it a repository and asks it to discover and repair unspecified bugs. The second setup measures discovery alongside repair. Compare scores in light of which clues the task supplies and what the verifier counts as a successful fix. [PDF page 46](https://web.stanford.edu/class/cs329z/slides/lecture18.pdf#page=46) · [PDF page 82](https://web.stanford.edu/class/cs329z/slides/lecture18.pdf#page=82)
+[第 18 講對程式碼基準測試的比較](../lectures/18-coding-and-software-agents.md#compare-benchmarks-by-the-work-they-ask-agents-to-do)說明，問題陳述如何改變分數的意義。SWE-bench 給代理人一個已回報的 issue。SWE-sweep 則給它一個儲存庫，要求它找出並修正沒有指明的 bug。第二種設定同時衡量發現和修正。比較分數時，要考慮任務提供了哪些線索，以及驗證器把什麼算成成功的修正。[PDF 第 46 頁](https://web.stanford.edu/class/cs329z/slides/lecture18.pdf#page=46) · [PDF 第 82 頁](https://web.stanford.edu/class/cs329z/slides/lecture18.pdf#page=82)
 
-## Grade the evidence the task requires
+## 依任務要求的證據評分
 
-A text-response evaluation can grade a returned answer. An interactive evaluation may also need submitted files, final environment state, or the trajectory ([PDF pages 30-31](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=30)). A final claim that an order changed does not establish that the database changed.
+文字回應評估可以為回傳的答案評分。互動式評估可能還需要提交的檔案、最終環境狀態或軌跡（[PDF 第 30-31 頁](https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=30)）。最後聲稱訂單已更改，並不能證明資料庫真的改了。
 
-An agent's deliverable can still be text, as in BrowseComp. Nor must every verifier inspect every action: the relevant evidence depends on the task's requirements. [Evaluating tool use](evaluating-tool-use.md) separates call, trace, outcome, and repeatability checks.
+代理人的交付物仍然可以是文字，例如 BrowseComp。也不是每個驗證器都必須檢查每個動作：需要哪些證據，取決於任務要求。[評估工具使用](evaluating-tool-use.md)區分了呼叫、執行紀錄、結果和可重複性的檢查。
 
-## A stopping rule is not a success rule
+<a id="a-stopping-rule-is-not-a-success-rule"></a>
 
-A run can end because the agent submits, a turn limit is reached, or a time or compute budget is exhausted. Those conditions determine when the attempt stops. The verifier determines how to score the work produced.
+## 停止規則不是成功規則
 
-Similarly, one complete trial can contain several tool retries. Repeating whole trials and retrying an activity inside a trial are different operations; see [evaluating long-running agents](evaluating-long-running-agents.md).
+一次執行可能因為代理人提交、達到回合上限，或耗盡時間或運算預算而結束。這些條件決定嘗試何時停止，驗證器則決定如何為產出的工作評分。
 
-## State which system is being compared
+同樣地，一次完整試驗可以包含幾次工具重試。重複整個試驗，和在試驗中重試某項活動，是不同的操作；請見[評估長時間執行的代理人](evaluating-long-running-agents.md)。
 
-A fixed-harness comparison and a bring-your-own-harness comparison answer different questions. The latter can intentionally compare complete systems with different scaffolds. Neither permits an unexplained change in the declared resource or access rules.
+<a id="state-which-system-is-being-compared"></a>
 
-**Practical extension:** If one system gets one attempt and another gets five plus a submission-selection mechanism, a higher score measures performance under that expanded procedure. It does not isolate an improvement in the base model. Report selection and resource use as part of the system being evaluated. See [agent harness design](agent-harness-design.md), [reproducible and honest evaluation](reproducible-and-honest-evaluation.md), and [evaluation uncertainty and cost](evaluation-uncertainty-and-cost.md).
+## 說明比較的是哪個系統
 
-## Connection to practice
+固定 harness（代理人執行框架）的比較，和自備 harness 的比較，回答的是不同問題。後者可以刻意比較使用不同鷹架（scaffold）的完整系統。但兩者都不允許在沒有說明的情況下，更改已宣告的資源或存取規則。
 
-The [reference-answer field note](../field-notes/extraction-scores-and-changing-ground-truth.md#course-connections) applies Lecture 13's task formulation to a document-extraction evaluation scored against a customer-supplied reference table. Review found expected values copied from the document, a value supplied by a business convention, and addresses held in back-office records but absent from the document. The author reads the request, environment, and verification rule as the choices that "determine whether a value should be read, derived, or obtained from another source", and notes that scoring a task with or without an agreed filling rule "requires that distinction to be settled first." This is contributor experience, not a course example.
+**實務延伸：** 如果一個系統只嘗試一次，另一個可以嘗試五次，還有挑選提交結果的機制，較高的分數衡量的是這個擴充程序下的表現，並不能單獨證明基礎模型進步。請把挑選方式和資源使用，視為受評估系統的一部分來回報。請見[代理人 harness 設計](agent-harness-design.md)、[可重現且誠實的評估](reproducible-and-honest-evaluation.md)和[評估的不確定性與成本](evaluation-uncertainty-and-cost.md)。
 
-## Check your understanding
+## 與實務的連結
 
-Two systems use the same issue set and tests, but only one can browse the internet and retry whole tasks. Which parts of their task formulation match, which protocol conditions differ, and what claim would their score comparison support?
+[參考答案實務筆記](../field-notes/extraction-scores-and-changing-ground-truth.md#course-connections)把第 13 講的任務設計，應用到一項依客戶提供的參考表評分的文件擷取評估。審查發現，預期值中有些是從文件複製，有一個來自業務慣例，還有一些地址存在後台紀錄中，文件裡卻沒有。作者把請求、環境和驗證規則，解讀為「決定某個值應該直接讀取、推導，還是從其他來源取得」的選擇，並指出，不論有沒有約定好的填寫規則，為任務評分都「需要先確立這項區分」。這是貢獻者的經驗，不是課程例子。
+
+## 檢查你的理解
+
+兩個系統使用相同的 issue 集合和測試，但只有其中一個可以瀏覽網際網路，並重試整個任務。它們的任務設計有哪些部分相同？哪些協定條件不同？比較兩者的分數，能支持什麼主張？

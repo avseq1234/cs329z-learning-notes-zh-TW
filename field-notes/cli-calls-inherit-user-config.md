@@ -1,70 +1,74 @@
-# An app's `claude --print` calls inherited my personal Claude Code configuration
+# 應用程式的 `claude --print` 呼叫繼承了我的個人 Claude Code 設定
 
-**Contributor:** [@lu791019](https://github.com/lu791019)
+**貢獻者：** [@lu791019](https://github.com/lu791019)
 
-**Source type:** Personal experience; experiment or comparison.
+**來源類型：** 個人經驗；實驗或比較。
 
-**Evidence basis:** The app's source and commit history (private repository), a transcript count on the development machine on 2026-10-17, and a frozen-prompt A/B run the same day whose summary is recorded in the project's handoff file. The A/B record itself (per-prompt figures and the acceptance checks) is a local file and is not reproduced here; the figures below are the summary the handoff file carries. Not independently verified.
+**證據依據：** 應用程式的原始碼和 commit 歷史（私有 repo）、2026-10-17 在開發機器上統計的對話紀錄數量，以及同一天執行的固定提示詞 A/B 測試，其摘要記錄在專案的交接檔中。A/B 紀錄本身（各提示詞的數字和驗收檢查）是本機檔案，這裡沒有重現；以下數字是交接檔所載的摘要。未經獨立驗證。
 
-**Course connections:** [Context engineering](../concepts/context-engineering.md); [Agent harness design](../concepts/agent-harness-design.md#what-the-harness-decides); [Prefill, decode, and the KV cache](../concepts/prefill-decode-and-kv-cache.md#why-it-matters-for-agents); [Lecture 2: Language model inference](../lectures/02-llms-for-builders.md#part-4-language-model-inference-slides-119-148); [A personal agent OS's memory](personal-agent-os-memory.md)
+**課程連結：** [上下文工程](../concepts/context-engineering.md)；[代理人 harness 設計](../concepts/agent-harness-design.md#what-the-harness-decides)；[prefill、decode 與 KV cache](../concepts/prefill-decode-and-kv-cache.md#why-it-matters-for-agents)；[第 2 講：語言模型推論](../lectures/02-llms-for-builders.md#part-4-language-model-inference-slides-119-148)；[個人代理人 OS 的記憶](personal-agent-os-memory.md)
 
-## Case and context
+## 案例與背景
 
-### The system
+### 這套系統
 
-A web app I build and run generates text with a language model: it turns a user's spoken or typed notes into a short article and a few social-media variants, picks quotes, and translates transcripts. The model client chooses a provider at runtime: if an API key is configured (in the database or the environment), it calls the Anthropic API; if not, it runs the Claude Code CLI as a subprocess with `claude --print`. Production has an API key. Local development did not, so every generation in development went through the CLI.
+我建置並營運的一個網頁應用程式，會用語言模型產生文字：把使用者口述或輸入的筆記，轉成短文和幾種社群媒體版本，也會挑選引文和翻譯逐字稿。模型用戶端在執行期選擇供應商：如果設定了 API 金鑰（在資料庫或環境中），就呼叫 Anthropic API；如果沒有，就以子行程執行 Claude Code CLI，也就是 `claude --print`。正式環境有 API 金鑰，本機開發環境則沒有，因此開發時的每次生成都經由 CLI。
 
-### What I did not know
+### 我當時不知道的事
 
-The CLI is the same program I use interactively, and it loads the same user-level configuration on every invocation: my `~/.claude/CLAUDE.md`, skills, plugins, hooks, MCP servers, and auto memory. None of that was written for the app. The app's prompts are self-contained; the user-level files are about how I want my own coding sessions to behave.
+這個 CLI 就是我平常互動使用的同一個程式，每次呼叫都會載入同樣的使用者層級設定：我的 `~/.claude/CLAUDE.md`、skill、外掛、hook、MCP 伺服器和自動記憶。這些都不是為這個應用程式而寫的。應用程式的提示詞本身就是完整的；使用者層級的檔案，談的則是我希望自己寫程式的工作階段如何運作。
 
-## Approach and evidence
+## 做法與證據
 
-### How it surfaced
+### 怎麼發現的
 
-I found it while recounting session transcripts for the [memory field note](personal-agent-os-memory.md#what-was-used-in-practice-per-project-handoff-files) (#68). That note had counted 83 transcripts in the app's project directory as development sessions in which nobody opened the handoff file. On 2026-10-17 I checked what those transcripts were: every one had no tool use and began with one of the app's generation prompts. They were the app's own `claude --print` calls, not conversations; the worktree directories held another 94. Each of those calls had loaded `~/.claude/CLAUDE.md`, which is why the file's text appeared in them.
+我是在為[記憶實務筆記](personal-agent-os-memory.md#what-was-used-in-practice-per-project-handoff-files)（#68）重新統計工作階段對話紀錄時發現的。那篇筆記把應用程式專案目錄中的 83 份對話紀錄，算成沒有人開啟交接檔的開發工作階段。2026-10-17，我檢查那些對話紀錄究竟是什麼：每一份都沒有使用工具，而且都以應用程式的某個生成提示詞開頭。它們是應用程式自己的 `claude --print` 呼叫，不是對話；worktree 目錄裡另外還有 94 份。這些呼叫每次都載入了 `~/.claude/CLAUDE.md`，所以該檔案的文字才會出現在紀錄中。
 
-### The change
+### 更改內容
 
-The CLI has a `--safe-mode` flag that keeps the subscription login but skips the user-level configuration: CLAUDE.md, skills, plugins, hooks, MCP, and auto memory. The client now builds its CLI arguments in one function, which adds `--safe-mode` unless the environment variable `CLAUDE_CLI_SAFE_MODE` is set to `0`. Three unit tests cover the argument list: the default, the opt-out, and any other value of the variable (treated as on). The change shipped on 2026-10-17 as a single commit. Production was never affected, because it uses the API.
+CLI 有一個 `--safe-mode` 旗標，會保留訂閱登入，但略過使用者層級設定：CLAUDE.md、skill、外掛、hook、MCP 和自動記憶。用戶端現在用一個函式建構 CLI 引數，除非環境變數 `CLAUDE_CLI_SAFE_MODE` 設為 `0`，否則就加上 `--safe-mode`。三個單元測試涵蓋引數清單：預設情況、選擇停用，以及變數的其他任何值（視為開啟）。這項更改在 2026-10-17 以單一 commit 發布。正式環境從未受到影響，因為它使用 API。
 
-### What was measured
+### 量測了什麼
 
-A frozen-prompt A/B on the same day, recorded in the project's handoff file:
+同一天做了固定提示詞的 A/B 測試，記錄在專案的交接檔中：
 
-| Measure | Result as recorded |
+| 量測項目 | 紀錄中的結果 |
 | --- | --- |
-| Runs | 10 runs across the app's 4 prompt types, with and without `--safe-mode`, prompts frozen |
-| Acceptance checks | All three of the app's checks passed in both arms (definitions not summarized here; see below) |
-| Input tokens per call | About 74,000 fewer with `--safe-mode`, a reduction of 66% to 84% depending on the prompt type |
-| Projected monthly input | About 20.8 million tokens, from the call frequency between 2026-10-08 and 2026-10-16 |
+| 執行次數 | 橫跨應用程式 4 種提示詞類型的 10 次執行，分為有和沒有 `--safe-mode`，提示詞固定不變 |
+| 驗收檢查 | 應用程式的三項檢查，兩組都全部通過（這裡未摘述定義，見下文） |
+| 每次呼叫的輸入 token | 使用 `--safe-mode` 時約少 74,000 個，依提示詞類型減少 66% 到 84% |
+| 推估每月輸入 | 約 2,080 萬個 token，依 2026-10-08 到 2026-10-16 的呼叫頻率推估 |
 
-The per-prompt figures and the definitions of the three acceptance checks are in the local A/B record and are not reproduced here. Because the checks are not described, this note claims only that they passed, not that any particular property of the output, such as its structure or content quality, was preserved. An earlier estimate in my own task notes put the saving at 950,000 tokens; when I looked for its basis I could not find one, so the handoff file records it as unsourced and the figure is not used.
+各提示詞的數字和三項驗收檢查的定義，都在本機 A/B 紀錄中，這裡沒有重現。因為沒有說明檢查內容，本筆記只主張檢查通過了，並不主張輸出的任何特定性質（例如結構或內容品質）都獲得保留。我自己的任務筆記中，較早的估計是節省 950,000 個 token；我回頭尋找依據時找不到，因此交接檔把它記為沒有來源，這裡也不採用這個數字。
 
-## Lessons and trade-offs
+<a id="lessons-and-trade-offs"></a>
 
-**The harness I did not choose was still a harness.** The app's author (me) decided what the prompts say. The CLI decided what else went into the context: about 74,000 tokens per call of configuration meant for a different purpose. Nothing in the app's code referenced those files, so reading the app did not reveal them. Only the transcripts did.
+## 經驗與取捨
 
-**The cost was invisible in the place I was looking.** The app's own logs record the prompt it sends, not the context the CLI assembles around it. The count that exposed the problem was a count of something else (handoff-file reads), and the extra tokens showed up as a side effect of getting a denominator wrong.
+**我沒有選擇的 harness，仍然是 harness（代理人執行框架）。** 應用程式的作者（我）決定了提示詞寫什麼。CLI 則決定了上下文裡還有什麼：每次呼叫約 74,000 個 token、為其他目的而寫的設定。應用程式的程式碼完全沒有參照這些檔案，所以光讀應用程式看不出它們的存在。只有對話紀錄才能顯示出來。
 
-**A one-line fix, but a measured one.** Adding a flag is cheap. The A/B is there so that the saving is a number rather than a guess. The app's three acceptance checks passed in both arms; this note does not describe them, so it makes no broader claim about output quality. I kept the opt-out variable in case a future prompt turns out to depend on something the safe mode drops.
+**在我查看的地方，看不到這項成本。** 應用程式自己的日誌記錄的是它送出的提示詞，不是 CLI 在周圍組成的上下文。讓問題曝光的，是針對另一件事的統計（交接檔的讀取次數）；而多出來的 token，是因為弄錯分母才附帶發現的。
 
-**The same path exists elsewhere.** My personal agent system also wraps `claude --print` in scripts. Those scripts were not changed or measured for this note.
+**修正只需一行，但經過量測。** 加上一個旗標很便宜。做 A/B 測試，是為了讓節省的幅度是一個數字，而不是猜測。應用程式的三項驗收檢查在兩組都通過；本筆記沒有說明檢查內容，因此不對輸出品質做更廣泛的主張。我保留了停用用的變數，以防未來有提示詞其實依賴安全模式略過的某些內容。
 
-## Course connections
+**同樣的路徑也存在於其他地方。** 我的個人代理人系統也在腳本中包裝了 `claude --print`。那些腳本沒有因本筆記而更改或量測。
 
-[Context engineering](../concepts/context-engineering.md) asks what reaches the model and why. Here the answer had two authors: the app wrote the prompt, and the CLI added my personal configuration. Checking the assembled context, not the prompt the code sends, is what found the gap.
+<a id="course-connections"></a>
 
-[Agent harness design](../concepts/agent-harness-design.md#what-the-harness-decides) lists what the harness decides, including what the model sees. In this case the CLI was acting as a harness that the app had not designed, and its defaults were set for interactive use.
+## 課程連結
 
-[Prefill, decode, and the KV cache](../concepts/prefill-decode-and-kv-cache.md#why-it-matters-for-agents) explains why input length has a cost of its own. The 66% to 84% reduction is an input-side saving; nothing about the model's generation changed.
+[上下文工程](../concepts/context-engineering.md)問的是什麼內容到達了模型，以及為什麼。這裡的答案有兩個作者：應用程式寫了提示詞，CLI 則加上我的個人設定。能找出這個落差，是因為檢查了組成後的上下文，而不只是程式碼送出的提示詞。
 
-These are my readings; the course does not discuss the Claude Code CLI.
+[代理人 harness 設計](../concepts/agent-harness-design.md#what-the-harness-decides)列出 harness 決定的事項，包括模型看到什麼。在這個案例中，CLI 扮演了應用程式沒有設計過的 harness，而它的預設值是為互動使用而設的。
 
-## Limits and open questions
+[prefill、decode 與 KV cache](../concepts/prefill-decode-and-kv-cache.md#why-it-matters-for-agents)說明了為什麼輸入長度本身就有成本。66% 到 84% 的減幅是輸入端的節省；模型的生成過程沒有任何改變。
 
-The A/B is one day, 10 runs, one app, on the development machine, and its record is local; the table above reports the summary from the handoff file, not per-prompt data. The acceptance checks are the app's own and were not designed for this comparison. The monthly projection extrapolates from nine days of call frequency. I did not compare output quality beyond those three checks, and I did not measure latency.
+這些是我的解讀；課程並未討論 Claude Code CLI。
 
-- Do the scripts in my other system that call `claude --print` carry the same overhead, and does `--safe-mode` drop anything they rely on?
-- What does an app need to log so that this kind of overhead is visible from the app's side, without reading CLI transcripts?
-- When a tool meant for interactive use is called from a program, which of its defaults should the program have to opt into rather than out of?
+## 限制與未解問題
+
+這次 A/B 測試只有一天、10 次執行、一個應用程式，在開發機器上進行，紀錄也只存於本機；上表回報的是交接檔的摘要，不是各提示詞的資料。驗收檢查是應用程式自己的檢查，並非為這項比較設計。每月推估是從九天的呼叫頻率外推。除了那三項檢查之外，我沒有比較輸出品質，也沒有量測延遲。
+
+- 我另一套系統中呼叫 `claude --print` 的腳本，是否也有同樣的額外負擔？`--safe-mode` 會不會略過它們依賴的內容？
+- 應用程式需要記錄什麼，才能不讀 CLI 對話紀錄，就從自己這一端看到這種額外負擔？
+- 從程式呼叫原本供互動使用的工具時，哪些預設值應該由程式主動啟用，而不是主動停用？

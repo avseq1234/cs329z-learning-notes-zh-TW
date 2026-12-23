@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="820" viewBox="0 0 640 820" role="img" aria-labelledby="title description">
-  <title id="title">A valid email address is not permission to send</title>
-  <desc id="description">Illustrative policy-layer design, not a deployed system. The agent proposes a report and recipient. A programmatic check uses trusted policy, user identity, data scope, and recipient permissions. Only an allow decision reaches the send tool; a deny decision blocks sending, and missing policy or evidence pauses sending for authorized resolution. All send paths must enforce the boundary.</desc>
+  <title id="title">有效的電子郵件地址不等於寄送許可</title>
+  <desc id="description">政策層設計示意圖，不是已部署的系統。代理人提出報告和收件者。程式化檢查會使用受信任的政策、使用者身分、資料範圍和收件者權限。只有允許的決定才能到達寄送工具；拒絕的決定會阻止寄送；如果缺少政策或證據，就暫停寄送，等待有權限者處理。所有寄送路徑都必須強制執行這道邊界。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; }
@@ -34,35 +34,35 @@
     }
   </style>
   <rect class="background" width="640" height="820" rx="8"/>
-  <text class="heading" x="24" y="45">A valid address is not permission.</text>
-  <text class="small" x="24" y="78">Illustrative design: check before sending.</text>
+  <text class="heading" x="24" y="45">地址有效，不等於獲得許可。</text>
+  <text class="small" x="24" y="78">設計示意：寄送前先檢查。</text>
 
   <rect class="proposal" x="24" y="106" width="592" height="116" rx="8"/>
-  <text class="label" x="48" y="145">Agent proposes</text>
-  <text class="detail" x="48" y="181">Report + recipient</text>
-  <text class="small" x="48" y="208">A well-formed address passes format checks.</text>
+  <text class="label" x="48" y="145">代理人提案</text>
+  <text class="detail" x="48" y="181">報告＋收件者</text>
+  <text class="small" x="48" y="208">格式正確的地址可通過格式檢查。</text>
   <path class="connector" d="M320 226 V266 m-6 -8 6 8 6 -8"/>
 
   <rect class="policy" x="24" y="278" width="592" height="146" rx="8"/>
-  <text class="label" x="48" y="318">Programmatic policy check</text>
-  <text class="detail" x="48" y="356">Trusted policy + user identity</text>
-  <text class="detail" x="48" y="389">Data scope + recipient permissions</text>
+  <text class="label" x="48" y="318">程式化政策檢查</text>
+  <text class="detail" x="48" y="356">受信任的政策＋使用者身分</text>
+  <text class="detail" x="48" y="389">資料範圍＋收件者權限</text>
   <path class="connector" d="M320 428 V450 H44 V710 M44 510 H76 m-8 -6 8 6 -8 6 M44 610 H76 m-8 -6 8 6 -8 6 M44 710 H76 m-8 -6 8 6 -8 6"/>
 
   <rect class="allow" x="88" y="470" width="528" height="82" rx="8"/>
-  <text class="allow-label" x="108" y="502">ALLOW</text>
-  <text class="label" x="250" y="502">Send report</text>
-  <text class="small" x="108" y="534">User, data, and destination are authorized.</text>
+  <text class="allow-label" x="108" y="502">允許</text>
+  <text class="label" x="250" y="502">寄送報告</text>
+  <text class="small" x="108" y="534">使用者、資料和目的地都已獲授權。</text>
 
   <rect class="deny" x="88" y="570" width="528" height="82" rx="8"/>
-  <text class="deny-label" x="108" y="602">DENY</text>
-  <text class="label" x="250" y="602">Do not send</text>
-  <text class="small" x="108" y="634">The policy does not permit this disclosure.</text>
+  <text class="deny-label" x="108" y="602">拒絕</text>
+  <text class="label" x="250" y="602">不寄送</text>
+  <text class="small" x="108" y="634">政策不允許這項揭露。</text>
 
   <rect class="pause" x="88" y="670" width="528" height="82" rx="8"/>
-  <text class="pause-label" x="108" y="702">PAUSE</text>
-  <text class="label" x="250" y="702">Do not send yet</text>
-  <text class="small" x="108" y="734">Missing evidence needs authorized resolution.</text>
+  <text class="pause-label" x="108" y="702">暫停</text>
+  <text class="label" x="250" y="702">先不寄送</text>
+  <text class="small" x="108" y="734">缺少證據，須由有權限者處理。</text>
 
-  <text class="small" x="24" y="793">Every send path must enforce the same boundary.</text>
+  <text class="small" x="24" y="793">每條寄送路徑都必須強制執行同一道邊界。</text>
 </svg>

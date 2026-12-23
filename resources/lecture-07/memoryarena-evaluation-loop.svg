@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="668" viewBox="0 0 640 668" role="img" aria-labelledby="title description">
-  <title id="title">MemoryArena's evaluation loop</title>
-  <desc id="description">MemoryArena, from He et al. Top: the memory-agent-environment loop. Memory is updated, the agent acts, the environment gives feedback, and memory is updated again. Bottom: the working flow across sessions. In session i, retrieved memory and the instructions for subtask i go to the LLM agent. 1: memory informs the agent. 2: the agent acts in the environment. 3: the environment's feedback goes into memory. 4: the memory system organizes and updates itself. The next session starts from the updated memory.</desc>
+  <title id="title">MemoryArena 的評估迴圈</title>
+  <desc id="description">MemoryArena，出自 He et al.。上方是記憶、代理人、環境的迴圈：更新記憶，代理人採取動作，環境給予回饋，再次更新記憶。下方是跨 session 的工作流程。在 session i 中，檢索到的記憶和子任務 i 的指示一起送給 LLM 代理人。1：記憶提供資訊給代理人。2：代理人在環境中採取動作。3：環境的回饋進入記憶。4：記憶系統自行組織並更新。下一個 session 從更新後的記憶開始。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,16 +61,16 @@
   </style>
 
   <rect class="background" width="640" height="668" rx="8"/>
-  <text class="heading" x="24" y="46">MemoryArena's evaluation loop</text>
-  <text class="sub muted" x="24" y="80">Tasks are split into subtasks across sessions.</text>
-  <text class="label c-blue" x="24" y="128">The loop</text>
+  <text class="heading" x="24" y="46">MemoryArena 的評估迴圈</text>
+  <text class="sub muted" x="24" y="80">任務拆成子任務，分布在多個 session。</text>
+  <text class="label c-blue" x="24" y="128">迴圈</text>
   <rect class="f-teal" x="240" y="146" width="160" height="48" rx="8"/>
-  <text class="bodyb" x="320" y="176.3" text-anchor="middle">Memory update</text>
+  <text class="bodyb" x="320" y="176.3" text-anchor="middle">記憶更新</text>
   <rect class="f-amber" x="424" y="246" width="160" height="48" rx="8"/>
-  <text class="bodyb" x="504" y="276.3" text-anchor="middle">Agent action</text>
+  <text class="bodyb" x="504" y="276.3" text-anchor="middle">代理人動作</text>
   <rect class="f-blue" x="56" y="246" width="184" height="48" rx="8"/>
-  <text class="bodyb" x="148" y="265.9" text-anchor="middle">Environment</text>
-  <text class="small muted" x="148" y="287.3" text-anchor="middle">feedback</text>
+  <text class="bodyb" x="148" y="265.9" text-anchor="middle">環境</text>
+  <text class="small muted" x="148" y="287.3" text-anchor="middle">回饋</text>
   <path class="connector" d="M402 170 Q504 170 504 244"/>
   <path class="connector" d="M498.5 235.0 L504 244 L509.5 235.0"/>
   <path class="connector" d="M422 284 Q320 336 242 284"/>
@@ -78,18 +78,18 @@
   <path class="connector" d="M148 244 Q148 170 238 170"/>
   <path class="connector" d="M229.0 175.5 L238 170 L229.0 164.5"/>
   <path class="rule" d="M24 352 L616 352"/>
-  <text class="label c-blue" x="24" y="394">One session, inside a sequence of sessions</text>
+  <text class="label c-blue" x="24" y="394">連續多個 session 中的一個</text>
   <rect class="f-neutral" x="24" y="412" width="592" height="236" rx="8" stroke-dasharray="6 5"/>
   <text class="tag muted" x="600" y="636" text-anchor="end">SESSION i</text>
   <rect class="f-neutral" x="40" y="432" width="160" height="64" rx="8"/>
-  <text class="small" x="120" y="459.2" text-anchor="middle">Retrieved memory</text>
-  <text class="small" x="120" y="480" text-anchor="middle">+ subtask i</text>
+  <text class="small" x="120" y="459.2" text-anchor="middle">檢索到的記憶</text>
+  <text class="small" x="120" y="480" text-anchor="middle">+ 子任務 i</text>
   <rect class="f-amber" x="240" y="432" width="140" height="64" rx="8"/>
-  <text class="bodyb" x="310" y="470.3" text-anchor="middle">LLM agent</text>
+  <text class="bodyb" x="310" y="470.3" text-anchor="middle">LLM 代理人</text>
   <rect class="f-blue" x="440" y="432" width="160" height="64" rx="8"/>
-  <text class="bodyb" x="520" y="470.3" text-anchor="middle">Environment</text>
+  <text class="bodyb" x="520" y="470.3" text-anchor="middle">環境</text>
   <rect class="f-teal" x="276" y="548" width="140" height="56" rx="8"/>
-  <text class="bodyb" x="346" y="582.3" text-anchor="middle">Memory</text>
+  <text class="bodyb" x="346" y="582.3" text-anchor="middle">記憶</text>
   <path class="connector" d="M202 464 L238 464"/>
   <path class="connector" d="M229.0 469.5 L238 464 L229.0 458.5"/>
   <path class="connector" d="M382 464 L438 464"/>
@@ -108,6 +108,6 @@
   <path class="connector" d="M265.9 565.2 L276 562 L268.6 554.5"/>
   <circle class="c-blue" cx="222" cy="576" r="12"/>
   <text class="tag on-accent" x="222" y="581.5" text-anchor="middle">4</text>
-  <text class="small muted" x="40" y="584">organize,</text>
-  <text class="small muted" x="40" y="604">update</text>
+  <text class="small muted" x="40" y="584">組織、</text>
+  <text class="small muted" x="40" y="604">更新</text>
 </svg>

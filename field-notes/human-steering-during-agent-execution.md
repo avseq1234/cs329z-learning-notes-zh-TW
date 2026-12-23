@@ -1,125 +1,125 @@
-# Human steering before delivery: catching intent drift
+# 交付前的人為引導：抓出意圖漂移
 
-**Contributor:** [@guoyutw](https://github.com/guoyutw)
+**貢獻者：** [@guoyutw](https://github.com/guoyutw)
 
-**Source type:** Personal experience and a design question grounded in an observed agent interaction.
+**來源類型：** 個人經驗，以及從觀察到的代理人互動引出的設計問題。
 
-**Evidence basis:** A December 7, 2026 interaction with ChatGPT during the development of a faster agent execution workflow. The evidence includes private conversation records, user-facing progress messages, screenshots, a user correction, and the subsequent reported implementation direction. The screenshots and private runtime records are not published. The proposed evaluation metrics have not been tested.
+**證據依據：** 2026 年 12 月 7 日，在開發更快的代理人執行工作流程期間與 ChatGPT 的一次互動。證據包括私人對話紀錄、給使用者看的進度訊息、螢幕截圖、使用者的一次修正，以及之後回報的實作方向。螢幕截圖與私人的執行期紀錄並未公開。文中提出的評估指標尚未測試。
 
-**Course connections:** [Lecture 1: Challenges previewed by the course](../lectures/01-introduction-to-agentic-systems.md#challenges-previewed-by-the-course); [Lecture 17: Human agency and skill atrophy](../lectures/17-safety-and-risks.md#human-agency-and-skill-atrophy); [Runtime monitoring and oversight](../concepts/runtime-monitoring-and-oversight.md).
+**課程連結：** [第 1 講：課程預告的挑戰](../lectures/01-introduction-to-agentic-systems.md#challenges-previewed-by-the-course)；[第 17 講：人的自主性與技能退化](../lectures/17-safety-and-risks.md#human-agency-and-skill-atrophy)；[執行階段監控與監督](../concepts/runtime-monitoring-and-oversight.md)。
 
-## Case and context
+## 案例與背景
 
-### Accelerating existing capabilities without changing the product goal
+### 加速既有能力，但不改變產品目標
 
-I regularly use AI agents to operate browsers, retrieve historical knowledge, coordinate other agents, and perform software development tasks.
+我經常使用 AI 代理人操作瀏覽器、檢索過往知識、協調其他代理人，以及執行軟體開發任務。
 
-After experiments with a low-latency decision model and local browser execution, I wanted to make these existing workflows faster by reducing repeated remote tool calls.
+在試過低延遲決策模型與本機瀏覽器執行之後，我想減少重複的遠端工具呼叫，讓這些既有的工作流程更快。
 
-My goal was a reusable execution capability that could accelerate the operations I already performed under the existing authorization system.
+我的目標是一種可重複使用的執行能力，能在既有的授權系統之下，加速我原本就會做的操作。
 
-A browser-based connector inspection was one of our successful test cases. It was a way to validate the approach, not the intended scope of the final product.
+以瀏覽器檢視連接器，是我們成功的測試案例之一。它是用來驗證這套做法的方式，不是最終產品預定的範圍。
 
-## Approach and evidence
+## 做法與證據
 
-### Noticing drift through progress messages
+### 透過進度訊息察覺漂移
 
-During implementation, the assistant displayed progress messages describing its intended approach.
+實作期間，助理會顯示進度訊息，描述它打算採取的做法。
 
-One message said that it would package a fixed-task candidate without arbitrary URL or program inputs. A later message said that, after encountering a command-length limitation, it would retain only the fixed connector inspection workflow rather than introduce a general browser agent.
+有一則訊息說，它會封裝一個固定任務的候選版本，不接受任意的 URL 或程式輸入。之後另一則訊息說，遇到命令長度限制後，它會只保留固定的連接器檢視工作流程，而不引入通用的瀏覽器代理人。
 
-Both decisions could be reasonable for an isolated experiment. However, together they suggested that the experimental constraints were becoming the design scope of the reusable capability.
+如果是獨立的實驗，這兩項決定都可能合理。但放在一起看，它們顯示實驗的限制正逐漸變成這項可重複使用能力的設計範圍。
 
-I noticed this before the intended general-purpose implementation was delivered. The archived conversation records the second progress message stating that the candidate had not yet been written, immediately followed by my correction and then the assistant's acknowledgment. The record establishes this message order, but not whether I interrupted an active run or responded between turns. I therefore describe this as steering before delivery, rather than a confirmed interruption of a running agent.
+我在預期的通用實作交付之前就注意到這件事。封存的對話記錄了第二則進度訊息，內容說候選版本尚未寫出；緊接著是我的修正，再來是助理的確認。這份紀錄能確立訊息的順序，但無法確定我是打斷了進行中的執行，還是在兩個回合之間回應。因此，我把它描述為交付前的引導，而不是確認打斷了執行中的代理人。
 
-I responded (translated from Chinese):
+我的回應是（英文版譯自中文）：
 
-> Many of these restrictions were introduced without asking me whether they were necessary. My goal is for all my commonly used functions to save time through this approach.
+> 其中許多限制，都沒有先問過我是否必要就加進來了。我的目標是讓我所有常用的功能，都能透過這種做法節省時間。
 
-The distinction was not that authorization and safety controls should disappear. It was that experimental restrictions should not automatically become permanent product restrictions.
+這裡的區別，並不是授權與安全控制應該消失，而是實驗性的限制不應該自動變成永久的產品限制。
 
-### What changed after the intervention
+### 介入之後有什麼改變
 
-| Dimension | Intended direction | Emerging implementation direction |
+| 面向 | 預期方向 | 逐漸浮現的實作方向 |
 | --- | --- | --- |
-| Objective | Accelerate commonly used workflows | Package one connector inspection |
-| Test case | Evidence for a reusable approach | The scope of the candidate tool |
-| Prototype scope | A reusable execution layer for commonly used operations | A fixed connector inspection, without arbitrary URL or program inputs |
-| Authorization | Preserve existing authorization | No change to authorization policy established by this case |
-| Model usage | Use fast semantic decisions where useful | Risk of coupling decisions to a fixed workflow |
+| 目標 | 加速常用的工作流程 | 封裝一項連接器檢視 |
+| 測試案例 | 可重複使用做法的證據 | 候選工具的範圍 |
+| 原型範圍 | 適用於常用操作、可重複使用的執行層 | 固定的連接器檢視，不接受任意 URL 或程式輸入 |
+| 授權 | 保留既有的授權 | 這個案例並未確立授權政策有任何改變 |
+| 模型使用 | 在有用的地方採用快速的語意決策 | 有把決策綁死在固定工作流程上的風險 |
 
-The assistant acknowledged the distinction and revised the design toward a general-purpose execution layer.
+助理確認了這個區別，並把設計改為朝通用的執行層發展。
 
-In a subsequent turn, it reported creating an isolated batch-execution prototype and passing 12 tests, including tests involving the existing runtime authorization logic.
+在後續的一個回合中，它回報已建立隔離的批次執行原型，並通過 12 項測試，其中包括涉及既有執行期授權邏輯的測試。
 
-This was not a production deployment or an independently verified end-to-end integration. It provides evidence of a change in implementation direction, not proof that the revised system ultimately achieved the desired general-purpose acceleration.
+這不是正式環境的部署，也不是經過獨立驗證的端對端整合。它提供的證據是實作方向改變了，並不能證明修訂後的系統最終達到了期望的通用加速效果。
 
-## Lessons and trade-offs
+## 經驗與取捨
 
-### Human steering is different from final-output evaluation
+### 人為引導不同於評估最終輸出
 
-A person can sometimes identify an important mismatch before an agent delivers an artifact.
+有時候，人可以在代理人交付產物之前，就看出重要的落差。
 
-In this case, I did not need to inspect the implementation's source code to recognize the problem. The assistant's description of its intended work was enough to reveal a mismatch between the test case and the product objective.
+在這個案例中，我不必檢視實作的原始碼就能認出問題。助理對自己打算做什麼的描述，已足以揭露測試案例與產品目標之間的落差。
 
-I distinguish five practical activities:
+我區分五種實務活動：
 
-- **Prompting:** Communicating the intended outcome.
-- **Context engineering:** Supplying the relevant information and constraints.
-- **Delegation:** Deciding which work the agent should perform.
-- **Steering:** Recognizing and correcting a developing mismatch before delivery, whether within a run or between turns.
-- **Evaluation:** Checking whether the delivered result meets the requirements.
+- **下提示詞**：傳達預期的結果。
+- **上下文工程**：提供相關的資訊與限制。
+- **委派**：決定代理人應該做哪些工作。
+- **引導**：在交付之前，辨識並修正逐漸形成的落差，不論是在執行途中還是回合之間。
+- **評估**：檢查交付的結果是否符合需求。
 
-These activities can overlap. I use this distinction as a practical framework, not as an established taxonomy or a claim of novelty.
+這些活動可能重疊。我把這種區分當成實務上的框架，不是既有的分類法，也不主張它是新概念。
 
-### Observe consequential decisions, not every operation
+### 觀察影響重大的決策，而不是每項操作
 
-The useful signal in this case was not the number of tool calls or the amount of reasoning displayed. It was an emerging design decision that would change the scope of the product.
+在這個案例中，有用的訊號不是工具呼叫的次數，也不是顯示了多少推理，而是一項會改變產品範圍、正在成形的設計決策。
 
-Requiring a person to watch every operation would undermine the efficiency that autonomous agents are supposed to provide.
+如果要求人盯著每項操作，就會抵銷自主代理人本來該帶來的效率。
 
-A potentially better design is to make consequential assumptions, changes in scope, and newly introduced constraints visible while they can still be corrected.
+可能更好的設計，是讓影響重大的假設、範圍變更與新加入的限制，在還來得及修正時就看得見。
 
-This should not be interpreted as removing authorization checks. A person's desired product scope and the permissions required for individual actions remain separate questions.
+這不應解讀為取消授權檢查。一個人期望的產品範圍，與個別動作所需的權限，仍是兩個不同的問題。
 
-## Course connections
+## 課程連結
 
-[Lecture 1](../lectures/01-introduction-to-agentic-systems.md#challenges-previewed-by-the-course) identifies long-horizon drift and the difficulty of preserving relevant context across agent operations.
+[第 1 講](../lectures/01-introduction-to-agentic-systems.md#challenges-previewed-by-the-course)指出了長時程漂移，以及在代理人的多次操作之間保留相關上下文的困難。
 
-This case illustrates drift at the level of implementation intent: a limited experiment was beginning to influence the scope of the intended product.
+這個案例說明了實作意圖層面的漂移：有限的實驗開始影響預期產品的範圍。
 
-The field note [Agree on the problem before the agent builds](first-principles-document-against-drift.md) describes a related experience in which a working proof of concept grew into a different product. Its approach emphasizes preserving first principles and repeatedly checking the objective.
+實務筆記[代理人動工前先對問題達成共識](first-principles-document-against-drift.md)描述了相關的經驗：一個可運作的概念驗證，長成了另一個產品。它的做法強調保留第一原理，並反覆檢查目標。
 
-The complementary observation here is that user-facing progress messages can provide an opportunity to recognize drift before the final artifact is delivered.
+這裡補充的觀察是，給使用者看的進度訊息，可以讓人在最終產物交付之前就有機會認出漂移。
 
-[Lecture 17](../lectures/17-safety-and-risks.md#human-agency-and-skill-atrophy) raises human agency and skill atrophy as open problems. I interpret the ability to recognize and correct an agent's changing direction as one practical aspect of human agency.
+[第 17 講](../lectures/17-safety-and-risks.md#human-agency-and-skill-atrophy)把人的能動性與技能退化列為未解問題。我把「辨識並修正代理人正在改變的方向」的能力，解讀為人的能動性在實務上的一個面向。
 
-The distinction between detection, intervention, and oversight in [Runtime monitoring and oversight](../concepts/runtime-monitoring-and-oversight.md) also applies: noticing a mismatch is useful only when the person can communicate a correction and the agent can respond appropriately.
+[執行階段監控與監督](../concepts/runtime-monitoring-and-oversight.md)對偵測、介入與監督的區分，在這裡也適用：只有在人能傳達修正、代理人也能適當回應時，注意到落差才有用。
 
-These are connections drawn from my experience, not claims established by the lectures.
+這些是從我的經驗得出的關聯，不是課堂確立的主張。
 
-## Limits and open questions
+## 限制與未解問題
 
-This is one observed interaction, not a controlled experiment.
+這是一次觀察到的互動，不是對照實驗。
 
-The assistant's user-facing messages were observable signals, not complete access to its internal chain of thought. They cannot establish everything that influenced its decisions.
+助理給使用者看的訊息是可觀察的訊號，不代表能完整看到它內部的思維鏈。這些訊息無法確立影響其決策的一切因素。
 
-I also did not measure how much rework the intervention prevented. The counterfactual outcome without the correction is unknown.
+我也沒有測量這次介入避免了多少重工。如果沒有這次修正，結果會如何，無從得知。
 
-### How could we evaluate human steering?
+### 我們可以如何評估人為引導？
 
-A future study could compare final-output-only review with review that includes timely progress information and an opportunity to intervene.
+未來的研究可以比較兩種做法：只審查最終輸出，以及審查時還能及時看到進度資訊並有機會介入。
 
-Candidate measures include:
+可能的衡量指標包括：
 
-| Measure | Question |
+| 指標 | 問題 |
 | --- | --- |
-| Drift detection time | How quickly does a person recognize a material deviation? |
-| Intervention precision | How often does an intervention address a genuine mismatch? |
-| Correction effectiveness | Does the next attempt return to the intended objective? |
-| Rework avoided | How much unnecessary work is prevented relative to a comparison condition? |
-| Monitoring burden | How much time and attention does meaningful supervision require? |
+| 漂移偵測時間 | 人多快能認出重大的偏離？ |
+| 介入精確率 | 介入有多常是針對真正的落差？ |
+| 修正成效 | 下一次嘗試是否回到預期的目標？ |
+| 避免的重工 | 與對照條件相比，避免了多少不必要的工作？ |
+| 監控負擔 | 有意義的監督需要多少時間與注意力？ |
 
-The central open question is how to preserve effective human steering as agents become faster and more autonomous, without requiring continuous human supervision.
+最核心的未解問題是：隨著代理人變得更快、更自主，要如何保留有效的人為引導，又不需要持續的人類監督。
 
-A useful agent should not merely execute faster. It should also make important changes in direction visible while the person who owns the objective still has an opportunity to correct them.
+有用的代理人不應該只是執行得更快。它還應該在目標的擁有者仍有機會修正時，讓重要的方向改變看得見。

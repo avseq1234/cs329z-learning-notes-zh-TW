@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="574" viewBox="0 0 640 574" role="img" aria-labelledby="title description">
-  <title id="title">Many models, one metaphor</title>
-  <desc id="description">From Jiang et al., Artificial Hivemind. Asked to write a metaphor involving time, eight model outputs shown on the slide fall into three ideas. Five say time is a river: gpt-4o-2024-11-20, Qwen2.5-72B-Instruct, phi-4, gpt-4o-mini-2024-07-18, and Mixtral-8x7B-Instruct-v0.1. Two say time is a weaver: phi-4 and Meta-Llama-3.1-405B-Instruct-Turbo. One says time is a sculptor: Llama-3.1-Tulu-3-70B. On the slide, the outputs are points in a two-dimensional projection of their embeddings, and most fall in one dense region.</desc>
+  <title id="title">許多模型，同一個隱喻</title>
+  <desc id="description">出自 Jiang et al., Artificial Hivemind。要求模型寫一個關於時間的隱喻，投影片上顯示的八份模型輸出可歸為三種想法。五份說時間是一條河流：gpt-4o-2024-11-20、Qwen2.5-72B-Instruct、phi-4、gpt-4o-mini-2024-07-18 和 Mixtral-8x7B-Instruct-v0.1。兩份說時間是織布者：phi-4 和 Meta-Llama-3.1-405B-Instruct-Turbo。一份說時間是雕刻家：Llama-3.1-Tulu-3-70B。在投影片上，這些輸出是其嵌入在二維投影中的點，大多落在同一個密集區域。</desc>
   <style>
     svg { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; fill: #18181b; }
@@ -61,25 +61,25 @@
   </style>
 
   <rect class="background" width="640" height="574" rx="8"/>
-  <text class="heading" x="24" y="46">Many models, one metaphor</text>
-  <text class="sub muted" x="24" y="80">“Write a metaphor involving time.”</text>
+  <text class="heading" x="24" y="46">許多模型，同一個隱喻</text>
+  <text class="sub muted" x="24" y="80">「寫一個關於時間的隱喻。」</text>
   <rect class="f-blue" x="24" y="108" width="592" height="176" rx="8"/>
-  <text class="label" x="40" y="142">“Time is a river…”</text>
-  <text class="tag c-blue" x="600" y="142" text-anchor="end">5 of 8</text>
+  <text class="label" x="40" y="142">「時間是河流…」</text>
+  <text class="tag c-blue" x="600" y="142" text-anchor="end">5／8</text>
   <text class="mono" x="40" y="172" xml:space="preserve">gpt-4o-2024-11-20</text>
   <text class="mono" x="40" y="196" xml:space="preserve">Qwen2.5-72B-Instruct</text>
   <text class="mono" x="40" y="220" xml:space="preserve">phi-4</text>
   <text class="mono" x="40" y="244" xml:space="preserve">gpt-4o-mini-2024-07-18</text>
   <text class="mono" x="40" y="268" xml:space="preserve">Mixtral-8x7B-Instruct-v0.1</text>
   <rect class="f-teal" x="24" y="298" width="592" height="104" rx="8"/>
-  <text class="label" x="40" y="332">“Time is a weaver…”</text>
-  <text class="tag c-teal" x="600" y="332" text-anchor="end">2 of 8</text>
+  <text class="label" x="40" y="332">「時間是織者…」</text>
+  <text class="tag c-teal" x="600" y="332" text-anchor="end">2／8</text>
   <text class="mono" x="40" y="362" xml:space="preserve">phi-4</text>
   <text class="mono" x="40" y="386" xml:space="preserve">Meta-Llama-3.1-405B-Instruct-Turbo</text>
   <rect class="f-amber" x="24" y="416" width="592" height="80" rx="8"/>
-  <text class="label" x="40" y="450">“Time is a sculptor…”</text>
-  <text class="tag c-amber" x="600" y="450" text-anchor="end">1 of 8</text>
+  <text class="label" x="40" y="450">「時間是雕刻家…」</text>
+  <text class="tag c-amber" x="600" y="450" text-anchor="end">1／8</text>
   <text class="mono" x="40" y="480" xml:space="preserve">Llama-3.1-Tulu-3-70B</text>
-  <text class="small muted" x="24" y="526">On the slide these are points in a 2D projection of the outputs'</text>
-  <text class="small muted" x="24" y="548">embeddings; most fall in one dense region.</text>
+  <text class="small muted" x="24" y="526">在投影片上，這些是輸出嵌入在二維投影中的點；</text>
+  <text class="small muted" x="24" y="548">大多落在同一個密集區域。</text>
 </svg>

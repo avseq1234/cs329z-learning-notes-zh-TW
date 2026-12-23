@@ -1,146 +1,148 @@
-# Choosing chunks and index structures
+# 選擇文件區塊與索引結構
 
-**Course connection:** [Lecture 3: Indexing](03-rag-and-agents.md#part-2-indexing---what-can-the-retriever-search-pdf-pages-23-38) | [PDF pages 24-35](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=24)
+**課程連結：** [第 3 講：索引](03-rag-and-agents.md#part-2-indexing---what-can-the-retriever-search-pdf-pages-23-38) | [PDF 第 24-35 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=24)
 
-**Reading time:** about 5 minutes.
+**閱讀時間：** 約 5 分鐘。
 
-## The question
+## 核心問題
 
-How do chunk boundaries, added context, and index structures affect the evidence a RAG system can retrieve?
+文件區塊（chunk）的邊界、額外加入的上下文與索引結構，如何影響 RAG 系統能檢索到的證據？
 
-## Different chunking and indexing methods
+## 不同的切塊與索引方法
 
-This section compares seven methods. The first three select chunk boundaries. Contextual Retrieval adds text to chunks. Late Chunking changes how the system calculates chunk vectors. RAPTOR builds a tree of summaries. GraphRAG builds a graph and community summaries.
+本節比較七種方法。前三種用來選擇文件區塊的邊界。Contextual Retrieval（上下文檢索）會在文件區塊中加入文字。Late Chunking（延後切塊）改變系統計算區塊向量的方式。RAPTOR 建立由摘要組成的樹。GraphRAG 則建立圖與社群摘要。
 
-### Chunking methods
+<a id="chunking-methods"></a>
 
-| Method | How it divides or prepares chunks | When to use it | Main cost |
+### 切塊方法
+
+| 方法 | 如何切分或準備文件區塊 | 何時使用 | 主要代價 |
 | --- | --- | --- | --- |
-| **Fixed-size chunking** | Divide documents after a fixed number of tokens. | Long documents need shorter search units. | A boundary can separate a fact from its subject or conditions. |
-| **Overlapping chunks** | Repeat some text at adjacent boundaries. | Important facts cross a boundary. | Repeated text takes more index space. Results can also repeat. |
-| **Structure-, meaning-, or model-guided chunking** | Use headings, paragraphs, topic changes, or selected boundaries to divide text. | Documents contain complete sections that should stay together. | Boundaries and chunk sizes vary. Poor boundaries can still omit conditions. |
-| **Contextual Retrieval** | Add a short explanation to each chunk, usually with an LLM. | A chunk lacks important information when read alone. | Generating and storing extra text adds cost. The generated context can be incorrect. |
-| **Late Chunking** | Encode the whole long document at once. Token vectors carry document context. Combine token vectors within each chunk into a chunk vector. | Chunk vectors need information from the surrounding document. | A suitable long-context embedding model is necessary. Document-level encoding also needs more computation. |
+| **固定大小切塊** | 每隔固定數量的 token 就切開文件。 | 長文件需要較短的搜尋單位。 | 邊界可能把事實與它的主詞或條件分開。 |
+| **重疊的文件區塊** | 在相鄰邊界重複部分文字。 | 重要的事實跨越邊界。 | 重複的文字占用更多索引空間，結果也可能重複。 |
+| **依結構、語意或模型引導的切塊** | 用標題、段落、主題轉換或選定的邊界切分文字。 | 文件中有應該保持完整的段落。 | 邊界與區塊大小不一。邊界選得不好，仍可能漏掉條件。 |
+| **Contextual Retrieval** | 為每個文件區塊加上簡短說明，通常由 LLM 撰寫。 | 單獨閱讀文件區塊時，缺少重要資訊。 | 產生並儲存額外的文字會增加成本。產生的上下文可能不正確。 |
+| **Late Chunking** | 一次編碼整份長文件，讓 token 向量帶有文件上下文，再把每個文件區塊內的 token 向量合併成區塊向量。 | 區塊向量需要周圍文件的資訊。 | 必須有合適的長上下文嵌入模型。文件層級的編碼也需要更多運算。 |
 
-The first three rows expand the chunking options on [PDF pages 24-25](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=24). A related choice is the retrieval unit: a whole file, a section, or a smaller chunk. See [Retrieval units and indexing](../concepts/retrieval-units-and-indexing.md).
+前三列擴充了 [PDF 第 24-25 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=24)的切塊選項。另一個相關的選擇是檢索單位：整個檔案、一個段落，還是更小的文件區塊。請見[檢索單位與索引](../concepts/retrieval-units-and-indexing.md)。
 
-### Methods that connect information across the collection
+### 串連整個文件集資訊的方法
 
-| Method | What changes in the index | When to use it | Main cost |
+| 方法 | 索引有什麼改變 | 何時使用 | 主要代價 |
 | --- | --- | --- | --- |
-| **RAPTOR** | Use the original text chunks as leaf nodes. Group semantically related nodes, summarize each group as a parent node, and repeat to form higher levels. | Questions need details or a broad view. | Summaries and tree maintenance add cost. Summaries can lose details. |
-| **GraphRAG** | Extract entities and relationships from text to build a knowledge graph. Use community detection to form a hierarchy and generate community summaries. | Questions ask for themes or trends across the whole collection, with evidence spread across many documents. | Extraction, summaries, and graph maintenance add cost. They can also introduce errors. |
+| **RAPTOR** | 以原始的文字區塊為葉節點。把語意相關的節點分組，將每組摘要成父節點，再重複這個過程形成更高層級。 | 問題可能需要細節，也可能需要概觀。 | 摘要與樹的維護會增加成本。摘要可能遺失細節。 |
+| **GraphRAG** | 從文字擷取實體與關係，建立知識圖譜。用社群偵測形成階層，並產生社群摘要。 | 問題詢問整個文件集的主題或趨勢，而證據散布在許多文件中。 | 擷取、摘要與圖的維護會增加成本，也可能引入錯誤。 |
 
 ---
 
-### Fixed-size chunking
+### 固定大小切塊
 
-The system divides a document every N tokens. The boundaries do not depend on the content. Thus, a boundary can separate a heading from a fact.
+系統每隔 N 個 token 就切開文件。邊界與內容無關，因此可能把標題與事實分開。
 
-### Overlapping chunks
+### 重疊的文件區塊
 
-Adjacent chunks share some text. Sentences at the boundary appear in both chunks. Thus, facts that cross the boundary remain together.
+相鄰的文件區塊共用部分文字。邊界上的句子會同時出現在兩個區塊中，因此跨越邊界的事實仍會保持在一起。
 
-### Structure-, meaning-, or model-guided chunking
+### 依結構、語意或模型引導的切塊
 
-The system divides text at headings, paragraphs, or topic changes. Content from the same section stays in one chunk.
+系統在標題、段落或主題轉換處切分文字。同一段落的內容會留在同一個文件區塊中。
 
-The diagram compares the three ways to choose boundaries.
+下圖比較選擇邊界的三種方式。
 
-![Three ways to choose chunk boundaries. Fixed size: chunk 2 holds 'Revenue grew by 3%' without the company or quarter. Overlapping: sentence 3 appears in both chunks. By structure: each section stays in one chunk with its heading.](../resources/chunking-boundaries.svg)
+![選擇文件區塊邊界的三種方式。固定大小：區塊 2 只有「營收成長 3%」，沒有公司或季度。重疊：第 3 句同時出現在兩個區塊中。依結構：每個段落連同標題留在同一個區塊中。](../resources/chunking-boundaries.svg)
 
 ### Contextual Retrieval
 
-This method changes the *indexed text*.
+這種方法改變的是*編入索引的文字*。
 
-The system generates a prefix for each chunk once, before it builds the index.
+在建立索引之前，系統會為每個文件區塊產生一次前綴。
 
-![Contextual Retrieval: before indexing, an LLM reads the whole document and a chunk and writes a prefix, 'From Orion Cloud's Q2 2025 report.' The prefix plus the chunk go into an embedding index and a BM25 index.](../resources/contextual-retrieval.svg)
+![Contextual Retrieval：編製索引之前，LLM 讀取整份文件與一個文件區塊，寫出前綴「出自 Orion Cloud 2025 年第 2 季報告」。前綴加上文件區塊，一起進入嵌入索引與 BM25 索引。](../resources/contextual-retrieval.svg)
 
-Sources: [PDF pages 26-29](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=26) and [Introducing Contextual Retrieval (Anthropic)](https://www.anthropic.com/engineering/contextual-retrieval).
+資料來源：[PDF 第 26-29 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=26)與 [Introducing Contextual Retrieval (Anthropic)](https://www.anthropic.com/engineering/contextual-retrieval)。
 
-The retrieval improvement on page 29 describes that experiment's results. The same improvement is not guaranteed for a different document collection.
+第 29 頁的檢索改善描述的是該項實驗的結果，不保證換成不同的文件集也會有同樣的改善。
 
 ### Late Chunking
 
-Encode the text directly to calculate a vector for each token. These token vectors contain information from the text's context.
+直接對文字編碼，計算每個 token 的向量。這些 token 向量包含文字上下文的資訊。
 
-Combine the token vectors within each chunk to form its chunk vector. For example, take their mean.
+再把每個文件區塊內的 token 向量合併成區塊向量，例如取平均值。
 
-![Late Chunking compared with the standard approach. Standard: each chunk is encoded on its own, then its token vectors are averaged. Late Chunking: the whole document is encoded together, then token vectors are split at the chunk boundary and averaged, so chunk 2's vector was computed with 'Orion Cloud' in view.](../resources/late-chunking.svg)
+![Late Chunking 與標準做法的比較。標準做法：各個文件區塊單獨編碼，再將其 token 向量平均。Late Chunking：整份文件一起編碼，再依區塊邊界切開 token 向量並平均，所以計算區塊 2 的向量時看得到「Orion Cloud」。](../resources/late-chunking.svg)
 
-Sources: [PDF pages 30-31](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=30) and [Late Chunking paper](https://arxiv.org/abs/2409.04701).
+資料來源：[PDF 第 30-31 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=30)與 [Late Chunking 論文](https://arxiv.org/abs/2409.04701)。
 
 ### RAPTOR
 
-Questions can need different levels of abstraction: details or broad themes.
+不同的問題需要不同的抽象層級：細節或廣泛的主題。
 
-- "What was Orion Cloud's growth in Q2?" needs **details**. One passage contains the answer.
-- "What are the growth patterns across all reports?" needs **themes**. The answer is spread across passages. No single passage is sufficient.
+- 「Orion Cloud 第 2 季的成長率是多少？」需要**細節**。答案就在某一個段落中。
+- 「所有報告呈現出哪些成長模式？」需要**主題**。答案散布在多個段落，沒有任何單一段落足以回答。
 
-RAPTOR creates nodes at different levels of abstraction in advance.
+RAPTOR 會預先建立不同抽象層級的節點。
 
-1. Start with chunks. These are the leaf nodes.
-2. Group chunks by semantic similarity.
-3. Use an LLM to summarize each group. Each summary becomes a new node.
-4. Repeat steps 2 and 3 with these summaries.
-5. Continue until further grouping is no longer possible.
+1. 從文件區塊開始，這些是葉節點。
+2. 依語意相似度將文件區塊分組。
+3. 用 LLM 摘要每一組，每份摘要成為一個新節點。
+4. 對這些摘要重複步驟 2 與 3。
+5. 持續進行，直到無法再分組為止。
 
-Higher nodes are more abstract. Lower nodes contain more detail.
+較高的節點較抽象，較低的節點包含較多細節。
 
-Grouping depends on **meaning**, rather than document order. Thus, distant passages can belong to the same group. Growth descriptions from different reports are an example.
+分組依據的是**語意**，而不是文件中的順序。因此，相距很遠的段落也可能屬於同一組，例如不同報告中的成長描述。
 
-One retrieval option searches nodes from all levels together.
+其中一種檢索方式，是一起搜尋所有層級的節點。
 
-![A RAPTOR tree: four original chunks are summarized into 'revenue growth across companies' and 'cost changes across companies', which feed a root summary. A detail question matches a leaf; a theme question matches a summary.](../resources/raptor-tree.svg)
+![一棵 RAPTOR 樹：四個原始文件區塊摘要成「各公司的營收成長」與「各公司的成本變化」，再匯入根摘要。細節問題比對到葉節點；主題問題比對到摘要。](../resources/raptor-tree.svg)
 
-Detail questions match leaf nodes. Theme questions match summary nodes. The same index can support both types of questions.
+細節問題會比對到葉節點，主題問題會比對到摘要節點。同一個索引可以支援兩種問題。
 
-The cost is that summaries can lose details from passages.
+代價是摘要可能遺失段落中的細節。
 
-Sources: [PDF pages 32-33](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=32) and [RAPTOR paper](https://arxiv.org/abs/2401.18059).
+資料來源：[PDF 第 32-33 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=32)與 [RAPTOR 論文](https://arxiv.org/abs/2401.18059)。
 
 ### GraphRAG
 
-RAPTOR groups semantically similar text nodes and summarizes each group. GraphRAG extracts entities and relationships from passages across the corpus to build a knowledge graph. It then groups closely connected entities into communities and summarizes each community. These summaries bring together related information from different source passages. They help RAG answer questions about themes or trends across the corpus. Check important relationships and claims against the source passages.
+RAPTOR 把語意相似的文字節點分組，並摘要每一組。GraphRAG 則從整個語料庫的段落擷取實體與關係，建立知識圖譜，再把連結緊密的實體分成社群，並摘要每個社群。這些摘要匯集了來自不同來源段落的相關資訊，幫助 RAG 回答關於整個語料庫主題或趨勢的問題。重要的關係與主張，請對照來源段落查核。
 
-GraphRAG builds its index in five steps:
+GraphRAG 分五個步驟建立索引：
 
-1. Divide documents into chunks.
-2. Use an LLM to extract entities and their relationships from each chunk. Entities include companies, products, and dates.
-3. Combine entities and relationships from all chunks into one graph.
-4. Use a community detection algorithm to group related entities based on the graph's connection patterns. Each group is a **community**.
-5. Use an LLM to summarize each community.
+1. 把文件切成文件區塊。
+2. 用 LLM 從每個文件區塊擷取實體與彼此的關係。實體包括公司、產品與日期。
+3. 把所有文件區塊的實體與關係合併成一張圖。
+4. 用社群偵測演算法，依圖的連結模式將相關實體分組。每一組就是一個**社群**。
+5. 用 LLM 摘要每個社群。
 
-At query time, the system uses community summaries to answer broad questions:
+查詢時，系統用社群摘要回答廣泛的問題：
 
-1. Generate a partial answer from each community summary.
-2. Combine the partial answers into a final answer.
+1. 從每份社群摘要產生部分答案。
+2. 把部分答案合併成最終答案。
 
-The diagram follows two communities from the graph to a final answer. The upper part is built once, during indexing (steps 3 to 5); the lower part runs for each broad question.
+下圖從圖譜中的兩個社群一路走到最終答案。上半部在編製索引時建立一次（步驟 3 到 5）；下半部則在每次遇到廣泛問題時執行。
 
-![GraphRAG from communities to an answer. During indexing, Community A centers on Orion Cloud and Community B on Nova Edge, each with relationships such as revenue growth, reporting period, and development team, and each gets a summary. For a broad question, each summary yields a partial answer, and the partial answers are combined.](../resources/graphrag-communities.svg)
+![GraphRAG 從社群到答案的過程。編製索引時，社群 A 以 Orion Cloud 為中心，社群 B 以 Nova Edge 為中心，各自包含營收成長、報告期間與開發團隊等關係，並各有一份摘要。遇到廣泛問題時，每份摘要產生一個部分答案，再合併這些部分答案。](../resources/graphrag-communities.svg)
 
-Entity and relationship extraction requires many LLM calls. Extraction can also fail. For example, it can miss a relationship or treat two different entities as one.
+擷取實體與關係需要多次呼叫 LLM。擷取也可能失敗，例如漏掉某個關係，或把兩個不同的實體當成同一個。
 
-Sources: [PDF pages 34-35](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=34) and [GraphRAG paper](https://arxiv.org/abs/2404.16130).
+資料來源：[PDF 第 34-35 頁](https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=34)與 [GraphRAG 論文](https://arxiv.org/abs/2404.16130)。
 
 ---
 
-## Where each method enters the pipeline
+## 每種方法在管線的哪裡發揮作用
 
-This simplified diagram shows alternative indexing paths. It does not specify a required sequence.
+這張簡化的圖呈現不同的索引路徑，並未規定必要的順序。
 
-The system can combine choices. For example, it can split at headings and then add contextual explanations.
+系統可以組合多種選擇，例如先在標題處切分，再加上說明上下文的文字。
 
-![Where each indexing method acts. After source documents are split at chosen chunk boundaries: original chunks are indexed as written; Contextual Retrieval indexes LLM-written context plus each chunk; Late Chunking indexes chunk vectors pooled from a whole-document encoding; RAPTOR indexes leaves and summary nodes; GraphRAG indexes communities and their summaries. Paths can be combined.](../resources/indexing-methods-in-pipeline.svg)
+![每種索引方法在哪裡發揮作用。來源文件依選定的邊界切分之後：原始文件區塊照原文編入索引；Contextual Retrieval 把 LLM 撰寫的上下文加上每個區塊編入索引；Late Chunking 把整份文件編碼後匯聚出的區塊向量編入索引；RAPTOR 把葉節點與摘要節點編入索引；GraphRAG 把社群與其摘要編入索引。各路徑可以組合。](../resources/indexing-methods-in-pipeline.svg)
 
-## How these methods help RAG
+## 這些方法如何幫助 RAG
 
-Chunk boundaries determine which facts stay together. Contextual Retrieval adds document context to indexed text. Late Chunking carries document context into chunk vectors. RAPTOR and GraphRAG add summaries that help retrieval connect information across passages.
+文件區塊的邊界決定哪些事實會留在一起。Contextual Retrieval 把文件上下文加入編入索引的文字。Late Chunking 把文件上下文帶進區塊向量。RAPTOR 與 GraphRAG 則加入摘要，幫助檢索串連不同段落的資訊。
 
-## Check your understanding
+## 檢查你的理解
 
-1. How do chunking, Contextual Retrieval, and Late Chunking differ in what they change? Which can improve context without adding text to a chunk?
-2. What does RAPTOR group, and what does GraphRAG group? How can their summaries help answer questions that require several passages?
-3. Why does finding a relevant summary not prove that an answer is supported? What would you check before keeping a more complex index?
+1. 切塊、Contextual Retrieval 與 Late Chunking 改變的東西有何不同？哪一種可以在不加入文字到文件區塊的情況下改善上下文？
+2. RAPTOR 分組的是什麼？GraphRAG 分組的又是什麼？它們的摘要如何幫助回答需要好幾個段落的問題？
+3. 為什麼找到相關的摘要，並不能證明答案有依據？在決定保留更複雜的索引之前，你會檢查什麼？

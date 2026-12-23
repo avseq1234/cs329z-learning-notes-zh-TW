@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title description">
-  <title id="title">CS 329Z Learning Wiki</title>
-  <desc id="description">Social preview image. Unofficial community notes: learn how AI agents work and how to build, test, and debug them. 17 lecture guides and 60+ field notes. A ring shows the agent loop: observe, decide, act.</desc>
+  <title id="title">CS 329Z 學習 Wiki</title>
+  <desc id="description">社群預覽圖。非官方社群筆記：了解 AI 代理人如何運作，以及如何建置、測試和除錯。17 篇課堂導讀和 60 多篇實務筆記。一個圓環呈現代理人迴圈：觀察、決定、動作。</desc>
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: 0; }
     .eyebrow { fill: #52525b; font-size: 22px; font-weight: 700; letter-spacing: 3px; }
@@ -17,16 +17,16 @@
   <rect x="427" width="426" height="10" fill="#0f766e"/>
   <rect x="853" width="427" height="10" fill="#be185d"/>
 
-  <text class="eyebrow" x="80" y="112">UNOFFICIAL COMMUNITY NOTES</text>
+  <text class="eyebrow" x="80" y="112">非官方社群筆記</text>
   <text class="title" x="76" y="206">CS 329Z</text>
-  <text class="title" x="76" y="302">Learning Wiki</text>
-  <text class="subtitle" x="80" y="366">Learn how AI agents work and how to</text>
-  <text class="subtitle" x="80" y="408">build, test, and debug them.</text>
+  <text class="title" x="76" y="302">學習 Wiki</text>
+  <text class="subtitle" x="80" y="366">了解 AI 代理人如何運作，</text>
+  <text class="subtitle" x="80" y="408">以及如何建置、測試和除錯。</text>
 
   <rect x="80" y="448" width="286" height="56" rx="28" fill="#eff6ff" stroke="#bfdbfe" stroke-width="2"/>
-  <text class="chip" x="223" y="485" fill="#1d4ed8">17 lecture guides</text>
+  <text class="chip" x="223" y="485" fill="#1d4ed8">17 篇課堂導讀</text>
   <rect x="384" y="448" width="262" height="56" rx="28" fill="#fdf2f8" stroke="#fbcfe8" stroke-width="2"/>
-  <text class="chip" x="515" y="485" fill="#be185d">60+ field notes</text>
+  <text class="chip" x="515" y="485" fill="#be185d">60+ 篇實務筆記</text>
 
   <text class="url" x="80" y="584">github.com/bohr109/cs329z-learning-notes</text>
 
@@ -37,13 +37,13 @@
     <path d="M10 0 L-8 -9 L-8 9 Z" transform="translate(843 245) rotate(-60)"/>
   </g>
 
-  <text class="center" x="990" y="322">the agent</text>
-  <text class="center" x="990" y="352">loop</text>
+  <text class="center" x="990" y="322">代理人</text>
+  <text class="center" x="990" y="352">迴圈</text>
 
   <rect x="905" y="130" width="170" height="60" rx="30" fill="#f0fdfa" stroke="#99f6e4" stroke-width="2"/>
-  <text class="node" x="990" y="170" fill="#0f766e">Observe</text>
+  <text class="node" x="990" y="170" fill="#0f766e">觀察</text>
   <rect x="1052" y="385" width="170" height="60" rx="30" fill="#eff6ff" stroke="#bfdbfe" stroke-width="2"/>
-  <text class="node" x="1137" y="425" fill="#1d4ed8">Decide</text>
+  <text class="node" x="1137" y="425" fill="#1d4ed8">決定</text>
   <rect x="758" y="385" width="170" height="60" rx="30" fill="#fdf2f8" stroke="#fbcfe8" stroke-width="2"/>
-  <text class="node" x="843" y="425" fill="#be185d">Act</text>
+  <text class="node" x="843" y="425" fill="#be185d">動作</text>
 </svg>
